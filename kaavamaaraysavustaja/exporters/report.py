@@ -149,10 +149,11 @@ def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
         f"- Sanallisen tekstin poikkeamat lähteestä (R-19 virhe): {s['tekstimuutokset']}",
         *(
             [
-                f"- Käyttäjän rakennemuokkaukset (lisätiedot): {len(project.edits)}; muokatut ryhmät "
-                f"{sum(1 for u in units_of(project) if u.proposal.status == 'muokattu')}, perustelut yksiköittäin"
+                f"- Käyttäjän versiot: {len(project.versions)}; käytössä "
+                f"{sum(1 for u in units_of(project) if u.proposal.status == 'muokattu')} ryhmässä, muutokset "
+                "perusteluissa yksiköittäin"
             ]
-            if project.edits
+            if project.versions
             else []
         ),
         "",

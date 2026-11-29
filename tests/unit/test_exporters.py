@@ -169,8 +169,8 @@ def test_project_json_is_written_and_read(tmp_path, project):
     project.save(path)
     assert ConversionProject.load(path) == project
     assert (
-        json.loads(path.read_text(encoding="utf-8"))["format_version"] == 3
-    )  # 2: structure edits, 3: values and regulations
+        json.loads(path.read_text(encoding="utf-8"))["format_version"] == 4
+    )  # 2: structure edits, 3: values and regulations, 4: user versions (ADR-0022)
 
 
 @pytest.mark.live

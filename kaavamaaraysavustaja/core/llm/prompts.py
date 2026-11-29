@@ -55,6 +55,7 @@ class PromptSet:
     stem_length: int
     drafting_system: str = ""  # system instructions in drafting mode ("" = same as VOOKA)
     drafting_context: str = ""  # replaces {{LAADINTAOHJE}} in drafting mode
+    user_version_text: str = ""  # v4: how to treat a group the user edited (only in its task)
 
     @property
     def label(self) -> str:
@@ -88,6 +89,7 @@ class PromptSet:
             stem_length=int(meta.get("haun_sanan_alku", 6)),
             drafting_system=optional("jarjestelmaohje_laadinta"),
             drafting_context=optional("laadintaohje"),
+            user_version_text=optional("kayttajan_versio"),
         )
 
     def system_for(self, mode: str) -> str:
@@ -238,7 +240,10 @@ class PromptSet:
         proposal: GroupProposal,
         resolved: list[dict[str, str]],
         mode: str = "vooka",
+        user_version: dict[str, Any] | None = None,
     ) -> str:
+        """The task of one unit. ``user_version`` (v4, ADR-0022): the group the user edited, as a
+        confirmed structure; the task of an unedited group is the same as in v3."""
         from kaavamaaraysavustaja.core.evaluation import structure_of
 
         def question_dict(q: InterpretationQuestion) -> dict[str, Any]:
@@ -279,6 +284,11 @@ class PromptSet:
                     if r.rule_id != "R-19"
                 ],
             },
+            **(
+                {"kayttajan_versio": {"ohje": self.user_version_text, **user_version}}
+                if user_version is not None
+                else {}
+            ),
             "avoimet_kysymykset": [question_dict(q) for q in proposal.questions if q.is_open],
             "ratkaistut": resolved,
             "esimerkit": [

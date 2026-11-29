@@ -1,19 +1,15 @@
-"""The user's changes to the structure of a group (ADR-0019, ADR-0020, feedback P3-01).
+"""Additional information, values and regulations of a group (ADR-0019, ADR-0020, ADR-0021).
 
-A change adds an additional information (code list RY_Kaavamaarayksen_Lisatiedonlaji) to a
-regulation of the group or removes one, also one the assistant proposed; or it adds a
-regulation (a regulation type, e.g. a second main use) or removes one. Changes are kept in the
-project (``ConversionProject.edits``) apart from the decision log: a decision answers an
-interpretation question, a change edits the structure whatever it came from (annex 4, a code
-name, the vocabulary or a code chosen for K5). Like a decision, a change identifies its unit
-by heading and letter code (:func:`decisions.targets`), so it is kept on re-runs and when an
-earlier conversion is opened. A group with changes is the user's (``status = "muokattu"``)
-and is not sent to the language model.
+Helpers shared by the conversion, the rule engine and the *Muokkaa* tab (``core/editor.py``):
+which information types the user may add and what value each takes (a code of a code list, a
+number, a range or a period; data in ``rules/arvotyypit.yaml``, built from Arho's configuration
+and the assistant's additions in ``rules_v1.yaml``), which regulations are verbal, restrictions,
+quantities or area reservations, and the main regulation of a group.
 
-Which information types take a value, and what kind (a code of a code list, a number, a range
-or a period), is data: ``rules/arvotyypit.yaml``, built from Arho's configuration and the
-assistant's additions in ``rules_v1.yaml`` (``lisatietojen_arvot``, ADR-0021). A value may be
-optional (the period of a temporary regulation).
+Since version 0.4.0 the user's changes are saved as the user's version of the group
+(``core/versions.py``, ADR-0022). The change list (:class:`StructureEdit`) remains for the
+command line: ``muokkaukset`` of a settings file is applied with :func:`apply` and saved as a
+user version; the change lists of 0.3.4–0.3.6 projects become versions when they are opened.
 """
 
 from __future__ import annotations
@@ -64,10 +60,6 @@ class EditError(ValueError):
 
 def is_regulation_edit(edit: StructureEdit) -> bool:
     return edit.action in (ADD_REGULATION, REMOVE_REGULATION)
-
-
-def adds(edit: StructureEdit) -> bool:
-    return edit.action in (ADD, ADD_REGULATION)
 
 
 # --------------------------------------------------------------------------------------
@@ -233,11 +225,56 @@ def ref(kb: KnowledgeBase, codelist: str, value: str) -> CodeRef:
 # Regulations a change can target
 
 
-def is_verbal(kb: KnowledgeBase, regulation: Regulation) -> bool:
-    if regulation.type.value == VERBAL_PARENT:
+def is_verbal_code(kb: KnowledgeBase, ref_: CodeRef) -> bool:
+    """A verbal regulation type in Ryhti's sense: ``sanallinenMaarays`` or one of its sub-codes."""
+    if ref_.value == VERBAL_PARENT:
         return True
-    code = kb.index.by_uri(regulation.type.uri)
+    code = kb.index.by_uri(ref_.uri)
     return bool(code and code.parent == VERBAL_PARENT)
+
+
+def is_verbal(kb: KnowledgeBase, regulation: Regulation) -> bool:
+    """A verbal regulation without being a restriction: its text and verbal types are its content."""
+    return is_verbal_code(kb, regulation.type) and not is_restriction(kb, regulation)
+
+
+def is_restriction_code(kb: KnowledgeBase, ref_: CodeRef) -> bool:
+    """A restriction (rakentamisrajoitus, toimenpiderajoitus, määräaikainen rakentamisrajoitus …).
+
+    In the code list it is a sub-code of ``sanallinenMaarays`` that is not one of the plain
+    verbal types; annex 4 uses it as the structure of a marking (rr, mrr, tr, mrk). Ryhti treats
+    it as verbal: it needs a verbal regulation type, may carry the text, and takes additional
+    information (osa-alue, väliaikainen määräys); Syke test environment 29.11.2026 (ADR-0022).
+    """
+    from kaavamaaraysavustaja.core.convert import VERBAL_TYPES  # convert imports this module
+
+    return ref_.value not in VERBAL_TYPES and is_verbal_code(kb, ref_)
+
+
+def is_restriction(kb: KnowledgeBase, regulation: Regulation) -> bool:
+    return is_restriction_code(kb, regulation.type)
+
+
+def carries_text(regulation: Regulation) -> bool:
+    return bool(regulation.value and regulation.value.data_type == "LocalizedText")
+
+
+def attach_restriction_text(kb: KnowledgeBase, regulations: list[Regulation]) -> bool:
+    """A restriction carries the source text (Arho and Ryhti: it is a verbal regulation).
+
+    The first plain verbal regulation (with its span and verbal types) moves into the first
+    restriction without text; the order of the texts stays the order of the source. Repeating
+    changes nothing. Returns True if the text moved.
+    """
+    restriction = next((r for r in regulations if is_restriction(kb, r) and not carries_text(r)), None)
+    verbal = next((r for r in regulations if is_verbal(kb, r) and carries_text(r)), None)
+    if restriction is None or verbal is None:
+        return False
+    restriction.value, restriction.text_span = verbal.value, verbal.text_span
+    restriction.verbal_types = restriction.verbal_types or list(verbal.verbal_types)
+    restriction.rationale += [r for r in verbal.rationale if r.method != "linjaus"]
+    regulations.remove(verbal)
+    return True
 
 
 def is_quantity(kb: KnowledgeBase, regulation: Regulation) -> bool:
@@ -272,6 +309,7 @@ def targets_of(kb: KnowledgeBase, regulations: list[Regulation]) -> list[tuple[s
 def target_regulation(
     kb: KnowledgeBase, regulations: list[Regulation], edit: StructureEdit
 ) -> Regulation | None:
+    """The regulation of an edit: the main one, or a non-verbal (also a restriction) by its type."""
     if edit.regulation is None:
         return main_regulation(kb, regulations)
     return next((r for r in regulations if not is_verbal(kb, r) and r.type.uri == edit.regulation.uri), None)
@@ -286,29 +324,7 @@ def same_info(info: AdditionalInfo, edit: StructureEdit) -> bool:
 
 
 # --------------------------------------------------------------------------------------
-# The list of changes: identification, merging, recording
-
-
-def key(edit: StructureEdit) -> tuple:
-    """One change per unit, regulation, information type and code value (adding and removing
-    the same thing share the key, so one cancels the other)."""
-    return (
-        edit.heading or "",
-        edit.letter_code or "",
-        edit.unit_id if not edit.heading else "",
-        "maarays" if is_regulation_edit(edit) else "lisatieto",
-        edit.regulation.uri if edit.regulation else "",
-        edit.info.uri if edit.info else "",
-        edit.value.uri if edit.value else "",
-    )
-
-
-def merge(older: Iterable[StructureEdit], newer: Iterable[StructureEdit]) -> list[StructureEdit]:
-    """Newer changes replace older ones with the same key (e.g. a removal an addition)."""
-    merged = {key(e): e for e in older}
-    for edit in newer:
-        merged[key(edit)] = edit
-    return list(merged.values())
+# The change list of a settings file: identification
 
 
 def for_unit(edits: Iterable[StructureEdit], unit: SourceUnit) -> list[StructureEdit]:
@@ -322,29 +338,6 @@ def by_unit(edits: Iterable[StructureEdit], units: list[SourceUnit]) -> dict[str
 
 def unmatched(edits: Iterable[StructureEdit], units: list[SourceUnit]) -> list[StructureEdit]:
     return [e for e in edits if not any(decision_log.targets(e, u) for u in units)]
-
-
-def record(edits: Iterable[StructureEdit], units: list[SourceUnit]) -> list[StructureEdit]:
-    """The changes as stored in the project: the unit id of this run, heading and letter code."""
-    stored = []
-    for e in edits:
-        unit = next((u for u in units if decision_log.targets(e, u)), None)
-        stored.append(
-            StructureEdit(
-                action=e.action,
-                info=e.info,
-                unit_id=unit.id if unit else e.unit_id,
-                value=e.value,
-                regulation=e.regulation,
-                amount=e.amount,
-                heading=e.heading if e.heading is not None else (unit.heading if unit else None),
-                letter_code=e.letter_code if e.heading is not None else (unit.letter_code if unit else None),
-                by=e.by,
-                at=e.at or now(),
-                basis=e.basis,
-            )
-        )
-    return stored
 
 
 def now() -> str:
@@ -533,11 +526,6 @@ def rationale(kb: KnowledgeBase, applied: Iterable[Applied]) -> list[Rationale]:
                 )
             )
     return out
-
-
-def removes(edits: Iterable[StructureEdit], info: AdditionalInfo) -> bool:
-    """Has the user removed this information from the group (from its main regulation)?"""
-    return any(e.action == REMOVE and same_info(info, e) for e in edits)
 
 
 # --------------------------------------------------------------------------------------

@@ -81,9 +81,9 @@ def cmd_convert(args: argparse.Namespace) -> int:
         decisions = decision_log.merge_decisions(
             previous.decisions if previous else [], decision_log.parse_decisions(settings.get("ratkaisut"))
         )
-        edits = edit_log.merge(
-            previous.edits if previous else [], edit_log.parse_edits(kb, settings.get("muokkaukset"))
-        )
+        # The changes of the settings file are made on the user's versions of --projekti (ADR-0022).
+        edits = edit_log.parse_edits(kb, settings.get("muokkaukset"))
+        versions = list(previous.versions) if previous else []
     except PolicyError as error:
         _print(f"Virhe linjausvalinnoissa: {error}")
         return EXIT_USAGE
@@ -128,6 +128,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
         map_title=map_title,
         decisions=decisions,
         edits=edits,
+        versions=versions,
     )
     hybrid_report = None
     if llm_name != "ei":
@@ -174,10 +175,10 @@ def cmd_convert(args: argparse.Namespace) -> int:
         _print(f"Käyttäjän ratkaisuja {len(project.decisions)} (tallennettu projektiin).")
         for warning in project.provenance[0].details.get("ratkaisujen_varoitukset", []):
             _print(f"  ratkaisu: {warning}")
-    if project.edits:
-        _print(f"Käyttäjän rakennemuokkauksia {len(project.edits)} (tallennettu projektiin).")
-        for warning in project.provenance[0].details.get("muokkausten_varoitukset", []):
-            _print(f"  muokkaus: {warning}")
+    if project.versions:
+        _print(f"Käyttäjän versioita {len(project.versions)} (tallennettu projektiin).")
+    for warning in project.provenance[0].details.get("muokkausten_varoitukset", []):
+        _print(f"  muokkaus: {warning}")
     if hybrid_report is not None:
         t = hybrid_report.totals()
         _print(

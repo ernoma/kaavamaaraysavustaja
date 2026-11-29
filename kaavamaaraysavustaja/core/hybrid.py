@@ -31,6 +31,8 @@ from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import match
+from kaavamaaraysavustaja.core import suggestions as suggestion_log
+from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import (
     VERBAL_TYPES,
     Context,
@@ -74,16 +76,23 @@ QUOTE_STRIP = " \t\n\"'“”„«»…."
 
 
 def needs_model(unit: SourceUnit) -> bool:
-    """Units the rule-based step did not settle with high confidence (informative markings stay with the user).
+    """Units not settled with high confidence (informative markings stay with the user).
 
-    A group whose regulation type the user chose from the code list (K5 ``koodi:…``) or whose
-    structure the user edited (``status = "muokattu"``, ADR-0019) is the user's structure, so
-    it is not sent to the model.
+    A group whose regulation type the user chose from the code list (K5 ``koodi:…``) is the
+    user's structure, so it is not sent. A group the user edited (``status = "muokattu"``) is
+    sent like the others (ADR-0022): the request has the user's version as a confirmed
+    structure, and the answer is shown as suggestions, not as a new structure.
     """
     proposal = unit.proposal
-    if proposal and (user_code(unit) or proposal.status == "muokattu"):
+    if not proposal or proposal.kind == "ei_maarays":
         return False
-    return bool(proposal and proposal.kind != "ei_maarays" and proposal.confidence != "korkea")
+    if proposal.status != "muokattu" and user_code(unit):
+        return False
+    return proposal.confidence != "korkea"
+
+
+def is_edited(unit: SourceUnit) -> bool:
+    return bool(unit.proposal and unit.proposal.status == "muokattu")
 
 
 def user_code(unit: SourceUnit) -> bool:
@@ -100,6 +109,16 @@ def unit_key(unit: SourceUnit) -> str:
         [unit.kind, unit.heading, unit.letter_code, unit.normalized_text, unit.geometry_hint],
         ensure_ascii=False,
     )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def request_key(project: ConversionProject, unit: SourceUnit) -> str:
+    """Key of the request: the unit's content, and for an edited group also its user version
+    (another version is another question; the key of an unedited group is :func:`unit_key`)."""
+    version = versions_log.find(project.versions, unit) if is_edited(unit) else None
+    if version is None:
+        return unit_key(unit)
+    raw = f"{unit_key(unit)}/{versions_log.version_sig(version)}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
@@ -197,8 +216,8 @@ class RequestBuilder:
         self.static_context = prompts.static_context(kb, plan_level, mode, project.policy_choices)
         self.system = prompts.system_for(mode)
 
-    def resolved_items(self, unit: SourceUnit) -> list[dict[str, str]]:
-        proposal = unit.proposal
+    def resolved_items(self, unit: SourceUnit, proposal: GroupProposal | None = None) -> list[dict[str, str]]:
+        proposal = proposal or unit.proposal
         return (
             [decision_log.resolved_for_model(q) for q in proposal.questions if not q.is_open]
             if proposal
@@ -206,8 +225,21 @@ class RequestBuilder:
         )
 
     def task(self, unit: SourceUnit) -> str:
+        """The task; for an edited group the rule-based result is the assistant's proposal and
+        the user's version is a part of its own (prompt v4, ADR-0022)."""
+        if not is_edited(unit):
+            return self.prompts.task_input(
+                self.kb, unit, unit.proposal, self.resolved_items(unit), self.project.meta.mode
+            )
+        base = unit.assistant_proposal or unit.proposal
+        version = versions_log.find(self.project.versions, unit)
         return self.prompts.task_input(
-            self.kb, unit, unit.proposal, self.resolved_items(unit), self.project.meta.mode
+            self.kb,
+            unit,
+            base,
+            self.resolved_items(unit, base),
+            self.project.meta.mode,
+            user_version=suggestion_log.user_version_view(self.kb, unit, unit.proposal, version),
         )
 
     def request(self, unit: SourceUnit, quality: str) -> StructuredRequest:
@@ -218,7 +250,7 @@ class RequestBuilder:
             json_schema=self.schema,
             quality=quality,  # type: ignore[arg-type]
             metadata={
-                "avain": unit_key(unit),
+                "avain": request_key(self.project, unit),
                 "yksikko": unit.id,
                 "otsikko": unit.heading or "",
                 "kehote": self.prompts.label,
@@ -227,15 +259,22 @@ class RequestBuilder:
         )
 
 
-def plan_units(project: ConversionProject) -> tuple[list[SourceUnit], dict[str, SourceUnit]]:
-    """Units to send and duplicates resolved through their original (same key, one call)."""
+def plan_units(
+    project: ConversionProject, only: list[str] | None = None
+) -> tuple[list[SourceUnit], dict[str, SourceUnit]]:
+    """Units to send and duplicates resolved through their original (same key, one call).
+
+    ``only``: these units whatever their confidence (the dock's *Pyydä kielimallin ehdotus*)."""
     send: list[SourceUnit] = []
     by_key: dict[str, SourceUnit] = {}
     duplicates: dict[str, SourceUnit] = {}
     for unit in project.units:
-        if not needs_model(unit):
+        if only is not None:
+            if unit.id not in only or not unit.proposal or unit.proposal.kind == "ei_maarays":
+                continue
+        elif not needs_model(unit):
             continue
-        key = unit_key(unit)
+        key = request_key(project, unit)
         if key in by_key:
             duplicates[unit.id] = by_key[key]
             continue
@@ -251,11 +290,12 @@ def estimate_run(
     *,
     cached: bool,
     reuse: dict[str, dict[str, Any]] | None = None,
+    only: list[str] | None = None,
 ) -> Estimate:
     prompts = PromptSet.load(kb)
     builder = RequestBuilder(kb, project, prompts)
-    send, _ = plan_units(project)
-    send = [u for u in send if unit_key(u) not in (reuse or {})]
+    send, _ = plan_units(project, only)
+    send = [u for u in send if request_key(project, u) not in (reuse or {})]
     tasks = [builder.task(u) for u in send]
     return estimate(
         Pricing.load(kb),
@@ -416,7 +456,14 @@ def proposal_from_model(
                 regulations.append(kept)
 
     # -- verbal regulations: the source text, classified by the model ---------------------
-    verbal = [copy.deepcopy(r) for r in rule_proposal.regulations if r.type.value in VERBAL_TYPES]
+    verbal = []
+    for reg in rule_proposal.regulations:
+        if reg.type.value in VERBAL_TYPES:
+            verbal.append(copy.deepcopy(reg))
+        elif edit_log.is_restriction(kb, reg) and edit_log.carries_text(reg):
+            text = copy.deepcopy(reg)  # the source text of a restriction, attached again below
+            text.type, text.additional_infos = ctx.ref(REGULATION_TYPE, edit_log.VERBAL_PARENT), []
+            verbal.append(text)
     types = _verbal_types(kb, model_verbal)
     for reg in verbal:
         if types:
@@ -445,6 +492,7 @@ def proposal_from_model(
             )
         )
     proposal.regulations = regulations + verbal
+    edit_log.attach_restriction_text(kb, proposal.regulations)  # a restriction carries the text
     proposal.recommendations = copy.deepcopy(rule_proposal.recommendations)
 
     # -- geometry ----------------------------------------------------------------------
@@ -641,8 +689,10 @@ def run_hybrid(
     project: ConversionProject,
     settings: HybridSettings,
     decisions: list | None = None,
+    only: list[str] | None = None,
 ) -> HybridReport:
-    """Run the model on the units that need it. Mutates ``project`` and returns a report."""
+    """Run the model on the units that need it (or on ``only``). Mutates ``project`` and returns
+    a report. For a group the user edited the answer becomes suggestions (ADR-0022)."""
     from kaavamaaraysavustaja.core.rules import RuleEngine
 
     prompts = PromptSet.load(kb)
@@ -651,7 +701,7 @@ def run_hybrid(
     prices = pricing.prices(settings.model) if settings.model in pricing.models else None
     cached = bool(getattr(settings.provider, "supports_prompt_caching", True))
     report = HybridReport(
-        estimate=estimate_run(kb, project, settings.model, cached=cached, reuse=settings.reuse)
+        estimate=estimate_run(kb, project, settings.model, cached=cached, reuse=settings.reuse, only=only)
         if prices
         else None
     )
@@ -662,9 +712,8 @@ def run_hybrid(
         {c.id: c for c in project.policy_choices},
         project.meta.title,
     )
-    ctx.edits = edit_log.by_unit(project.edits, project.units)
     engine = RuleEngine(kb)
-    send, duplicates = plan_units(project)
+    send, duplicates = plan_units(project, only)
     responses: dict[str, tuple[dict[str, Any], UnitOutcome]] = {}
     first_cost = report.estimate.first_call_usd if report.estimate else 0.0
     next_cost = report.estimate.next_call_usd if report.estimate else 0.0
@@ -675,7 +724,7 @@ def run_hybrid(
             settings.progress(text)
 
     for n, unit in enumerate(send, 1):
-        key = unit_key(unit)
+        key = request_key(project, unit)
         outcome = UnitOutcome(unit.id, key, "kielimalli", model=settings.model)
         if settings.should_stop and settings.should_stop():
             outcome.status, outcome.message = "keskeytetty", "käyttäjä keskeytti"
@@ -718,42 +767,31 @@ def run_hybrid(
             outcome.message = "; ".join(response.warnings)
             settings.budget.add(outcome.cost)
         responses[key] = (outcome.response, outcome)
-        _apply(ctx, engine, unit, outcome, prompts, project)
+        if is_edited(unit):
+            _suggest(ctx, unit, outcome, prompts)
+            note = f"ehdotuksia {sum(s.state == 'avoin' for s in unit.suggestions)}"
+        else:
+            _apply(ctx, engine, unit, outcome, prompts, project)
+            note = f"varmuus {unit.proposal.confidence}"
         report.outcomes.append(outcome)
         say(
-            f"{n}/{len(send)} {unit.id} {unit.heading}: {outcome.status}, varmuus {unit.proposal.confidence}"
+            f"{n}/{len(send)} {unit.id} {unit.heading}: {outcome.status}, {note}"
             + (f", {outcome.cost:.3f} $, tokenit {outcome.usage.__dict__}" if outcome.cost else "")
         )
 
     for unit_id, original in duplicates.items():
         unit = project.unit(unit_id)
-        found = responses.get(unit_key(original))
+        found = responses.get(request_key(project, original))
         if not found:
             continue
         outcome = UnitOutcome(
-            unit.id, unit_key(unit), "uudelleenkaytetty", response=found[0], model=found[1].model
+            unit.id, request_key(project, unit), "uudelleenkaytetty", response=found[0], model=found[1].model
         )
-        _apply(ctx, engine, unit, outcome, prompts, project)
+        if is_edited(unit):
+            _suggest(ctx, unit, outcome, prompts)
+        else:
+            _apply(ctx, engine, unit, outcome, prompts, project)
         report.outcomes.append(outcome)
-
-    # A group the user edited is never sent, but an earlier answer (same content) is reused
-    # and the user's changes are made on top of it: the user edited the structure they saw.
-    for unit in project.units:
-        if unit.id not in ctx.edits or user_code(unit) or unit_key(unit) not in settings.reuse:
-            continue
-        entry = settings.reuse[unit_key(unit)]
-        outcome = UnitOutcome(
-            unit.id,
-            unit_key(unit),
-            "uudelleenkaytetty",
-            response=entry["vastaus"],
-            model=entry.get("malli", ""),
-            message="käyttäjän muokkaama ryhmä: aiempi vastaus, ei uutta kutsua",
-        )
-        _apply(ctx, engine, unit, outcome, prompts, project)
-        _apply_edits(ctx, engine, unit, project)
-        report.outcomes.append(outcome)
-        say(f"{unit.id} {unit.heading}: käyttäjän muokkaama, aiempi vastaus käytetty uudelleen")
 
     totals = report.totals()
     project.provenance.append(
@@ -794,7 +832,8 @@ def run_hybrid(
         decision_log.apply_answers(kb, project, decisions)
         for unit in project.units:
             if unit.proposal:
-                apply_recommendations(ctx, unit)
+                if not is_edited(unit):  # the user's version keeps its own recommendations
+                    apply_recommendations(ctx, unit)
                 engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
                 _confidence(unit)
     return report
@@ -819,25 +858,24 @@ def _apply(ctx: Context, engine, unit: SourceUnit, outcome: UnitOutcome, prompts
     proposal.status = "ehdotus"
 
 
-def _apply_edits(ctx: Context, engine, unit: SourceUnit, project) -> None:
-    """The user's changes (ADR-0019) on top of a reused model proposal."""
-    proposal = unit.proposal
-    applied = edit_log.apply(
-        ctx.kb,
-        proposal.regulations,
-        ctx.edits.get(unit.id, []),
-        lambda code: ctx.key(unit.id, f"muokkaus-{code}"),
+def _suggest(ctx: Context, unit: SourceUnit, outcome: UnitOutcome, prompts: PromptSet) -> None:
+    """An answer for a group the user edited: suggestions, the user's version stays (ADR-0022)."""
+    base = unit.assistant_proposal or unit.proposal
+    model_proposal, rejected, agreement = proposal_from_model(
+        ctx, unit, base, outcome.response or {}, prompts
     )
-    proposal.rationale += edit_log.rationale(ctx.kb, applied)
-    proposal.status = "muokattu"
-    engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
-    _confidence(unit)
+    outcome.rejected_quotes, outcome.agreement = rejected, agreement
+    unit.suggestions = suggestion_log.derive(
+        ctx.kb, unit, unit.proposal, model_proposal, model=outcome.model, rejected=rejected
+    )
 
 
 def _confidence(unit: SourceUnit) -> None:
     proposal = unit.proposal
     check = proposal.model_check
-    if check:
+    if is_edited(unit):
+        proposal.confidence, proposal.confidence_basis = versions_log.confidence(proposal)
+    elif check:
         proposal.confidence, proposal.confidence_basis = hybrid_confidence(
             proposal,
             int(check["hylattyja_lainauksia"]),

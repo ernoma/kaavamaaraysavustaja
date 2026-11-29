@@ -11,7 +11,13 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from kaavamaaraysavustaja.core import match
-from kaavamaaraysavustaja.core.edits import value_codelist, value_spec
+from kaavamaaraysavustaja.core.edits import (
+    carries_text,
+    is_restriction_code,
+    is_verbal_code,
+    value_codelist,
+    value_spec,
+)
 from kaavamaaraysavustaja.core.ingest import normalization_preserves_content
 from kaavamaaraysavustaja.core.model import CodeRef, GroupProposal, Regulation, SourceUnit
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -46,11 +52,22 @@ class CheckContext:
     plan_level: str
     mode: str
 
+    def is_verbal_code(self, regulation: Regulation) -> bool:
+        """Verbal in Ryhti's sense (``sanallinenMaarays`` or a sub-code, also a restriction)."""
+        return is_verbal_code(self.kb, regulation.type)
+
     def is_verbal(self, regulation: Regulation) -> bool:
-        if regulation.type.value == VERBAL_PARENT:
-            return True
-        code = self.kb.index.by_uri(regulation.type.uri)
-        return bool(code and code.parent == VERBAL_PARENT)
+        """A plain verbal regulation. A restriction (rr, mrr, tr, mrk) is verbal in Ryhti but the
+        structure of its marking: it takes a sub-area and counts as a regulation of its own."""
+        return self.is_verbal_code(regulation) and not is_restriction_code(self.kb, regulation.type)
+
+    def text_regulations(self) -> list[Regulation]:
+        """Regulations whose content is the source text: plain verbal ones and restrictions with text."""
+        return [
+            r
+            for r in self.proposal.regulations
+            if self.is_verbal(r) or (self.is_verbal_code(r) and carries_text(r))
+        ]
 
     def is_quantity(self, regulation: Regulation) -> bool:
         code = self.kb.index.by_uri(regulation.type.uri)
@@ -145,9 +162,9 @@ def no_header_codes(ctx: CheckContext) -> Iterator[Finding]:
 @check
 def verbal_types(ctx: CheckContext) -> Iterator[Finding]:
     for n, reg in enumerate(ctx.proposal.regulations):
-        if ctx.is_verbal(reg) and not reg.verbal_types:
+        if ctx.is_verbal_code(reg) and not reg.verbal_types:
             yield Finding("Sanallisella määräyksellä ei ole sanallisen määräyksen lajia.", f"määräys {n + 1}")
-        if not ctx.is_verbal(reg) and reg.verbal_types:
+        if not ctx.is_verbal_code(reg) and reg.verbal_types:
             yield Finding(
                 f"Sanallisen määräyksen laji on sallittu vain sanallisella määräyksellä ({reg.type.value}).",
                 f"määräys {n + 1}",
@@ -359,10 +376,15 @@ def temporary_info_elsewhere(ctx: CheckContext) -> Iterator[Finding]:
 
 
 def signature_of_regulations(ctx: CheckContext) -> frozenset:
+    """The code combination compared with annex 4. *Väliaikainen määräys* is left out: Ryhti
+    requires it for temporary regulations (R-14), but annex 4 rows (mrr, mrk) do not list it."""
+    temporary, _ = temporary_codes(ctx.kb)
     items = set()
     for _, reg in ctx.structural():
         items.add(("laji", reg.type.value))
         for info in reg.additional_infos:
+            if info.type.value == temporary:
+                continue
             items.add(
                 (
                     "lisatieto",
@@ -438,8 +460,9 @@ def recommendation_obligation(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def number_in_text(ctx: CheckContext) -> Iterator[Finding]:
+    texts = ctx.text_regulations()
     for n, reg in enumerate(ctx.proposal.regulations):
-        if not ctx.is_verbal(reg) or not reg.value or not reg.value.text:
+        if reg not in texts or not reg.value or not reg.value.text:
             continue
         text = reg.value.text.get("fin", "")
         quantities = {
@@ -466,7 +489,7 @@ def number_in_text(ctx: CheckContext) -> Iterator[Finding]:
 @check
 def source_text_intact(ctx: CheckContext) -> Iterator[Finding]:
     unit = ctx.unit
-    verbal = [r for r in ctx.proposal.regulations if ctx.is_verbal(r)]
+    verbal = ctx.text_regulations()
     if not unit.normalized_text:
         if verbal:
             yield Finding("Sanallinen määräys ilman lähdetekstiä.")

@@ -100,5 +100,5 @@ def test_hybrid_drafting_gate(kb, hybrid, rule_based):
     _texts_are_the_users(projects)
     for project in projects:
         step = next(s for s in project.provenance if s.step == "kielimalli")
-        assert step.details["virheita"] == 0 and step.details["kehote"] == "prompts/v3 v3"
+        assert step.details["virheita"] == 0 and step.details["kehote"] == "prompts/v4 v4"
         assert validate_fragments(ryhti_json.project_fragments(project), kb.load_schema()) == {}

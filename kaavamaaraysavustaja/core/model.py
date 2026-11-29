@@ -18,9 +18,11 @@ from pathlib import Path
 from typing import Any
 
 # 2 (version 0.3.4): the user's structure edits (``edits``, ADR-0019). 3 (0.3.5): values that
-# are numbers, ranges or periods and regulations added by the user (ADR-0020). Older files load
-# unchanged.
-FORMAT_VERSION = 3
+# are numbers, ranges or periods and regulations added by the user (ADR-0020). 4 (0.4.0): the
+# user's version of a group (``versions``), the assistant's proposal kept for comparison and the
+# language model's suggestions for an edited group (ADR-0022); the edits of format 2–3 become
+# user versions when the file is opened. Older files load.
+FORMAT_VERSION = 4
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -43,6 +45,9 @@ METHODS = (
 STATUSES = ("ehdotus", "muokattu", "hyvaksytty", "hylatty")  # muokattu = the user edited the structure
 SEVERITIES = ("virhe", "varoitus", "huomio")
 EDIT_ACTIONS = ("lisaa_lisatieto", "poista_lisatieto", "lisaa_maarays", "poista_maarays")
+GROUP_TYPES = ("aluevaraus", "osa-alue", "viiva", "piste")  # Arho: Kaavamääräysryhmän tyyppi
+SUGGESTION_KINDS = ("lisatieto", "sanallisen_laji", "kaavamaarays", "kysymys", "huomautus")
+SUGGESTION_STATES = ("avoin", "otettu", "hylatty")
 
 
 @dataclass(frozen=True)
@@ -217,6 +222,61 @@ class SourcePlan:
 
 
 @dataclass
+class ModelSuggestion:
+    """A language model suggestion for a group the user edited (ADR-0022).
+
+    The model's answer does not replace the user's version: each difference is shown as a
+    suggestion that the user takes into use (``otettu``) or dismisses (``hylatty``) one by one.
+    ``lisatieto``: the information ``info`` (with the code ``value``) to the regulation
+    ``regulation``; ``sanallisen_laji``: the verbal regulation type ``verbal``; ``kaavamaarays``:
+    the regulation ``regulation`` with its ``infos``; ``kysymys``: the interpretation question
+    ``question``; ``huomautus``: a note on a conflict (only read).
+    """
+
+    id: str
+    kind: str  # lisatieto | sanallisen_laji | kaavamaarays | kysymys | huomautus
+    text: str  # in plain language
+    regulation: CodeRef | None = None
+    info: CodeRef | None = None
+    value: CodeRef | None = None
+    verbal: CodeRef | None = None
+    infos: list[AdditionalInfo] = field(default_factory=list)
+    question: InterpretationQuestion | None = None
+    quote: str | None = None
+    state: str = "avoin"
+    model: str = ""
+
+
+@dataclass
+class UserVersion:
+    """The user's version of a group (ADR-0022): the whole edited group, as Arho saves a group.
+
+    Verbal regulations and recommendations are stored only as spans of the source text
+    (``text_span``): the text is always read from the source (R-19). The unit is identified
+    by heading and letter code as in :class:`Decision`; ``source_hash`` tells whether the
+    source text is still the same (if not, the version is not used automatically) and
+    ``proposal_hash`` whether the assistant's proposal has changed since the version was made.
+    """
+
+    unit_id: str
+    heading: str | None
+    letter_code: str | None  # of the source unit (identification)
+    source_hash: str
+    title: dict[str, str] = field(default_factory=dict)
+    group_letter_code: str | None = None  # the letter code of the group (Kirjaintunnus)
+    group_type: str = ""  # aluevaraus | osa-alue | viiva | piste ("" = from the geometry)
+    geometry_types: list[str] = field(default_factory=list)
+    regulations: list[Regulation] = field(default_factory=list)  # in order; verbal text not stored
+    recommendation_spans: list[tuple[int, int]] = field(default_factory=list)
+    questions: list[InterpretationQuestion] = field(default_factory=list)  # taken from the model
+    proposal_hash: str = ""  # the assistant's proposal when the version was saved ("" = unknown)
+    changes: list[str] = field(default_factory=list)  # what the user changed, in plain language
+    by: str | None = None
+    at: str | None = None
+    basis: str = ""
+
+
+@dataclass
 class SourceUnit:
     """Määräysyksikkö: a marking with its text, or a general regulation block."""
 
@@ -239,6 +299,9 @@ class SourceUnit:
     parent_id: str | None = None  # numbered sub-area (K9): the marking it belongs to
     sub_index: str | None = None  # its number in the source ("1", "2" …)
     proposal: GroupProposal | None = None
+    # With a user version (ADR-0022): ``proposal`` is the user's, this the assistant's proposal.
+    assistant_proposal: GroupProposal | None = None
+    suggestions: list[ModelSuggestion] = field(default_factory=list)
 
 
 @dataclass
@@ -331,7 +394,8 @@ class ConversionProject:
     units: list[SourceUnit] = field(default_factory=list)
     policy_choices: list[PolicyChoice] = field(default_factory=list)
     decisions: list[Decision] = field(default_factory=list)
-    edits: list[StructureEdit] = field(default_factory=list)
+    edits: list[StructureEdit] = field(default_factory=list)  # format 2–3 only (become versions)
+    versions: list[UserVersion] = field(default_factory=list)  # the user's versions (ADR-0022)
     provenance: list[Provenance] = field(default_factory=list)
     format_version: int = FORMAT_VERSION
 
@@ -361,7 +425,12 @@ class ConversionProject:
             raise ValueError(
                 f"Muunnosprojektin muoto {version} on uudempi kuin tämä versio tukee ({FORMAT_VERSION})"
             )
-        return _from_plain(cls, data)
+        project = _from_plain(cls, data)
+        if version < 4:
+            from kaavamaaraysavustaja.core.versions import migrate_edits
+
+            migrate_edits(project)
+        return project
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=1) + "\n"

@@ -18,6 +18,7 @@ from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import match
+from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.ingest import is_upper_heading
 from kaavamaaraysavustaja.core.model import (
     AdditionalInfo,
@@ -36,6 +37,7 @@ from kaavamaaraysavustaja.core.model import (
     SourceDocument,
     SourceUnit,
     StructureEdit,
+    UserVersion,
     Value,
 )
 from kaavamaaraysavustaja.core.policy import describe_choice
@@ -79,8 +81,6 @@ class Context:
     keys: dict[str, int] = field(default_factory=dict)
     answers: dict[tuple[str, str], str] = field(default_factory=dict)  # (unit id, K-type) -> user option
     proposals: dict[str, GroupProposal] = field(default_factory=dict)  # unit id -> proposal (sub-areas)
-    edits: dict[str, list[StructureEdit]] = field(default_factory=dict)  # unit id -> the user's changes
-    edit_results: dict[str, list[edit_log.Applied]] = field(default_factory=dict)  # unit id -> applied
 
     def answer(self, unit: SourceUnit, kind: str) -> str | None:
         return self.answers.get((unit.id, kind))
@@ -387,16 +387,20 @@ def structure_from_mixed(ctx: Context, unit: SourceUnit, codes: list) -> Structu
     return Structure(regulations, rationale, ["alue"], None, None, "matala", "saanto")
 
 
-def letter_code_by_signature(ctx: Context, regulations: list[Regulation]) -> dict[str, Any] | None:
-    """Annex 4 row with the same code combination (for a letter code missing from the source)."""
-    from kaavamaaraysavustaja.core.rules.checks import signature_of_row
+def regulation_signature(kb: KnowledgeBase, regulations: list[Regulation]) -> set:
+    """The code combination compared with annex 4 rows (verbal types and *väliaikainen määräys*
+    left out: annex 4 does not list it for mrr and mrk, Ryhti requires it, R-14)."""
+    from kaavamaaraysavustaja.core.rules.checks import temporary_codes
 
+    temporary, _ = temporary_codes(kb)
     items = set()
     for reg in regulations:
         if reg.type.value in VERBAL_TYPES:
             continue
         items.add(("laji", reg.type.value))
         for info in reg.additional_infos:
+            if info.type.value == temporary:
+                continue
             items.add(
                 (
                     "lisatieto",
@@ -404,6 +408,14 @@ def letter_code_by_signature(ctx: Context, regulations: list[Regulation]) -> dic
                     info.value.code.value if info.value and info.value.code else None,
                 )
             )
+    return items
+
+
+def letter_code_by_signature(ctx: Context, regulations: list[Regulation]) -> dict[str, Any] | None:
+    """Annex 4 row with the same code combination (for a letter code missing from the source)."""
+    from kaavamaaraysavustaja.core.rules.checks import signature_of_row
+
+    items = regulation_signature(ctx.kb, regulations)
     if not items:
         return None
     for row in ctx.kb.annex.get(ctx.plan_level, []):
@@ -714,51 +726,8 @@ def k5_question(
     )
 
 
-def apply_user_edits(ctx: Context, unit: SourceUnit, structure: Structure) -> None:
-    """The user's changes on top of the structure (ADR-0019), before the letter code and title.
-
-    If the changed combination of codes is an annex 4 row, its letter code is used; otherwise
-    the letter code of the row the structure came from, with a note to check it.
-    """
-    user_edits = ctx.edits.get(unit.id)
-    if not user_edits:
-        return
-    base = structure.annex_row
-    if base is None and structure.method in ("koodisto", "saanto"):
-        base = letter_code_by_signature(ctx, structure.regulations)
-    applied = edit_log.apply(ctx.kb, structure.regulations, user_edits, edit_key(ctx, unit))
-    ctx.edit_results[unit.id] = applied
-    # A change without its regulation yet (e.g. a quantity added by the text) waits for finish().
-    structure.rationale += edit_log.rationale(ctx.kb, [a for a in applied if a.result != edit_log.NO_TARGET])
-    if not edit_log.changed(applied):
-        return
-    if not structure.geometry and any(edit_log.MAIN_USE in a.auto for a in applied):
-        structure.geometry = ["alue"]  # an area reservation added by the user
-    row = letter_code_by_signature(ctx, structure.regulations)
-    if row is not None:
-        structure.annex_row, structure.letter_code = row, row["kirjaintunnus"]
-        if row is not base:
-            structure.rationale.append(
-                Rationale(
-                    f"Muokattu koodiyhdistelmä vastaa liitteen 4 riviä {row['rivi']} "
-                    f"({row['kirjaintunnus']} {row['otsikko']}).",
-                    "vakioluettelo",
-                    "korkea",
-                    reference=f"Katja liite 4 / rivi {row['rivi']}",
-                )
-            )
-    elif base is not None and base.get("kirjaintunnus"):
-        structure.annex_row, structure.letter_code = base, base["kirjaintunnus"]
-        structure.rationale.append(
-            Rationale(
-                "Muokattu koodiyhdistelmä ei vastaa mitään liitteen 4 riviä. Liitteen 4 kirjaintunnus "
-                f"{base['kirjaintunnus']} on rivin {base['rivi']} ({base['otsikko']}) rakenteesta, josta "
-                "muokkaus alkoi: tarkista tunnus.",
-                "vakioluettelo",
-                "keskitaso",
-                reference=f"Katja liite 4 / rivi {base['rivi']}",
-            )
-        )
+# --------------------------------------------------------------------------------------
+# The user's version (ADR-0022) and the change list of the settings file (ADR-0019, ADR-0020)
 
 
 def edit_key(ctx: Context, unit: SourceUnit):
@@ -766,15 +735,98 @@ def edit_key(ctx: Context, unit: SourceUnit):
     return lambda code: ctx.key(unit.id, f"muokkaus-{code}")
 
 
-def apply_late_edits(ctx: Context, unit: SourceUnit, proposal: GroupProposal) -> None:
-    """Changes to a group that has no structure step (general regulation, not a regulation)."""
-    user_edits = ctx.edits.get(unit.id)
-    if not user_edits or unit.id in ctx.edit_results:
-        return
-    applied = edit_log.apply(ctx.kb, proposal.regulations, user_edits, edit_key(ctx, unit))
-    ctx.edit_results[unit.id] = applied
-    proposal.rationale += edit_log.rationale(ctx.kb, applied)
-    proposal.status = "muokattu"
+def apply_edit_list(
+    ctx: Context, unit: SourceUnit, proposal: GroupProposal, user_edits: list[StructureEdit]
+) -> tuple[GroupProposal, list[str], list[edit_log.Applied]]:
+    """The changes of a settings file (``muokkaukset``) on a copy of ``proposal``.
+
+    Returns the changed group, what changed (in plain language) and the results. If the changed
+    combination of codes is an annex 4 row, its letter code is used.
+    """
+    changed = copy.deepcopy(proposal)
+    applied = edit_log.apply(ctx.kb, changed.regulations, user_edits, edit_key(ctx, unit))
+    notes = [r.claim for r in edit_log.rationale(ctx.kb, applied)]
+    if not edit_log.changed(applied):
+        return changed, notes, applied
+    if not changed.geometry_types and any(edit_log.MAIN_USE in a.auto for a in applied):
+        changed.geometry_types = ["alue"]  # an area reservation added by the user
+    row = letter_code_by_signature(ctx, changed.regulations)
+    if row is not None and row.get("kirjaintunnus") and row["kirjaintunnus"] != changed.letter_code:
+        changed.letter_code = row["kirjaintunnus"]
+        notes.append(
+            f"Muokattu koodiyhdistelmä vastaa liitteen 4 riviä {row['rivi']} ({row['kirjaintunnus']} "
+            f"{row['otsikko']}), joten kirjaintunnus on {row['kirjaintunnus']}."
+        )
+    return changed, notes, applied
+
+
+def apply_versions(
+    ctx: Context,
+    project: ConversionProject,
+    versions: list[UserVersion],
+    user_edits: list[StructureEdit],
+    engine: Any,
+) -> list[str]:
+    """The user's versions are the result (ADR-0022); the assistant's proposal is kept.
+
+    A version whose source text has changed is kept but not used: the user decides. Changes
+    of a settings file are made on the version (or on the assistant's proposal) and saved as
+    the version. Returns warnings.
+    """
+    warnings: list[str] = []
+    stored: list[UserVersion] = []
+    by_unit = edit_log.by_unit(user_edits, project.units)
+    for unit in project.units:
+        assistant = unit.proposal
+        if assistant is None:
+            continue
+        version = versions_log.find(versions, unit)
+        edits_here = by_unit.get(unit.id, [])
+        usable = version is not None and version.source_hash == versions_log.source_hash(unit)
+        if version is not None and not usable:
+            stored.append(version)
+            warnings.append(
+                f"{unit.id} {unit.heading or ''}: lähdeteksti on muuttunut käyttäjän version jälkeen, joten "
+                "versiota ei käytetty (valitse Muokkaa-välilehdellä)."
+            )
+            unit.assistant_proposal = copy.deepcopy(assistant)
+            continue
+        if version is None and not edits_here:
+            continue
+        current = versions_log.to_proposal(unit, version, assistant) if version else assistant
+        if edits_here:
+            current, notes, applied = apply_edit_list(ctx, unit, current, edits_here)
+            warnings += [
+                f"{unit.id}: muokkausta {(a.edit.info or a.edit.regulation).value} ei voitu käsitellä "
+                "(ei kohdemääräystä)"
+                for a in applied
+                if a.result == edit_log.NO_TARGET
+            ]
+            version = versions_log.from_proposal(
+                unit,
+                current,
+                assistant=assistant,
+                group_type=version.group_type if version and version.group_type else None,
+                changes=[*(version.changes if version else []), *notes],
+                questions=version.questions if version else None,
+                by=next((e.by for e in reversed(edits_here) if e.by), None),
+                at=next((e.at for e in reversed(edits_here) if e.at), None),
+                basis="; ".join(e.basis for e in edits_here if e.basis.strip())
+                or (version.basis if version else ""),
+            )
+        if not version.proposal_hash:
+            version.proposal_hash = versions_log.proposal_hash(assistant)  # e.g. from a 0.3.x change list
+        stored.append(version)
+        unit.assistant_proposal = assistant
+        unit.proposal = versions_log.to_proposal(unit, version, assistant)
+        engine.apply(unit, plan_level=ctx.plan_level, mode=ctx.mode)
+        unit.proposal.confidence, unit.proposal.confidence_basis = versions_log.confidence(unit.proposal)
+    project.versions = stored + versions_log.unmatched(versions, project.units)
+    warnings += [
+        f"käyttäjän versiolle {v.heading or v.unit_id} ei löytynyt yksikköä"
+        for v in versions_log.unmatched(versions, project.units)
+    ]
+    return warnings
 
 
 def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
@@ -858,7 +910,6 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
             )
         questions.append(k5_question(ctx, unit, heading))
 
-    apply_user_edits(ctx, unit, structure)
     proposal.regulations = list(structure.regulations)
     rationale += structure.rationale
     proposal.geometry_types = structure.geometry or ([unit.geometry_hint] if unit.geometry_hint else [])
@@ -925,14 +976,6 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     finish(
         ctx, unit, proposal, structure.confidence, questions, rationale, start_index=len(proposal.regulations)
     )
-    if unit.id in ctx.edit_results:
-        applied = ctx.edit_results[unit.id]
-        waiting = [a.edit for a in applied if a.result == edit_log.NO_TARGET]
-        if waiting:  # e.g. the quantity of the text exists only now
-            later = edit_log.apply(ctx.kb, proposal.regulations, waiting, edit_key(ctx, unit))
-            proposal.rationale += edit_log.rationale(ctx.kb, later)
-            ctx.edit_results[unit.id] = [a for a in applied if a.result != edit_log.NO_TARGET] + later
-        proposal.status = "muokattu"  # the user's structure: not sent to the language model
     return proposal
 
 
@@ -963,25 +1006,6 @@ def structure_from_parent(ctx: Context, unit: SourceUnit) -> Structure | None:
             reference=f"yksikkö {unit.parent_id}",
         )
     ]
-    inherited = [
-        a
-        for a in ctx.edit_results.get(unit.parent_id or "", [])
-        if a.result in (edit_log.ADDED, edit_log.REMOVED)
-    ]
-    if inherited:  # ADR-0019: the user's changes of the parent come with its structure
-        rationale.append(
-            Rationale(
-                "Yläkohtaan tehdyt käyttäjän muutokset periytyvät: "
-                + "; ".join(
-                    f"{'lisätty' if a.result == edit_log.ADDED else 'poistettu'} {edit_log.info_text(ctx.kb, a.edit)}"
-                    for a in inherited
-                )
-                + ". Voit muuttaa niitä tämän alakohdan lisätiedoissa.",
-                "kayttaja",
-                "korkea",
-                reference=f"yksikkö {unit.parent_id}",
-            )
-        )
     return Structure(regulations, rationale, list(parent.geometry_types), None, None, "keskitaso", "saanto")
 
 
@@ -1069,19 +1093,7 @@ def apply_title_policy(
 def annex_row_by_signature(ctx: Context, regulations: list[Regulation]) -> dict[str, Any] | None:
     from kaavamaaraysavustaja.core.rules.checks import signature_of_row
 
-    items = set()
-    for reg in regulations:
-        if reg.type.value in VERBAL_TYPES:
-            continue
-        items.add(("laji", reg.type.value))
-        for info in reg.additional_infos:
-            items.add(
-                (
-                    "lisatieto",
-                    info.type.value,
-                    info.value.code.value if info.value and info.value.code else None,
-                )
-            )
+    items = regulation_signature(ctx.kb, regulations)
     if not items:
         return None
     for row in ctx.kb.annex.get(ctx.plan_level, []):
@@ -1177,6 +1189,16 @@ def finish(
     verbal, verbal_rationale = verbal_regulations(ctx, unit, start_index, development_zone=zone)
     proposal.regulations += verbal
     rationale += verbal_rationale
+    if edit_log.attach_restriction_text(ctx.kb, proposal.regulations):
+        rationale.append(
+            Rationale(
+                "Rajoitus on sanallinen kaavamääräys: lähdeteksti on rajoituksen tekstinä, kuten Ryhdissä ja "
+                "Arhossa.",
+                "saanto",
+                "korkea",
+                reference="Koodisto RY_Kaavamaarayslaji; Syken testiympäristö 29.11.2026",
+            )
+        )
     text = unit.normalized_text
     hits = [h for reg in verbal for h in reg.verbal_types]
     if len({h.uri for h in hits}) > 1:
@@ -1450,7 +1472,6 @@ def _keep_run(
 
 def propose(ctx: Context, unit: SourceUnit) -> GroupProposal:
     proposal = propose_general(ctx, unit) if unit.kind == "yleismaarays" else propose_marking(ctx, unit)
-    apply_late_edits(ctx, unit, proposal)
     ctx.proposals[unit.id] = proposal
     return proposal
 
@@ -1486,18 +1507,6 @@ def apply_targeted_additions(ctx: Context, units: list[SourceUnit]) -> None:
                         ctx.ref(ADDITIONAL_INFO_TYPE, addition["lisatieto"]),
                         Value("Code", code=CodeRef(uri, ctx.kb.codelist_version(value["koodisto"]))),
                     )
-                    if edit_log.removes(ctx.edits.get(target.id, []), info):
-                        target.proposal.rationale.append(
-                            Rationale(
-                                f"Yleismääräyksen kohdistusta {addition['lisatieto']} ei lisätty, koska käyttäjä "
-                                f"on poistanut sen ({ctx.describe('L-05')}).",
-                                "kayttaja",
-                                "korkea",
-                                quote=hint.sentence,
-                                reference=f"yksikkö {unit.id}",
-                            )
-                        )
-                        continue
                     main.additional_infos.append(info)
                     main.rationale.append(
                         Rationale(
@@ -1527,7 +1536,10 @@ def convert_units(
     map_title: str | None = None,
     decisions: list[Decision] | None = None,
     edits: list[StructureEdit] | None = None,
+    versions: list[UserVersion] | None = None,
 ) -> ConversionProject:
+    """Rule-based conversion. ``versions`` are the user's versions of groups (ADR-0022) and
+    ``edits`` changes of a settings file (``muokkaukset``), saved as user versions."""
     from kaavamaaraysavustaja.core import decisions as decision_log
     from kaavamaaraysavustaja.core.rules import RuleEngine
 
@@ -1535,7 +1547,6 @@ def convert_units(
     edits = list(edits or [])
     ctx = Context(kb, plan_level, mode, {c.id: c for c in choices}, name)
     ctx.answers = decision_log.apply_input_hints(kb, decisions, units)
-    ctx.edits = edit_log.by_unit(edits, units)
     engine = RuleEngine(kb)
     for unit in units:
         unit.proposal = propose(ctx, unit)
@@ -1574,25 +1585,30 @@ def convert_units(
     )
     warnings = decision_log.apply_answers(kb, project, decisions)
     decision_log.record(project, decisions)
-    project.edits = edit_log.record(edits, units)
     for unit in units:
         apply_recommendations(ctx, unit)
         engine.apply(unit, plan_level=plan_level, mode=mode)
         unit.proposal.confidence, unit.proposal.confidence_basis = overall_confidence(unit.proposal)
+    version_warnings = apply_versions(ctx, project, list(versions or []), edits, engine)
+    if project.versions and decisions:  # questions the user took from the model into a version
+        decision_log.apply_answers(kb, project, decisions)
+        for unit in units:
+            if unit.proposal and unit.proposal.status == "muokattu":
+                unit.proposal.confidence, unit.proposal.confidence_basis = versions_log.confidence(
+                    unit.proposal
+                )
     if decisions:
         provenance.details["ratkaisuja"] = len(decisions)
         provenance.details["ratkaisujen_varoitukset"] = warnings + [
             f"ratkaisulle {d.question_id} ({d.heading or d.unit_id}) ei löytynyt yksikköä"
             for d in decision_log.unmatched(decisions, units)
         ]
+    if project.versions or edits:
+        provenance.details["kayttajan_versioita"] = len(project.versions)
     if edits:
         provenance.details["muokkauksia"] = len(edits)
-        provenance.details["muokkausten_varoitukset"] = [
-            f"{unit_id}: muokkausta {(a.edit.info or a.edit.regulation).value} ei voitu käsitellä (ei kohdemääräystä)"
-            for unit_id, results in ctx.edit_results.items()
-            for a in results
-            if a.result == edit_log.NO_TARGET
-        ] + [
+    if version_warnings or edits:
+        provenance.details["muokkausten_varoitukset"] = version_warnings + [
             f"muokkaukselle {(e.info or e.regulation).value} ({e.heading or e.unit_id}) ei löytynyt yksikköä"
             for e in edit_log.unmatched(edits, units)
         ]
