@@ -6,7 +6,7 @@ point; it imports the QGIS-dependent ``plugin`` subpackage lazily so that the pu
 tested without QGIS.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 
 def classFactory(iface):  # noqa: N802 (QGIS API name)

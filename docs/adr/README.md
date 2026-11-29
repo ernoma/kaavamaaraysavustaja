@@ -27,3 +27,4 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0020](0020-arvolliset-lisatiedot-ja-kaavamaaraysten-lisays.md) | Luku-, arvoväli- ja aikaväliarvot sekä kaavamääräyksen lisäys käsin | hyväksytty (Arho-kirjaston arvovälit korjattu: ADR-0021; telakan muutosluettelo korvattu: ADR-0022) |
 | [0021](0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md) | Arvotyypit ja yksiköt Arhon asetuksista, aikaväli ja väliaikainen määräys | hyväksytty (T-18 kohdat 3–4 vahvistettu 30.11.2026) |
 | [0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md) | Käyttäjän versio ja kaavamääräysryhmän muokkaus telakassa Arhon lomakkeen tapaan | hyväksytty (korvaa ADR-0019:n ja ADR-0020:n muutosluettelon telakassa) |
+| [0023](0023-muokkauksesta-hyvaksytyiksi-muunnoksiksi-ja-sanastoon.md) | Muokkauksesta takaisin muunnokseen: hyväksytyt muunnokset, sanastoehdotukset ja mittari | hyväksytty |

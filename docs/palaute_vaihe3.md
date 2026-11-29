@@ -395,6 +395,66 @@ Kokeile (versio 0.4.0), käynnistä ensin QGIS uudelleen. Esimerkit ovat yleiska
 | 10 Tallennus, avaus ja vanha projekti | | |
 | 11 Kapea telakka | | |
 
+### Suunnitelman vaihe C (versio 0.4.1): muokkauksesta takaisin muunnokseen
+
+Tehty 30.11.2026
+([ADR-0023](adr/0023-muokkauksesta-hyvaksytyiksi-muunnoksiksi-ja-sanastoon.md)):
+
+- **Ehdotus hyväksytyiksi muunnoksiksi**: käyttäjän versiot viedään linjauksista vastaavan
+  hyväksyttäviksi (vientivalinta tai `kma learn`). Hyväksytty muunnos lisätään tietopohjaan
+  työkalulla `tools/approve_conversions.py`, ja sen jälkeen sama otsikko muuntuu suoraan
+  hyväksytyn mukaisesti.
+- **Muunnosraportin luku *Muokkaukset ja oppiminen***: mittari (sellaisenaan / muokattu,
+  rakenteen lähde, muutosten lajit), ehdotukset sanastoon toistuvista korjauksista ja
+  ehdotettavat ryhmät. CSV-raporttiin tulivat sarakkeet `muokattu` ja `muutokset`.
+- Muokkaa-välilehti kertoo, että tallennetun version voi ehdottaa hyväksytyksi muunnokseksi, ja
+  kun avustajan ehdotus vastaa versiota (esim. hyväksynnän jälkeen).
+
+Kokeile (versio 0.4.1), käynnistä ensin QGIS uudelleen. Kaavataso on *Yleiskaava*.
+
+1. **Muokattu ryhmä**: tee vaiheen B kokeilun askeleet 1–5 (*TYÖPAIKKOJEN ALUE*, *TP*,
+   *Asumisen alue* + osuus 30 % + sanallisen määräyksen laji) ja tallenna. Muokkaa-välilehden
+   lihavoitu teksti kertoo, että version voi ehdottaa hyväksytyksi muunnokseksi.
+2. **Vienti**: rastita *3 Vienti* -välilehdellä *Muunnosraportti (Markdown)* ja *Ehdotus
+   hyväksytyiksi muunnoksiksi (YAML)* ja paina **Vie**. Tulos kertoo, että ehdotuksessa on
+   1 ryhmä. Avaa `…_hyvaksyttavat.yaml` tekstieditorilla:
+   - kommenteissa ovat lähdeteksti, rakenne selkokielellä ja muutoksesi;
+   - itse merkinnässä on rakenne (esim. `asumisenAlue` ja osuus 30 %) ilman sanallista tekstiä.
+3. **Raportti**: avaa `…_raportti.md`. Luvussa *Muokkaukset ja oppiminen* on *käyttäjän
+   muokkaamia 1*, rakenteen lähde (*Katja-liite 4*) ja muutokset, esim. *kaavamääräys lisätty*.
+4. **Sanastoehdotus**: paina *Uusi muunnos*, valitse *Liitetty teksti* ja liitä:
+
+   ```
+   PARANNETTAVA TYÖPAIKKOJEN ALUE
+   Alue varataan työpaikoille.
+
+   PARANNETTAVA PALVELUJEN ALUE
+   Alue varataan palveluille.
+   ```
+
+   Muunna. Lisää kummankin ryhmän päämääräyksen kortille **+ Lisätieto** → *Kehitettävä*, anna
+   tarvittaessa sanalliselle määräykselle laji ja tallenna. Vie raportti. Luvussa *Ehdotukset
+   sanastoon* on ehdotus: otsikon alun sana *parannettava* → lisätieto *Kehitettävä*.
+5. **Valinnainen: hyväksyntä kokeiluna** (muuttaa säilön tietopohjaa, palautetaan lopuksi).
+   Aja säilössä PowerShellissä:
+   - `.\.venv\Scripts\python tools\approve_conversions.py <polku>\…_hyvaksyttavat.yaml --hyvaksyja kokeilu`
+   - `.\.venv\Scripts\python tools\build_knowledge.py`
+
+   Käynnistä QGIS uudelleen ja muunna askeleen 1 määräys uutena muunnoksena. Ryhmässä on heti
+   *Asumisen alue* ja osuus 30 %, perusteluna *Tampereen hyväksymä muunnos (kokeilu …)*, ja
+   varmuus on korkea. Palauta lopuksi tietopohja: `git checkout -- knowledge` ja käynnistä QGIS
+   uudelleen.
+6. Kavenna telakkaa: vientivalinnan teksti rivittyy, eikä mikään leikkaudu.
+
+| Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
+|---|---|---|
+| 1 Muokattu ryhmä ja Muokkaa-välilehden vihje | | |
+| 2 Ehdotus hyväksytyiksi muunnoksiksi (vienti ja tiedosto) | | |
+| 3 Raportin mittari | | |
+| 4 Sanastoehdotus | | |
+| 5 Hyväksyntä ja uusi muunnos (valinnainen) | | |
+| 6 Kapea telakka | | |
+
 ## T-01 Kokeilu
 
 ### A. Asennus ja käynnistys

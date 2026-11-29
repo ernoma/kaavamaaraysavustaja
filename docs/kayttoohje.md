@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.4.0, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.4.1, vaihe 3a)
 
 Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen Katja-asetuksen
 mukaiseksi kaavamääräysryhmäksi QGISissa, ilman Arhoa. Kokeiluversiossa muunnetaan yksi
@@ -13,6 +13,9 @@ arvovälit Arho-kirjastoon, yksiköt Arhon kirjoitusasulla (`k-m2`, `m3`) ja vä
 määräyksen aikaväli valinnaiseksi. Versio 0.4.0 tekee vaiheen B: kaavamääräysryhmää muokataan
 Muokkaa-välilehdellä Arhon kaavamääräysryhmälomakkeen tapaan, muutokset tallentuvat käyttäjän
 versiona ja näkyvät heti, ja kielimalli käsittelee myös muokatun ryhmän (vastaus ehdotuksina).
+Versio 0.4.1 tekee vaiheen C: muokatut ryhmät voi ehdottaa hyväksytyiksi muunnoksiksi, jolloin
+sama otsikko muuntuu jatkossa suoraan oikein, ja muunnosraportti kertoo, kuinka moni ryhmä
+muokattiin ja mitä sanastossa kannattaisi parantaa (luku 8, *Muokkauksesta oppiminen*).
 
 Avustaja on ennen kaikkea **yleiskaavoja** varten: strategiset yleiskaavat, vaiheyleiskaavat ja
 osayleiskaavat. Kaavataso on oletuksena *Yleiskaava*, ja kokeilut keskittyvät nyt
@@ -351,6 +354,7 @@ näet jokaisesta linjauksesta selitteen, valinnan ja sen **vaikutuksen**.
 | `<nimi>_raportti.md` / `.html` | muunnosraportti kaavoittajan kielellä |
 | `<nimi>.ryhti.json` | Ryhti-JSON: kaavamääräysryhmät ja yleismääräysryhmät (sama kuin *Ryhti-JSON*-välilehti) |
 | `<nimi>.arho.yaml` | valinnainen Arhon kaavamääräysryhmäkirjasto (ryhmät, joissa on sääntövirheitä, jätetään pois, ellei toisin valita); luvut ja arvovälit yksiköineen, ei aikavälejä |
+| `<nimi>_hyvaksyttavat.yaml` | valinnainen ehdotus hyväksytyiksi muunnoksiksi: käyttäjän versiot linjauksista vastaavan hyväksyttäviksi (alla) |
 
 **Arho-kirjasto ja aikaväli**: Arhon kirjastomuodossa on kentät luvulle ja arvovälille
 (`numeric_value`, `numeric_range_min`, `numeric_range_max`, `unit`), mutta ei aikavälille.
@@ -369,6 +373,43 @@ lähettää ryhmät (enintään valittu määrä) Syken julkiseen validointiraja
 testikaavana; kaavatason havainnot suodatetaan pois. Hyväksytty ryhmä näkyy muodossa *✔ …:
 Ryhti hyväksyi ryhmän, ei havaintoja*. Havainto näytetään selkokielisenä, ja Ryhdin
 sääntötunniste on sulkeissa. Tarvitset Syken avaimen (luku 2).
+
+### Muokkauksesta oppiminen
+
+Kun korjaat ryhmän Muokkaa-välilehdellä, korjaus koskee vain tätä muunnosta. Jotta samaa ei
+tarvitse korjata uudelleen, avustaja kokoaa korjauksista ehdotuksia tietopohjaan:
+
+- **Ehdotus hyväksytyiksi muunnoksiksi** (vientivalinta, `<nimi>_hyvaksyttavat.yaml`): kaikki
+  käyttäjän versiot, joissa ei ole sääntövirheitä. Tiedostossa on jokaisen ryhmän rakenne ilman
+  sanallista tekstiä sekä tarkistusta varten kommentteina lähdeteksti, rakenne selkokielellä ja
+  tekemäsi muutokset. Vienti kertoo, jos ryhmää ei ehdoteta (esim. sääntövirhe tai sama otsikko
+  eri rakenteella).
+- **Hyväksyntä**: linjauksista vastaava tarkistaa tiedoston ja hyväksyy valitut ryhmät
+  (`python tools\approve_conversions.py <tiedosto> --hyvaksyja yleiskaavoitus`). Ne lisätään
+  tiedostoon `knowledge/org/tampere/hyvaksytyt.yaml`, ja tietopohja rakennetaan uudelleen.
+  Hyväksyjäksi kirjataan yksikkö tai rooli, ei henkilön nimeä.
+- **Seuraavalla kerralla** sama otsikko ja kirjaintunnus muuntuvat samalla kaavatasolla suoraan
+  hyväksytyn mukaisesti korkealla varmuudella (perustelu *Tampereen hyväksymä muunnos*). Jos
+  lähdeteksti on eri, rakenne tulee hyväksytystä, mutta sanallisen määräyksen lajit tulevat
+  sanastosta ja varmuus on keskitaso. Tarkista silloin arvot ja lajit.
+- Jos olet jo tallentanut ryhmästä käyttäjän version, Muokkaa-välilehti kertoo, kun avustajan
+  ehdotus vastaa sitä. Silloin voit palauttaa ehdotuksen (*Palauta ehdotus*).
+
+**Muunnosraportin luku *Muokkaukset ja oppiminen***:
+
+- *Mittari*: kuinka moni ryhmä muunnettiin sellaisenaan ja kuinka moni muokattiin. Taulukot
+  näyttävät rakenteen lähteen (Katja-liite 4, hyväksytty muunnos, koodien nimet, sanasto,
+  käyttäjän ratkaisu, kielimalli) ja muutosten lajit, esim. *lisätieto lisätty* tai
+  *sanallisen määräyksen laji lisätty*. Suuri muokattujen osuus jossakin lähteessä kertoo,
+  mitä tietopohjassa kannattaa parantaa.
+- *Ehdotukset sanastoon*: toistuvat korjaukset (vähintään kahdessa ryhmässä), esim. otsikon alun
+  sana, jonka lisäsit aina lisätiedoksi, tai sanallisen määräyksen laji, jonka lisäsit tai
+  poistit. Kehittäjä päättää sanaston muutoksista.
+- *Ehdotukset hyväksytyiksi muunnoksiksi*: ryhmät, jotka viennin ehdotustiedostoon tulisi.
+
+CSV-raportissa on sarakkeet `rakenteen_lahde`, `muokattu` ja `muutokset`. Komentorivillä
+`kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto ehdotukset.yaml]` kokoaa saman
+usealta muunnokselta ja kirjoittaa ehdotuksen hyväksytyiksi muunnoksiksi.
 
 ## 9 Aiemman muunnoksen jatkaminen
 
@@ -417,6 +458,8 @@ aikaväli on valinnainen, joten `arvo` voi puuttua.)
   myöhemmin (suunnitelman vaihe D). Sanallista tekstiä ei muokata telakassa.
 - Avustajan parannukset (uusi linjaus tai tietopohja) eivät päivity käyttäjän versioon; ero
   näytetään, ja *Palauta ehdotus* ottaa uuden ehdotuksen.
+- Hyväksyttyjä muunnoksia ei vielä ole: ne hyväksyy linjauksista vastaava (tehtävä T-22).
+  Sanastoehdotukset ovat suuntaa antavia, eikä sanasto muutu itsestään.
 - Kielimalli ehdottaa vain koodiarvoja; luvut, arvovälit ja aikavälit annetaan itse.
 - Rajoitusmerkintä saa avustajalta sääntövirheet, kunnes annat sille sanallisen määräyksen lajin
   ja määräaikaiselle väliaikaisen määräyksen (Muokkaa-välilehdellä).

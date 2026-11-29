@@ -108,6 +108,15 @@ kehotteet, Ryhti-skeema ja linjaukset. Tietopohja on niiden yhdistelmä, jolla o
 **Vakiomääräysluettelo (standard regulation list)**:
 Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`).
 
+**Käyttäjän versio (user version)**:
+Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
+kohta lähteessä (ADR-0022). Koodissa `UserVersion`.
+
+**Hyväksytty muunnos (approved conversion)**:
+Linjauksista vastaavan hyväksymä merkinnän rakenne (`org/tampere/hyvaksytyt.yaml`), jota
+sääntöpohjainen muunnos käyttää samalle otsikolle, kirjaintunnukselle ja kaavatasolle.
+Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
+
 ## Arkkitehtuurisäännöt
 
 1. **Ydin ilman QGISia.** `core`, `knowledge`, `exporters` ja `validation` eivät tuo `qgis`-,
@@ -123,7 +132,9 @@ Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`).
    kaavamääräykset ja avustajan täydennykset lisätietojen arvoihin; arvotyypit ja yksiköt tulevat
    Arhon asetuksista `lahtoaineistot/arho/`, rakentaja tekee `rules/arvotyypit.yaml`, ADR-0021),
    `rules/sanasto_v1.yaml` (täsmäyksen sanasto), `org/tampere/linjaukset.yaml` (linjaukset,
-   ADR-0008, ADR-0010), `org/tampere/hyvaksytyt.yaml` (hyväksytyt muunnokset),
+   ADR-0008, ADR-0010), `org/tampere/hyvaksytyt.yaml` (hyväksytyt muunnokset; lisätään työkalulla
+   `tools/approve_conversions.py`, ADR-0023; ensimmäinen merkintä muuttaa samankaltaisten
+   ryhmien kehotteen esimerkkejä, joten tallenteet tarkistetaan),
    `prompts/v1/`–`prompts/v4/` (kehotteet, aktiivinen v4: `kehote.yaml`, `jarjestelmaohje.md`,
    `jarjestelmaohje_laadinta.md`, `konteksti.md`, `laadintaohje.md`, `kayttajan_versio.md`,
    `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022; VOOKA-pyynnön ja
@@ -167,6 +178,8 @@ python -m venv .venv
 | Muunnos (sääntöpohjainen) | `.\.venv\Scripts\kma convert work\kooste.txt --kartta 1 [--linjaus L-03=kappaleittain] [--asetukset valinnat.yaml]` |
 | Hybridimuunnos (arvio / ajo) | `.\.venv\Scripts\kma convert work\kooste.txt --kartta 1 --kielimalli claude --arvio` ja `… --budjetti 3 [--projekti aiempi.kma.json]` |
 | Tarkistus (säännöt, skeema, Syke) | `.\.venv\Scripts\kma validate <projekti>.kma.json [--syke]` |
+| Muokkauksista oppiminen (mittari, sanastoehdotukset, hyväksyttävät) | `.\.venv\Scripts\kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto work\sanastoehdotukset.yaml]` |
+| Hyväksytyt muunnokset tietopohjaan (sitten rakennus) | `.\.venv\Scripts\python tools\approve_conversions.py <nimi>_hyvaksyttavat.yaml --hyvaksyja <yksikkö> [--valitse 1,3] [--kuiva]` |
 | Arviointi testiaineistolla | `.\.venv\Scripts\python tools\evaluate.py [--yksikot] [--hybridi claude] [--vertailu]` |
 | Laadintatilan arviointi (uudet määräykset) | `.\.venv\Scripts\python tools\evaluate.py --laadinta [--hybridi claude] [--vertailu]` |
 | Hybridin arviointi live (arvio ensin, tallentaa vastaukset) | `.\.venv\Scripts\python tools\evaluate.py --hybridi claude --live --arvio` |

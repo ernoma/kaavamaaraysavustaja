@@ -2,8 +2,10 @@
 
 - Tila: **ehdotus 29.11.2026**. **Vaihe A tehty 29.11.2026** (versio 0.3.6,
   [ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)). **Vaihe B tehty
-  30.11.2026** (versio 0.4.0, [ADR-0022](adr/0022-kayttajan-versio-ja-muokkaus-telakassa.md));
-  vaiheet C–D tekemättä. Käyttäjä päätti luvun 9 kohdat 30.11.2026 (tehtävä T-18): muokkaus telakassa,
+  30.11.2026** (versio 0.4.0, [ADR-0022](adr/0022-kayttajan-versio-ja-muokkaus-telakassa.md)).
+  **Vaihe C tehty 30.11.2026** (versio 0.4.1,
+  [ADR-0023](adr/0023-muokkauksesta-hyvaksytyiksi-muunnoksiksi-ja-sanastoon.md)); vaihe D
+  palautteen mukaan. Käyttäjä päätti luvun 9 kohdat 30.11.2026 (tehtävä T-18): muokkaus telakassa,
   käyttäjän versio, ja kielimallin on voitava käsitellä myös muokattua ryhmää (luku 5).
 - Painotus: avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat,
   vaiheyleiskaavat, osayleiskaavat). Käyttäjätestaus ja esimerkit keskittyvät nyt niihin.
@@ -321,17 +323,41 @@ oppia se:
 - Myöhemmin käyttäjän versioita voi käyttää kielimallin esimerkkeinä. Tämä vaatii kehotteen
   version noston ja tallenteiden uusinnan (CLAUDE.md, sääntö 4).
 
+*Tehty vaiheessa C 30.11.2026 (versio 0.4.1, ADR-0023). Toteutus poikkesi luonnoksesta
+seuraavasti:*
+
+- *Ehdotus hyväksytyiksi muunnoksiksi tehdään viennissä (Vienti → Ehdotus hyväksytyiksi
+  muunnoksiksi) tai komennolla `kma learn`, ei omalla painikkeella Muokkaa-välilehdellä. Mukana
+  ovat kaikki käytössä olevat käyttäjän versiot, joissa ei ole sääntövirheitä. Muokkaa-välilehti
+  kertoo mahdollisuudesta.*
+- *Hyväksyjä käyttää työkalua `tools/approve_conversions.py`. Työkalu tarkistaa koodit ja lisää
+  merkinnät tiedostoon `hyvaksytyt.yaml`, minkä jälkeen tietopohja rakennetaan uudelleen.*
+- *Hyväksytyn muunnoksen muotoon tulivat arvot (luku, arvoväli, aikaväli), muiden koodistojen
+  koodit, tyyppi, kaavataso, lähdetekstin tiiviste ja sanalliset määräykset lajeineen. Jos
+  lähdeteksti on muuttunut, rakenne on hyväksytyn mukainen, mutta sanallisen määräyksen lajit
+  tulevat sanastosta ja varmuus on keskitaso.*
+- *Sanastoehdotuksiin tulivat myös K5-ratkaisut (otsikon sana → kaavamääräyslaji), poistetut
+  lajit ja niiden tuonut vartalo, sanallisen määräyksen kaavamääräyslaji (L-04) ja numeroarvon
+  tuntematon yksikkö.*
+- *Mittari näyttää myös rakenteen lähteen (Katja-liite 4, hyväksytty muunnos, koodien nimet,
+  sanasto, käyttäjän ratkaisu, kielimalli), ja CSV-raportissa ovat sarakkeet `muokattu` ja
+  `muutokset`.*
+- *Käyttäjän versioita ei vielä käytetä kielimallin esimerkkeinä (vaihe D). Hyväksytyt
+  muunnokset ovat esimerkkejä kuten ennenkin, esimerkkien muodossa.*
+
 ## 8 Vaiheistus
 
 | Vaihe | Sisältö | Laajuus |
 |---|---|---|
 | **A** (0.3.6) ✔ tehty 29.11.2026 | Arho-kirjastoon arvovälit (`numeric_range_min/max`), aikavälistä ilmoitus. R-21: väliaikaisen aikaväli huomioksi, uusi huomio väliaikaisesta muussa kuin määräaikaisessa (R-22). Yksiköt Arhon kirjoitusasulla (Syke-tarkistus). Arvotyypit Arhon asetuksista dataksi. ADR-0020:n korjaus. ADR-0021. | pieni; ainoa käyttöliittymämuutos valintaruutu *Anna aikaväli* |
 | **B** (0.4.0) ✔ tehty 30.11.2026 | Muokkaus telakassa Arhon lomakkeen tapaan ja käyttäjän versio (ADR-0022), kielimallin ehdotukset muokatulle ryhmälle (luku 5): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
-| **C** (0.4.x) | Muokkauksesta takaisin muunnokseen (luku 7): hyväksytyn muunnoksen ehdotus, sanastoehdotukset, raportin mittari. | keskikokoinen |
+| **C** (0.4.1) ✔ tehty 30.11.2026 | Muokkauksesta takaisin muunnokseen (luku 7): hyväksytyn muunnoksen ehdotus, sanastoehdotukset, raportin mittari (ADR-0023). | keskikokoinen |
 | **D** (tarpeen mukaan) | Kaavoitusteema, aihetunniste, ryhmänumero, ruotsinkielinen otsikko, yleismääräysryhmien muokkaus, laajuus *kaikki samankaltaiset*, kielimallin esimerkit. | palautteen mukaan |
 
-Vaihe A tehtiin 29.11.2026 (0.3.6) ja vaihe B 30.11.2026 (0.4.0, ADR-0022). Kokeilu on tehtävä
-T-20 ([`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)).
+Vaihe A tehtiin 29.11.2026 (0.3.6), vaihe B 30.11.2026 (0.4.0, ADR-0022) ja vaihe C 30.11.2026
+(0.4.1, ADR-0023). Vaiheen B kokeilu on tehtävä T-20 ja vaiheen C kokeilu T-21
+([`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)). Hyväksyttyjen muunnosten hyväksyntä on
+tehtävä T-22.
 
 ## 9 Päätettävät asiat (T-18)
 
