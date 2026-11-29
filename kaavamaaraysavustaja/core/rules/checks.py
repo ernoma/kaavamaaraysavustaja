@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from kaavamaaraysavustaja.core import match
 from kaavamaaraysavustaja.core.edits import (
     carries_text,
+    code_name,
     is_restriction_code,
     is_verbal_code,
     value_codelist,
@@ -162,8 +163,16 @@ def no_header_codes(ctx: CheckContext) -> Iterator[Finding]:
 @check
 def verbal_types(ctx: CheckContext) -> Iterator[Finding]:
     for n, reg in enumerate(ctx.proposal.regulations):
-        if ctx.is_verbal_code(reg) and not reg.verbal_types:
+        if ctx.is_verbal_code(reg) and not reg.verbal_types and ctx.is_verbal(reg):
             yield Finding("Sanallisella määräyksellä ei ole sanallisen määräyksen lajia.", f"määräys {n + 1}")
+        elif ctx.is_verbal_code(reg) and not reg.verbal_types:
+            # A restriction (rr, mrr, tr, mrk): Ryhti treats it as verbal even without text.
+            yield Finding(
+                f"Kaavamääräykseltä ”{code_name(ctx.kb, reg.type)}” puuttuu sanallisen määräyksen laji. "
+                "Ryhti käsittelee rajoitusta sanallisena määräyksenä ja vaatii sille lajin, vaikka "
+                "tekstiä ei olisi. Valitse laji kortilta (esim. Rakentamismääräys).",
+                f"määräys {n + 1}",
+            )
         if not ctx.is_verbal_code(reg) and reg.verbal_types:
             yield Finding(
                 f"Sanallisen määräyksen laji on sallittu vain sanallisella määräyksellä ({reg.type.value}).",

@@ -135,6 +135,18 @@ def test_r03_verbal_types(engine):
     assert severities(engine, GOOD, "R-03") == []
 
 
+def test_r03_restriction_without_text_names_the_restriction(engine):
+    """mrr without text: Ryhti still wants a verbal type, but the message must not claim the group
+    has a verbal regulation (user feedback 29.11.2026)."""
+    restriction = reg("maaraAikainenRakentamisrajoitus", i("osaAlue"), i("valiaikainenMaarays"))
+    found = results(engine, unit(restriction, letter="mrr", text=""), "R-03")
+    assert [r.severity for r in found] == ["virhe"]
+    assert "Sanallisella" not in found[0].message
+    assert "rajoitus" in found[0].message and "lajin" in found[0].message
+    restriction.verbal_types = [v("rakentamismaarays")]
+    assert results(engine, unit(restriction, letter="mrr", text=""), "R-03") == []
+
+
 def test_r04_r05_quantity(engine):
     ok = unit(
         reg("keskustatoimintojenAlue", i("paakayttotarkoitus")),
