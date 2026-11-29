@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.3.5, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.3.6, vaihe 3a)
 
 Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen Katja-asetuksen
 mukaiseksi kaavamääräysryhmäksi QGISissa, ilman Arhoa. Kokeiluversiossa muunnetaan yksi
@@ -7,7 +7,10 @@ määräys kerrallaan (tai lyhyt liitetty teksti). Palaute kirjataan tiedostoon
 [`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)). Versio 0.3.1 korjasi ensimmäisen
 palautekierroksen havainnot P1-01–P1-09, versio 0.3.2 toisen kierroksen havainnot P2-01–P2-03
 ja versiot 0.3.3–0.3.5 havainnon P3-01 (kaavamääräyslajin, lisätietojen ja niiden arvojen
-sekä useamman kaavamääräyksen valinta koodistosta).
+sekä useamman kaavamääräyksen valinta koodistosta). Versio 0.3.6 tekee ryhmän muokkauksen
+suunnitelman vaiheen A ([`suunnitelma_kaavamaaraysryhman_muokkaus.md`](suunnitelma_kaavamaaraysryhman_muokkaus.md)):
+arvovälit Arho-kirjastoon, yksiköt Arhon kirjoitusasulla (`k-m2`, `m3`) ja väliaikaisen
+määräyksen aikaväli valinnaiseksi.
 
 Ehdotus on aina ehdotus: avustaja perustelee jokaisen valinnan ja kysyy monitulkintaiset kohdat,
 ja sinä päätät. Mitään ei toimiteta Ryhtiin.
@@ -42,7 +45,7 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
 4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai työkalurivin
    painike. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
    sääntöjä avustaja käyttää (esim. *Koodistot ja säännöt: marraskuu 2026*). Kun viet hiiren
-   rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-3) on avustajan
+   rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-4) on avustajan
    käyttämä koodistojen, Katja-asetuksen liitteen 4, tarkistussääntöjen, linjausten ja
    kielimallin ohjeiden kokonaisuus, ja sen tunnus kirjataan muunnokseen, jotta tuloksen voi
    toistaa.
@@ -237,14 +240,19 @@ poistopainiketta; se näkyy perusteluissa ja raportissa.
    valitse listasta (kuvaus näkyy alla) ja anna tarvittaessa arvo:
    - **koodi** (*käyttötarkoituskohdistus*, *poisluettava käyttötarkoitus*): valitse
      kaavamääräyslaji listasta;
-   - **luku** (*käyttötarkoituksen osuus kerrosalasta* % tai k-m², *osuus rakennustilavuudesta*,
-     *osuus maapinta-alasta*): positiivinen kokonaisluku, yksikkö näkyy kentän vieressä;
+   - **luku** (*käyttötarkoituksen osuus kerrosalasta* % tai k-m2, *osuus rakennustilavuudesta*
+     % tai m3, *osuus maapinta-alasta* %; asemakaavassa myös *autopaikkojen sijoittuminen
+     sallittu*, arvona korttelin numero): positiivinen kokonaisluku, yksikkö näkyy kentän
+     vieressä;
    - **arvoväli** (*kerrokset, joita määräys koskee*, vain asemakaavassa): alku ja loppu, esim.
      1–1;
-   - **aikaväli** (*väliaikainen määräys*): alkamis- ja päättymispäivä.
+   - **aikaväli** (*väliaikainen määräys*), **valinnainen**: jos haluat antaa alkamis- ja
+     päättymispäivän, rastita **Anna aikaväli**, jolloin päivämääräkentät tulevat käyttöön.
+     Ilman rastia lisätieto tallentuu ilman aikaväliä.
 
-   Paina **Lisää lisätieto**. Jos lisäät saman lisätiedon uudella luvulla, uusi arvo korvaa
-   vanhan.
+   Arvotyypit ja yksiköt ovat samat kuin Arhossa (Arhon asetuksista, kirjoitusasu `k-m2`, `m3`,
+   `%`). Paina **Lisää lisätieto**. Jos lisäät saman lisätiedon uudella arvolla, uusi arvo korvaa
+   vanhan; väliaikaisen määräyksen voi lisätä uudelleen ilman aikaväliä tai aikavälin kanssa.
 4. **Poista**: valitse lisätieto ja paina **Poista lisätieto**; perua tai palauttaa voi samasta
    painikkeesta.
 
@@ -268,11 +276,19 @@ Huomaa:
   aluevarauksen pääkäyttötarkoituksen poisto antaa virheen (R-08), suureeseen sallitaan vain
   *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (R-05), ja lisätiedolla on oltava
   lajinsa edellyttämä arvo (R-21). Korjaa poistamalla tai palauttamalla.
+- **Väliaikainen määräys** kuuluu aina yhdelle kaavamääräykselle (kohta *Määräys*), ja se kertoo,
+  että juuri se kaavamääräys on väliaikainen. Se on tarkoitettu määräaikaisille
+  kaavamääräyksille (*määräaikainen rakentamisrajoitus*, *määräaikainen kielto rakennuksen
+  rakentamiseksi*), joille se on pakollinen (virhe R-14). Muulla kaavamääräyksellä, esimerkiksi
+  aluevarauksella, se saa huomion R-22, koska aluevaraus itse tuskin on väliaikainen; Ryhti
+  sallii sen. Puuttuva aikaväli on huomio (R-21): Ryhti hyväksyy väliaikaisen määräyksen ilman
+  aikaväliä.
 - Kirjaintunnus: jos muokattu koodiyhdistelmä vastaa liitteen 4 riviä, tunnus otetaan siltä
   riviltä (esim. *Teollisuusalue* + *Varastoalue* → T, *Teollisuusalue* + *ympäristö asettaa …* →
   TY). Muuten käytetään sen rivin tunnusta, josta rakenne tuli (esim. TP), ja perustelu kehottaa
   tarkistamaan sen.
-- Arho-kirjastoon ei vielä viedä arvovälejä eikä aikavälejä (Ryhti-JSONiin viedään).
+- Arho-kirjastoon viedään luvut ja arvovälit. Aikaväli ei siirry Arho-kirjastoon, koska
+  kirjastomuodossa ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (luku 8).
 - **Muokattua ryhmää ei lähetetä kielimallille.** Jos ryhmälle on aiempi kielimallin vastaus, se
   käytetään uudelleen ilman kustannusta ja muutokset tehdään sen päälle. Voimassa olevan
   määräyksen sanallinen teksti säilyy aina ennallaan.
@@ -309,7 +325,18 @@ näet jokaisesta linjauksesta selitteen, valinnan ja sen **vaikutuksen**.
 | `<nimi>.kma.json` | muunnosprojekti: syöte, ehdotukset, perustelut, ratkaisut ja kielimallin vastaukset; avaa myöhemmin *Avaa aiempi muunnos* -painikkeella |
 | `<nimi>_raportti.md` / `.html` | muunnosraportti kaavoittajan kielellä |
 | `<nimi>.ryhti.json` | Ryhti-JSON: kaavamääräysryhmät ja yleismääräysryhmät (sama kuin *Ryhti-JSON*-välilehti) |
-| `<nimi>.arho.yaml` | valinnainen Arhon kaavamääräysryhmäkirjasto (ryhmät, joissa on sääntövirheitä, jätetään pois, ellei toisin valita) |
+| `<nimi>.arho.yaml` | valinnainen Arhon kaavamääräysryhmäkirjasto (ryhmät, joissa on sääntövirheitä, jätetään pois, ellei toisin valita); luvut ja arvovälit yksiköineen, ei aikavälejä |
+
+**Arho-kirjasto ja aikaväli**: Arhon kirjastomuodossa on kentät luvulle ja arvovälille
+(`numeric_value`, `numeric_range_min`, `numeric_range_max`, `unit`), mutta ei aikavälille.
+Väliaikaisen määräyksen aikaväli jätetään siksi pois kirjastosta (lisätieto itse on mukana).
+Vienti kertoo sen tuloksessa (*Huomautus: Väliaikainen määräys: aikaväli … ei siirry
+Arho-kirjastoon …; Ryhti-JSONissa se on mukana*), ja sama tieto on raportin kohdassa
+*Arho-kirjasto* ja kirjaston kuvauksessa. Ryhti-JSONissa aikaväli on mukana.
+
+Yksiköt kirjoitetaan kuten Arhossa ja koodistojen kuvauksissa: `k-m2`, `m3`, `%` ja
+tehokkuusluvulle `k-m2/m2`. Tekstistä tunnistetaan edelleen sekä `k-m²` että `k-m2`. Syken
+testiympäristö hyväksyi nämä yksiköt 29.11.2026; Ryhti ei tarkista yksikön kirjoitusasua.
 
 Paikallinen Ryhti-skeematarkistus jää QGISissa tekemättä, koska `jsonschema`-paketti
 puuttuu; tämä ei ole virhe (ks. T-15, jos haluat sen). **Validoi Syken testiympäristössä**
@@ -324,8 +351,9 @@ sääntötunniste on sulkeissa. Tarvitset Syken avaimen (luku 2).
 rakenteen muutoksineen ja linjausvalintoineen. Yhden määräyksen syöte palautuu kenttiin;
 liitetty teksti liitetään uudelleen. *Muunna* tai *Aja uudelleen ratkaisuin* säilyttää
 ratkaisut ja muutokset ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää
-syötteen, ratkaisut, muutokset ja tuloksen. Version 0.3.5 projekteja ei voi avata vanhemmilla
-versioilla (projektin muoto 3); vanhemmat projektit avautuvat.
+syötteen, ratkaisut, muutokset ja tuloksen. Version 0.3.5–0.3.6 projekteja ei voi avata
+vanhemmilla versioilla (projektin muoto 3); vanhemmat projektit avautuvat. Aiemmin tallennetussa
+tuloksessa yksikkö voi olla `k-m²`; uudelleenajo päivittää sen muotoon `k-m2`.
 
 Komentorivillä `kma convert … --projekti aiempi.kma.json` käyttää aiemman projektin ratkaisut ja
 muutokset. Asetustiedostoon voi kirjoittaa muutokset kenttään `muokkaukset`, esim.
@@ -347,7 +375,8 @@ muokkaukset:
 ```
 
 (`poista: <laji>` poistaa lisätiedon ja `poista_maarays: <laji>` kaavamääräyksen; `tunnus`
-tunnistaa merkinnän otsikon lisäksi.)
+tunnistaa merkinnän otsikon lisäksi. Väliaikaisen määräyksen (`lisaa: valiaikainenMaarays`)
+aikaväli on valinnainen, joten `arvo` voi puuttua.)
 
 ## 10 Tunnetut rajoitukset
 
@@ -356,7 +385,15 @@ tunnistaa merkinnän otsikon lisäksi.)
 - Rakenteeseen vaikutetaan ratkaisuilla, linjausvalinnoilla, kaavamääräyslajin valinnalla
   koodistosta (kun sopivaa Katja-koodia ei ole) ja lisätietojen lisäyksellä ja poistolla.
   Otsikon, kirjaintunnuksen ja geometrian muokkaus sekä suureen lisäys käsin puuttuvat vielä.
-  Rakenteen muutos koskee vain yhtä merkintää (ei laajuutta *kaikki samankaltaiset*).
+  Rakenteen muutos koskee vain yhtä merkintää (ei laajuutta *kaikki samankaltaiset*). Lisätiedon
+  kohde valitaan erikseen, eikä kaavamääräyksen poisto vie sen lisätietoja mukanaan (palaute
+  P3-02 ja P3-03); nämä korjaa suunnitelman vaiheen B muokkausikkuna.
+- Rajoitusmerkinnät (esim. *mrr Alue, jota koskee määräaikainen rakentamisrajoitus*, *rr*, *tr*,
+  *mrk*) muuntuvat vielä puutteellisesti: niiden kaavamääräyslaji on koodistossa sanallisen
+  määräyksen alakoodi, joten tulokseen tulee sääntövirheitä (R-03, R-09, R-19), eikä
+  *Muokkaa*-välilehti tarjoa niitä lisätiedon kohteeksi. Väliaikaista määräystä ei siksi voi
+  vielä lisätä määräaikaiselle rakentamisrajoitukselle telakassa.
+- Väliaikaisen määräyksen aikaväli ei siirry Arho-kirjastoon (kirjastomuodossa ei ole kenttää).
 - Laadintatilan muotoiluehdotuksia ei ole.
 - Välityspalvelinta ei ole testattu (tällä työasemalla sitä ei tarvita).
 - Käyttöliittymä on vain suomeksi.

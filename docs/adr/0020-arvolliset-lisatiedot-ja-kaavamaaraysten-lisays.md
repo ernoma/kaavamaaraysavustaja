@@ -58,6 +58,10 @@ Arvovälin voi siis viedä Arho-kirjastoon, ja vienti korjataan suunnitelman
 vaiheessa A. Aikavälille Arhossa ei ole kenttää. Syken testiympäristö hyväksyy väliaikaisen määräyksen
 myös ilman arvoa, joten R-21 muutetaan aikavälin osalta huomioksi (vaihe A).
 
+Toteutettu versiossa 0.3.6 ([ADR-0021](0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)):
+arvovälit viedään Arho-kirjastoon, aikavälistä kerrotaan, arvotyypit ja yksiköt tulevat Arhon
+asetuksista ja yksiköt kirjoitetaan kuten Arhossa (`k-m2`, `m3`).
+
 ## Seuraukset
 
 - Kielimallin pyyntö ei muuttunut: muokattua ryhmää ei lähetetä, ja muiden ryhmien rakenne on

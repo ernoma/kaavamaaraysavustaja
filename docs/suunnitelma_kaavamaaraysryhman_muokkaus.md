@@ -1,6 +1,8 @@
 # Suunnitelma: kaavamääräysryhmän muokkaus Arhon tapaan
 
-- Tila: **ehdotus 29.11.2026**, ei toteutettu. Päätettävät asiat ovat luvussa 9 (tehtävä T-18).
+- Tila: **ehdotus 29.11.2026**. **Vaihe A tehty 29.11.2026** (versio 0.3.6,
+  [ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)); vaiheet B–D
+  tekemättä. Päätettävät asiat ovat luvussa 9 (tehtävä T-18).
 - Lähteet:
   - kokeilun havainnot P3-02–P3-04 ([`palaute_vaihe3.md`](palaute_vaihe3.md));
   - Arho-lisäosan lähdekoodi, [GispoCoding/arho-qgis-plugin](https://github.com/GispoCoding/arho-qgis-plugin),
@@ -101,17 +103,17 @@ lomakkeessa ryhmä näkyy kortteina, ja *Muokkaa kaavamääräysryhmää* avaa s
 | Sanallinen määräys | Teksti ja *Laji* (sanallisen määräyksen lajit, lisättävissä ja poistettavissa) | Teksti lähteestä. **Lajia ei voi valita**, joten tarkistussäännön R-03 virhettä (laji puuttuu) ei voi korjata. |
 | Lisätieto | **Kaavamääräyksen kortin sisällä**, oma arvokenttä ja *Poista lisätieto* | Erillinen osio. Kohde valitaan *Määräys*-valikosta, ja lisätty kaavamääräys on valittavissa vasta uudelleenajon jälkeen. |
 | Kaavamääräyksen poisto | Lisätiedot poistuvat mukana | Lisätiedon muutos jää "orvoksi" (P3-03) |
-| Arvotyypit | Desimaali, kokonaisluku, arvoväli, teksti ja koodi. **Aikaväliä ei ole.** | Lisäksi aikaväli |
-| Yksiköt | `k-m2`, `m3`, `%`, `prosentti`, `m` … | `k-m²`, `k-m³`, `%` |
-| Väliaikainen määräys | Ei arvokenttää | Aikaväli pakollinen (R-21) |
+| Arvotyypit | Desimaali, kokonaisluku, arvoväli, teksti ja koodi. **Aikaväliä ei ole.** | Lisäksi aikaväli. 0.3.6: arvotyypit Arhon asetuksista |
+| Yksiköt | `k-m2`, `m3`, `%`, `prosentti`, `m` … | `k-m²`, `k-m³`, `%`; 0.3.6: `k-m2`, `m3`, `%` kuten Arhossa |
+| Väliaikainen määräys | Ei arvokenttää | Aikaväli pakollinen (R-21); 0.3.6: valinnainen, huomiot R-21 ja R-22 |
 | Suositus | *Kaavasuositus*: sisältö, suositusnumero ja teema | Lähdetekstin kappale K13:n mukaan |
-| Kirjastomuoto | `format_version` 2. Arvokentät `value_data_type`, `numeric_value`, `numeric_range_min`, `numeric_range_max`, `unit`, `text_value`, `code_list`, `code_value` ja `code_title`. | Arvovälit ja aikavälit jätetään pois |
+| Kirjastomuoto | `format_version` 2. Arvokentät `value_data_type`, `numeric_value`, `numeric_range_min`, `numeric_range_max`, `unit`, `text_value`, `code_list`, `code_value` ja `code_title`. | Arvovälit ja aikavälit jätetään pois; 0.3.6: arvovälit mukana, aikavälistä huomautus |
 | Tarkistus | Ryhdin validointi tallennettaessa ja lähetettäessä | Avustajan tarkistussäännöt uudelleenajossa ja Syken validointi viennissä |
 
 Korjaus ADR-0020:een: ADR-0020 sanoo, että kirjastomuodon arvovälikentät on vielä varmistettava.
 Ne on kuitenkin varmistettu Arhon lähdekoodista (`AttributeValue.from_template_dict` ja
 tietokantakentät `numeric_range_min` ja `numeric_range_max`), joten **arvovälin voi viedä
-Arho-kirjastoon**. Aikavälille Arhossa ei ole kenttää.
+Arho-kirjastoon**. Aikavälille Arhossa ei ole kenttää. Korjaus tehtiin versioon 0.3.6 (vaihe A).
 
 ## 4 Tavoite: muokkausikkuna kuin Arhossa
 
@@ -207,6 +209,19 @@ muoto kasvaa (4), ja vanhat projektit avautuvat.
 
 ## 6 Arvot ja Arho-kirjasto
 
+*Tehty vaiheessa A 29.11.2026 (versio 0.3.6, ADR-0021). Toteutus poikkesi suunnitelmasta
+seuraavasti:*
+
+- *Myös tehokkuusluku saa Arhon ja koodiston kuvauksen yksikön `k-m2/m2` (ennen ilman yksikköä).*
+- *Syke hyväksyi myös keksityn yksikön, eli Ryhti ei tarkista yksikön kirjoitusasua (liite B).*
+- *Pois jäävä aikaväli kerrotaan myös kirjaston kuvauksessa.*
+- *Väliaikaiselle määräykselle tuli erillinen huomio R-22 (ei R-14:n alatapaus).*
+- *Rajoitusmerkinnät (`rr`, `mrr`, `tr`, `mrk`) muuntuvat puutteellisesti. Niiden
+  kaavamääräyslaji on sanallisen määräyksen alakoodi, joten tulokseen tulee virheet R-03, R-09 ja
+  R-19, eikä Muokkaa-välilehti tarjoa niitä lisätiedon kohteeksi. Väliaikaista määräystä ei
+  siksi voi vielä lisätä määräaikaiselle rakentamisrajoitukselle. Asia korjataan ennen vaihetta B
+  tai sen yhteydessä (luku 4: väliaikainen määräys ensisijaisesti määräaikaisille).*
+
 - **Arvotyypit ja yksiköt dataksi Arhon asetusten mukaan.** Arhon `additional_information.yaml`
   (lisätiedot) ja `kaavamaaraykset.yaml` (kaavamääräysten arvot) kopioidaan lähdeaineistoksi
   `lahtoaineistot/arho/` (commit ja lisenssi `LAHDE.md`:hen). Tietopohjan rakentaja tekee
@@ -251,13 +266,13 @@ oppia se:
 
 | Vaihe | Sisältö | Laajuus |
 |---|---|---|
-| **A** (0.3.6) | Arho-kirjastoon arvovälit (`numeric_range_min/max`), aikavälistä ilmoitus. R-21: väliaikaisen aikaväli huomioksi, uusi huomio väliaikaisesta muussa kuin määräaikaisessa. Yksiköt Arhon kirjoitusasulla (Syke-tarkistus). Arvotyypit Arhon asetuksista dataksi. ADR-0020:n korjaus. | pieni, ei käyttöliittymämuutoksia |
-| **B** (0.4.0) | Muokkausikkuna ja käyttäjän versio (ADR-0021): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista. Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
+| **A** (0.3.6) ✔ tehty 29.11.2026 | Arho-kirjastoon arvovälit (`numeric_range_min/max`), aikavälistä ilmoitus. R-21: väliaikaisen aikaväli huomioksi, uusi huomio väliaikaisesta muussa kuin määräaikaisessa (R-22). Yksiköt Arhon kirjoitusasulla (Syke-tarkistus). Arvotyypit Arhon asetuksista dataksi. ADR-0020:n korjaus. ADR-0021. | pieni; ainoa käyttöliittymämuutos valintaruutu *Anna aikaväli* |
+| **B** (0.4.0) | Muokkausikkuna ja käyttäjän versio (ADR-0022): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
 | **C** (0.4.x) | Muokkauksesta takaisin muunnokseen (luku 7): hyväksytyn muunnoksen ehdotus, sanastoehdotukset, raportin mittari. | keskikokoinen |
 | **D** (tarpeen mukaan) | Kaavoitusteema, aihetunniste, ryhmänumero, ruotsinkielinen otsikko, yleismääräysryhmien muokkaus, laajuus *kaikki samankaltaiset*, kielimallin esimerkit. | palautteen mukaan |
 
-Vaiheen A voi tehdä heti. Vaihe B korvaa telakan nykyisen *Muokkaa*-välilehden, joten sen
-korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata tehdä erikseen.
+Vaihe A tehtiin 29.11.2026 (0.3.6). Vaihe B korvaa telakan nykyisen *Muokkaa*-välilehden, joten
+sen korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata tehdä erikseen.
 
 ## 9 Päätettävät asiat (T-18)
 
@@ -265,9 +280,11 @@ korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata tehdä
    ikkuna (leveys, Arhon käytäntö).
 2. **Käyttäjän versio (A) vai muutosluettelo (B)**, luku 5? *Suositus*: käyttäjän versio.
 3. **Yksiköt** Arhon kirjoitusasulla (`k-m2`, `m3`) vai yläindeksein (`k-m²`, `k-m³`)?
-   *Suositus*: Arhon mukaan, jos Syke hyväksyy.
+   *Suositus*: Arhon mukaan, jos Syke hyväksyy. *Vaiheessa A (0.3.6) toteutettu suosituksen
+   mukaan, koska Syke hyväksyi (liite B); vahvistus odottaa.*
 4. **Väliaikaisen määräyksen aikaväli** valinnainen vai pakollinen? *Suositus*: valinnainen
-   (Ryhti ja Arho), huomio jos puuttuu.
+   (Ryhti ja Arho), huomio jos puuttuu. *Vaiheessa A (0.3.6) toteutettu suosituksen mukaan;
+   vahvistus odottaa.*
 5. Tarvitaanko **ruotsinkielinen otsikko** (Arho tukee) ja **kaavoitusteemat** jo vaiheessa B?
 
 ## 10 Testaus ja hyväksyminen
@@ -316,3 +333,18 @@ Synteettinen testikaava (`ryhti_json.synthetic_plan`), yksi ryhmä kerrallaan:
     `PositiveDecimalRange` hylättiin;
   - toinen käyttötarkoitus (asumisen alue + pääkäyttötarkoitus): hyväksytty.
 - Väliaikaisuus: luvun 2 taulukko.
+
+Vaihe A, 29.11.2026: ryhmät tehtiin muuntimella, ja vain yksikkö vaihdettiin ennen lähetystä.
+Suureryhmien sanalliselle määräykselle annettiin sanallisen määräyksen laji (ilman sitä Ryhti
+hylkää ryhmän säännöllä `verbal-regulation-codevalue`, yksiköstä riippumatta).
+
+| Tapaus | Ryhti |
+|---|---|
+| työpaikkojen alue + osuus kerrosalasta 2 000 `k-m2` (`PositiveNumeric`) | hyväksyy |
+| työpaikkojen alue + osuus rakennustilavuudesta 5 000 `m3` | hyväksyy |
+| työpaikkojen alue + väliaikainen määräys ilman arvoa (avustajan oma vienti) | hyväksyy |
+| sallittu kerrosala 6 000 `k-m2` (suure) | hyväksyy |
+| sallittu kerrosala 6 000 `k-m²` (vertailu) | hyväksyy |
+| tehokkuusluku 0,6 `k-m2/m2` (`PositiveDecimal`) | hyväksyy |
+| tehokkuusluku 0,6 ilman yksikköä (vertailu) | hyväksyy |
+| keksitty yksikkö `xyz` suureessa ja lisätiedossa | hyväksyy: yksikön kirjoitusasua ei tarkisteta |

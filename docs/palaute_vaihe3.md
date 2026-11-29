@@ -232,7 +232,63 @@ suunnitelman, jolla ryhmän muokkaus toimii mahdollisimman samoin kuin Arhossa:
 |---|---|---|---|---|
 | P3-02 | Muokkaa: lisätiedon kohde | Kun lisättiin osuus kerrosalasta 30 %, liittyikö se Työpaikkojen alueeseen vai Asumisen alueeseen? | Työpaikkojen alueeseen (päämääräykseen). Lisätty kaavamääräys on kohteena valittavissa vasta uudelleenajon jälkeen, eikä kohde näy selvästi. Osuus kuuluisi sille kaavamääräykselle, jonka käyttötarkoitusta se koskee (tässä Asumisen alue). | Suunnitelma luvut 2 ja 4: lisätiedot kaavamääräyksen kortin sisällä kuten Arhossa |
 | P3-03 | Muokkaa: kaavamääräyksen poisto | Kun Asumisen alue poistettiin, osuus jäi. Eikö sen pitäisi poistua samalla? | Osuus oli Työpaikkojen alueella. Jos se olisi ollut Asumisen alueella, se jäisi nykyisessä toteutuksessa "orvoksi" muutokseksi (perustelussa "ei voitu käsitellä"). Arhossa lisätieto poistuu kaavamääräyksen mukana. | Suunnitelma luku 5: käyttäjän versio, poisto vie lisätiedot mukanaan |
-| P3-04 | Muokkaa: väliaikainen määräys | Mihin kaavamääräykseen väliaikainen määräys liittyy, vai koko ryhmään? | Ryhdissä lisätieto kuuluu aina yhteen kaavamääräykseen. Väliaikainen määräys on tarkoitettu määräaikaisille kaavamääräyksille, joille Ryhti sen vaatii. Syke hyväksyy sen ilman arvoa ja aikavälin kanssa. Arhossa sille ei ole arvokenttää. | Suunnitelma luvut 2 ja 6: aikaväli valinnaiseksi, huomio muussa kuin määräaikaisessa |
+| P3-04 | Muokkaa: väliaikainen määräys | Mihin kaavamääräykseen väliaikainen määräys liittyy, vai koko ryhmään? | Ryhdissä lisätieto kuuluu aina yhteen kaavamääräykseen. Väliaikainen määräys on tarkoitettu määräaikaisille kaavamääräyksille, joille Ryhti sen vaatii. Syke hyväksyy sen ilman arvoa ja aikavälin kanssa. Arhossa sille ei ole arvokenttää. | Suunnitelma luvut 2 ja 6: aikaväli valinnaiseksi, huomio muussa kuin määräaikaisessa. Tehty 0.3.6 (alla) |
+
+### Suunnitelman vaihe A (versio 0.3.6): arvot, yksiköt ja väliaikainen määräys
+
+Tehty 29.11.2026 ([ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)):
+
+- Arho-kirjastoon viedään arvovälit (esim. kerrokset 1–2). Aikaväli ei siirry, koska
+  kirjastomuodossa ei ole kenttää. Vienti, raportti ja kirjaston kuvaus kertovat sen, ja
+  Ryhti-JSONissa aikaväli on mukana.
+- Yksiköt kirjoitetaan kuten Arhossa: `k-m2`, `m3` ja `%`, tehokkuusluvulle `k-m2/m2`. Syken
+  testiympäristö hyväksyi ne. Se hyväksyi myös keksityn yksikön, eli Ryhti ei tarkista
+  kirjoitusasua.
+- Väliaikaisen määräyksen aikaväli on valinnainen (P3-04): *Muokkaa*-välilehdellä on valintaruutu
+  **Anna aikaväli**. Puuttuva aikaväli on huomio (R-21). Uusi huomio R-22 tulee, kun väliaikainen
+  määräys on muulla kuin määräaikaisella kaavamääräyksellä (esim. Työpaikkojen alue).
+- Arvotyypit ja yksiköt tulevat Arhon asetuksista (tietopohja TP-2026.11-4).
+- Lisätiedon kohde (P3-02) ja poisto kaavamääräyksen mukana (P3-03) korjataan vaiheessa B
+  (muokkausikkuna).
+- Ei vielä mahdollista: väliaikaisen määräyksen lisäys määräaikaiselle rakentamisrajoitukselle
+  telakassa. Rajoitusmerkinnät (esim. *mrr*) muuntuvat vielä puutteellisesti
+  ([käyttöohje](kayttoohje.md) luku 10).
+
+Kokeile (versio 0.3.6), käynnistä ensin QGIS uudelleen:
+
+1. Muunna sama voimassa oleva määräys kuin versiossa 0.3.4 ja valitse kaavamääräyslajiksi
+   *Työpaikkojen alue* (askeleet 1–2 edellä). Avaa välilehti **Muokkaa**.
+2. *Lisätiedot*: kirjoita "väliaikainen" ja valitse *Väliaikainen määräys*. Arvorivillä lukee
+   *aikaväli (valinnainen)*, valintaruutu **Anna aikaväli** on tyhjä ja päivämäärät ovat harmaina.
+   Paina **Lisää lisätieto** rastimatta ja sitten **Aja uudelleen muutoksin**. Yksikkö saa merkin
+   ✔. Tarkistuksessa on kaksi huomiota: R-21 (*… ei ole annettu arvoa: aikaväli …*) ja R-22
+   (*Lisätieto väliaikainen määräys on kaavamääräyksessä tyopaikkojenAlue …*). Virheitä ei ole.
+3. Valitse uudelleen *Väliaikainen määräys* ja rastita **Anna aikaväli**. Anna 1.1.2027–31.12.2030,
+   paina **Lisää lisätieto** ja aja uudelleen. Rakenteessa lukee *Väliaikainen määräys:
+   1.1.2027–31.12.2030*. R-21:n huomio poistuu, R-22 jää.
+4. Lisää *Käyttötarkoituksen osuus kerrosalasta (k-m2)* (hakusana "osuus"). Yksikkö kentän
+   vieressä on **k-m2**. Anna 2000, lisää ja aja uudelleen. *Ryhti-JSON*-välilehdellä lukee
+   `"unitOfMeasure": "k-m2"`.
+5. *3 Vienti*: rastita **Arhon kaavamääräysryhmäkirjasto** ja paina **Vie**. Tuloksessa lukee
+   *Huomautus: Väliaikainen määräys: aikaväli 1.1.2027–31.12.2030 ei siirry Arho-kirjastoon …;
+   Ryhti-JSONissa se on mukana*. Raportin kohta *Arho-kirjasto* ja `.arho.yaml`-tiedoston
+   `description` kertovat saman. `.ryhti.json`:ssa aikaväli on mukana.
+6. Arvoväli Arho-kirjastoon: paina **Uusi muunnos** ja valitse **Kaavataso** *Asemakaava*, *Voimassa
+   oleva määräys* ja *Yksi määräys*. Otsikko on *ASUINKERROSTALOJEN KORTTELIALUE*, kirjaintunnus
+   *AK* ja teksti *Korttelialueelle saa rakentaa asuinkerrostaloja. Pysäköinti on sijoitettava
+   pihakannen alle.* Paina **Muunna**. *Muokkaa → Lisätiedot*: valitse hakusanalla "kerrokset"
+   *Kerrokset, jota määräys koskee*, anna 1–2, lisää ja aja uudelleen. Vie Arho-kirjasto.
+   `.arho.yaml`:ssa lisätiedolla on `value_data_type: NumericRange`, `numeric_range_min: 1` ja
+   `numeric_range_max: 2`.
+7. Kavenna telakkaa. Valintaruudun *Anna aikaväli* teksti ja päivämäärät eivät saa leikkautua.
+
+| Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
+|---|---|---|
+| 1–3 Väliaikainen määräys ilman aikaväliä ja aikavälin kanssa | | |
+| 4 Yksikkö k-m2 | | |
+| 5 Vienti: aikavälin huomautus | | |
+| 6 Arvoväli Arho-kirjastoon | | |
+| 7 Kapea telakka | | |
 
 ## T-01 Kokeilu
 
