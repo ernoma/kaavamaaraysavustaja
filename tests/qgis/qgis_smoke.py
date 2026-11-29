@@ -12,11 +12,12 @@ adapter (cost estimate before the call, no network) and one real ``QgsTask`` run
 round 1 (0.3.1): plain-language header and policy choices, map choice only for a text with
 several maps, one pasted marking, who resolved a question and the policy switch in the card,
 the Ryhti JSON view, the file name suggestion and export without overwriting. Round 3
-(0.3.3–0.3.4): a regulation type from the code list (K5) and additional information added,
-given a value, removed and restored on the Muokkaa tab, kept in the project and on
-reopening; numbers, periods and a second regulation (0.3.5); an optional period ("Anna
-aikaväli"), notes R-21 and R-22 and the Arho export telling that a period is left out (0.3.6);
-screenshots of the narrow dock drawn off screen (no window is shown).
+(0.3.3): a regulation type from the code list (K5). Phase B (0.4.0, ADR-0022): the Muokkaa tab
+like Arho's regulation group form – cards, additional information inside a card with its
+value, the verbal regulation type, the live check, the difference to the proposal, saving the
+user's version without a re-run, removal with the information, Peru and Palauta ehdotus, a
+temporary building restriction with an optional period, and the language model suggestions
+of an edited group; screenshots of the narrow dock drawn off screen (no window is shown).
 No API key is used; settings go to a separate organisation (``KMA-savutesti``).
 """
 
@@ -462,208 +463,166 @@ def run() -> None:
         "kortti: oma koodiratkaisu muutettavissa",
     )
 
-    # -- 2d. Additional information added and removed by the user (P3-01, ADR-0019) ----------
+    # -- 2d. The group edited like Arho's form and saved as the user's version (ADR-0022) ------
+    # Yleiskaava, feedback P3-02–P3-04: Työpaikkojen alue + Asumisen alue, the share 30 % for
+    # Asumisen alue, removal, a temporary regulation for a temporary building restriction.
     show_offscreen(dock)
     dock.tabs.setCurrentIndex(1)
     dock.detail_tabs.setCurrentIndex(2)
     check(
-        dock.detail_tabs.tabText(2) == "Muokkaa" and not dock.add_box.isHidden(),
-        "Muokkaa-välilehti: lisäys mahdollinen",
+        dock.detail_tabs.tabText(2) == "Muokkaa" and not dock.group_box.isHidden(), "Muokkaa: ryhmän tiedot"
     )
     check(
-        "Päämääräys: Työpaikkojen alue" in dock.edit_main.text()
-        and dock.info_list.item(0).text() == "Pääkäyttötarkoitus (avustajan ehdotus)",
-        "päämääräys ja avustajan lisätieto",
+        dock.group_title.text() == dock.project.units[0].proposal.title["fin"]
+        and dock.group_code.text() == "TP"
+        and dock.group_type.currentData() == "aluevaraus",
+        "otsikko, kirjaintunnus ja tyyppi",
     )
-    check("välilehdellä Muokkaa" in dock.detail.toHtml(), "ehdotus ohjaa Muokkaa-välilehdelle")
-    dock.info_search.setCurrentIndex(dock.info_search.findData(QUALITY))
+    cards = dock.card_widgets
     check(
-        "kaavamääräyksellä määrätään" in dock.info_desc.text() and dock.value_row.isHidden(),
-        "lisätiedon kuvaus näkyy, ei arvoa",
-    )
-    dock.add_info()
-    check(
-        "⏳" in dock.edit_pending.text() and "⏳" in dock.info_list.item(1).text(),
-        "lisäys odottaa uudelleenajoa",
-    )
-    check("lisätietojen muutoksia" in dock.json_notes.text(), "Ryhti-JSON kertoo odottavasta muutoksesta")
-    screenshot(dock, out, "lisatiedot_1_lisays")
-    dock.convert()
-    p = dock.project.units[0].proposal
-    check(
-        infos_of(p) == [("paakayttotarkoitus", None), (QUALITY, None)]
-        and p.letter_code == "TP"
-        and not p.results("virhe")
-        and p.status == "muokattu",
-        "lisätieto rakenteessa (P3-01)",
-    )
-    check(dock.detail_tabs.currentIndex() == 2, "Muokkaa-välilehti pysyy auki uudelleenajossa")
-    check(
-        dock.info_list.item(1).text().endswith("(lisäsit)") and dock.edit_pending.isHidden(),
-        "lisäys tehty, ei odottavia",
-    )
-    check("Käyttäjä lisäsi lisätiedon" in dock.detail.toHtml(), "perustelu Perustelut-osassa")
-    check(QUALITY in dock.json_view.toPlainText(), "Ryhti-JSON näyttää lisätiedon")
-    dock.info_search.setCurrentIndex(dock.info_search.findData("kayttotarkoituskohdistus"))
-    check(not dock.value_row.isHidden() and dock.value_search.count() > 100, "arvo valitaan koodistosta")
-    dock.value_search.setCurrentIndex(dock.value_search.findData("teollisuusalue"))
-    check("Teollisuusalue" in dock.value_search.currentText(), "arvo valittu")
-    screenshot(dock, out, "lisatiedot_2_arvo")
-    dock.add_info()
-    dock.info_list.setCurrentRow(0)
-    check(dock.info_item_button.text() == "Poista lisätieto", "poistopainike avustajan lisätiedolle")
-    dock.change_info_item()
-    check("poistetaan" in dock.info_list.item(0).text(), "poisto odottaa uudelleenajoa")
-    dock.convert()
-    p = dock.project.units[0].proposal
-    check(
-        ("kayttotarkoituskohdistus", "teollisuusalue") in infos_of(p)
-        and "paakayttotarkoitus" not in [i for i, _ in infos_of(p)],
-        "arvollinen lisätieto lisätty, pääkäyttötarkoitus poistettu",
+        "Työpaikkojen alue (päämääräys)" in cards[0].title.text()
+        and any("Pääkäyttötarkoitus" in r.label for r in cards[0].card.infos)
+        and len(cards[0].info_remove_buttons) == 1,
+        "kaavamääräyskortti ja lisätieto kortin sisällä",
     )
     check(
-        [r.rule_id for r in p.results("virhe")] == ["R-08"] and dock.units.item(0).text().startswith("✖"),
-        "poiston seuraus näkyy sääntövirheenä",
-    )
-    check("tarkistussääntö R-08" in dock.detail.toHtml(), "virhe selkokielisenä")
-    removed = next(i for i in range(dock.info_list.count()) if "poistit" in dock.info_list.item(i).text())
-    dock.info_list.setCurrentRow(removed)
-    check(dock.info_item_button.text() == "Palauta lisätieto", "poistetun voi palauttaa")
-    screenshot(dock, out, "lisatiedot_3_poistettu")
-    dock.change_info_item()
-    dock.convert()
-    p = dock.project.units[0].proposal
-    check("paakayttotarkoitus" in [i for i, _ in infos_of(p)] and not p.results("virhe"), "palautettu")
-    dock.export_dir.setText(str(out))
-    dock.export_stem.setText("lisatiedot")
-    dock.export()
-    saved = ConversionProject.load(out / "lisatiedot.kma.json")
-    check(
-        sorted(e.info.value for e in saved.edits) == ["kayttotarkoituskohdistus", QUALITY],
-        "muokkaukset tallessa projektissa",
-    )
-    report = (out / "lisatiedot_raportti.md").read_text(encoding="utf-8")
-    check("Käyttäjä lisäsi lisätiedon" in report, "perustelu raportissa")
-    dock.new_conversion()
-    check(
-        dock.edits == [] and dock.info_box.isHidden() and dock.reg_box.isHidden(),
-        "uusi muunnos tyhjentää muokkaukset",
-    )
-    dock.load_project(saved)
-    check(len(dock.edits) == 2 and dock.edit_pending.isHidden(), "aiempi muunnos: muokkaukset palautuvat")
-    dock.convert()
-    check(infos_of(dock.project.units[0].proposal) == infos_of(p), "uudelleenajo avatusta muunnoksesta")
-
-    # -- 2e. A number, a period and a second regulation (ADR-0020) ----------------------------
-    choose_info(dock, "kayttotarkoituksenOsuusKerrosalastaPros")
-    check(
-        not dock.number_row.isHidden() and dock.number_unit.text() == "%" and dock.value_row.isHidden(),
-        "luvulle oma kenttä ja yksikkö",
-    )
-    dock.number_value.setValue(30)
-    screenshot(dock, out, "muokkaa_1_luku")
-    dock.add_info()
-    choose_info(dock, "valiaikainenMaarays")
-    check(not dock.period_row.isHidden() and dock.number_row.isHidden(), "aikavälille omat kentät")
-    # ADR-0021: the period is optional; the dates are used only when "Anna aikaväli" is ticked
-    check(
-        not dock.period_given.isHidden()
-        and not dock.period_given.box.isChecked()
-        and not dock.period_row.isEnabled()
-        and "(valinnainen)" in dock.value_label.text(),
-        "aikaväli valinnainen: päivämäärät käytössä vasta, kun Anna aikaväli on valittu",
-    )
-    dock.period_given.box.setChecked(True)
-    check(dock.period_row.isEnabled(), "Anna aikaväli ottaa päivämäärät käyttöön")
-    dock.period_begin.setDate(QDate(2027, 1, 1))
-    dock.period_end.setDate(QDate(2030, 12, 31))
-    screenshot(dock, out, "muokkaa_2_aikavali")
-    dock.add_info()
-    check(
-        dock.edits[-1].amount is not None and dock.edits[-1].amount.end == "2030-12-31", "aikaväli tallessa"
-    )
-    check(
-        "Työpaikkojen alue (tyopaikkojenAlue) – päämääräys" in dock.reg_list.item(0).text()
-        and not dock.reg_box.isHidden(),
-        "kaavamääräykset listattu",
+        "Kuten Arhon" in dock.detail.toHtml() or "Arhon" in dock.detail.toHtml(),
+        "ehdotus ohjaa Muokkaa-välilehdelle",
     )
     dock.reg_search.setCurrentIndex(dock.reg_search.findData("asumisenAlue"))
-    check("asuminen" in dock.reg_desc.text().lower() or dock.reg_desc.text(), "kaavamääräyksen kuvaus näkyy")
-    dock.add_regulation()
-    check("⏳" in dock.reg_list.item(dock.reg_list.count() - 1).text(), "kaavamääräyksen lisäys odottaa")
-    dock.convert()
-    p = dock.project.units[0].proposal
-    structural = [
-        r.type.value for r in p.regulations if not (r.value and r.value.data_type == "LocalizedText")
+    check(bool(dock.reg_desc.text()), "kaavamääräyksen kuvaus näkyy")
+    headers = [
+        dock.reg_search.itemText(i)
+        for i in range(dock.reg_search.count())
+        if dock.reg_search.itemData(i) is None
     ]
-    values = {i.type.value: i.value for r in p.regulations for i in r.additional_infos if i.value}
+    check(headers and headers[0] == "— Aluevaraukset —", "haku ryhmitelty otsikoin")
+    dock.add_regulation()
+    housing = next(c for c in dock.card_widgets if c.card.code == "asumisenAlue")
     check(
-        structural == ["tyopaikkojenAlue", "asumisenAlue"]
-        and values["kayttotarkoituksenOsuusKerrosalastaPros"].number == 30
-        and values["valiaikainenMaarays"].end == "2030-12-31"
-        and not p.results("virhe"),
-        "luku, aikaväli ja toinen käyttötarkoitus rakenteessa",
+        "Asumisen alue" in housing.title.text()
+        and not dock.save_edit_button.text().endswith("Tallenna muutokset"),
+        "lisätty kortti näkyy heti, ei ⏳",
     )
+    housing.info_button.click()
+    housing = next(c for c in dock.card_widgets if c.card.code == "asumisenAlue")  # cards are rebuilt
     check(
-        not dock.edit_target_row.isHidden() and dock.edit_target.count() == 2,
-        "lisätiedon kohteeksi voi valita lisätyn kaavamääräyksen",
+        not dock.info_panel.isHidden() and dock.info_panel.parentWidget() is housing,
+        "+ Lisätieto avautuu kortin sisään",
     )
-    check('"TimePeriodDateOnly"' in dock.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
-    check(
-        [(r.rule_id, r.severity) for r in p.rule_results if r.rule_id in ("R-21", "R-22")]
-        == [("R-22", "huomio")],
-        "huomio R-22: väliaikainen määräys aluevarauksella",
-    )
-    screenshot(dock, out, "muokkaa_3_kaksi_maaraysta")
-    # The Arho library has no field for a period: the export tells it (ADR-0021)
-    dock.export_checks["arho"].setChecked(True)
-    dock.export_stem.setText("aikavali")
-    dock.export()
-    check(
-        "Huomautus" in dock.export_result.toHtml()
-        and "ei siirry Arho-kirjastoon" in dock.export_result.toPlainText(),
-        "vienti kertoo, ettei aikaväli siirry Arho-kirjastoon",
-    )
-    library_text = (out / "aikavali.arho.yaml").read_text(encoding="utf-8")
-    report_text = (out / "aikavali_raportti.md").read_text(encoding="utf-8")
-    check(
-        "Aikaväli ei siirry Arho-kirjastoon" in library_text
-        and "2030" not in library_text
-        and "## Arho-kirjasto" in report_text,
-        "kirjaston kuvaus ja raportti kertovat aikavälistä",
-    )
-    dock.export_checks["arho"].setChecked(False)
-    # A temporary regulation without a period ("Anna aikaväli" not ticked) on the added regulation
-    dock.detail_tabs.setCurrentIndex(2)
-    dock.edit_target.setCurrentIndex(1)
-    check("Asumisen alue" in dock.edit_target.currentText(), "kohde: lisätty kaavamääräys")
-    choose_info(dock, "valiaikainenMaarays")
-    check(not dock.period_given.box.isChecked() and not dock.period_row.isEnabled(), "aikaväli jätetään pois")
-    screenshot(dock, out, "muokkaa_4_ei_aikavalia")
+    choose_info(dock, "kayttotarkoituksenOsuusKerrosalastaPros")
+    check(not dock.number_row.isHidden() and dock.number_unit.text() == "%", "luvulle oma kenttä ja yksikkö")
+    dock.number_value.setValue(30)
+    screenshot(dock, out, "muokkaa_1_lisatieto_kortissa")
     dock.add_info()
-    check(dock.edits[-1].amount is None, "väliaikainen määräys ilman aikaväliä tallessa")
-    dock.convert()
+    housing = next(c for c in dock.card_widgets if c.card.code == "asumisenAlue")
+    check(any("30 %" in r.label for r in housing.card.infos), "osuus 30 % Asumisen alueelle (P3-02)")
+    verbal = next(c for c in dock.card_widgets if c.card.role == "sanallinen määräys")
+    check(
+        verbal.verbal_search is not None and verbal.type_combo is not None and verbal.remove_button is None,
+        "sanallinen: teksti lukittu, laji valittavissa",
+    )
+    check(
+        len(verbal.verbal_remove_buttons) == len(verbal.card.verbal_classes),
+        "sanallisen lajit poistettavissa",
+    )
+    verbal.verbal_search.setCurrentIndex(verbal.verbal_search.findData("kehittamisperiaate"))
+    verbal.verbal_add.click()
+    check("ei virheitä" in dock.check_label.text(), "elävä tarkistus: ei virheitä")
+    check("+ kaavamääräys ”Asumisen alue”" in dock.diff_label.text(), "ero ehdotukseen")
+    screenshot(dock, out, "muokkaa_2_ennen_tallennusta")
+    dock.edit_basis.setText("sekoittunut alue")
+    dock.save_edits()
     p = dock.project.units[0].proposal
-    housing = next(r for r in p.regulations if r.type.value == "asumisenAlue")
+    check(p.status == "muokattu" and len(dock.project.versions) == 1, "käyttäjän versio tallennettu")
     check(
-        [(i.type.value, i.value) for i in housing.additional_infos if i.type.value == "valiaikainenMaarays"]
-        == [("valiaikainenMaarays", None)],
-        "väliaikainen määräys ilman arvoa rakenteessa",
+        "asumisenAlue" in dock.json_view.toPlainText()
+        and "kayttotarkoituksenOsuusKerrosalastaPros" in dock.json_view.toPlainText(),
+        "Ryhti-JSON heti, ilman uudelleenajoa",
     )
-    notes = sorted({(r.rule_id, r.severity) for r in p.rule_results if r.rule_id in ("R-21", "R-22")})
+    check("käyttäjän versio" in dock.detail.toHtml(), "ehdotus kertoo käyttäjän versiosta")
     check(
-        notes == [("R-21", "huomio"), ("R-22", "huomio")] and not p.results("virhe"),
-        "puuttuva aikaväli on huomio (R-21), ei virhe",
+        dock.units.item(0).text().startswith("✔") and not dock.save_edit_button.isEnabled(),
+        "tila valmis, ei tallentamattomia",
     )
-    added = next(i for i in range(dock.reg_list.count()) if "Asumisen alue" in dock.reg_list.item(i).text())
-    dock.reg_list.setCurrentRow(added)
-    check(dock.reg_item_button.text() == "Poista kaavamääräys", "lisätyn kaavamääräyksen voi poistaa")
-    dock.change_reg_item()
+    check(
+        "Ryhmä on käyttäjän versio" in dock.edit_state_label.text() and dock.restore_button.isEnabled(),
+        "versio näkyy, palautus mahdollinen",
+    )
+    # removing Asumisen alue removes its share (P3-03); Peru cancels
+    housing = next(c for c in dock.card_widgets if c.card.code == "asumisenAlue")
+    housing.remove_button.click()
+    check(
+        not any(c.card.code == "asumisenAlue" for c in dock.card_widgets)
+        and dock.save_edit_button.isEnabled(),
+        "poisto vie lisätiedot mukanaan (P3-03)",
+    )
+    check(
+        "− kaavamääräys" not in dock.diff_label.text() and "Asumisen" not in dock.diff_label.text(),
+        "ero: Asumisen alue poissa",
+    )
+    screenshot(dock, out, "muokkaa_3_poisto")
+    dock.cancel_edits()
+    check(any(c.card.code == "asumisenAlue" for c in dock.card_widgets), "Peru palauttaa tallennetun")
+    dock.export_dir.setText(str(out))
+    dock.export_stem.setText("versio")
+    dock.export()
+    saved = ConversionProject.load(out / "versio.kma.json")
+    check(
+        len(saved.versions) == 1 and saved.versions[0].basis == "sekoittunut alue",
+        "versio tallessa projektissa",
+    )
+    report = (out / "versio_raportti.md").read_text(encoding="utf-8")
+    check("käyttäjän versio" in report.lower(), "raportti kertoo käyttäjän versiosta")
+    dock.new_conversion()
+    check(dock.group_box.isHidden(), "uusi muunnos tyhjentää lomakkeen")
+    dock.load_project(saved)
     dock.convert()
     check(
-        "asumisenAlue" not in [r.type.value for r in dock.project.units[0].proposal.regulations],
-        "kaavamääräys poistettu",
+        dock.project.units[0].proposal.status == "muokattu",
+        "avattu projekti: versio käytössä uudelleenajossa",
     )
+    dock.confirm_restore = lambda: True  # the dialog is not shown in the smoke test
+    dock.restore_proposal()
+    check(dock.project.units[0].proposal.status == "ehdotus" and not dock.project.versions, "Palauta ehdotus")
+
+    # -- 2e. Temporary building restriction: a temporary regulation (plan chapter 6) ----------------
+    dock.new_conversion()
+    dock.input_kind.setCurrentIndex(dock.input_kind.findData("yksi"))
+    dock.heading.setText("ALUE, JOTA KOSKEE MÄÄRÄAIKAINEN RAKENTAMISRAJOITUS")
+    dock.letter_code.setText("mrr")
+    dock.text.setPlainText(
+        "Alueella on voimassa maankäyttö- ja rakennuslain 43 §:n mukainen rakentamisrajoitus."
+    )
+    dock.convert()
+    dock.detail_tabs.setCurrentIndex(2)
+    (restriction,) = dock.card_widgets
+    check(
+        restriction.card.role == "päämääräys"
+        and restriction.card.text
+        and restriction.info_button is not None,
+        "rajoitus kantaa tekstin ja ottaa lisätiedon",
+    )
+    restriction.info_button.click()
+    check(dock.info_search.itemData(0) == "valiaikainenMaarays", "väliaikainen määräys ensimmäisenä")
+    choose_info(dock, "valiaikainenMaarays")
+    check(not dock.period_given.box.isChecked() and not dock.period_row.isEnabled(), "aikaväli valinnainen")
+    dock.period_given.box.setChecked(True)
+    dock.period_begin.setDate(QDate(2027, 1, 1))
+    dock.period_end.setDate(QDate(2028, 12, 31))
+    dock.add_info()
+    (restriction,) = dock.card_widgets
+    restriction.verbal_search.setCurrentIndex(restriction.verbal_search.findData("rakentamismaarays"))
+    restriction.verbal_add.click()
+    check("ei virheitä" in dock.check_label.text(), "rajoitus: ei virheitä (R-03, R-14 korjattu)")
+    screenshot(dock, out, "muokkaa_4_rajoitus")
+    dock.save_edits()
+    dock.export_checks["arho"].setChecked(True)
+    dock.export_stem.setText("rajoitus")
+    dock.export()
+    check("ei siirry Arho-kirjastoon" in dock.export_result.toPlainText(), "vienti kertoo aikavälistä")
+    check('"TimePeriodDateOnly"' in dock.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
+    dock.export_checks["arho"].setChecked(False)
     dock.detail_tabs.setCurrentIndex(0)
     hide_offscreen(dock)
 
@@ -734,6 +693,31 @@ def run() -> None:
         check(len(fake.requests) == 1, "uudelleenajo käyttää aiemman vastauksen")
         preview = workflow.request_preview(dock.kb, dock.project)
         check("Järjestelmäohje" in preview and "PDF" in preview, "lähetettävän sisällön esikatselu")
+        # Pyydä kielimallin ehdotus for a group the user edited (ADR-0022)
+        show_offscreen(dock)
+        dock.detail_tabs.setCurrentIndex(2)
+        verbal = next(c for c in dock.card_widgets if c.card.verbal and c.card.text)
+        for button in list(verbal.verbal_remove_buttons)[:1]:
+            button.click()
+        verbal = next(c for c in dock.card_widgets if c.card.verbal and c.card.text)
+        verbal.verbal_search.setCurrentIndex(verbal.verbal_search.findData("rakentamistapa"))
+        verbal.verbal_add.click()
+        dock.save_edits()
+        calls = len(fake.requests)
+        dock.ask_model()
+        check(
+            len(fake.requests) == calls + 1 and "kayttajan_versio" in fake.requests[-1].task_input,
+            "muokattu ryhmä kielimallille käyttäjän versiona (Pyydä kielimallin ehdotus)",
+        )
+        unit = dock.project.units[0]
+        check(unit.proposal.status == "muokattu" and unit.suggestions, "vastaus näytetään ehdotuksina")
+        take = next(b for b, _ in dock.suggestion_buttons.values() if b is not None)
+        screenshot(dock, out, "muokkaa_5_ehdotukset")
+        take.click()
+        dock.save_edits()
+        check(any(s.state == "otettu" for s in dock.project.units[0].suggestions), "ehdotus otettu käyttöön")
+        dock.detail_tabs.setCurrentIndex(0)
+        hide_offscreen(dock)
     finally:
         auth.load_api_key, workflow.llm_unavailable_reason = original
         providers.create_provider = original_create

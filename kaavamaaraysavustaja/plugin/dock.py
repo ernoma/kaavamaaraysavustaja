@@ -2,8 +2,8 @@
 
 Tabs: 1 Syöte (input, mode, plan level, policy choices explained, language model), 2 Ehdotus
 (units with status icons, the proposal in the planner's language and technically, its Ryhti
-JSON, regulations and additional information added or removed by the user (Muokkaa, 0.3.4–0.3.5,
-ADR-0019, ADR-0020),
+JSON, the group edited like Arho's regulation group form and saved as the user's version
+(Muokkaa, 0.4.0, ADR-0022), with language model suggestions,
 rationale, rule results, interpretation questions with who resolved them and how the answer
 can be changed) and 3 Vienti (project, report, Ryhti JSON, optional Arho YAML, optional Syke
 validation; existing files are kept unless overwriting is chosen).
@@ -33,6 +33,7 @@ from qgis.PyQt.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -55,7 +56,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import workflow
+from kaavamaaraysavustaja.core import editor, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
@@ -183,6 +184,135 @@ class _CheckRow(QWidget):
         super().mousePressEvent(event)
 
 
+class _RegulationCard(QFrame):
+    """A regulation card like Arho's: name, main regulation, removal, value, additional
+    information inside the card, the locked text and the verbal regulation types."""
+
+    def __init__(self, dock, card, verbal_classes, verbal_types):
+        super().__init__()
+        self.card = card
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        head = QHBoxLayout()
+        self.title = _wrapped(f"▣ <b>{_e(card.title)}</b> <small>({_e(card.code)})</small>")
+        self.title.setToolTip(card.description)
+        head.addWidget(self.title, 1)
+        self.remove_button = None
+        if card.removable:
+            self.remove_button = QToolButton()
+            self.remove_button.setText("✕")
+            self.remove_button.setToolTip("Poista kaavamääräys; sen lisätiedot poistuvat mukana.")
+            self.remove_button.clicked.connect(lambda: dock.remove_regulation_card(card.index))
+            head.addWidget(self.remove_button, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(head)
+        if card.text:
+            text = _wrapped(f"<i>”{_e(_short(card.text, 400))}”</i>")
+            text.setToolTip("Lähdeteksti sellaisenaan: ei muokattavissa (" + card.text[:600] + ")")
+            layout.addWidget(text)
+        self.type_combo = None
+        if card.type_changeable:
+            row = QHBoxLayout()
+            row.addWidget(QLabel("Kaavamääräyslaji"))
+            self.type_combo = _narrow(QComboBox())
+            for choice in verbal_types:
+                self.type_combo.addItem(choice.name, choice.value)
+            self.type_combo.setCurrentIndex(max(0, self.type_combo.findData(card.code)))
+            self.type_combo.currentIndexChanged.connect(
+                lambda *_: dock.set_verbal_type(card.index, self.type_combo.currentData())
+            )
+            row.addWidget(self.type_combo, 1)
+            layout.addLayout(row)
+        self.value_boxes: list = []
+        self.value_button = None
+        if card.value_input:
+            row = QHBoxLayout()
+            row.addWidget(QLabel("Arvo"))
+            count = 2 if card.value_input == "arvovali" else 1
+            for n in range(count):
+                if card.value_input == "desimaali":
+                    box = QDoubleSpinBox()
+                    box.setDecimals(2)
+                    box.setRange(-1e9, 1e9)
+                else:
+                    box = QSpinBox()
+                    box.setRange(-2_147_483_647, 2_147_483_647)
+                    box.setGroupSeparatorShown(True)
+                value = (
+                    card.value.number_max if n and card.value else (card.value.number if card.value else None)
+                )
+                if value is not None:
+                    box.setValue(value)
+                if n:
+                    row.addWidget(QLabel("–"))
+                row.addWidget(box, 1)
+                self.value_boxes.append(box)
+            row.addWidget(QLabel(_e(card.value_unit)))
+            self.value_button = QPushButton("Aseta")
+            self.value_button.setToolTip("Asettaa suureen arvon (arvotyyppi ja yksikkö Arhon asetuksista).")
+            self.value_button.clicked.connect(
+                lambda: dock.set_card_value(card.index, *(b.value() for b in self.value_boxes))
+            )
+            row.addWidget(self.value_button)
+            layout.addLayout(row)
+        self.info_remove_buttons: list[QToolButton] = []
+        for info in card.infos:
+            row = QHBoxLayout()
+            label = _wrapped(f"• {_e(info.label)}")
+            label.setToolTip(f"{info.description} (koodi {info.code})")
+            row.addWidget(label, 1)
+            button = QToolButton()
+            button.setText("✕")
+            button.setToolTip("Poista lisätieto")
+            button.clicked.connect(lambda _=False, m=info.index: dock.remove_info_row(card.index, m))
+            row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+            self.info_remove_buttons.append(button)
+            layout.addLayout(row)
+        self.verbal_remove_buttons: list[QToolButton] = []
+        self.verbal_search = self.verbal_add = None
+        if card.verbal:
+            for n, (code, name) in enumerate(card.verbal_classes):
+                row = QHBoxLayout()
+                row.addWidget(_wrapped(f"Laji: {_e(name)} <small>({_e(code)})</small>"), 1)
+                button = QToolButton()
+                button.setText("✕")
+                button.setToolTip("Poista laji")
+                button.clicked.connect(lambda _=False, m=n: dock.remove_verbal_class(card.index, m))
+                row.addWidget(button)
+                self.verbal_remove_buttons.append(button)
+                layout.addLayout(row)
+            row = QHBoxLayout()
+            self.verbal_search = _search_combo("sanallisen määräyksen laji")
+            for choice in verbal_classes:
+                self.verbal_search.addItem(choice.name, choice.value)
+            self.verbal_search.setCurrentIndex(-1)
+            self.verbal_search.setEditText("")
+            row.addWidget(self.verbal_search, 1)
+            self.verbal_add = QPushButton("+ Laji")
+            self.verbal_add.setToolTip(
+                "Lisää sanallisen määräyksen laji (RY_Sanallisen_Kaavamaarayksen_Laji)."
+            )
+            self.verbal_add.clicked.connect(
+                lambda: dock.add_verbal_class(
+                    card.index,
+                    self.verbal_search.itemData(_typed_index(self.verbal_search))
+                    if _typed_index(self.verbal_search) >= 0
+                    else None,
+                )
+            )
+            row.addWidget(self.verbal_add)
+            layout.addLayout(row)
+        self.info_button = None
+        if card.can_add_info:
+            self.info_button = QPushButton("+ Lisätieto")
+            self.info_button.setToolTip("Lisää lisätieto tähän kaavamääräykseen.")
+            self.info_button.clicked.connect(lambda: dock.open_info_panel(card.index))
+            layout.addWidget(self.info_button)
+        self.messages = _wrapped("<br>".join(f"<small>{_e(m)}</small>" for m in card.messages))
+        self.messages.setVisible(bool(card.messages))
+        layout.addWidget(self.messages)
+
+
 class AvustajaDock(QDockWidget):
     def __init__(self, iface=None, parent=None):
         super().__init__("Kaavamääräysavustaja", parent)
@@ -195,11 +325,8 @@ class AvustajaDock(QDockWidget):
         self.project: ConversionProject | None = None
         self.previous: ConversionProject | None = None  # model answers reused on re-runs
         self.decisions: list = []
-        self.edits: list = []  # the user's structure edits (additional information, ADR-0019)
-        self.edit_state: workflow.EditView | None = None  # the Lisätiedot tab shown
-        self._info_choices: dict[str, workflow.InfoChoice] = {}
-        self._infos_level: str | None = None
-        self._values_key: tuple[str, str] | None = None
+        self.drafts: dict = {}  # unit id -> the group being edited on the Muokkaa tab (ADR-0022)
+        self.form = editor.FormView(False, "")  # the Muokkaa tab shown
         self.request: workflow.ConversionRequest | None = None
         self.tasks: list[FunctionTask] = []
         self.policy_boxes: dict[str, QComboBox] = {}
@@ -507,8 +634,13 @@ class AvustajaDock(QDockWidget):
             plan_level=self.level.currentData(),
             overrides=self._overrides(),
             decisions=list(self.decisions),
-            edits=list(self.edits),
+            versions=list(self.versions()),
         )
+
+    def versions(self) -> list:
+        """The user's versions (ADR-0022): of the shown conversion, or of an opened project."""
+        source = self.project or self.previous
+        return list(source.versions) if source is not None else []
 
     def open_text_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -528,7 +660,7 @@ class AvustajaDock(QDockWidget):
         """An earlier conversion: its decisions and model answers are kept on re-runs."""
         self.previous = project
         self.decisions = list(project.decisions)
-        self.edits = list(project.edits)
+        self.drafts = {}
         self.mode.setCurrentIndex(max(0, self.mode.findData(project.meta.mode)))
         self.level.setCurrentIndex(max(0, self.level.findData(project.meta.plan_level)))
         changeable = {o.id for o in self.policy_opts if o.changeable}
@@ -554,7 +686,7 @@ class AvustajaDock(QDockWidget):
     def new_conversion(self) -> None:
         self.project = self.previous = None
         self.decisions = []
-        self.edits = []
+        self.drafts = {}
         self.heading.clear()
         self.letter_code.clear()
         self.text.clear()
@@ -597,7 +729,17 @@ class AvustajaDock(QDockWidget):
             self.notify(f"Muunnos epäonnistui: {task.error}", warning=True, details=task.error_text)
             return
         project = task.result
+        unsaved = (
+            [u for u in project.units if editor.dirty(self.project, u, self.drafts.get(u.id))]
+            if self.project
+            else []
+        )
+        self.drafts = {}
         self.set_project(project)
+        if unsaved:
+            self.notify(
+                "Muokkaa-välilehden tallentamattomat muutokset hylättiin, kun muunnos ajettiin uudelleen."
+            )
         skipped = workflow.input_warnings(project)
         note = ""
         if skipped:
@@ -614,7 +756,7 @@ class AvustajaDock(QDockWidget):
             return
         self.run_model(project, provider)
 
-    def run_model(self, project: ConversionProject, provider: str) -> None:
+    def run_model(self, project: ConversionProject, provider: str, only: list[str] | None = None) -> None:
         from kaavamaaraysavustaja.core.llm.base import LLMError
         from kaavamaaraysavustaja.core.llm.providers import create_provider
         from kaavamaaraysavustaja.plugin import auth
@@ -630,13 +772,15 @@ class AvustajaDock(QDockWidget):
             self.notify(reason, warning=True)
             self.status.setText(summary + " Sääntöpohjainen muunnos (kielimalli ei käytössä).")
             return
-        plan = workflow.llm_plan(self.kb, project, provider, previous=self.previous)
+        plan = workflow.llm_plan(self.kb, project, provider, previous=self.previous, only=only)
         budget = self.budget.value()
         if plan.estimate.units:
             if not self.confirm_estimate(plan, project):
                 self.status.setText(summary + " Kielimallia ei kutsuttu.")
                 return
             budget = self._confirmed_budget
+        elif only:
+            pass  # the same version was sent earlier: its answer is used again
         elif not plan.reuse:
             self.status.setText(
                 summary + " Kaikki yksiköt ratkesivat sääntöpohjaisesti; kielimallia ei tarvittu."
@@ -661,6 +805,7 @@ class AvustajaDock(QDockWidget):
                 decisions=decisions,
                 should_stop=task.stopped,
                 progress=task.say,
+                only=only,
             )
             return working, report
 
@@ -672,7 +817,7 @@ class AvustajaDock(QDockWidget):
         dialog = EstimateDialog(
             plan,
             self.budget.value(),
-            lambda: workflow.request_preview(self.kb, project, reuse=plan.reuse),
+            lambda: workflow.request_preview(self.kb, project, reuse=plan.reuse, only=plan.only),
             self.show_content.isChecked(),
             self,
         )
@@ -686,7 +831,7 @@ class AvustajaDock(QDockWidget):
             return
         project, report = task.result
         self.last_report = report
-        self.set_project(project)
+        self.set_project(project)  # the drafts of the Muokkaa tab stay (an answer is suggestions)
         t = report.totals()
         parts = [
             f"Kielimalli: {t['kutsuja']} kutsua, {t['kustannus_usd']:.2f} $",
@@ -758,7 +903,7 @@ class AvustajaDock(QDockWidget):
         self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
             2,
-            "Lisää tai poista valitun yksikön kaavamääräyksiä ja niiden lisätietoja kansallisesta koodistosta.",
+            "Muokkaa valitun yksikön kaavamääräysryhmää kuten Arhon kaavamääräysryhmälomakkeella.",
         )
         splitter.addWidget(self.detail_tabs)
         questions = QScrollArea()
@@ -864,7 +1009,7 @@ class AvustajaDock(QDockWidget):
         buttons.addWidget(self.remove_answer, 0, 1)
         self.rerun = QPushButton("Aja uudelleen ratkaisuin")
         self.rerun.setToolTip(
-            "Sääntöpohjainen muunnos uudelleen ratkaisujen ja lisätietojen muutosten kanssa; aiemmat "
+            "Sääntöpohjainen muunnos uudelleen ratkaisujen ja käyttäjän versioiden kanssa; aiemmat "
             "kielimallin vastaukset käytetään uudelleen ilman kustannusta."
         )
         self.rerun.clicked.connect(self.convert)
@@ -876,45 +1021,81 @@ class AvustajaDock(QDockWidget):
 
     def _update_counts(self, note: str = "") -> None:
         text = f"Ratkaisuja päätöslokissa: {len(self.decisions)}"
-        if self.edits:
-            text += f" · lisätietojen muutoksia: {len(self.edits)}"
+        versions = len(self.project.versions) if self.project else 0
+        if versions:
+            text += f" · käyttäjän versioita: {versions}"
         self.decision_count.setText(text + (f". {note}" if note else ""))
 
-    # -- Muokkaa: regulations and additional information added or removed by the user ----------
-    # (feedback P3-01, ADR-0019, ADR-0020)
+    # -- Muokkaa: the group like Arho's regulation group form, in the dock (ADR-0022) -------------
+    # All logic is in core/editor.py; here only the widgets. The parts are one below the other
+    # because the dock is narrow: the group, the regulation cards with their additional
+    # information, the recommendations, the search to add a regulation, the check, the language
+    # model suggestions and the difference to the assistant's proposal.
 
     def _edits_page(self) -> QWidget:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # texts wrap
         page = QWidget()
+        self.edit_page = page
         layout = QVBoxLayout(page)
         self.edit_message = _wrapped()
         layout.addWidget(self.edit_message)
-        basis = QFormLayout()
-        self.edit_basis = QLineEdit()
-        self.edit_basis.setPlaceholderText("valinnainen, näkyy perusteluissa")
-        basis.addRow("Perustelu", self.edit_basis)
-        layout.addLayout(basis)
-
-        # Regulations (ADR-0020)
-        self.reg_box = QGroupBox("Kaavamääräykset")
-        regs = QVBoxLayout(self.reg_box)
-        self.reg_list = QListWidget()
-        self.reg_list.setMaximumHeight(80)
-        self.reg_list.setWordWrap(True)
-        self.reg_list.currentRowChanged.connect(self._reg_item_selected)
-        regs.addWidget(self.reg_list)
-        self.reg_item_button = QPushButton("Poista kaavamääräys")
-        self.reg_item_button.setToolTip(
-            "Poistaa valitun kaavamääräyksen tai peruu tallennetun muutoksen; poistetun voi palauttaa."
+        self.edit_state_label = _wrapped()
+        layout.addWidget(self.edit_state_label)
+        self.stale_button = QPushButton("Käytä silti")
+        self.stale_button.setToolTip(
+            "Ottaa käyttäjän version rakenteen käyttöön muuttuneelle lähdetekstille: sanalliset määräykset "
+            "tulevat uudesta tekstistä. Tallenna muutokset tallentaa sen."
         )
-        self.reg_item_button.clicked.connect(self.change_reg_item)
-        regs.addWidget(self.reg_item_button)
+        self.stale_button.clicked.connect(self.use_stale_version)
+        layout.addWidget(self.stale_button)
+
+        # Ryhmän tiedot
+        self.group_box = QGroupBox("Ryhmän tiedot")
+        form = QFormLayout(self.group_box)
+        self.group_title = QLineEdit()
+        self.group_title.editingFinished.connect(self._title_edited)
+        form.addRow("Otsikko", self.group_title)
+        self.group_code = QLineEdit()
+        self.group_code.setMaximumWidth(90)
+        self.group_code.editingFinished.connect(self._code_edited)
+        self.group_type = QComboBox()
+        for value, label in editor.TYPE_LABELS.items():
+            self.group_type.addItem(label, value)
+        self.group_type.setToolTip(
+            "Arhon kaavamääräysryhmän tyyppi. Johdetaan geometriasta ja pääkäyttötarkoituksesta tai "
+            "osa-alueesta; vaihto muuttaa geometrian."
+        )
+        self.group_type.currentIndexChanged.connect(self._type_changed)
+        row = QHBoxLayout()
+        row.addWidget(self.group_code)
+        row.addWidget(QLabel("Tyyppi"))
+        row.addWidget(self.group_type, 1)
+        form.addRow("Kirjaintunnus", row)
+        self.group_source = _wrapped()
+        form.addRow("Lähde", self.group_source)
+        layout.addWidget(self.group_box)
+
+        # Kaavamääräykset (cards, rebuilt after every change)
+        self.cards_title = QLabel("<b>Kaavamääräykset</b>")
+        layout.addWidget(self.cards_title)
+        self.cards_box = QWidget()
+        self.cards_layout = QVBoxLayout(self.cards_box)
+        self.cards_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.cards_box)
+        self.card_widgets: list[_RegulationCard] = []
+        self._info_panel()
+        self.recs_label = _wrapped()
+        layout.addWidget(self.recs_label)
+
+        # Kaavamääräyksen haku ja lisäys
+        self.reg_box = QGroupBox("Lisää kaavamääräys")
+        regs = QVBoxLayout(self.reg_box)
         regs.addWidget(
             _wrapped(
-                "<i>Lisää kaavamääräys kansallisesta koodistosta (RY_Kaavamaarayslaji), esim. toinen "
-                "käyttötarkoitus. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.</i>"
+                "<i>Hae kaavatason koodeista (RY_Kaavamaarayslaji); otsikkotason koodit ryhmittelevät. "
+                "Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.</i>"
             )
         )
         self.reg_search = _search_combo("hae nimellä, esim. asumisen")
@@ -923,59 +1104,83 @@ class AvustajaDock(QDockWidget):
         self.reg_desc = _wrapped()
         regs.addWidget(self.reg_desc)
         self.add_reg_button = QPushButton("Lisää kaavamääräys")
-        self.add_reg_button.setToolTip(
-            "Tallentaa lisäyksen; se näkyy ehdotuksessa, kun ajat muunnoksen uudelleen."
-        )
         self.add_reg_button.clicked.connect(self.add_regulation)
         regs.addWidget(self.add_reg_button)
         self._regs_level: str | None = None
         layout.addWidget(self.reg_box)
 
-        # Additional information (ADR-0019, values ADR-0020)
-        self.info_box = QGroupBox("Lisätiedot")
-        infos = QVBoxLayout(self.info_box)
-        self.edit_target_row = QWidget()
-        row = QHBoxLayout(self.edit_target_row)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(QLabel("Määräys:"))
-        self.edit_target = _narrow(QComboBox())
-        self.edit_target.setToolTip(
-            "Päämääräys on ryhmän ensimmäinen muu kuin sanallinen määräys; suureeseen voi liittää vain "
-            "osan lisätiedoista."
+        # Tarkistus
+        self.check_label = _wrapped()
+        layout.addWidget(self.check_label)
+        self.group_msgs = _wrapped()
+        layout.addWidget(self.group_msgs)
+
+        # Kielimallin ehdotukset (ADR-0022)
+        self.suggest_box = QGroupBox("Kielimallin ehdotukset")
+        suggest = QVBoxLayout(self.suggest_box)
+        self.suggest_help = _wrapped(
+            "<i>Kielimalli saa ryhmän käyttäjän versiona. Vastaus ei korvaa sitä: ota ehdotukset käyttöön "
+            "yksitellen ja tallenna. Kustannusarvio näytetään ennen lähetystä.</i>"
         )
-        self.edit_target.currentIndexChanged.connect(self._fill_info_items)
-        row.addWidget(self.edit_target, 1)
-        infos.addWidget(self.edit_target_row)
-        self.edit_main = _wrapped()
-        infos.addWidget(self.edit_main)
-        self.info_list = QListWidget()
-        self.info_list.setMaximumHeight(110)
-        self.info_list.setWordWrap(True)
-        self.info_list.currentRowChanged.connect(self._info_item_selected)
-        infos.addWidget(self.info_list)
-        self.info_item_button = QPushButton("Poista lisätieto")
-        self.info_item_button.setToolTip(
-            "Poistaa valitun lisätiedon tai peruu tallennetun muutoksen; poistetun voi palauttaa."
+        suggest.addWidget(self.suggest_help)
+        self.suggest_rows = QWidget()
+        self.suggest_layout = QVBoxLayout(self.suggest_rows)
+        self.suggest_layout.setContentsMargins(0, 0, 0, 0)
+        suggest.addWidget(self.suggest_rows)
+        self.ask_model_button = QPushButton("Pyydä kielimallin ehdotus")
+        self.ask_model_button.setToolTip(
+            "Lähettää tämän ryhmän kielimallille (Syöte-välilehden kielimalli) kustannusarvion jälkeen."
         )
-        self.info_item_button.clicked.connect(self.change_info_item)
-        infos.addWidget(self.info_item_button)
-        self.add_box = QWidget()
-        add = QVBoxLayout(self.add_box)
-        add.setContentsMargins(0, 4, 0, 0)
+        self.ask_model_button.clicked.connect(self.ask_model)
+        suggest.addWidget(self.ask_model_button)
+        layout.addWidget(self.suggest_box)
+
+        # Ero, perustelu ja tallennus
+        basis = QFormLayout()
+        self.edit_basis = QLineEdit()
+        self.edit_basis.setPlaceholderText("valinnainen, näkyy perusteluissa")
+        basis.addRow("Perustelu", self.edit_basis)
+        layout.addLayout(basis)
+        self.diff_label = _wrapped()
+        layout.addWidget(self.diff_label)
+        buttons = QGridLayout()  # two rows: three buttons side by side would widen a narrow dock
+        self.restore_button = QPushButton("Palauta ehdotus")
+        self.restore_button.setToolTip("Poistaa käyttäjän version: avustajan ehdotus on taas tulos.")
+        self.restore_button.clicked.connect(self.restore_proposal)
+        buttons.addWidget(self.restore_button, 0, 0)
+        self.cancel_edit_button = QPushButton("Peru")
+        self.cancel_edit_button.setToolTip("Hylkää tallentamattomat muutokset.")
+        self.cancel_edit_button.clicked.connect(self.cancel_edits)
+        buttons.addWidget(self.cancel_edit_button, 0, 1)
+        self.save_edit_button = QPushButton("Tallenna muutokset")
+        self.save_edit_button.setToolTip(
+            "Tallentaa käyttäjän version; tulos näkyy heti Ehdotus- ja Ryhti-JSON-välilehdillä."
+        )
+        self.save_edit_button.clicked.connect(self.save_edits)
+        buttons.addWidget(self.save_edit_button, 1, 0, 1, 2)
+        layout.addLayout(buttons)
+        layout.addStretch(1)
+        scroll.setWidget(page)
+        return scroll
+
+    def _info_panel(self) -> None:
+        """*+ Lisätieto*: one panel, shown inside the card it adds to."""
+        self.info_panel = QFrame()
+        self.info_panel.setFrameShape(QFrame.Shape.StyledPanel)
+        add = QVBoxLayout(self.info_panel)
+        add.setContentsMargins(6, 4, 6, 4)
         add.addWidget(
             _wrapped(
-                "<i>Lisää lisätieto kansallisesta koodistosta (RY_Kaavamaarayksen_Lisatiedonlaji). Jos "
-                "lisätiedolla on arvo (koodi, luku, arvoväli tai aikaväli), anna se alla.</i>"
+                "<i>Lisätieto (RY_Kaavamaarayksen_Lisatiedonlaji); arvo, jos lisätiedolla on sellainen.</i>"
             )
         )
-        self.info_search = _search_combo("hae nimellä, esim. ympäristö")
+        self.info_search = _search_combo("hae nimellä, esim. osuus")
         self.info_search.currentIndexChanged.connect(self._info_selected)
         add.addWidget(self.info_search)
         self.info_desc = _wrapped()
         add.addWidget(self.info_desc)
         self.value_label = _wrapped()
         add.addWidget(self.value_label)
-        # a code value
         self.value_row = QWidget()
         value = QVBoxLayout(self.value_row)
         value.setContentsMargins(0, 0, 0, 0)
@@ -985,7 +1190,6 @@ class AvustajaDock(QDockWidget):
         self.value_desc = _wrapped()
         value.addWidget(self.value_desc)
         add.addWidget(self.value_row)
-        # a number
         self.number_row = QWidget()
         number = QHBoxLayout(self.number_row)
         number.setContentsMargins(0, 0, 0, 0)
@@ -996,12 +1200,10 @@ class AvustajaDock(QDockWidget):
         self.number_unit = QLabel()
         number.addWidget(self.number_unit)
         add.addWidget(self.number_row)
-        # a range
         self.range_row = QWidget()
         span = QHBoxLayout(self.range_row)
         span.setContentsMargins(0, 0, 0, 0)
-        self.range_min = QSpinBox()
-        self.range_max = QSpinBox()
+        self.range_min, self.range_max = QSpinBox(), QSpinBox()
         for box in (self.range_min, self.range_max):
             box.setRange(-999, 9999)
             box.setValue(1)
@@ -1030,26 +1232,14 @@ class AvustajaDock(QDockWidget):
         period.addRow("Alkaa", self.period_begin)
         period.addRow("Päättyy", self.period_end)
         add.addWidget(self.period_row)
-        self.add_info_button = QPushButton("Lisää lisätieto")
-        self.add_info_button.setToolTip(
-            "Tallentaa lisäyksen; se näkyy ehdotuksessa, kun ajat muunnoksen uudelleen."
-        )
+        row = QHBoxLayout()
+        self.add_info_button = QPushButton("Lisää")
         self.add_info_button.clicked.connect(self.add_info)
-        add.addWidget(self.add_info_button)
-        infos.addWidget(self.add_box)
-        layout.addWidget(self.info_box)
-
-        self.edit_pending = _wrapped()
-        layout.addWidget(self.edit_pending)
-        self.edit_rerun = QPushButton("Aja uudelleen muutoksin")
-        self.edit_rerun.setToolTip(
-            "Sääntöpohjainen muunnos uudelleen ratkaisujen ja muutosten kanssa (sama kuin Aja uudelleen "
-            "ratkaisuin)."
-        )
-        self.edit_rerun.clicked.connect(self.convert)
-        layout.addWidget(self.edit_rerun)
-        layout.addStretch(1)
-        scroll.setWidget(page)
+        row.addWidget(self.add_info_button)
+        close = QPushButton("Sulje")
+        close.clicked.connect(self.close_info_panel)
+        row.addWidget(close)
+        add.addLayout(row)
         for widget in (
             self.value_row,
             self.number_row,
@@ -1059,62 +1249,210 @@ class AvustajaDock(QDockWidget):
             self.value_label,
         ):
             widget.setVisible(False)
-        return scroll
+        self.info_panel.setParent(self.edit_page)
+        self.info_panel.hide()
+        self._info_target: int | None = None
+        self._info_choices: dict[str, editor.InfoChoice] = {}
+        self._infos_key: tuple | None = None
+        self._values_key: tuple[str, str] | None = None
+
+    # -- the draft and the view
+
+    def current_draft(self):
+        unit = self.selected_unit()
+        if unit is None or self.project is None or unit.proposal is None:
+            return None
+        draft = self.drafts.get(unit.id)
+        if draft is None:
+            try:
+                draft = editor.start(self.project, unit)
+            except editor.EditError:
+                return None
+            self.drafts[unit.id] = draft
+        return draft
 
     def _show_edits(self, unit) -> None:
         if unit is None or self.project is None:
-            view = workflow.EditView(False, "Muunna ensin määräys ja valitse yksikkö listalta.")
+            view = editor.FormView(False, "Muunna ensin määräys ja valitse yksikkö listalta.")
         else:
-            view = workflow.edit_view(self.kb, self.project, unit, self.edits)
-        self.edit_state = view
+            view = editor.view(self.kb, self.project, unit, self.current_draft())
+        self.form = view
         self.edit_message.setText(_e(view.message))
-        previous = self.edit_target.currentIndex()
-        self.edit_target.blockSignals(True)
-        self.edit_target.clear()
-        for target in view.targets:
-            self.edit_target.addItem(target.label)
-        if view.targets:
-            self.edit_target.setCurrentIndex(previous if 0 <= previous < len(view.targets) else 0)
-        self.edit_target.blockSignals(False)
-        self.edit_target_row.setVisible(len(view.targets) > 1)
-        self.edit_main.setVisible(len(view.targets) == 1)
-        if len(view.targets) == 1:
-            self.edit_main.setText(f"<b>{_e(view.targets[0].label)}</b>")
-        self.reg_box.setVisible(view.regulations_editable)
-        self.info_box.setVisible(view.available)
-        if view.regulations_editable:
-            self._fill_regs(self.project.meta.plan_level)
-        if view.available:
-            self._fill_infos(self.project.meta.plan_level)
-        self._fill_reg_items()
-        self._fill_info_items()
-        self.edit_pending.setText(_e(view.pending))
-        self.edit_pending.setVisible(bool(view.pending))
-        self.edit_rerun.setEnabled(unit is not None)
+        self.edit_state_label.setText(f"<b>{_e(view.state)}</b>" if view.state else "")
+        self.edit_state_label.setVisible(bool(view.state))
+        self.stale_button.setVisible(view.stale)
+        for widget in (self.group_box, self.cards_title, self.cards_box, self.reg_box, self.suggest_box):
+            widget.setVisible(view.available)
+        for widget in (self.diff_label, self.check_label, self.group_msgs, self.recs_label):
+            widget.setVisible(view.available)
+        for widget in (self.restore_button, self.cancel_edit_button, self.save_edit_button, self.edit_basis):
+            widget.setVisible(view.available)
+        if not view.available:
+            self._clear_cards()
+            return
+        for box, text in ((self.group_title, view.title), (self.group_code, view.letter_code)):
+            box.blockSignals(True)
+            box.setText(text)
+            box.setCursorPosition(0)
+            box.blockSignals(False)
+        self.group_type.blockSignals(True)
+        self.group_type.setCurrentIndex(max(0, self.group_type.findData(view.group_type)))
+        self.group_type.blockSignals(False)
+        self.group_source.setText(f"<small>{_e(view.source)}</small>")
+        self._fill_cards(view)
+        self.recs_label.setText(
+            "<b>Suositukset</b> (lähteen mukaiset, lukittu):<br>"
+            + "<br>".join(f"”{_e(r)}”" for r in view.recommendations)
+            if view.recommendations
+            else ""
+        )
+        self.recs_label.setVisible(bool(view.recommendations))
+        self._fill_regs(self.project.meta.plan_level)
+        self.check_label.setText(f"<b>{_e(view.summary)}</b>")
+        self.group_msgs.setText("<br>".join(_e(m) for m in view.group_messages))
+        self.group_msgs.setVisible(bool(view.group_messages))
+        self._fill_suggestions(view)
+        diff = "<br>".join(_e(line) for line in view.diff) if view.diff else "ei eroa"
+        self.diff_label.setText(f"<b>Ero ehdotukseen:</b> {diff}")
+        draft = self.current_draft()
+        if draft is not None and self.edit_basis.text() != draft.basis:
+            self.edit_basis.setText(draft.basis)
+        self.save_edit_button.setEnabled(view.dirty)
+        self.cancel_edit_button.setEnabled(view.dirty)
+        self.restore_button.setEnabled(view.has_version)
+        self.save_edit_button.setText("Tallenna muutokset" + (" *" if view.dirty else ""))
 
-    # regulations
+    def _clear_cards(self) -> None:
+        self.info_panel.hide()
+        self.info_panel.setParent(self.edit_page)
+        while self.cards_layout.count():
+            widget = self.cards_layout.takeAt(0).widget()
+            if widget is not None:
+                widget.hide()
+                # not setParent(None): the sender of the click may be a child (deleted later)
+                widget.deleteLater()
+        self.card_widgets = []
 
-    def _fill_reg_items(self) -> None:
-        self.reg_list.clear()
-        items = self.edit_state.regulations if self.edit_state else ()
-        for item in items:
-            row = QListWidgetItem(item.label)
-            row.setToolTip(item.tooltip)
-            self.reg_list.addItem(row)
-        self._reg_item_selected()
+    def _fill_cards(self, view) -> None:
+        self._clear_cards()
+        level = self.project.meta.plan_level
+        verbal_classes = editor.verbal_class_choices(self.kb)
+        verbal_types = editor.verbal_type_choices(self.kb, level)
+        for card in view.cards:
+            widget = _RegulationCard(self, card, verbal_classes, verbal_types)
+            self.cards_layout.addWidget(widget)
+            self.card_widgets.append(widget)
+        if self._info_target is not None and self._info_target < len(self.card_widgets):
+            self.card_widgets[self._info_target].layout().addWidget(self.info_panel)
+            self.info_panel.show()
+        else:
+            self._info_target = None
 
-    def _reg_item_selected(self, *_args) -> None:
-        items, row = (self.edit_state.regulations if self.edit_state else ()), self.reg_list.currentRow()
-        item = items[row] if 0 <= row < len(items) else None
-        self.reg_item_button.setEnabled(item is not None)
-        self.reg_item_button.setText(item.button if item else "Poista kaavamääräys")
+    def _fill_suggestions(self, view) -> None:
+        while self.suggest_layout.count():
+            widget = self.suggest_layout.takeAt(0).widget()
+            if widget is not None:
+                widget.hide()
+                # not setParent(None): the sender of the click may be a child (deleted later)
+                widget.deleteLater()
+        self.suggestion_buttons: dict[str, tuple[QPushButton | None, QPushButton | None]] = {}
+        states = {"otettu": "✔ otettu käyttöön", "hylatty": "hylätty", "tehty": "✔ jo ryhmässä"}
+        for row in view.suggestions:
+            box = QWidget()
+            line = QVBoxLayout(box)
+            line.setContentsMargins(0, 2, 0, 2)
+            state = states.get(row.state, "")
+            line.addWidget(_wrapped(f"• {_e(row.text)}" + (f" <i>({_e(state)})</i>" if state else "")))
+            take = drop = None
+            if row.actionable:
+                buttons = QHBoxLayout()
+                take = QPushButton("Ota käyttöön")
+                take.clicked.connect(lambda _=False, i=row.id: self.take_suggestion(i))
+                drop = QPushButton("Hylkää")
+                drop.clicked.connect(lambda _=False, i=row.id: self.dismiss_suggestion(i))
+                buttons.addWidget(take)
+                buttons.addWidget(drop)
+                line.addLayout(buttons)
+            self.suggestion_buttons[row.id] = (take, drop)
+            self.suggest_layout.addWidget(box)
+        if not view.suggestions:
+            self.suggest_layout.addWidget(_wrapped("<small>Ei ehdotuksia.</small>"))
+
+    # -- changes (each one checked at once)
+
+    def _edit(self, change) -> bool:
+        draft = self.current_draft()
+        if draft is None:
+            return False
+        try:
+            change(draft)
+        except editor.EditError as error:
+            self.notify(str(error), warning=True)
+            return False
+        self._show_edits(self.selected_unit())
+        return True
+
+    def _title_edited(self) -> None:
+        if self.form.available and self.group_title.text() != self.form.title:
+            self._edit(lambda d: editor.set_title(d, self.group_title.text()))
+
+    def _code_edited(self) -> None:
+        if self.form.available and self.group_code.text() != self.form.letter_code:
+            self._edit(lambda d: editor.set_letter_code(d, self.group_code.text()))
+
+    def _type_changed(self, *_args) -> None:
+        if self.form.available and self.group_type.currentData() != self.form.group_type:
+            self._edit(lambda d: editor.set_group_type(d, self.group_type.currentData()))
+
+    def remove_regulation_card(self, index: int) -> None:
+        self._info_target = None
+        self._edit(lambda d: editor.remove_regulation(self.kb, d, index))
+
+    def remove_info_row(self, index: int, info_index: int) -> None:
+        self._edit(lambda d: editor.remove_info(d, index, info_index))
+
+    def set_card_value(self, index: int, number, number_max=None) -> None:
+        self._edit(lambda d: editor.set_value(self.kb, d, index, number, number_max))
+
+    def add_verbal_class(self, index: int, code) -> None:
+        if not code:
+            self.notify("Valitse laji listasta.", warning=True)
+            return
+        self._edit(lambda d: editor.add_verbal_class(self.kb, d, index, code))
+
+    def remove_verbal_class(self, index: int, number: int) -> None:
+        self._edit(lambda d: editor.remove_verbal_class(d, index, number))
+
+    def set_verbal_type(self, index: int, code) -> None:
+        if code and code != self.form.cards[index].code:
+            self._edit(
+                lambda d: editor.set_verbal_type(self.kb, self.project.meta.plan_level, d, index, code)
+            )
+
+    def open_info_panel(self, index: int) -> None:
+        """*+ Lisätieto* on a card: the panel opens inside it."""
+        self._info_target = index
+        draft = self.current_draft()
+        if draft is None:
+            return
+        self._fill_infos(self.project.meta.plan_level, draft.proposal.regulations[index], index)
+        self._show_edits(self.selected_unit())
+
+    def close_info_panel(self) -> None:
+        self._info_target = None
+        self._show_edits(self.selected_unit())
 
     def _fill_regs(self, plan_level: str) -> None:
         if self._regs_level == plan_level:
             return
         self.reg_search.blockSignals(True)
         self.reg_search.clear()
-        for choice in workflow.code_choices(self.kb, plan_level):
+        group = None
+        for choice in editor.regulation_choices(self.kb, plan_level):
+            if choice.group != group:  # a header-level code groups the codes (not selectable)
+                group = choice.group
+                self.reg_search.addItem(f"— {group} —", None)
+                self.reg_search.model().item(self.reg_search.count() - 1).setEnabled(False)
             self.reg_search.addItem(choice.label, choice.value)
             self.reg_search.setItemData(
                 self.reg_search.count() - 1, choice.description, Qt.ItemDataRole.ToolTipRole
@@ -1133,71 +1471,22 @@ class AvustajaDock(QDockWidget):
         self.reg_search.lineEdit().setCursorPosition(0)
 
     def add_regulation(self) -> None:
-        unit = self.selected_unit()
-        if unit is None or self.edit_state is None or not self.edit_state.regulations_editable:
-            return
         index = _typed_index(self.reg_search)
-        if index < 0:
+        code = self.reg_search.itemData(index) if index >= 0 else None
+        if not code:
             self.notify("Valitse kaavamääräyslaji listasta.", warning=True)
             return
-        try:
-            self.edits = workflow.add_regulation(
-                self.kb,
-                self.project.meta.plan_level,
-                self.edits,
-                unit,
-                self.reg_search.itemData(index),
-                view=self.edit_state,
-                basis=self.edit_basis.text().strip(),
-            )
-        except workflow.InputError as error:
-            self.notify(str(error), warning=True)
-            return
-        self.reg_search.setCurrentIndex(-1)
-        self.reg_search.setEditText("")
-        self._after_edit(unit)
+        if self._edit(lambda d: editor.add_regulation(self.kb, self.project.meta.plan_level, d, code)):
+            self.reg_search.setCurrentIndex(-1)
+            self.reg_search.setEditText("")
 
-    def change_reg_item(self) -> None:
-        unit, row = self.selected_unit(), self.reg_list.currentRow()
-        items = self.edit_state.regulations if self.edit_state else ()
-        if unit is None or not 0 <= row < len(items):
-            return
-        self.edits = workflow.change_regulation(
-            self.edits, unit, items[row], basis=self.edit_basis.text().strip()
-        )
-        self._after_edit(unit)
-
-    # additional information
-
-    def current_target(self) -> workflow.EditTarget | None:
-        view, index = self.edit_state, self.edit_target.currentIndex()
-        if view is None or not view.available or not 0 <= index < len(view.targets):
-            return None
-        return view.targets[index]
-
-    def _fill_info_items(self, *_args) -> None:
-        self.info_list.clear()
-        target = self.current_target()
-        for item in target.items if target else ():
-            row = QListWidgetItem(item.label)
-            row.setToolTip(item.tooltip)
-            self.info_list.addItem(row)
-        if target is not None and not target.items:
-            self.info_list.addItem("(ei lisätietoja)")
-        self._info_item_selected()
-
-    def _info_item_selected(self, *_args) -> None:
-        target, row = self.current_target(), self.info_list.currentRow()
-        item = target.items[row] if target and 0 <= row < len(target.items) else None
-        self.info_item_button.setEnabled(item is not None)
-        self.info_item_button.setText(item.button if item else "Poista lisätieto")
-
-    def _fill_infos(self, plan_level: str) -> None:
-        if self._infos_level == plan_level:
+    def _fill_infos(self, plan_level: str, regulation, index: int) -> None:
+        key = (plan_level, regulation.type.uri, index)
+        if self._infos_key == key:
             return
         self.info_search.blockSignals(True)
         self.info_search.clear()
-        choices = workflow.info_choices(self.kb, plan_level)
+        choices = editor.card_info_choices(self.kb, plan_level, regulation)
         self._info_choices = {c.value: c for c in choices}
         for choice in choices:
             self.info_search.addItem(choice.label, choice.value)
@@ -1207,10 +1496,10 @@ class AvustajaDock(QDockWidget):
         self.info_search.setCurrentIndex(-1)
         self.info_search.setEditText("")
         self.info_search.blockSignals(False)
-        self._infos_level = plan_level
+        self._infos_key = key
         self._info_selected()
 
-    def selected_info(self) -> workflow.InfoChoice | None:
+    def selected_info(self) -> editor.InfoChoice | None:
         index = _typed_index(self.info_search)
         return self._info_choices.get(self.info_search.itemData(index)) if index >= 0 else None
 
@@ -1235,7 +1524,7 @@ class AvustajaDock(QDockWidget):
         if kind == "koodi":
             self.value_label.setText(f"<i>Arvo ({_e(choice.value_kind)}) kansallisesta koodistosta:</i>")
         else:
-            what = workflow.INPUT_TEXT[kind] + (" (valinnainen)" if optional else "")
+            what = editor.INPUT_TEXT[kind] + (" (valinnainen)" if optional else "")
             self.value_label.setText(f"<i>Arvo: {_e(what)}{_e(hint)}</i>")
             self.number_unit.setText(choice.unit or "")
             self.range_unit.setText(choice.unit or "")
@@ -1244,7 +1533,7 @@ class AvustajaDock(QDockWidget):
         if self._values_key != key:
             self.value_search.blockSignals(True)
             self.value_search.clear()
-            for value in workflow.value_choices(self.kb, key[0], choice.value):
+            for value in editor.value_choices(self.kb, key[0], choice.value):
                 self.value_search.addItem(value.label, value.value)
                 self.value_search.setItemData(
                     self.value_search.count() - 1, value.description, Qt.ItemDataRole.ToolTipRole
@@ -1269,9 +1558,8 @@ class AvustajaDock(QDockWidget):
         self.value_search.lineEdit().setCursorPosition(0)
 
     def add_info(self) -> None:
-        unit = self.selected_unit()
-        choice = self.selected_info()
-        if unit is None or self.current_target() is None:
+        choice, target = self.selected_info(), self._info_target
+        if target is None:
             return
         if choice is None:
             self.notify("Valitse lisätiedon laji listasta.", warning=True)
@@ -1291,39 +1579,93 @@ class AvustajaDock(QDockWidget):
                 begin=self.period_begin.date().toString("yyyy-MM-dd"),
                 end=self.period_end.date().toString("yyyy-MM-dd"),
             )
+        level = self.project.meta.plan_level
+        if self._edit(lambda d: editor.add_info(self.kb, level, d, target, choice.value, **values)):
+            self.info_search.setCurrentIndex(-1)
+            self.info_search.setEditText("")
+            self._info_selected()
+
+    def take_suggestion(self, suggestion_id: str) -> None:
+        unit = self.selected_unit()
+        self._edit(lambda d: editor.take_suggestion(self.kb, unit, d, suggestion_id))
+
+    def dismiss_suggestion(self, suggestion_id: str) -> None:
+        unit = self.selected_unit()
+        self._edit(lambda d: editor.dismiss_suggestion(unit, d, suggestion_id))
+
+    # -- saving
+
+    def save_edits(self) -> None:
+        unit, draft = self.selected_unit(), self.current_draft()
+        if unit is None or draft is None:
+            return
+        draft.basis = self.edit_basis.text().strip()
         try:
-            self.edits = workflow.add_info(
-                self.kb,
-                self.project.meta.plan_level,
-                self.edits,
-                unit,
-                choice.value,
-                target=self.current_target(),
-                basis=self.edit_basis.text().strip(),
-                **values,
-            )
-        except workflow.InputError as error:
+            editor.save(self.kb, self.project, unit, draft)
+        except editor.EditError as error:
             self.notify(str(error), warning=True)
             return
-        self.info_search.setCurrentIndex(-1)
-        self.info_search.setEditText("")
-        self._info_selected()
-        self._after_edit(unit)
-
-    def change_info_item(self) -> None:
-        unit, target, row = self.selected_unit(), self.current_target(), self.info_list.currentRow()
-        if unit is None or target is None or not 0 <= row < len(target.items):
-            return
-        self.edits = workflow.change_item(
-            self.edits, unit, target, target.items[row], basis=self.edit_basis.text().strip()
-        )
-        self._after_edit(unit)
-
-    def _after_edit(self, unit) -> None:
+        self.drafts.pop(unit.id, None)
         self.edit_basis.clear()
+        self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa ja Ryhti-JSONissa.")
+
+    def cancel_edits(self) -> None:
+        unit = self.selected_unit()
+        if unit is not None:
+            self.drafts.pop(unit.id, None)
+            self._info_target = None
+            self.edit_basis.clear()
+            self._show_edits(unit)
+
+    def confirm_restore(self) -> bool:
+        answer = QMessageBox.question(
+            self,
+            "Palauta avustajan ehdotus",
+            "Käyttäjän versio poistetaan, ja avustajan ehdotus on taas ryhmän tulos. Jatketaanko?",
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def restore_proposal(self) -> None:
+        unit = self.selected_unit()
+        if unit is None or not self.confirm_restore():
+            return
+        editor.restore(self.project, unit)
+        self.drafts.pop(unit.id, None)
+        self._after_version(unit, "Avustajan ehdotus palautettu.")
+
+    def use_stale_version(self) -> None:
+        unit = self.selected_unit()
+        if unit is None:
+            return
+        try:
+            self.drafts[unit.id] = editor.start_from_stale(self.kb, self.project, unit)
+        except editor.EditError as error:
+            self.notify(str(error), warning=True)
+            return
         self._show_edits(unit)
-        self._show_json()
-        self._update_counts("Aja uudelleen, jotta muutos näkyy ehdotuksessa.")
+
+    def _after_version(self, unit, note: str) -> None:
+        self._info_target = None
+        self._fill_units()
+        self._unit_selected()
+        self._update_counts()
+        self.status.setText(note)
+
+    def ask_model(self) -> None:
+        """*Pyydä kielimallin ehdotus* for the selected group (the model of the Syöte tab)."""
+        unit = self.selected_unit()
+        provider = self.llm.currentData()
+        if unit is None or self.project is None:
+            return
+        if provider == "ei":
+            self.notify("Valitse kielimalli Syöte-välilehdellä (Claude tai Mistral).", warning=True)
+            return
+        if editor.dirty(self.project, unit, self.drafts.get(unit.id)):
+            self.notify(
+                "Tallenna tai peru muutokset ensin: kielimalli saa tallennetun version.", warning=True
+            )
+            return
+        self.run_model(self.project, provider, only=[unit.id])
 
     def set_project(self, project: ConversionProject) -> None:
         self.project = project
@@ -1577,9 +1919,7 @@ class AvustajaDock(QDockWidget):
             self.json_notes.setText("Valitse yksikkö listalta.")
             self.json_view.clear()
             return
-        view = workflow.ryhti_view(
-            self.project, unit.id if unit else None, decisions=self.decisions, edits=self.edits
-        )
+        view = workflow.ryhti_view(self.project, unit.id if unit else None, decisions=self.decisions)
         icon = "⚠ " if view.open_questions or not view.included else "✔ "
         self.json_notes.setText(icon + "<br>".join(_e(note) for note in view.notes))
         self.json_view.setPlainText(view.text or "(Tätä yksikköä ei viedä Ryhti-JSONiin; syy yllä.)")
