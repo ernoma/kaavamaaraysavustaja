@@ -14,7 +14,7 @@ DAY = date(2026, 11, 22)
 
 def test_manifest_checksums_match():
     manifest = load_manifest(verify=True)
-    assert manifest["tietopohja"] == "TP-2026.11-5"  # -5: prompt v4 for edited groups (ADR-0022)
+    assert manifest["tietopohja"] == "TP-2026.11-6"  # -6: requirements from Ryhti and code lists (ADR-0024)
     assert manifest["koodistot"][REGULATION_TYPE]["versio"] == "2025-10-07"
 
 

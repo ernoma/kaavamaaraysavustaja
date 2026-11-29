@@ -32,6 +32,8 @@ class KnowledgeBase:
     schema: dict[str, Any] | None = None
     # rules/arvotyypit.yaml (ADR-0021): {"lisatiedot": {code: spec}, "kaavamaaraykset": {code: spec}}
     value_types: dict[str, Any] = field(default_factory=dict)
+    # ryhti/ristiriidat.yaml (ADR-0024): known Ryhti–code list conflicts by id (RK-01 …)
+    conflicts: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, directory: Path | None = None) -> KnowledgeBase:
@@ -47,6 +49,10 @@ class KnowledgeBase:
         with (directory / manifest["ryhti"]["validointiviestit"]).open(encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle):
                 messages[rule_key(row["Sääntö_ID_en"])] = row["Selkokielinen paluuarvo"].strip()
+        rules = read_yaml(manifest["saannot"])
+        for extra in rules.get("ryhti_lisasaannot") or []:  # returned by Syke, not in Arho's list
+            messages.setdefault(rule_key(extra["tunnus"]), str(extra["viesti"]).strip())
+        conflicts = read_yaml(manifest["ristiriidat"])["ristiriidat"] if manifest.get("ristiriidat") else []
         return cls(
             directory=directory,
             manifest=manifest,
@@ -54,10 +60,11 @@ class KnowledgeBase:
             annex=annex_doc["kaavalajit"],
             corrections={c["id"]: c for c in corrections},
             vocabulary=read_yaml(manifest["sanasto"]),
-            rules=read_yaml(manifest["saannot"]),
+            rules=rules,
             approved=read_yaml(manifest["hyvaksytyt"])["ryhmat"],
             ryhti_messages=messages,
             value_types=read_yaml(manifest["arvotyypit"]) if manifest.get("arvotyypit") else {},
+            conflicts={c["tunnus"]: c for c in conflicts},
         )
 
     @property
@@ -91,6 +98,24 @@ class KnowledgeBase:
 
     def ryhti_message(self, rule_id: str) -> str | None:
         return self.ryhti_messages.get(rule_key(rule_id))
+
+    # -- Ryhti–code list conflicts (ADR-0024) ---------------------------------------------
+
+    def conflict_for(self, rule_id: str, case: str) -> dict[str, Any] | None:
+        """The known conflict that the rule ``rule_id`` recognises in its case ``case``."""
+        return next(
+            (c for c in self.conflicts.values() if c.get("saanto") == rule_id and c.get("tapaus") == case),
+            None,
+        )
+
+    def conflicts_of_ryhti_rule(self, ryhti_rule: str) -> list[dict[str, Any]]:
+        """Known conflicts whose Ryhti rules include ``ryhti_rule`` (to explain a Syke finding)."""
+        key = rule_key(ryhti_rule)
+        return [
+            c
+            for c in self.conflicts.values()
+            if key in {rule_key(r) for r in (c.get("ryhti") or {}).get("saannot") or []}
+        ]
 
 
 def normalize_ryhti_rule_id(rule_id: str) -> str:

@@ -106,13 +106,16 @@ def test_only_uncertain_units_go_to_the_model(kb, project):
 def test_request_content(kb, project):
     provider, _ = run(kb, project, echo)
     request = provider.requests[0]
-    assert "Katja-asetuksen liitteen 4 vakiomääräykset" in request.static_context
+    assert (
+        "Vakiomääräysluettelo, Katja-asetuksen liite 4: ehdotusten lähde, ei vaatimus"
+        in request.static_context
+    )
     assert "K2 Sekoittunut käyttötarkoitus" in request.static_context
     assert "L-15" in request.static_context
     assert "eheytettavaTaiTiivistettava" in request.static_context  # the policy on additional infos
     task = json.loads(request.task_input)
     assert {"yksikko", "vaihe1", "avoimet_kysymykset", "ratkaistut", "esimerkit"} <= set(task)
-    assert request.metadata["kehote"] == "prompts/v4 v4"
+    assert request.metadata["kehote"] == "prompts/v5 v5"
     assert len({r.static_context for r in provider.requests}) == 1  # identical prefix -> cache hits
     assert "%PDF" not in request.task_input
 

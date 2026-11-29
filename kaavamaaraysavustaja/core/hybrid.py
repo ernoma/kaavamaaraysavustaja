@@ -450,7 +450,7 @@ def proposal_from_model(
                         "Numeroarvo säilytetty suureena sääntöpohjaisesta vaiheesta (kielimalli ei antanut sitä).",
                         "saanto",
                         "keskitaso",
-                        reference="Opas 3.3.9",
+                        reference="Koodisto: Suure-määrityshierarkia",
                     )
                 )
                 regulations.append(kept)
@@ -667,6 +667,11 @@ def hybrid_confidence(
         reasons.append(f"{rejected} lainausta ei löydy lähteestä")
     if reasons:
         return "matala", "; ".join(reasons)
+    if proposal.conflicts():  # ADR-0024: Ryhti accepts, the code list says otherwise
+        return (
+            "keskitaso",
+            "Ryhdin ja koodiston ristiriita (ei estä vientiä); ei virheitä eikä avoimia kysymyksiä",
+        )
     if agreement and model_confidence != "matala":
         return (
             "korkea",

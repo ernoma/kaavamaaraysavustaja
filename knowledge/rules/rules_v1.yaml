@@ -1,34 +1,56 @@
 # Sääntömoottorin v1 säännöt (käsin ylläpidettävä; suunnitelman luku 6.7 ja liite B).
 #
 # Metatieto on dataa, tarkistuslogiikka Pythonia (kaavamaaraysavustaja/core/rules/checks.py).
+# Vaatimusten lähteet (ADR-0024): Ryhdin validointisäännöt ja tietomääritykset, kansalliset
+# koodistot ja kansallinen kaavatietomalli. Katja-asetus, liite 4, opas ja muistio eivät ole
+# sääntöjen perusteita.
 # Kentät:
-#   tunnus      R-01 …
+#   tunnus      R-01 … (poistetun säännön tunnusta ei käytetä uudelleen)
 #   otsikko     lyhyt kuvaus
-#   lahde       opas, koodisto tai Ryhdin sääntö
-#   vakavuus    virhe | varoitus | huomio (oletus)
+#   lahde       Ryhdin sääntö, koodisto (koodin kuvaus, voimassaolo, määrityshierarkia),
+#               kaavatietomalli tai avustajan periaate, ja Syken testi päivineen
+#   vakavuus    virhe | varoitus | huomio | ristiriita (oletus)
 #   tapaukset   tarkistuksen alatapausten vakavuudet, jos ne poikkeavat oletuksesta
-#   ryhti       vastaavat Ryhdin sääntötunnisteet (knowledge/ryhti/validation_messages.csv)
+#   ryhti       vastaavat Ryhdin sääntötunnisteet (knowledge/ryhti/validation_messages.csv tai
+#               ryhti_lisasaannot alla)
 #   kaavatasot  kaavatasot, joilla sääntö on voimassa
 #   tilat       muunnostilat (vooka, laadinta), joilla sääntö on voimassa
 #   tarkistus   tarkistusfunktion nimi
 #   voimassa    { alkaen, paattyen }
+#
+# Vakavuus 'ristiriita' (ADR-0024): Ryhti hyväksyy muodon, jonka koodisto rajaa pois. Se ei ole
+# virhe, varoitus eikä huomio eikä estä vientiä; tapaus on kirjattu luetteloon
+# knowledge/ryhti/ristiriidat.yaml (sääntö ja alatapaus), josta tulee käyttäjälle näytettävä viesti.
 #
 # Versio 2 (27.11.2026): lisätietojen arvot (lisatietojen_arvot), säännöt ennallaan.
 # Versio 3 (29.11.2026): muiden kuin koodiarvojen arvotyypit ja yksiköt; sääntö R-21.
 # Versio 4 (29.11.2026, ADR-0021): arvotyypit ja yksiköt Arhon asetuksista (rakentaja tekee
 #   tiedoston rules/arvotyypit.yaml), täällä vain avustajan täydennykset; väliaikaisen määräyksen
 #   aikaväli valinnainen (R-21:n huomio); määräaikaiset kaavamääräykset dataksi; sääntö R-22.
+# Versio 5 (30.11.2026, ADR-0024): lähteiksi Ryhti, koodisto ja kaavatietomalli. Poistettu
+#   R-05, R-13, R-15 ja R-18 (vain opas). R-08 ja R-09 rajattu Ryhdin sääntöihin. R-01:n
+#   määrityshierarkia, R-12 ja R-21:n puuttuva arvo ovat Ryhdin ja koodiston ristiriitoja.
+#   Poistunut koodi on virhe, koska Ryhti hylkää sen (30.11.2026). Uusi: ryhti_lisasaannot,
+#   suureen_lisatiedot.
 
-versio: 4
-paivitetty: 2026-11-29
-opas: "luonnos 16.2.2026"
+versio: 5
+paivitetty: 2026-11-30
+
+# Ryhdin sääntötunnisteet, jotka Syken validointipalvelu palauttaa mutta joita ei ole Arhon
+# viestiluettelossa (knowledge/ryhti/validation_messages.csv, haettu 22.11.2026). Viesti on Syken
+# palauttama teksti.
+ryhti_lisasaannot:
+  - tunnus: quality/req-codevalue-is-not-valid
+    viesti: Koodiarvo ei ole voimassa.
+    lahde: "Syken testiympäristö 30.11.2026: poistunut koodi muuArkeologinenKohde, HTTP 422"
 
 # Lisätiedon lajien arvot. Arvotyyppi, yksikkö ja koodisto tulevat Arhon asetuksista
 # (lahtoaineistot/arho/additional_information.yaml, ADR-0021). Tietopohjan rakentaja yhdistää ne
 # ja alla olevat avustajan täydennykset tiedostoksi rules/arvotyypit.yaml, jota avustaja käyttää.
 # Täydennyksen kentät:
 #   kuvaus        arvon selitys käyttäjälle (telakka, R-21); pakollinen muille kuin koodiarvoille
-#   valinnainen   true = arvo saa puuttua; puuttuminen on R-21:n huomio
+#   valinnainen   true = telakka sallii lisätiedon ilman arvoa (valintaruutu); Ryhti hyväksyy sen,
+#                 mutta koodisto ohjaa antamaan arvon (ristiriita RK-02)
 #   arvotyyppi    Ryhdin dataType; mittayksikko = unitOfMeasure (null = ei yksikköä); koodisto =
 #                 koodiarvon koodisto. Vain lajille, jota Arhon asetuksissa ei ole, tai poikkeamana
 #                 Arhosta, jolloin peruste on pakollinen.
@@ -64,28 +86,44 @@ maaraaikaiset:
   lisatieto: valiaikainenMaarays
   kaavamaarayslajit: [maaraAikainenRakentamisrajoitus, maaraAikainenKieltoRakennuksenRakentamiseksi]
 
+# Suureen (Suure-määrityshierarkian kaavamääräyslaji) kortilla tarjottavat lisätiedot telakan
+# Muokkaa-välilehdellä. Ei tarkistussääntö: Ryhti hyväksyy suureelle muitakin lisätietoja (Syken
+# testiympäristö 30.11.2026), eikä koodisto rajaa niitä. Lähde on koodiston
+# RY_Kaavamaarayksen_Lisatiedonlaji määrityshierarkia Suure, ja lisaksi ovat lajit, joiden kuvaus
+# rajaa ne suureille (ehdottomastiNoudatettava: "voidaan antaa lisätietona ainoastaan
+# kaavamääräyksille, joiden kaavamääräyslaji-koodiarvo kuuluu suure-määrityshierarkiaan").
+suureen_lisatiedot:
+  maarityshierarkia: suure
+  lisaksi: [ehdottomastiNoudatettava]
+
 saannot:
 
   - tunnus: R-01
     otsikko: Koodi on olemassa, voimassa ja kaavatasolle sallittu
-    lahde: "Koodistot ja määrityshierarkiat; Syken validointitesti 22.11.2026"
+    lahde: >
+      Ryhti: koodiston enumeraatio (OpenAPI) ja req-codevalue-is-not-valid (Syken testiympäristö
+      30.11.2026); koodiston määrityshierarkiat (ristiriita RK-01)
     vakavuus: virhe
     tapaukset:
-      laajennuksen_ulkopuolella: varoitus
+      laajennuksen_ulkopuolella: ristiriita
       koodisto_ei_tietopohjassa: huomio
     kuvaus: >
       Kaavamääräyslaji, lisätiedon laji ja sanallisen määräyksen laji ovat koodistossa ja
-      voimassa. Kaavamääräyslaji ja lisätiedon laji kuuluvat kaavatason määrityshierarkiaan.
-      Syken rajapinta ei tarkista poistuneita koodeja eikä määrityshierarkiaa, joten avustaja
-      tarkistaa ne itse. Laajennuksen ulkopuolinen koodi on varoitus, koska Ryhti sallii sen.
-    ryhti: [quality/rec-codelist-spatialplanregulationtype-plantype-conformity]
+      voimassa: Ryhti hylkää tuntemattoman koodin (enumeraatio) ja poistuneen koodin
+      (req-codevalue-is-not-valid, 30.11.2026). Kaavamääräyslaji ja lisätiedon laji kuuluvat
+      koodiston mukaan kaavatason määrityshierarkiaan; Ryhti hyväksyy muunkin (ristiriita RK-01).
+      Koodistosta, jota tietopohjassa ei ole, annetaan huomio.
+    ryhti:
+      - quality/req-codevalue-is-not-valid
+      - quality/req-json-deserialization-failure
+      - quality/rec-codelist-spatialplanregulationtype-plantype-conformity
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: codes_valid
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-02
     otsikko: Ei otsikkotason koodia
-    lahde: "Koodin kuvaus; Ryhti req-codelist-codevalue-headerlevel"
+    lahde: "Ryhti req-codelist-codevalue-headerlevel; koodin kuvaus (otsikkotason koodi)"
     vakavuus: virhe
     ryhti: [quality/req-codelist-codevalue-headerlevel]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
@@ -94,7 +132,7 @@ saannot:
 
   - tunnus: R-03
     otsikko: Sanallisella määräyksellä on sanallisen määräyksen laji, muilla ei
-    lahde: "Opas 3.2"
+    lahde: "Ryhti verbal-regulation-codevalue ja verbal-regulation-not-allowed; Syken testiympäristö 30.11.2026 (rajoitukset)"
     vakavuus: virhe
     ryhti:
       - quality/req-codelist-spatialplanregulation-verbal-regulation-codevalue
@@ -105,7 +143,7 @@ saannot:
 
   - tunnus: R-04
     otsikko: Suureella on positiivinen numeroarvo; ryhmässä vain yksi suure
-    lahde: "Opas 3.3.9"
+    lahde: "Ryhti quantity-value-säännöt ja only-one-quantity-planregulation-is-valid"
     vakavuus: virhe
     ryhti:
       - quality/req-codelist-spatialplanregulationtype-quantity-value-not-null
@@ -116,18 +154,9 @@ saannot:
     tarkistus: quantity_values
     voimassa: { alkaen: 2024-06-11 }
 
-  - tunnus: R-05
-    otsikko: Suureen lisätiedoiksi vain ehdottomasti noudatettava ja käyttötarkoituskohdistus
-    lahde: "Opas 3.3.9 alaviite 22"
-    vakavuus: virhe
-    ryhti: []
-    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
-    tarkistus: quantity_additional_infos
-    voimassa: { alkaen: 2024-06-11 }
-
   - tunnus: R-06
     otsikko: Käyttötarkoituskohdistuksen ja poisluettavan käyttötarkoituksen arvo on kaavamääräyslaji
-    lahde: "Ryhti useclasstarget-säännöt"
+    lahde: "Ryhti useclasstarget-säännöt; Syken testiympäristö 30.11.2026 (kohdistus ilman arvoa hylätään)"
     vakavuus: virhe
     ryhti:
       - quality/req-codelist-additionalInfoType-codevalue-readout-useclass-useclasstarget-not-null
@@ -138,7 +167,7 @@ saannot:
 
   - tunnus: R-07
     otsikko: Pääkäyttötarkoitus vain Aluevaraus-hierarkian koodille, enintään yksi määräystä kohden
-    lahde: "Opas 3.3.1 alaviite 18"
+    lahde: "Ryhti mainuseclass-areareservation ja only-one-mainuseclass; koodiston Aluevaraus-määrityshierarkia"
     vakavuus: virhe
     ryhti:
       - quality/req-codelist-additionalinfotype-mainuseclass-areareservation
@@ -148,29 +177,37 @@ saannot:
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-08
-    otsikko: Aluemaisen ryhmän muilla kuin sanallisilla määräyksillä sama pääkäyttötarkoitus tai osa-alue
-    lahde: "Opas 3.3.1; muistio 16.2.2026 kohdat 13–14"
+    otsikko: Aluemaisella kohteella pääkäyttötarkoitus tai osa-alue; piste- ja viivakohteella ei kumpaakaan
+    lahde: >
+      Ryhti req-geom-areaobject-additionalinfo-mainuseclass-section-area-mandatory ja
+      req-geom-codelist-additionalinfotype-mainuseclass-section-area; koodien kuvaukset
+      (paakayttotarkoitus, osaAlue: vain aluemaiselle kohteelle)
     vakavuus: virhe
     tapaukset:
       geometria_tuntematon: huomio
     kuvaus: >
-      Aluemaisessa ryhmässä kaikilla muilla kuin sanallisilla määräyksillä on sama lisätieto
-      (pääkäyttötarkoitus tai osa-alue). Piste- ja viivakohteet eivät saa kumpaakaan.
+      Aluemaisen kohteen ryhmässä on vähintään yksi kaavamääräys, jonka lisätieto on
+      pääkäyttötarkoitus tai osa-alue. Piste- ja viivakohteen ryhmässä ei ole kumpaakaan. Ryhti ei
+      vaadi, että kaikilla kaavamääräyksillä on sama lisätieto (Syken testiympäristö 30.11.2026).
     ryhti:
       - quality/req-geom-areaobject-additionalinfo-mainuseclass-section-area -mandatory
       - quality/req-geom-codelist-additionalinfotype-mainuseclass-section-area
-      - quality/req-missing-additionalinfo-sub-area
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: same_main_use_or_sub_area
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-09
-    otsikko: Kaavakohteella on muukin kuin sanallinen tai suureellinen määräys
-    lahde: "Opas 3.3, 3.3.9"
+    otsikko: Kaavakohteen ryhmässä on muukin kuin suureellinen määräys
+    lahde: "Ryhti req-spatialplanregulationtype-one-without-quantity-mandatory; Syken testiympäristö 30.11.2026"
     vakavuus: virhe
+    kuvaus: >
+      Ryhmässä on vähintään yksi kaavamääräys, jonka kaavamääräyslaji ei kuulu
+      Suure-määrityshierarkiaan. Sanallinen määräys riittää: Ryhti hyväksyi pistekohteen, jolla on
+      vain sanallinen määräys (30.11.2026). Aluemaisella kohteella R-08 vaatii lisäksi
+      pääkäyttötarkoituksen tai osa-alueen.
     ryhti: [quality/req-spatialplanregulationtype-one-without-quantity-mandatory]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
-    tarkistus: not_only_verbal_or_quantity
+    tarkistus: not_only_quantity
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-10
@@ -195,32 +232,25 @@ saannot:
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-12
-    otsikko: Kehittämisvyöhyke on aluemainen ja siihen liittyy sanallinen suunnittelumääräys
-    lahde: "Opas 3.3.3.1; koodin kuvaus"
-    vakavuus: virhe
+    otsikko: Kehittämisvyöhyke on aluemainen ja siihen liittyy sanallinen määräys
+    lahde: "Koodin kuvaus: kehittamisvyohyke; Syken testiympäristö 30.11.2026 (ristiriidat RK-04 ja RK-05)"
+    vakavuus: ristiriita
     tapaukset:
-      ei_suunnittelumaaraysta: huomio
+      ei_sanallista: ristiriita
+      ei_aluemainen: ristiriita
     kuvaus: >
-      Alatapaus ei_suunnittelumaaraysta on huomio, koska linjauksen L-04 oletus on yläkoodi
-      sanallinenMaarays eikä Ryhti tarkista alakoodia. L-04:n vaihtoehto
-      kehittamisvyohyke_suunnittelumaarays poistaa huomion (ADR-0015).
+      Koodiston kuvauksen mukaan kehittämisvyöhyke liittyy aluemaiseen kaavakohteeseen, ja siihen
+      liitetään täsmentävä sanallinen määräys. Ryhti hyväksyy molemmat poikkeamat (RK-04, RK-05).
+      Kuvaus ei edellytä suunnittelumääräystä: sanallisen määräyksen lajin valitsee linjaus L-04.
+      Viiva- tai pistemäinen kehittämisvyöhyke, jolla on osa-alue, on R-08:n virhe.
     ryhti: []
     kaavatasot: [yleiskaava, maakuntakaava]
     tarkistus: development_zone
     voimassa: { alkaen: 2024-06-11 }
 
-  - tunnus: R-13
-    otsikko: Yhteystarve on viivamainen
-    lahde: "Opas 3.3.3.2"
-    vakavuus: varoitus
-    ryhti: []
-    kaavatasot: [yleiskaava, maakuntakaava]
-    tarkistus: connection_need_line
-    voimassa: { alkaen: 2024-06-11 }
-
   - tunnus: R-14
     otsikko: Määräaikaiseen rajoitukseen liittyy väliaikainen määräys
-    lahde: "Ryhti additionalinfotype-temporaryregulation"
+    lahde: "Ryhti additionalinfotype-temporaryregulation; koodien kuvaukset"
     vakavuus: virhe
     kuvaus: >
       Määräaikaisella kaavamääräyksellä (maaraaikaiset.kaavamaarayslajit) on lisätieto
@@ -230,24 +260,11 @@ saannot:
     tarkistus: temporary_restriction
     voimassa: { alkaen: 2024-06-11 }
 
-  - tunnus: R-15
-    otsikko: Liitteen 4 yhdistelmälle liitteen otsikko; omalle yhdistelmälle ei liitteen 4 otsikkoa
-    lahde: "Opas 3.1.1; Katja 2 §"
-    vakavuus: varoitus
-    tapaukset:
-      laajempi_tietosisalto: huomio
-    kuvaus: >
-      Katja 2 §: otsikko saa poiketa liitteestä 4, jos tietosisältö on laajempi. Ryhmä, jossa
-      on sanallinen määräys, saa siksi huomion eikä varoitusta. Otsikon valinnan ratkaisee
-      linjaus L-15 (ADR-0015).
-    ryhti: []
-    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
-    tarkistus: annex_title
-    voimassa: { alkaen: 2024-06-11 }
-
   - tunnus: R-16
     otsikko: Yleismääräys viittaa tiettyihin merkintöihin
-    lahde: "Opas 3.2.1"
+    lahde: >
+      Kansallinen kaavatietomalli: yleismääräysryhmä kokoaa koko kaava-alueeseen liittyvät
+      kaavamääräykset (rytj-kaava 1.0.5, Yleismaaraysryhma; käsite rakymp c785)
     vakavuus: huomio
     ryhti: []
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
@@ -256,20 +273,13 @@ saannot:
 
   - tunnus: R-17
     otsikko: Kaavasuosituksessa velvoittavia ilmauksia
-    lahde: "Opas 2.3.4"
+    lahde: >
+      Kansallinen kaavatietomalli: kaavasuositus on kaavaan sisältyvä ei-velvoittava ohje
+      (rytj-kaava 1.0.5, Kaavasuositus)
     vakavuus: varoitus
     ryhti: []
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: recommendation_obligation
-    voimassa: { alkaen: 2024-06-11 }
-
-  - tunnus: R-18
-    otsikko: Numeroarvo sanallisessa tekstissä, vaikka sille on suure
-    lahde: "Opas 3.3.9"
-    vakavuus: huomio
-    ryhti: []
-    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
-    tarkistus: number_in_text
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-19
@@ -295,31 +305,34 @@ saannot:
 
   - tunnus: R-21
     otsikko: Lisätiedolla on lajin edellyttämä arvo
-    lahde: "Koodin kuvaus; Arhon asetukset; Ryhti req-codelist-additionalinfotype-allowed-datatypes"
+    lahde: >
+      Ryhti req-codelist-additionalinfotype-allowed-datatypes; koodin kuvaus; Arhon asetukset
+      (arvotyypit); Syken testiympäristö 29.–30.11.2026 (ristiriidat RK-02 ja RK-03)
     vakavuus: virhe
     tapaukset:
-      valinnainen_arvo_puuttuu: huomio
+      valinnainen_arvo_puuttuu: ristiriita
+      arvo_puuttuu: ristiriita
     kuvaus: >
-      Lisätiedon laji, jolle annetaan arvo (rules/arvotyypit.yaml), saa arvon ja oikean tyyppisen
-      arvon: luku, arvoväli tai aikaväli (arvotyyppi) tai koodi muusta kuin kaavamääräyslaji-
-      koodistosta (koodisto). Kaavamääräyslaji-arvot tarkistaa R-06. Alatapaus
-      valinnainen_arvo_puuttuu on huomio: arvo on valinnainen (väliaikaisen määräyksen aikaväli),
-      ja Ryhti hyväksyy lisätiedon ilman sitä (Syken testiympäristö 29.11.2026, ADR-0021).
+      Lisätiedon laji, jolle annetaan arvo (rules/arvotyypit.yaml), saa oikean tyyppisen arvon:
+      luku, arvoväli tai aikaväli (arvotyyppi) tai koodi muusta kuin kaavamääräyslaji-koodistosta
+      (koodisto). Väärän tyyppisen arvon Ryhti hylkää (virhe). Puuttuvan arvon Ryhti hyväksyy,
+      vaikka koodiston kuvaus ohjaa antamaan sen: väliaikaisen määräyksen aikaväli (RK-02) ja muut
+      arvot (RK-03). Kaavamääräyslaji-arvot tarkistaa R-06.
     ryhti: [quality/req-codelist-additionalinfotype-allowed-datatypes]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: additional_info_values
     voimassa: { alkaen: 2024-06-11 }
 
   - tunnus: R-22
-    otsikko: Väliaikainen määräys kuuluu määräaikaiselle kaavamääräykselle
-    lahde: "Koodien kuvaukset; Syken testiympäristö 29.11.2026"
+    otsikko: Väliaikainen määräys tekee kaavamääräyksestä väliaikaisen
+    lahde: "Koodin kuvaus: valiaikainenMaarays; Syken testiympäristö 29.–30.11.2026"
     vakavuus: huomio
     kuvaus: >
-      Lisätieto väliaikainen määräys (maaraaikaiset.lisatieto) kertoo, että kaavamääräys, jonka
-      lisätieto se on, on väliaikainen. Koodiston mukaan se kuuluu määräaikaisille
-      kaavamääräyksille (maaraaikaiset.kaavamaarayslajit). Ryhti sallii sen muillekin
-      kaavamääräyksille (esim. aluevaraukselle), joten muualla se on huomio: tarkista, että
-      kaavamääräys itse on väliaikainen (ADR-0021, palaute P3-04).
+      Koodiston mukaan lisätieto väliaikainen määräys (maaraaikaiset.lisatieto) ilmaisee, että
+      kaavamääräys, jonka lisätieto se on, on väliaikainen. Ryhti vaatii sen määräaikaisille
+      kaavamääräyksille (R-14) ja hyväksyy sen muillekin (esim. aluevaraukselle), eikä koodisto
+      rajaa sitä. Muualla huomio muistuttaa, että kaavamääräys itse on silloin väliaikainen
+      (ADR-0021, palaute P3-04).
     ryhti: []
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: temporary_info_elsewhere

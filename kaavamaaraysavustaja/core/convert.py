@@ -178,7 +178,7 @@ class Structure:
     rationale: list[Rationale] = field(default_factory=list)
     geometry: list[str] = field(default_factory=list)
     title: str | None = None
-    letter_code: str | None = None  # Katja / annex letter code, if any
+    letter_code: str | None = None  # the letter code of the annex 4 row (suggestion source), if any
     confidence: str = "matala"
     method: str = ""
     annex_row: dict[str, Any] | None = None
@@ -233,7 +233,7 @@ def structure_from_annex(ctx: Context, unit: SourceUnit, found: list[match.Annex
         regulations.append(regulation_from_codes(ctx, unit, n, type_code[1], infos))
     exact = chosen.how == "otsikko"
     how = {
-        "otsikko": "Merkinnän nimi vastaa Katja-asetuksen liitteen 4 vakiomääräystä",
+        "otsikko": "Merkinnän nimi vastaa vakiomääräysluettelon (liite 4) määräystä",
         "otsikko_maareet": "Merkinnän nimi ilman määreitä vastaa liitteen 4 vakiomääräystä",
         "tunnus": "Kirjaintunnus vastaa liitteen 4 vakiomääräystä",
     }[chosen.how]
@@ -262,8 +262,8 @@ def structure_from_annex(ctx: Context, unit: SourceUnit, found: list[match.Annex
         correction = ctx.kb.corrections.get(correction_id, {})
         rationale.append(
             Rationale(
-                f"Liitteen 4 rivi on korjattu ({correction_id})"
-                + (": korjaus on vahvistamaton." if correction.get("vahvistettava") else "."),
+                f"Rakenne on vakiomääräysluettelon rivin koodiston mukaiseksi korjattu versio ({correction_id})"
+                + ("; korjaus on vahvistamaton." if correction.get("vahvistettava") else "."),
                 "vakioluettelo",
                 "keskitaso" if correction.get("vahvistettava") else confidence,
                 reference="knowledge/katja/annex4_corrections.yaml",
@@ -271,16 +271,8 @@ def structure_from_annex(ctx: Context, unit: SourceUnit, found: list[match.Annex
         )
         if correction.get("vahvistettava"):
             confidence = "keskitaso"
-    for note in row.get("avoimet_havainnot", []):
-        rationale.append(
-            Rationale(
-                f"Liitteen 4 rivillä avoin havainto: {note}",
-                "vakioluettelo",
-                "matala",
-                reference="docs/laaturaportti_liite3.md",
-            )
-        )
-        confidence = "matala"
+    # Open findings of the annex 4 table (laaturaportti) are not shown to the user (ADR-0024): a
+    # code the knowledge base cannot check gets the R-01 note.
     for note in notes:
         rationale.append(Rationale(note, "vakioluettelo", "matala"))
     if len(found) > 1:
@@ -370,20 +362,21 @@ def structure_from_code(ctx: Context, unit: SourceUnit, found: match.CodeMatch) 
 
 
 def structure_from_mixed(ctx: Context, unit: SourceUnit, codes: list) -> Structure:
-    """K2 recommendation (opas 3.3.2): a combination of main uses, each with paakayttotarkoitus."""
+    """K2 recommendation: a combination of main uses, each regulation with paakayttotarkoitus
+    (Ryhti: at most one main use per regulation; Syke accepted two in a group 30.11.2026)."""
     regulations = [
         regulation_from_codes(ctx, unit, n, code.value, [(ADDITIONAL_INFO_TYPE, "paakayttotarkoitus", None)])
         for n, code in enumerate(codes)
     ]
     rationale = [
         Rationale(
-            "Sekoittunut käyttötarkoitus määräysyhdistelmänä (opas 3.3.2): "
+            "Sekoittunut käyttötarkoitus määräysyhdistelmänä: "
             + " + ".join(f'{c.value} ("{c.name.get("fi")}")' for c in codes)
-            + ", kukin pääkäyttötarkoituksena.",
+            + ", kukin omana kaavamääräyksenään pääkäyttötarkoituksineen.",
             "saanto",
             "matala",
             quote=unit.heading,
-            reference="Opas 3.3.2; suunnitelma 6.10 K2",
+            reference="Ryhti: enintään yksi pääkäyttötarkoitus kaavamääräystä kohden; suunnitelma 6.10 K2",
         )
     ]
     return Structure(regulations, rationale, ["alue"], None, None, "matala", "saanto")
@@ -701,7 +694,7 @@ def k5_question(
         (
             "lahin_koodi",
             "Lähin perusteltu koodi ja sanallinen määräys",
-            "Tapaus kirjataan Katja-puutelistaan.",
+            "Tapaus kirjataan koodiston puutteeksi.",
         ),
         (
             "kehittamisvyohyke",
@@ -721,10 +714,10 @@ def k5_question(
         ctx,
         unit,
         "K5",
-        f"Ei sopivaa Katja-koodia – {heading}",
+        f"Koodistosta puuttuu sopiva koodi – {heading}",
         options,
         "lahin_koodi",
-        "Suunnitelma 6.10 K5: lähin perusteltu koodi; tapaus Katja-puutelistaan.",
+        "Suunnitelma 6.10 K5: lähin perusteltu koodi; tapaus kirjataan koodiston puutteeksi.",
     )
 
 
@@ -958,7 +951,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
                     (
                         "yhdistelma",
                         "Määräysyhdistelmä: useita pääkäyttötarkoituksia",
-                        "Opas 3.3.2; otsikoksi ei liitteen 4 otsikkoa.",
+                        "Kukin käyttötarkoitus omana kaavamääräyksenään pääkäyttötarkoituksineen.",
                     ),
                     (
                         "yksi_ja_kohdistus",
@@ -967,7 +960,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
                     ),
                 ],
                 "yhdistelma",
-                "Opas 3.3.2 (suunnitelma 6.10 K2).",
+                "Otsikko osoittaa useita käyttötarkoituksia yhtä aikaa (suunnitelma 6.10 K2).",
             )
         )
     if not proposal.geometry_types:
@@ -1058,46 +1051,34 @@ def add_sub_area_questions(ctx: Context, units: list[SourceUnit]) -> None:
 def apply_title_policy(
     ctx: Context, unit: SourceUnit, proposal: GroupProposal, rationale: list[Rationale]
 ) -> None:
-    """L-15: the source heading (Katja 2 §) or the annex 4 title of the same code combination (opas 3.1.1)."""
+    """L-15 for every group (ADR-0024): the source heading or the title of the annex 4 row with the
+    same code combination. Ryhti, the code lists and the plan data model do not prescribe the
+    title; annex 4 is a suggestion source."""
     if "L-15" not in ctx.choices or not unit.heading:
         return
     rows = annex_rows_by_signature(ctx, proposal.regulations)
     if not rows or fold(proposal.title.get("fin", "")) in {fold(r["otsikko"]) for r in rows}:
         return
     row = next((r for r in rows if r.get("geometria") in proposal.geometry_types), rows[0])
-    if not unit.normalized_text:
-        # No verbal regulation: the information content is not broader (Katja 2 §), so
-        # opas 3.1.1 applies whatever L-15 says.
-        proposal.title = {"fin": row["otsikko"]}
-        rationale.append(
-            Rationale(
-                f'Otsikoksi liitteen 4 otsikko "{row["otsikko"]}" (rivi {row["rivi"]}): koodiyhdistelmä vastaa '
-                f"liitteen riviä eikä ryhmässä ole sanallista määräystä (opas 3.1.1); lähteen otsikko {unit.heading}.",
-                "vakioluettelo",
-                "korkea",
-                reference=f"Opas 3.1.1; Katja liite 4 / rivi {row['rivi']}",
-            )
-        )
-        return
     if ctx.policy("L-15") == "katja":
         proposal.title = {"fin": row["otsikko"]}
         rationale.append(
             Rationale(
-                f'Otsikoksi liitteen 4 otsikko "{row["otsikko"]}" (rivi {row["rivi"]}), koska koodiyhdistelmä vastaa '
-                f"liitteen riviä; lähteen otsikko {unit.heading}. {ctx.describe('L-15')}.",
+                f'Otsikoksi vakiomääräysluettelon (liite 4) otsikko "{row["otsikko"]}" (rivi {row["rivi"]}), koska '
+                f"koodiyhdistelmä vastaa luettelon riviä; lähteen otsikko {unit.heading}. {ctx.describe('L-15')}.",
                 "linjaus",
                 "korkea",
-                reference=f"Opas 3.1.1; Katja liite 4 / rivi {row['rivi']}",
+                reference=f"Katja liite 4 / rivi {row['rivi']}",
             )
         )
     else:
         rationale.append(
             Rationale(
-                f'Koodiyhdistelmä vastaa liitteen 4 otsikkoa "{row["otsikko"]}" (rivi {row["rivi"]}); lähteen otsikko '
-                f"säilyy, koska tietosisältö on laajempi (Katja 2 §). {ctx.describe('L-15')}.",
+                f'Koodiyhdistelmä vastaa vakiomääräysluettelon (liite 4) otsikkoa "{row["otsikko"]}" (rivi '
+                f"{row['rivi']}); lähteen otsikko säilyy. {ctx.describe('L-15')}.",
                 "linjaus",
                 "korkea",
-                reference="Katja 2 §; opas 3.1.1",
+                reference=f"Katja liite 4 / rivi {row['rivi']}",
             )
         )
 
@@ -1250,7 +1231,7 @@ def propose_general(ctx: Context, unit: SourceUnit) -> GroupProposal:
             "YLEISMÄÄRÄYS-lohko: yleismääräysryhmä, joka koskee koko kaava-aluetta.",
             "saanto",
             "korkea",
-            reference="Opas 3.2.1",
+            reference="Kaavatietomalli: yleismääräysryhmä (koko kaava-alue)",
         )
     ]
     for hint in match.find_general_targets(unit.normalized_text):
@@ -1420,10 +1401,11 @@ def drafting_additions(
     rationale: list[Rationale],
     start_index: int,
 ) -> None:
-    """A new regulation: one numeric value as a quantity (opas 3.3.9) and K13 for recommendations.
+    """A new regulation: one numeric value as a quantity (Ryhti: at most one per group, R-04) and
+    K13 for recommendations.
 
-    The text is not changed: the number stays in the verbal text (R-18 tells that it is also a
-    quantity) and a recommendation paragraph is moved only when K13 is answered ``suositus``.
+    The text is not changed: the number stays in the verbal text and a recommendation paragraph
+    is moved only when K13 is answered ``suositus``.
     """
     text = unit.normalized_text
     numbers = [n for n in match.find_numbers(ctx.kb, text) if not n.place]
@@ -1446,7 +1428,7 @@ def drafting_additions(
                     "sanasto",
                     "keskitaso",
                     quote=text[hit.span[0] : hit.span[1]],
-                    reference="Opas 3.3.9; sanasto / suureet",
+                    reference="Koodisto: Suure-määrityshierarkia; sanasto / suureet",
                 )
             )
             proposal.regulations.insert(start_index, quantity)
@@ -1458,7 +1440,7 @@ def drafting_additions(
                     "Jaa tarvittaessa omiksi ryhmikseen.",
                     "saanto",
                     "keskitaso",
-                    reference="Opas 3.3.9",
+                    reference="Ryhti: enintään yksi suure kaavamääräysryhmää kohden",
                 )
             )
     candidates = recommendation_paragraphs(ctx, text)
@@ -1533,7 +1515,7 @@ def apply_recommendations(ctx: Context, unit: SourceUnit) -> None:
                                 method,
                                 "keskitaso",
                                 quote=part[2][:120],
-                                reference="Opas 2.3.4",
+                                reference="Kaavatietomalli: kaavasuositus (ei-velvoittava ohje)",
                             )
                         ],
                     )
@@ -1739,6 +1721,8 @@ def overall_confidence(proposal: GroupProposal) -> tuple[str, str]:
     lowest = min(parts, key=lambda c: RANK.get(c, 0))
     if lowest == "matala":
         return "keskitaso", "osassa perusteluista matala varmuus, ei virheitä eikä avoimia kysymyksiä"
+    if proposal.conflicts():  # Ryhti accepts, the code list says otherwise (ADR-0024): a person checks
+        return "keskitaso", "sääntöpohjainen tulos; Ryhdin ja koodiston ristiriita (ei estä vientiä)"
     if lowest == "keskitaso" or proposal.results("huomio"):
         return "keskitaso", "sääntöpohjainen tulos; osa perusteluista keskitasoa tai huomioita"
     return (

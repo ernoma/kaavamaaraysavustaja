@@ -22,7 +22,9 @@ from typing import Any
 # user's version of a group (``versions``), the assistant's proposal kept for comparison and the
 # language model's suggestions for an edited group (ADR-0022); the edits of format 2–3 become
 # user versions when the file is opened. Older files load.
-FORMAT_VERSION = 4
+# 5 (0.5.0, ADR-0024): a rule result has its case (``case``) and, for a Ryhti–code list
+# conflict (severity ``ristiriita``), the id of the known conflict (``conflict``).
+FORMAT_VERSION = 5
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -43,7 +45,10 @@ METHODS = (
     "kayttaja",
 )
 STATUSES = ("ehdotus", "muokattu", "hyvaksytty", "hylatty")  # muokattu = the user edited the structure
-SEVERITIES = ("virhe", "varoitus", "huomio")
+# ristiriita = Ryhti accepts what the national code list rules out (ADR-0024): not an error, a
+# warning or a note, and it does not block the export.
+SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita")
+CONFLICT = "ristiriita"
 EDIT_ACTIONS = ("lisaa_lisatieto", "poista_lisatieto", "lisaa_maarays", "poista_maarays")
 GROUP_TYPES = ("aluevaraus", "osa-alue", "viiva", "piste")  # Arho: Kaavamääräysryhmän tyyppi
 SUGGESTION_KINDS = ("lisatieto", "sanallisen_laji", "kaavamaarays", "kysymys", "huomautus")
@@ -160,6 +165,8 @@ class RuleResult:
     target: str = ""  # e.g. "maaraykset[0].lisatiedot[1]"
     source: str = ""
     ryhti_rules: list[str] = field(default_factory=list)
+    case: str = ""  # the case of the check (e.g. laajennuksen_ulkopuolella)
+    conflict: str = ""  # severity ristiriita: the known conflict (knowledge/ryhti/ristiriidat.yaml)
 
 
 @dataclass
@@ -189,6 +196,14 @@ class GroupProposal:
 
     def results(self, severity: str) -> list[RuleResult]:
         return [r for r in self.rule_results if r.severity == severity]
+
+    def conflicts(self) -> list[RuleResult]:
+        """Ryhti–code list conflicts (ADR-0024): shown apart from the rule results."""
+        return self.results(CONFLICT)
+
+    def checks(self) -> list[RuleResult]:
+        """Rule results proper: errors, warnings and notes (no conflicts)."""
+        return [r for r in self.rule_results if r.severity != CONFLICT]
 
 
 @dataclass

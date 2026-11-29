@@ -440,13 +440,17 @@ def run() -> None:
         "valittu kartta muunnettu",
     )
 
-    # -- 2c. No suitable Katja code: the user chooses one from the code list (P3-01) ----------
+    # -- 2c. No suitable code in the code list: the user chooses one (P3-01) --------------------
     dock.new_conversion()
     dock.input_kind.setCurrentIndex(dock.input_kind.findData("yksi"))
     dock.heading.setText(NO_CODE_HEADING)
     dock.text.setPlainText(NO_CODE_TEXT)
     dock.convert()
-    check(dock.project.units[0].proposal.results("virhe"), "ei koodia: vain sanallinen määräys (R-09)")
+    first = dock.project.units[0].proposal
+    check(
+        not first.results("virhe") and [r.rule_id for r in first.results("huomio")] == ["R-08"],
+        "ei koodia: vain sanallinen määräys, geometria auki (R-08 huomio; Ryhti hyväksyy sanallisen pisteelle)",
+    )
     select_question(dock, "K5")
     check(not dock.code_row.isHidden() and dock.code_search.count() > 100, "K5: koodivalinta näkyy")
     dock.code_search.setCurrentIndex(dock.code_search.findData("tyopaikkojenAlue"))
@@ -619,6 +623,16 @@ def run() -> None:
     check(dock.info_search.itemData(0) == "valiaikainenMaarays", "väliaikainen määräys ensimmäisenä")
     choose_info(dock, "valiaikainenMaarays")
     check(not dock.period_given.box.isChecked() and not dock.period_row.isEnabled(), "aikaväli valinnainen")
+    dock.add_info()  # without a period: Ryhti accepts, the code list asks for one (ADR-0024, RK-02)
+    (restriction,) = dock.card_widgets
+    check(
+        "Ryhdin ja koodiston ristiriitoja 1" in dock.check_label.text()
+        and any("(RK-02)" in m for m in restriction.card.messages),
+        "ristiriitailmoitus näkyy Muokkaa-välilehdellä (RK-02)",
+    )
+    screenshot(dock, out, "muokkaa_4a_ristiriita")
+    restriction.info_button.click()
+    choose_info(dock, "valiaikainenMaarays")
     dock.period_given.box.setChecked(True)
     dock.period_begin.setDate(QDate(2027, 1, 1))
     dock.period_end.setDate(QDate(2028, 12, 31))
@@ -626,7 +640,10 @@ def run() -> None:
     (restriction,) = dock.card_widgets
     restriction.verbal_search.setCurrentIndex(restriction.verbal_search.findData("rakentamismaarays"))
     restriction.verbal_add.click()
-    check("ei virheitä" in dock.check_label.text(), "rajoitus: ei virheitä (R-03, R-14 korjattu)")
+    check(
+        "ei virheitä" in dock.check_label.text() and "ristiriito" not in dock.check_label.text(),
+        "rajoitus: ei virheitä eikä ristiriitaa (R-03, R-14 korjattu, aikaväli annettu)",
+    )
     screenshot(dock, out, "muokkaa_4_rajoitus")
     dock.save_edits()
     dock.export_checks["arho"].setChecked(True)

@@ -1,8 +1,10 @@
 # Tietopohjan manifesti (generoitu: python tools/build_knowledge.py).
 # 'tiedostot' = knowledge/-kansion tiedostot tarkistussummineen (eheystarkistus),
 # 'lahteet' = lähdeaineistot, joista tietopohja on rakennettu.
-# saannot, sanasto, linjaukset, hyvaksytyt, kehotteet ja hinnasto ovat käsin ylläpidettäviä.
-tietopohja: TP-2026.11-5
+# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, kehotteet ja hinnasto ovat käsin
+# ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =
+# vakiomääräysluettelo (liite 4) ehdotusten lähteenä.
+tietopohja: TP-2026.11-6
 voimassa_alkaen: '2026-11-22'
 rakentaja: tools/build_knowledge.py
 katja:
@@ -12,8 +14,6 @@ katja:
   liite4: katja/annex4_katja-ii_393-2025.yaml
   korjaukset: katja/annex4_corrections.yaml
   laaturaportti: docs/laaturaportti_liite3.md
-opas:
-  versio: luonnos 16.2.2026
 koodistot:
   RY_Kaavamaarayksen_Lisatiedonlaji:
     versio: '2026-01-12'
@@ -43,11 +43,12 @@ saannot: rules/rules_v1.yaml
 arvotyypit: rules/arvotyypit.yaml
 sanasto: rules/sanasto_v1.yaml
 kehotteet:
-  hakemisto: prompts/v4
-  kehote: prompts/v4/kehote.yaml
+  hakemisto: prompts/v5
+  kehote: prompts/v5/kehote.yaml
 hinnasto: llm/hinnasto.yaml
 linjaukset: org/tampere/linjaukset.yaml
 hyvaksytyt: org/tampere/hyvaksytyt.yaml
+ristiriidat: ryhti/ristiriidat.yaml
 lahteet:
   lahtoaineistot/arho/additional_information.yaml: b605ca5e0522eba18eebe3507acfd7e284f1f21f00ab41fd30796ea388d90349
   lahtoaineistot/arho/kaavamaaraykset.yaml: 2008a30722e9439f9a46aa48c80f764ae5c1ede5149f2f86bc22af724bc55974
@@ -61,12 +62,12 @@ tiedostot:
   codelists/RY_Kaavamaarayksen_Lisatiedonlaji/2026-01-12.json: 3664d8145a76e39542ade939eb4df05245ecc04f907176b2746875e6fe5eb8c1
   codelists/RY_Kaavamaarayslaji/2025-10-07.json: b6bf880867500f0ee720270a72388b490ad5e7b886c80e09361f0da5c6db86e8
   codelists/RY_Sanallisen_Kaavamaarayksen_Laji/2024-06-25.json: 5e8628e7b089c73d82a3cef76e461f1207cf7ace6b34d2023199c7b56e76a37c
-  codelists/index.json: 8eee79debb9c56dc8c148b1c04f9ed16f82a3c4c6f0c288cab18f3e09747a69b
+  codelists/index.json: 11483c37e959005979c9e1b2b72320683f6ba4af5aa71f00ec251a34f40eb7f9
   katja/annex4_corrections.yaml: 12cd9ecc81f00c77734d6511ca7c16dc9aa24741432c91d00d94299ded954ead
-  katja/annex4_katja-ii_393-2025.yaml: 25a5e7ec38e549e9a2694da7ed8581f0b0cc032dfa1fde58ec5dbfdd8e32854f
+  katja/annex4_katja-ii_393-2025.yaml: 4316543e7f959105b5a6600d3beefba3756f33a8716ce59e48ad606955bb7fd7
   llm/hinnasto.yaml: 7c0866c7c9098e063429bbfb7c551c75e1b6b2265d6cd735643f5d7439cf55f2
   org/tampere/hyvaksytyt.yaml: 72717b94f8bbbcdbc015ce1ff683f6f10a15bd91906f9cb3071ea8835270fe58
-  org/tampere/linjaukset.yaml: 902f37b7f9c4f0f88a7a2b2a8df3e101c6aff5964b9a127a5302e8c11491baa8
+  org/tampere/linjaukset.yaml: 48c299b44c5fe77db945192745eb27f8d6165d26f76a295672996dca6db7d3e0
   prompts/v1/esimerkit.yaml: c6b373e5064de1aeda21acde35515c21fea40f148fb555c410abc357d2a9c5b2
   prompts/v1/jarjestelmaohje.md: 99f1e6113fb8a0414424fb89bddf6a81ecd431c4896a30bb51799542d1bdfdac
   prompts/v1/kehote.yaml: 1bf2bcfb46894bf98330877737c4abad25794888cb2dd40218f93f855d60f4c0
@@ -92,8 +93,17 @@ tiedostot:
   prompts/v4/konteksti.md: 16a0eaa3be27c829580216921a0231dd8764ace3b3ede6fc1dbe8863450c0dc1
   prompts/v4/kysymystyypit.yaml: a24737760b4b559de10cec41ebb0c9b89d07e57aa3e489518f9e1330dac0a6ab
   prompts/v4/laadintaohje.md: 766a94e6288018d5d4c500c6c6c8db8fed4641c508489deb5cf488ef7bb79764
-  rules/arvotyypit.yaml: 04c9527974767a9740496c4c0c7e2fd12144d85d01af12560e50808c036fa38b
-  rules/rules_v1.yaml: 915b6f8634deecac1087cbc6b9ca5e7b56af47cb15c05ff59ee14865529be5ea
+  prompts/v5/esimerkit.yaml: 6df329e91dcba130779c7a9af8f6ed28c3711582ea5d8b3f5d5419c5f5f439b4
+  prompts/v5/jarjestelmaohje.md: ef09724f1741b4430adea34befdefc988c23bdb7059bb2fbcfa04f8b8b693624
+  prompts/v5/jarjestelmaohje_laadinta.md: 8ba936222fc2cd98cacfb36fe823c041bfd53df69685f4b23eb8bb6aeb9f7b45
+  prompts/v5/kayttajan_versio.md: 57f3ecaa1808a7c920d72bf488da1c9d4bcc8e23936aca1c8e70724dc99a33d4
+  prompts/v5/kehote.yaml: ce3b65cb0bfe7696fb5f0cc3bade51d2a59c6b3170695bae6568ea3f4460212c
+  prompts/v5/konteksti.md: fbfa535c707d450e8fe7dc20b6c639b90492a756219bf88e91d111275a18b5d0
+  prompts/v5/kysymystyypit.yaml: 9d87bd58be2b5bf40ba97ea5dc9fa59f984f34b59e64191783364f21c802ddd3
+  prompts/v5/laadintaohje.md: cc3b57dffbb425e973874dda0afcac1b3fcecfbbebfd88e334f76caa3acec2e6
+  rules/arvotyypit.yaml: 770174ec86414f02bcd27dcfd3cf2c87c93b4474939cc00fd16ecbaeaec7a536
+  rules/rules_v1.yaml: 7b41a391f94ba03c7ad405f0876fa834bcb6439165bc30d9ad0061f1de4cb1d6
   rules/sanasto_v1.yaml: 6c95b722126d50cfd71d4dec1e98756eb2da16c83059fe2a5441b8d95d58f096
+  ryhti/ristiriidat.yaml: 8e334bc4356c7456b38ae3d79bc7b8cfe8edf22111f9af5b6f50854d16a3ce88
   ryhti/schema_2026-release-11.json: f248f923465916b08190b53b57512ecdc5d3dfe6d69cc230d86c0b0694c3589d
   ryhti/validation_messages.csv: 65a2c282ab237ef1183505776e6229a547882f297d15b0d10506d8cf8abec237

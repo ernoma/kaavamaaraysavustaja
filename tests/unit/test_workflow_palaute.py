@@ -484,9 +484,10 @@ NO_CODE = workflow.ConversionRequest(
 
 def test_p3_01_plan_reference_in_k5_basis_is_plain(kb):
     g = workflow.glossary(kb)
-    text = "Suunnitelma 6.10 K5: lähin perusteltu koodi; tapaus Katja-puutelistaan."
+    text = "Suunnitelma 6.10 K5: lähin perusteltu koodi; tapaus kirjataan koodiston puutteeksi."
     assert workflow.plain_text(text, g) == (
-        "Ei sopivaa Katja-koodia (tulkintakysymys K5): lähin perusteltu koodi; tapaus Katja-puutelistaan."
+        "Koodistosta puuttuu sopiva koodi (tulkintakysymys K5): lähin perusteltu koodi; tapaus kirjataan "
+        "koodiston puutteeksi."
     )
 
 
@@ -502,7 +503,10 @@ def test_p3_01_k5_answered_with_a_code_from_the_code_list(kb):
     request = dataclasses.replace(NO_CODE)
     project = workflow.rule_based(kb, request)
     unit = project.units[0]
-    assert workflow.unit_status(unit) == "virhe"  # only a verbal regulation: R-09
+    # Only a verbal regulation and no geometry: Ryhti accepts a verbal regulation alone on a point
+    # (ADR-0024), so R-09 gives no error; R-08 notes that an area would need a main use. K5 is open.
+    assert workflow.unit_status(unit) == "kysymys" and not unit.proposal.results("virhe")
+    assert [r.rule_id for r in unit.proposal.results("huomio")] == ["R-08"]
     k5 = question(unit, "K5")
     view = workflow.question_view(kb, project, unit, k5)
     assert view.code_choice and view.chosen_code is None
@@ -551,8 +555,8 @@ def test_p2_02_ryhti_view_says_nothing_blocks_ryhti(kb):
     request.decisions = [workflow.decision_for(unit, question(unit, "K13"), "suositus")]
     again = workflow.rule_based(kb, request)
     notes = " ".join(workflow.ryhti_view(again, again.units[0].id, decisions=request.decisions).notes)
-    # The only finding is the R-18 note on the number in the text: nothing to fix.
-    assert "Avustajan tarkistussäännöt: ei virheitä, huomioita 1 (tiedoksi, ei korjattavaa)" in notes
+    # No findings (the guide-only note R-18 on the number in the text is gone, ADR-0024).
+    assert "Avustajan tarkistussäännöt: ei virheitä." in notes
     assert "Validoi Syken testiympäristössä" in notes
     assert "huomio on tiedoksi" in workflow.detail_html(kb, again.units[0])
     two = workflow.rule_based(kb, workflow.ConversionRequest(text=TWO_MAPS, legend=True))

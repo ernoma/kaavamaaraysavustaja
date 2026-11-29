@@ -172,6 +172,11 @@ def cmd_convert(args: argparse.Namespace) -> int:
         f"Varmuus: {dict(sorted(s['varmuus'].items()))}; hyväksyttävissä sellaisenaan {s['automaatioehdokkaat']}."
     )
     _print(f"Avoimet tulkintakysymykset: {dict(sorted(s['avoimet'].items())) or 'ei'}")
+    if s["ristiriidat"]:
+        _print(
+            f"Ryhdin ja koodiston ristiriidat (eivät estä vientiä): {dict(sorted(s['ristiriidat'].items()))}; "
+            "selitykset raportin luvussa Ryhdin ja koodiston ristiriidat."
+        )
     if project.decisions:
         _print(f"Käyttäjän ratkaisuja {len(project.decisions)} (tallennettu projektiin).")
         for warning in project.provenance[0].details.get("ratkaisujen_varoitukset", []):
@@ -285,6 +290,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         f"Paikallinen sääntötarkistus: {s['yksikoita']} yksikköä, virheitä {errors}, "
         f"tekstin poikkeamia (R-19) {s['tekstimuutokset']}."
     )
+    _print_conflicts(kb, project, s)
     fragments = ryhti_json.project_fragments(project)
     _print(_schema_check(kb, fragments))
     if not args.syke:
@@ -292,7 +298,25 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return _syke(args, project, kb)
 
 
+def _print_conflicts(kb, project: ConversionProject, s: dict) -> None:
+    """Ryhti–code list conflicts apart from the rule results (ADR-0024)."""
+    from kaavamaaraysavustaja.core import conflicts
+
+    total = sum(s["ristiriidat"].values())
+    if not total:
+        _print("Ryhdin ja koodiston ristiriidat: ei.")
+        return
+    _print(
+        f"Ryhdin ja koodiston ristiriidat: {total} (eivät ole virheitä eivätkä estä vientiä; Ryhti hyväksyy, "
+        "koodisto rajaa pois):"
+    )
+    for unit in project.units:
+        for view in conflicts.views(kb, unit.proposal):
+            _print(f"  {unit.id} {unit.heading or ''}: {view.line()}".rstrip())
+
+
 def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
+    from kaavamaaraysavustaja.core.conflicts import compare_with_syke
     from kaavamaaraysavustaja.exporters import ryhti_json
     from kaavamaaraysavustaja.exporters.report import is_automatable
     from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
@@ -330,6 +354,14 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
         for finding in relevant:
             message = kb.ryhti_message(finding.rule) or finding.message
             _print(f"    {finding.rule}: {message}")
+        title = unit.proposal.title.get("fin", "")
+        comparison = compare_with_syke(kb, unit.proposal, relevant, result.status, title=title)
+        _print("  Syke ja paikallinen tarkistus:")
+        for line in comparison.lines():
+            _print(f"    {line}")
+        for draft in (d.suggestion for d in comparison.unknown if d.suggestion):
+            _print("    Ehdotus ristiriitaluetteloon (täydennä ja tarkista):")
+            _print("\n".join(f"      {row}" for row in draft.splitlines()))
         failures += bool(relevant) or result.status not in (200, 422)
         log.append(
             {
@@ -340,6 +372,8 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
                     {"saanto": f.rule, "viesti": f.message, "kaavataso": f.plan_level}
                     for f in result.findings
                 ],
+                "vertailu": comparison.lines(),
+                "samaa_mielta": comparison.agrees,
             }
         )
     if args.tallenna:

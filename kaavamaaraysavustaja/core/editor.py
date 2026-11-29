@@ -61,7 +61,6 @@ REGULATION_INPUTS = {
     "DecimalRange": "arvovali",
     "PositiveDecimalRange": "arvovali",
 }
-QUANTITY_INFOS = ("ehdottomastiNoudatettava", "kayttotarkoituskohdistus")  # R-05
 TYPE_LABELS = {"aluevaraus": "Aluevaraus", "osa-alue": "Osa-alue", "viiva": "Viiva", "piste": "Piste"}
 KEY_NAMESPACE = uuid.UUID("7d0d6a2e-5a55-4a5e-9d6e-6b6d61000001")  # same as convert.KEY_NAMESPACE
 EDIT_HELP = (
@@ -240,14 +239,30 @@ def _temporary(kb: KnowledgeBase) -> tuple[str, set[str]]:
     return temporary_codes(kb)
 
 
+def quantity_infos(kb: KnowledgeBase) -> set[str]:
+    """Information types offered on a quantity card (data: ``rules_v1.yaml``, ``suureen_lisatiedot``):
+    the code list's Suure definition hierarchy of information types and the types whose
+    description limits them to quantities. A suggestion, not a rule: Ryhti accepts others too."""
+    data = (kb.rules or {}).get("suureen_lisatiedot") or {}
+    hierarchy = data.get("maarityshierarkia")
+    found = {
+        code.value
+        for code in kb.index.codes(ADDITIONAL_INFO_TYPE)
+        if hierarchy and code.in_extension(str(hierarchy), kb.valid_on)
+    }
+    return found | set(data.get("lisaksi") or [])
+
+
 def card_info_choices(kb: KnowledgeBase, plan_level: str, regulation: Regulation) -> list[InfoChoice]:
-    """The information a card offers: a quantity takes only some (R-05); a temporary regulation
-    gets *väliaikainen määräys* first (P3-04); a plain verbal regulation takes none."""
+    """The information a card offers: a quantity the code list's quantity information
+    (:func:`quantity_infos`); a temporary regulation gets *väliaikainen määräys* first (P3-04);
+    a plain verbal regulation takes none."""
     if edit_log.is_verbal(kb, regulation):
         return []
     choices = info_choices(kb, plan_level)
     if edit_log.is_quantity(kb, regulation):
-        return [c for c in choices if c.value in QUANTITY_INFOS]
+        wanted = quantity_infos(kb)
+        return [c for c in choices if c.value in wanted]
     info, types = _temporary(kb)
     if regulation.type.value in types:
         choices = sorted(choices, key=lambda c: c.value != info)
@@ -893,9 +908,23 @@ def _card_index(target: str) -> tuple[str, int | None]:
 
 
 def _severity(result: RuleResult) -> str:
-    return {"virhe": "✖ virhe", "varoitus": "⚠ varoitus", "huomio": "ℹ huomio"}.get(
-        result.severity, result.severity
-    )
+    return {
+        "virhe": "✖ virhe",
+        "varoitus": "⚠ varoitus",
+        "huomio": "ℹ huomio",
+        "ristiriita": "⇄ Ryhdin ja koodiston ristiriita",  # ADR-0024: not an error, does not block
+    }.get(result.severity, result.severity)
+
+
+def _line(kb: KnowledgeBase, result: RuleResult) -> str:
+    """A rule result for a card; a conflict also tells what Ryhti and the code list say."""
+    text = f"{_severity(result)}: {_plain(kb, result.message)}"
+    if result.severity == "ristiriita":
+        from kaavamaaraysavustaja.core import conflicts
+
+        view = conflicts.view_of(kb, result)
+        text = f"{_severity(result)} ({view.id}): {_plain(kb, result.message)} {view.explanation}".rstrip()
+    return text
 
 
 def _plain(kb: KnowledgeBase, text: str) -> str:
@@ -951,7 +980,7 @@ def view(
     texts = [n for n, r in enumerate(current.regulations) if r.text_span is not None]
     for r in results:
         kind, index = _card_index(r.target)
-        line = f"{_severity(r)}: {_plain(kb, r.message)}"
+        line = _line(kb, r)
         if kind == "määräys" and index is not None:
             by_card.setdefault(index, []).append(line)
         elif kind == "sanallinen määräys" and index is not None and index < len(texts):
@@ -1022,8 +1051,10 @@ def view(
     errors = sum(r.severity == "virhe" for r in results)
     warnings = sum(r.severity == "varoitus" for r in results)
     notes = sum(r.severity == "huomio" for r in results)
+    conflicts = sum(r.severity == "ristiriita" for r in results)
     summary = f"Tarkistus: ✖ virheitä {errors}" if errors else "Tarkistus: ✔ ei virheitä"
     summary += (f" · varoituksia {warnings}" if warnings else "") + (f" · huomioita {notes}" if notes else "")
+    summary += f" · ⇄ Ryhdin ja koodiston ristiriitoja {conflicts} (eivät estä vientiä)" if conflicts else ""
     if draft.group_type == "aluevaraus" and not any(
         i.type.value == edit_log.MAIN_USE for r in current.regulations for i in r.additional_infos
     ):

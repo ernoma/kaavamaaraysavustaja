@@ -35,7 +35,7 @@ from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 # The source of the assistant's structure (the method of its first rationale)
 SOURCE_LABELS = {
     "hyvaksytty": "hyväksytty muunnos",
-    "vakioluettelo": "Katja-liite 4",
+    "vakioluettelo": "vakiomääräysluettelo (liite 4)",
     "koodisto": "koodien nimet",
     "sanasto": "sanaston avainsana",
     "kayttaja": "käyttäjän ratkaisu (K1, K5)",

@@ -49,6 +49,7 @@ from kaavamaaraysavustaja.core.llm.providers import DEFAULT_MODELS, SDK, sdk_ava
 from kaavamaaraysavustaja.core.model import (
     ConversionProject,
     Decision,
+    GroupProposal,
     InterpretationQuestion,
     SourceDocument,
     SourceUnit,
@@ -218,10 +219,12 @@ def summary_text(project: ConversionProject) -> str:
     units = s["yksikoita"]
     open_q = sum(s["avoimet"].values())
     edited = sum(1 for u in project.units if u.proposal is not None and u.proposal.status == "muokattu")
+    conflicts = sum(s["ristiriidat"].values())
     return (
         f"{units} {'yksikkö' if units == 1 else 'yksikköä'}, hyväksyttävissä sellaisenaan "
         f"{s['automaatioehdokkaat']}, avoimia kysymyksiä {open_q}."
         + (f" Käyttäjän muokkaamia {edited}." if edited else "")
+        + (f" Ryhdin ja koodiston ristiriitoja {conflicts} (eivät estä vientiä)." if conflicts else "")
     )
 
 
@@ -385,7 +388,7 @@ REFERENCES = {
     "docs/kayttoohje.md": "käyttöohje",
 }
 METHOD_TEXT = {
-    "vakioluettelo": "Katja-asetuksen liite 4",
+    "vakioluettelo": "vakiomääräysluettelo (liite 4, ehdotusten lähde)",
     "linjaus": "linjaus",
     "hyvaksytty": "hyväksytty muunnos",
     "sanasto": "sanasto",
@@ -481,7 +484,8 @@ def knowledge_label(manifest: dict[str, Any]) -> tuple[str, str]:
     text = f"Koodistot ja säännöt: {MONTHS[valid.month - 1]} {valid.year}"
     details = (
         f"Tietopohja {manifest['tietopohja']}, voimassa {_date_text(valid)} alkaen. Tietopohja on "
-        "avustajan käyttämä kokonaisuus: koodistot, Katja-asetuksen liite 4, tarkistussäännöt, "
+        "avustajan käyttämä kokonaisuus: kansalliset koodistot, Ryhdin säännöt ja tunnetut Ryhdin ja "
+        "koodiston ristiriidat, tarkistussäännöt, vakiomääräysluettelo (liite 4) ehdotusten lähteenä, "
         "linjaukset ja kielimallin ohjeet"
         + (f" (kielimallin ohjeiden eli kehotteen versio {version})" if version else "")
         + ". Tunnus kirjataan muunnosprojektiin ja raporttiin, jotta tuloksen voi toistaa."
@@ -814,6 +818,10 @@ class SykeLine:
     title: str
     status: str
     findings: list[str]
+    # Syke against the local check (ADR-0024): same, known conflict or unknown difference
+    comparison: list[str] = field(default_factory=list)
+    agrees: bool = True
+    suggestions: list[str] = field(default_factory=list)  # draft entries for ristiriidat.yaml
 
 
 def syke_validate(
@@ -826,7 +834,9 @@ def syke_validate(
     env: str = "test",
     should_stop: Callable[[], bool] | None = None,
 ) -> list[SykeLine]:
-    """Syke public validation API (test environment): one synthetic plan per group (ADR-0011)."""
+    """Syke public validation API (test environment): one synthetic plan per group (ADR-0011),
+    each answer compared with the local rules (ADR-0024, :func:`core.conflicts.compare_with_syke`)."""
+    from kaavamaaraysavustaja.core.conflicts import compare_with_syke
     from kaavamaaraysavustaja.exporters import ryhti_json
     from kaavamaaraysavustaja.validation.syke_public_api import validate_plan
 
@@ -840,15 +850,46 @@ def syke_validate(
         plan = ryhti_json.synthetic_plan([unit.proposal], name=f"{project.meta.title}/{unit.id}")
         result = validate_plan(plan, key=key, env=env)
         relevant = result.regulation_findings()
+        title = unit.proposal.title.get("fin", "")
+        comparison = compare_with_syke(kb, unit.proposal, relevant, result.status, title=title)
         lines.append(
             SykeLine(
                 unit.id,
-                unit.proposal.title.get("fin", ""),
+                title,
                 "OK" if result.status == 200 else f"HTTP {result.status}",
                 [f"{kb.ryhti_message(f.rule) or f.message} (Ryhdin sääntö {f.rule})" for f in relevant],
+                comparison.lines(),
+                comparison.agrees,
+                [d.suggestion for d in comparison.unknown if d.suggestion],
             )
         )
     return lines
+
+
+def syke_html(lines: list[SykeLine]) -> str:
+    """Syke's answers with the comparison to the local check (ADR-0024), for the dock."""
+    out = ["<b>Syke (testiympäristö):</b><ul>"]
+    for line in lines:
+        if line.status == "OK" and not line.findings:
+            head = f"✔ {_e(line.title or line.unit_id)}: Ryhti hyväksyi ryhmän, ei havaintoja."
+        else:
+            head = f"{_e(line.title or line.unit_id)}: {_e(line.status)}, määräystason havaintoja {len(line.findings)}"
+        items = [f"<li>{_e(f)}</li>" for f in line.findings]
+        compared = "".join(f"<li>{_e(c)}</li>" for c in line.comparison)
+        if compared:
+            label = "Syke ja paikallinen tarkistus" + ("" if line.agrees else " ovat eri mieltä")
+            items.append(f"<li><i>{_e(label)}:</i><ul>{compared}</ul></li>")
+        for draft in line.suggestions:
+            items.append(
+                "<li><i>Ehdotus ristiriitaluetteloon (kehittäjälle, täydennä ja tarkista):</i>"
+                f"<pre>{_e(draft)}</pre></li>"
+            )
+        out.append(f"<li>{head}" + (f"<ul>{''.join(items)}</ul>" if items else "") + "</li>")
+    out.append(
+        "</ul><p><small>Kaavatason havainnot (synteettinen testikaava) on suodatettu pois. Tunnettu Ryhdin ja "
+        "koodiston ristiriita ei ole virhe eikä estä vientiä.</small></p>"
+    )
+    return "".join(out)
 
 
 # --------------------------------------------------------------------------------------
@@ -878,6 +919,33 @@ def unit_label(unit: SourceUnit) -> str:
 
 def _e(text: Any) -> str:
     return html.escape(str(text if text is not None else ""))
+
+
+CONFLICT_ICON = "⇄"
+
+
+def conflicts_html(kb: KnowledgeBase, proposal: GroupProposal, g: Glossary | None = None) -> list[str]:
+    """The Ryhti–code list conflicts of a group as their own section (ADR-0024), before the rule
+    results: what Ryhti accepts, what the code list says and what the assistant did."""
+    from kaavamaaraysavustaja.core import conflicts
+
+    found = conflicts.views(kb, proposal)
+    if not found:
+        return []
+    g = g or glossary(kb)
+    out = [
+        f"<h4>{CONFLICT_ICON} Ryhdin ja koodiston ristiriidat ({len(found)})</h4>"
+        f"<p><small>{_e(conflicts.EXPLANATION)}</small></p><ul>"
+    ]
+    for c in found:
+        where = f" ({_e(c.target)})" if c.target else ""
+        out.append(
+            f"<li><b>{_e(c.title)}</b> ({_e(c.id)}){where}: {_e(plain_text(c.message, g))}<br>{_e(c.explanation)}"
+            f"<br><small>{_e(c.ryhti)} Koodisto: {_e(c.codelist)} <i>{_e(c.uri)}</i>. Avustaja: {_e(c.assistant)}"
+            "</small></li>"
+        )
+    out.append("</ul>")
+    return out
 
 
 def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) -> str:
@@ -953,15 +1021,17 @@ def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) 
         )
         out.append(f"<li>{_e(plain_text(r.claim, g))} <small>({_e(source)})</small>{quote}</li>")
     out.append("</ul>" if rationale else "<li>–</li></ul>")
+    out += conflicts_html(kb, p, g)
     out.append(
         "<h4>Sääntötarkistus</h4><p><small>Virhe estää Ryhdin hyväksynnän, varoitus kannattaa "
         "tarkistaa, huomio on tiedoksi.</small></p><ul>"
     )
-    for r in p.rule_results:
+    checks = p.checks()
+    for r in checks:
         title = g.rules.get(r.rule_id, "")
         name = f"{title} (tarkistussääntö {r.rule_id})" if title else f"tarkistussääntö {r.rule_id}"
         out.append(f"<li><b>{_e(r.severity)}</b> – {_e(name)}: {_e(plain_text(r.message, g))}</li>")
-    out.append("</ul>" if p.rule_results else "<li>ei havaintoja</li></ul>")
+    out.append("</ul>" if checks else "<li>ei havaintoja</li></ul>")
     if p.model_check:
         c = p.model_check
         out.append(
@@ -1278,6 +1348,13 @@ def ryhti_view(
         notes.append(
             "Avustajan tarkistussäännöt: ei virheitä" + (", " + ", ".join(extra) if extra else "") + ". "
             "Ryhdin oman tarkistuksen voit tehdä kohdassa 3 Vienti → Validoi Syken testiympäristössä."
+        )
+    conflicts = sum(len(u.proposal.conflicts()) for u in units if u.proposal)
+    if conflicts:
+        notes.append(
+            f"Ryhdin ja koodiston ristiriitoja {conflicts}: Ryhti hyväksyy muodon, jonka koodisto rajaa pois. "
+            "JSON on Ryhdin mukainen, eikä ristiriita estä vientiä; katso ehdotuksen kohta Ryhdin ja koodiston "
+            "ristiriidat."
         )
     if decisions is not None:
         waiting = pending_decisions(project, decisions)

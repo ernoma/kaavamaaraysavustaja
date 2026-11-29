@@ -18,6 +18,8 @@ Outputs (plan chapter 6.6):
 * ``knowledge/rules/arvotyypit.yaml`` – value types and units of additional information and
   regulations: Arho's configuration (``lahtoaineistot/arho/*.yaml``) with the assistant's
   additions (``rules_v1.yaml``, ``lisatietojen_arvot``), ADR-0021
+* ``knowledge/ryhti/ristiriidat.yaml`` (hand-maintained, checked) – known Ryhti–code list
+  conflicts, each tied to a rule case with the severity ``ristiriita`` (ADR-0024)
 * ``knowledge/manifest.yaml`` – versions and sha256 checksums
 
 The build is deterministic (no timestamps), so ``--check`` can run in CI. ``openpyxl`` is
@@ -41,7 +43,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.11-5"
+KNOWLEDGE_VERSION = "TP-2026.11-6"
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -54,21 +56,36 @@ RULES_FILE = "rules/rules_v1.yaml"
 VOCABULARY_FILE = "rules/sanasto_v1.yaml"
 POLICY_FILE = "org/tampere/linjaukset.yaml"
 APPROVED_FILE = "org/tampere/hyvaksytyt.yaml"
+CONFLICTS_FILE = "ryhti/ristiriidat.yaml"
 # Active prompt version; earlier versions stay in the knowledge base for traceability.
-PROMPTS_DIR = "prompts/v4"
+PROMPTS_DIR = "prompts/v5"
 PROMPT_NAMES = ["kehote.yaml", "jarjestelmaohje.md", "konteksti.md", "kysymystyypit.yaml", "esimerkit.yaml"]
 # v3 adds the drafting mode (ADR-0017): its own system instructions and context section.
 # v4 adds the instructions for a group the user edited (ADR-0022).
+# v5: requirements from Ryhti, the code lists and the plan data model (ADR-0024).
+PROMPT_V4 = [*PROMPT_NAMES, "jarjestelmaohje_laadinta.md", "laadintaohje.md", "kayttajan_versio.md"]
 PROMPT_VERSIONS = {
     "prompts/v1": PROMPT_NAMES,
     "prompts/v2": PROMPT_NAMES,
     "prompts/v3": [*PROMPT_NAMES, "jarjestelmaohje_laadinta.md", "laadintaohje.md"],
-    "prompts/v4": [*PROMPT_NAMES, "jarjestelmaohje_laadinta.md", "laadintaohje.md", "kayttajan_versio.md"],
+    "prompts/v4": PROMPT_V4,
+    "prompts/v5": PROMPT_V4,
 }
 PROMPT_FILES = [f"{directory}/{name}" for directory, names in PROMPT_VERSIONS.items() for name in names]
 PRICING_FILE = "llm/hinnasto.yaml"
 # Hand-maintained knowledge files (CLAUDE.md rule 4): copied as such and checksummed.
-HAND_MAINTAINED = [RULES_FILE, VOCABULARY_FILE, POLICY_FILE, APPROVED_FILE, *PROMPT_FILES, PRICING_FILE]
+HAND_MAINTAINED = [
+    RULES_FILE,
+    VOCABULARY_FILE,
+    POLICY_FILE,
+    APPROVED_FILE,
+    CONFLICTS_FILE,
+    *PROMPT_FILES,
+    PRICING_FILE,
+]
+SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita")
+CONFLICT = "ristiriita"
+CONFLICT_KEYS = {"tunnus", "otsikko", "kuvaus", "saanto", "tapaus", "ryhti", "koodisto", "avustaja", "viesti"}
 PROMPT_PLACEHOLDERS = [
     "{{KAAVATASO}}",
     "{{TILA}}",
@@ -804,6 +821,63 @@ def check_rule_codes(rules: dict[str, Any], codelists: dict[str, Any]) -> None:
             raise SystemExit(
                 f"knowledge/{RULES_FILE}: maaraaikaiset.kaavamaarayslajit {code!r} ei ole koodistossa"
             )
+    for code in (rules.get("suureen_lisatiedot") or {}).get("lisaksi") or []:
+        if code not in codelists[ADDITIONAL_INFO_TYPE]["codes"]:
+            raise SystemExit(
+                f"knowledge/{RULES_FILE}: suureen_lisatiedot.lisaksi {code!r} ei ole koodistossa"
+            )
+
+
+def check_conflicts(data: dict[str, Any], rules: dict[str, Any], codelists: dict[str, Any]) -> None:
+    """Known Ryhti–code list conflicts (ADR-0024): every rule case with the severity 'ristiriita'
+    has exactly one entry and every entry names such a case; Ryhti's result, test dates and the
+    code list URI are given, and the URI is in the knowledge base."""
+    where = f"knowledge/{CONFLICTS_FILE}"
+    entries = data.get("ristiriidat") or []
+    cases = {
+        (rule["tunnus"], case)
+        for rule in rules.get("saannot", [])
+        for case, severity in (rule.get("tapaukset") or {}).items()
+        if severity == CONFLICT
+    }
+    seen: dict[tuple[str, str], str] = {}
+    ids = set()
+    problems = []
+    for entry in entries:
+        tunnus = entry.get("tunnus")
+        missing = sorted(CONFLICT_KEYS - set(entry))
+        if missing:
+            problems.append(f"{tunnus}: kentät puuttuvat: {', '.join(missing)}")
+            continue
+        if tunnus in ids:
+            problems.append(f"{tunnus}: tunnus toistuu")
+        ids.add(tunnus)
+        key = (entry["saanto"], entry["tapaus"])
+        if key not in cases:
+            problems.append(f"{tunnus}: säännön {key[0]} alatapauksen {key[1]} vakavuus ei ole '{CONFLICT}'")
+        if key in seen:
+            problems.append(f"{tunnus}: sama alatapaus kuin {seen[key]}")
+        seen[key] = tunnus
+        ryhti = entry["ryhti"] or {}
+        if ryhti.get("tulos") not in ("hyvaksyy", "hylkaa"):
+            problems.append(f"{tunnus}: ryhti.tulos on hyvaksyy tai hylkaa")
+        tests = ryhti.get("testit") or []
+        if not tests or not all(t.get("paiva") and t.get("tulos") for t in tests):
+            problems.append(f"{tunnus}: ryhti.testit (paiva, tapaus, tulos) puuttuvat")
+        uri = str((entry["koodisto"] or {}).get("uri") or "")
+        match = URI_RE.match(uri)
+        if match:
+            codelist, code = match.groups()
+            if codelist not in codelists or code not in codelists[codelist]["codes"]:
+                problems.append(f"{tunnus}: koodia {uri} ei ole tietopohjassa")
+        elif uri.removeprefix(URI_PREFIX) not in codelists:
+            problems.append(f"{tunnus}: koodiston URI {uri!r} ei ole tietopohjassa")
+        if not str(entry.get("viesti") or "").strip():
+            problems.append(f"{tunnus}: viesti puuttuu")
+    for key in sorted(cases - set(seen)):
+        problems.append(f"säännön {key[0]} alatapaukselle {key[1]} ('{CONFLICT}') ei ole merkintää")
+    if problems:
+        raise SystemExit(f"{where}:\n  " + "\n  ".join(problems))
 
 
 def check_approved(data: dict[str, Any], codelists: dict[str, Any]) -> None:
@@ -848,8 +922,17 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         if len(ids) != len(set(ids)) or not ids:
             fail("sääntöjen tunnisteet puuttuvat tai toistuvat")
         for rule in data["saannot"]:
-            if rule.get("vakavuus") not in ("virhe", "varoitus", "huomio") or not rule.get("tarkistus"):
+            if rule.get("vakavuus") not in SEVERITIES or not rule.get("tarkistus"):
                 fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus puuttuu")
+            for case, severity in (rule.get("tapaukset") or {}).items():
+                if severity not in SEVERITIES:
+                    fail(f"{rule.get('tunnus')}: alatapauksen {case} vakavuus {severity!r}")
+        for extra in data.get("ryhti_lisasaannot") or []:
+            if not extra.get("tunnus") or not extra.get("viesti") or not extra.get("lahde"):
+                fail("ryhti_lisasaannot: tunnus, viesti ja lahde ovat pakollisia")
+        quantity = data.get("suureen_lisatiedot")
+        if quantity is not None and (not isinstance(quantity, dict) or not quantity.get("maarityshierarkia")):
+            fail("suureen_lisatiedot: maarityshierarkia (ja valinnainen lista lisaksi)")
         for info, value in (data.get("lisatietojen_arvot") or {}).items():
             if not isinstance(value, dict):  # contents are checked against Arho in build_value_types
                 fail(f"lisatietojen_arvot.{info}: sanakirja (kuvaus, valinnainen, peruste …)")
@@ -869,6 +952,8 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         PolicyLibrary.from_dict(data)
     elif relative == APPROVED_FILE and not isinstance(data.get("ryhmat"), list):
         fail("'ryhmat' on lista")
+    elif relative == CONFLICTS_FILE and not isinstance(data.get("ristiriidat"), list):
+        fail("'ristiriidat' on lista")
     elif relative.endswith("kysymystyypit.yaml"):
         types = [k.get("tyyppi") for k in data.get("kysymystyypit", [])]
         if types != [f"K{n}" for n in range(1, 16)]:
@@ -963,6 +1048,7 @@ def build(root: Path = ROOT) -> BuildResult:
         files[knowledge + relative] = data
     check_rule_codes(hand[RULES_FILE], index["codelists"])
     check_approved(hand[APPROVED_FILE], index["codelists"])
+    check_conflicts(hand[CONFLICTS_FILE], hand[RULES_FILE], index["codelists"])
 
     # e) validation messages (copied as such from Arho)
     messages = (root / MESSAGES_SOURCE).read_bytes()
@@ -1020,7 +1106,6 @@ def build(root: Path = ROOT) -> BuildResult:
             "korjaukset": CORRECTIONS_FILE,
             "laaturaportti": QUALITY_REPORT,
         },
-        "opas": {"versio": "luonnos 16.2.2026"},
         "koodistot": codelist_manifest,
         "koodistoindeksi": INDEX_FILE,
         "ryhti": {
@@ -1036,6 +1121,7 @@ def build(root: Path = ROOT) -> BuildResult:
         "hinnasto": PRICING_FILE,
         "linjaukset": POLICY_FILE,
         "hyvaksytyt": APPROVED_FILE,
+        "ristiriidat": CONFLICTS_FILE,
         "lahteet": dict(sorted(sources.items())),
         "tiedostot": {
             path.removeprefix(knowledge): sha256_bytes(content)
@@ -1047,7 +1133,9 @@ def build(root: Path = ROOT) -> BuildResult:
         "# Tietopohjan manifesti (generoitu: python tools/build_knowledge.py).\n"
         "# 'tiedostot' = knowledge/-kansion tiedostot tarkistussummineen (eheystarkistus),\n"
         "# 'lahteet' = lähdeaineistot, joista tietopohja on rakennettu.\n"
-        "# saannot, sanasto, linjaukset, hyvaksytyt, kehotteet ja hinnasto ovat käsin ylläpidettäviä.\n"
+        "# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, kehotteet ja hinnasto ovat käsin\n"
+        "# ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =\n"
+        "# vakiomääräysluettelo (liite 4) ehdotusten lähteenä.\n"
     )
     files[knowledge + "manifest.yaml"] = yaml_bytes(manifest, manifest_header)
     return BuildResult(files, findings, row_counts)

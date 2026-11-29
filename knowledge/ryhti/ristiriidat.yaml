@@ -1,0 +1,186 @@
+# Ryhdin ja kansallisen koodiston tunnetut ristiriidat (käsin ylläpidettävä; ADR-0024).
+#
+# Ristiriita = Ryhdin validointipalvelu hyväksyy muodon, jonka kansallinen koodisto (koodin kuvaus,
+# voimassaolo tai määrityshierarkia) rajaa pois, tai päinvastoin. Avustaja noudattaa Ryhtiä ja
+# ilmoittaa ristiriidasta käyttäjälle omana tuloslajinaan (ei virhe, varoitus eikä huomio; ei
+# estä vientiä). Kaavatietomallin ja Ryhdin ristiriidat kirjataan samoin.
+#
+# Kentät:
+#   tunnus        RK-01 …
+#   otsikko       lyhyt kuvaus
+#   kuvaus        mistä on kyse
+#   saanto        tarkistussääntö, joka tunnistaa tapauksen (rules/rules_v1.yaml)
+#   tapaus        säännön alatapaus, jonka vakavuus on 'ristiriita'
+#   ryhti         tulos (hyvaksyy | hylkaa), Ryhdin sääntötunnisteet ja testit (päivä, tapaus,
+#                 tulos) Syken testiympäristössä (tools/syke_validate.py, ryhti_json.synthetic_plan)
+#   koodisto      mitä koodisto sanoo: koodiston tai koodin URI ja kuvauksen kohta
+#   avustaja      mitä avustaja tekee
+#   viesti        selkokielinen viesti käyttäjälle (telakka, raportti, komentorivi)
+#
+# Rakentaja (tools/build_knowledge.py) tarkistaa, että jokaisella säännön alatapauksella, jonka
+# vakavuus on 'ristiriita', on täsmälleen yksi merkintä ja päinvastoin, ja että URIt ovat
+# koodistossa. Kun Syken validointi ja paikallinen tarkistus ovat eri mieltä eikä ero ole tässä
+# luettelossa, telakka ja 'kma validate --syke' ehdottavat lisäystä.
+#
+# Ratkaistut (eivät enää ristiriitoja, ADR-0024): poistunut koodi (Ryhti hylkää 30.11.2026:
+# quality/req-codevalue-is-not-valid, R-01 virhe), väliaikainen määräys muulla kuin määräaikaisella
+# kaavamääräyksellä (koodisto ei rajaa, R-22 huomio) ja kehittämisvyöhykkeen sanallinen määräys
+# yläkoodilla (koodisto ei edellytä suunnittelumääräystä).
+
+versio: 1
+paivitetty: 2026-11-30
+
+ristiriidat:
+
+  - tunnus: RK-01
+    otsikko: Koodi kaavalajin määrityshierarkian ulkopuolelta
+    kuvaus: >
+      Kaavamääräyslaji tai lisätiedon laji ei kuulu kaavatason määrityshierarkiaan (esim.
+      asemakaavan koodi yleiskaavassa).
+    saanto: R-01
+    tapaus: laajennuksen_ulkopuolella
+    ryhti:
+      tulos: hyvaksyy
+      saannot: [quality/rec-codelist-spatialplanregulationtype-plantype-conformity]
+      huomautus: >
+        Säännön tunnisteessa on 'rec' (suositus). Validointipalvelu ei palauttanut sitä
+        testeissä.
+      testit:
+        - paiva: 2026-11-22
+          tapaus: asuinpientaloalue + pääkäyttötarkoitus yleiskaavassa (kaavalaji 21)
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: asuinpientaloalue + pääkäyttötarkoitus yleiskaavassa (kaavalaji 21)
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: tie (vain maakuntakaavan määrityshierarkiassa) + yhteystarve pisteenä yleiskaavassa
+          tulos: HTTP 200
+    koodisto:
+      uri: http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji
+      sanoo: >
+        Koodit on luokiteltu kaavalajeittain määrityshierarkioihin Yleiskaava, Asemakaava ja
+        Maakuntakaava (myös RY_Kaavamaarayksen_Lisatiedonlaji).
+    avustaja: >
+      Ei virhettä eikä varoitusta, eikä vienti esty. Ehdotuksissa käytetään vain kaavatason
+      koodeja (kielimallin koodiluettelo, K5:n ja Muokkaa-välilehden luettelot).
+    viesti: >
+      Ryhti hyväksyy koodin, vaikka kansallinen koodisto ei luokittele sitä tälle kaavalajille.
+      Ryhmän voi viedä sellaisenaan. Tarkista silti, sopisiko kaavalajin oma koodi paremmin.
+
+  - tunnus: RK-02
+    otsikko: Väliaikainen määräys ilman aikaväliä
+    kuvaus: Lisätiedolla väliaikainen määräys ei ole alkamis- ja loppumispäivää.
+    saanto: R-21
+    tapaus: valinnainen_arvo_puuttuu
+    ryhti:
+      tulos: hyvaksyy
+      saannot: [quality/req-codelist-additionalinfotype-allowed-datatypes]
+      testit:
+        - paiva: 2026-11-29
+          tapaus: tyopaikkojenAlue + pääkäyttötarkoitus + väliaikainen määräys ilman arvoa (ADR-0021)
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: määräaikainen rakentamisrajoitus + osa-alue + väliaikainen määräys ilman arvoa
+          tulos: HTTP 200
+    koodisto:
+      uri: http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayksen_Lisatiedonlaji/code/valiaikainenMaarays
+      sanoo: >
+        "arvo tulee antaa määriteltävänä arvovälinä, jolla ilmaistaan määräyksen alkamis- ja
+        loppumispäivämäärä"
+    avustaja: >
+      Ei virhettä. Aikaväli on telakassa valinnainen (Anna aikaväli), ja annettu aikaväli viedään
+      Ryhti-JSONiin.
+    viesti: >
+      Ryhti hyväksyy väliaikaisen määräyksen ilman aikaväliä, mutta koodiston kuvaus ohjaa
+      antamaan alkamis- ja loppumispäivän. Anna aikaväli Muokkaa-välilehdellä, jos se tiedetään.
+
+  - tunnus: RK-03
+    otsikko: Lisätiedolta puuttuu arvo
+    kuvaus: >
+      Lisätiedolla, jolle koodiston kuvaus antaa arvon (esim. käyttötarkoituksen osuus
+      kerrosalasta, positiivinen kokonaisluku), ei ole arvoa.
+    saanto: R-21
+    tapaus: arvo_puuttuu
+    ryhti:
+      tulos: hyvaksyy
+      saannot: [quality/req-codelist-additionalinfotype-allowed-datatypes]
+      huomautus: >
+        Ryhti tarkistaa annetun arvon tyypin: väärän tyyppinen arvo hylätään (R-21 virhe).
+        Koodiarvoisen lisätiedon (rakennusluvan peruste) puuttuvaa arvoa ei saatu testattua
+        erikseen, koska synteettinen rakennuspaikka hylättiin muusta syystä
+        (quality/req-spatialplanregulationtype-reference-spatialplanobject). Ryhdin julkaistuissa
+        säännöissä sille ei ole pakollisuussääntöä.
+      testit:
+        - paiva: 2026-11-30
+          tapaus: asumisenAlue + käyttötarkoituksen osuus kerrosalasta (%) ilman arvoa
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: asumisenAlue + käyttötarkoituksen osuus kerrosalasta (k-m2) ilman arvoa
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: asumisenAlue + osuudet rakennustilavuudesta (k-m3, %) ja maapinta-alasta ilman arvoa
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: osuus kerrosalasta (%) tekstiarvona (LocalizedText)
+          tulos: HTTP 422 quality/req-codelist-additionalinfotype-allowed-datatypes
+    koodisto:
+      uri: http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayksen_Lisatiedonlaji/code/kayttotarkoituksenOsuusKerrosalastaPros
+      sanoo: >
+        "Kaavamääräykselle annetaan arvoksi positiivinen kokonaisluku, jonka yksikkönä on
+        prosentti." (vastaavasti muut osuudet; arvotyypit: rules/arvotyypit.yaml)
+    avustaja: >
+      Ei virhettä. Väärän tyyppinen arvo on virhe, koska Ryhti hylkää sen.
+    viesti: >
+      Ryhti hyväksyy lisätiedon ilman arvoa, mutta koodiston kuvaus ohjaa antamaan arvon. Anna
+      arvo Muokkaa-välilehdellä, jos se tiedetään; ilman arvoa lisätieto ei kerro esimerkiksi
+      osuutta.
+
+  - tunnus: RK-04
+    otsikko: Kehittämisvyöhyke ilman sanallista määräystä
+    kuvaus: Ryhmässä on kehittämisvyöhyke mutta ei sanallista määräystä.
+    saanto: R-12
+    tapaus: ei_sanallista
+    ryhti:
+      tulos: hyvaksyy
+      saannot: []
+      testit:
+        - paiva: 2026-11-30
+          tapaus: kehittämisvyöhyke + osa-alue + käyttötarkoituskohdistus ilman sanallista määräystä
+          tulos: HTTP 200
+    koodisto:
+      uri: http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kehittamisvyohyke
+      sanoo: >
+        "Kaavakohteeseen tulee liittää täsmentävä sanallinen määräys, joka kertoo, miten aluetta
+        tulee kehittää."
+    avustaja: >
+      Ei virhettä. Muunnos tekee merkinnän tekstistä sanallisen määräyksen, joten ilmoitus tulee
+      vain, kun tekstiä ei ole tai se on poistettu.
+    viesti: >
+      Ryhti hyväksyy kehittämisvyöhykkeen ilman sanallista määräystä, mutta koodiston kuvauksen
+      mukaan siihen liitetään sanallinen määräys, joka kertoo, miten aluetta kehitetään. Lisää
+      teksti, jos lähteessä on sellainen.
+
+  - tunnus: RK-05
+    otsikko: Kehittämisvyöhyke muuna kuin aluemaisena
+    kuvaus: >
+      Kehittämisvyöhykkeen geometria on viiva tai piste, eikä kaavamääräyksellä ole osa-aluetta
+      (osa-alueen kanssa Ryhti hylkää viivan ja pisteen: R-08).
+    saanto: R-12
+    tapaus: ei_aluemainen
+    ryhti:
+      tulos: hyvaksyy
+      saannot: []
+      testit:
+        - paiva: 2026-11-30
+          tapaus: kehittämisvyöhyke viivana ilman osa-aluetta, sanallinen määräys
+          tulos: HTTP 200
+        - paiva: 2026-11-30
+          tapaus: kehittämisvyöhyke + osa-alue viivana
+          tulos: HTTP 422 quality/req-geom-codelist-additionalinfotype-mainuseclass-section-area (R-08)
+    koodisto:
+      uri: http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kehittamisvyohyke
+      sanoo: '"Koodi liittyy kaavakohteeseen, joka on geometrialtaan alue."'
+    avustaja: Ei virhettä.
+    viesti: >
+      Ryhti hyväksyy kehittämisvyöhykkeen viiva- tai pistemäisenä, mutta koodiston kuvauksen
+      mukaan se liittyy aluemaiseen kaavakohteeseen. Tarkista geometria.

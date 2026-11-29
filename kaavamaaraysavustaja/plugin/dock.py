@@ -1220,7 +1220,8 @@ class AvustajaDock(QDockWidget):
         self.period_given = _CheckRow("Anna aikaväli")
         self.period_given.setToolTip(
             "Aikaväli on valinnainen: Ryhti hyväksyy väliaikaisen määräyksen ilman sitä, ja Arho-kirjastoon "
-            "se ei siirry. Ilman aikaväliä tarkistussääntö antaa huomion."
+            "se ei siirry. Koodisto ohjaa antamaan aikavälin, joten ilman sitä avustaja näyttää Ryhdin ja "
+            "koodiston ristiriidan (ei estä vientiä)."
         )
         self.period_given.box.toggled.connect(self._period_toggled)
         add.addWidget(self.period_given)
@@ -2116,23 +2117,7 @@ class AvustajaDock(QDockWidget):
         if task.error is not None:
             self.notify(f"Syke-validointi epäonnistui: {task.error}", warning=True)
             return
-        lines = ["<b>Syke (testiympäristö):</b><ul>"]
-        for line in task.result:
-            if line.status == "OK" and not line.findings:
-                lines.append(
-                    f"<li>✔ {_e(line.title or line.unit_id)}: Ryhti hyväksyi ryhmän, ei havaintoja.</li>"
-                )
-                continue
-            found = "".join(f"<li>{_e(f)}</li>" for f in line.findings)
-            lines.append(
-                f"<li>{_e(line.title or line.unit_id)}: {_e(line.status)}, määräystason havaintoja {len(line.findings)}"
-                + (f"<ul>{found}</ul>" if found else "")
-                + "</li>"
-            )
-        lines.append(
-            "</ul><p><small>Kaavatason havainnot (synteettinen testikaava) on suodatettu pois.</small></p>"
-        )
-        self.export_result.setHtml("".join(lines))
+        self.export_result.setHtml(workflow.syke_html(task.result))
         self.status.setText("Syke-validointi valmis.")
 
     # ==================================================================================

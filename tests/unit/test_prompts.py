@@ -10,10 +10,32 @@ from kaavamaaraysavustaja.core.model import SourceUnit
 
 def test_prompt_set_loads(kb):
     prompts = PromptSet.load(kb)
-    assert prompts.label == "prompts/v4 v4"
+    assert prompts.label == "prompts/v5 v5"
     assert [q["tyyppi"] for q in prompts.question_types] == [f"K{n}" for n in range(1, 16)]
     assert "K8" in prompts.model_resolvable() and "K1" not in prompts.model_resolvable()
     assert "VOOKA" in prompts.system
+
+
+def test_v5_requirements_from_ryhti_code_lists_and_data_model(kb, policies):
+    """ADR-0024: the prompt does not present the Katja decree, the guide or the memo as a
+    requirement; annex 4 is the source of suggestions."""
+    prompts = PromptSet.load(kb)
+    choices = policies.resolve()
+    for mode in ("vooka", "laadinta"):
+        system = prompts.system_for(mode)
+        assert system.startswith("Olet Ryhti-tietomallin ja kansallisten kaavoituksen koodistojen")
+        assert "ehdotusten lähde, ei vaatimus" in system
+        context = prompts.static_context(kb, "yleiskaava", mode, choices)
+        assert "## Rakenne (Ryhdin validointisäännöt, kansalliset koodistot ja kaavatietomalli)" in context
+        lowered = context.lower()
+        assert "opas" not in lowered.replace("opastaa", "") and "katja 2 §" not in lowered
+        assert "muistio" not in lowered and "katja-puutelist" not in lowered
+    names = {q["tyyppi"]: q for q in prompts.question_types}
+    assert names["K5"]["nimi"] == "Koodistosta puuttuu sopiva koodi"
+    assert "koodiston puutteeksi" in names["K5"]["suositus"]
+    assert "muuArkeologinenKohde" not in names["K12"]["esimerkki"] and "MRL" in names["K12"]["esimerkki"]
+    assert "Katjan mukainen" not in names["K14"]["vaihtoehdot"]
+    assert "opas" not in str(names["K2"]["suositus"]).lower()
 
 
 def test_static_context_lists_codes_annex_questions_and_policies(kb, policies):
@@ -56,7 +78,8 @@ GOLDEN = Path(__file__).resolve().parents[1] / "golden"
 
 
 def test_v3_vooka_request_is_identical_to_v2(kb, policies):
-    """ADR-0017: the drafting section must not change VOOKA requests (recorded v2 responses stay valid)."""
+    """ADR-0017: the drafting section did not change VOOKA requests (history: v3 kept the v2
+    recordings; v5 changed the requests and the responses were recorded again, ADR-0024)."""
     from kaavamaaraysavustaja.core.convert import convert_units
     from kaavamaaraysavustaja.core.hybrid import RequestBuilder, plan_units
     from kaavamaaraysavustaja.core.ingest import parse

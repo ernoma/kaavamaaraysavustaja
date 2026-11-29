@@ -1,7 +1,10 @@
 """Checks of rule engine v1. Each check yields :class:`Finding` objects; the severity and the
 rule id come from the rule metadata (``knowledge/rules/rules_v1.yaml``).
 
-Messages are in Finnish (shown to the user); code is in English (CLAUDE.md).
+Every check rests on Ryhti (validation rules and data definitions), the national code lists or
+the national plan data model (ADR-0024); a case that Ryhti accepts although the code list rules
+it out has the severity ``ristiriita`` in the metadata. Messages are in Finnish (shown to the
+user); code is in English (CLAUDE.md).
 """
 
 from __future__ import annotations
@@ -27,7 +30,6 @@ from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, REGUL
 VERBAL_PARENT = "sanallinenMaarays"
 MAIN_USE = "paakayttotarkoitus"
 SUB_AREA = "osaAlue"
-QUANTITY_INFOS = {"ehdottomastiNoudatettava", "kayttotarkoituskohdistus"}
 COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
@@ -82,8 +84,7 @@ class CheckContext:
         return [(n, r) for n, r in enumerate(self.proposal.regulations) if not self.is_verbal(r)]
 
     def structural(self) -> list[tuple[int, Regulation]]:
-        """Neither verbal nor quantity: a quantity is simple (opas 3.3.9, one code and one value), so
-        it gets no main use or sub-area and does not change the annex 4 combination."""
+        """Neither verbal nor quantity (a quantity is one code and one value)."""
         return [(n, r) for n, r in self.non_verbal() if not self.is_quantity(r)]
 
 
@@ -133,7 +134,8 @@ def codes_valid(ctx: CheckContext) -> Iterator[Finding]:
             continue
         if not code.is_valid:
             yield Finding(
-                f"Koodi {ref.value} on poistunut ({code.status}, päättynyt {code.end_date}).",
+                f"Koodi {ref.value} on poistunut koodistosta (päättynyt {code.end_date}), ja Ryhti hylkää sen. "
+                "Valitse voimassa oleva koodi.",
                 target,
                 "poistunut",
             )
@@ -141,8 +143,7 @@ def codes_valid(ctx: CheckContext) -> Iterator[Finding]:
         if role in ("laji", "lisatieto") and ref.codelist in (REGULATION_TYPE, ADDITIONAL_INFO_TYPE):
             if not code.in_extension(ctx.plan_level, ctx.kb.valid_on):
                 yield Finding(
-                    f"Koodi {ref.value} ei kuulu kaavatason {ctx.plan_level} määrityshierarkiaan "
-                    "(Ryhti sallii, mutta suosittaa kaavalajin mukaista koodia).",
+                    f"Koodi {ref.value} ei kuulu koodiston määrityshierarkiaan {ctx.plan_level}.",
                     target,
                     "laajennuksen_ulkopuolella",
                 )
@@ -194,18 +195,6 @@ def quantity_values(ctx: CheckContext) -> Iterator[Finding]:
 
 
 @check
-def quantity_additional_infos(ctx: CheckContext) -> Iterator[Finding]:
-    for n, reg in enumerate(ctx.proposal.regulations):
-        if ctx.is_quantity(reg):
-            extra = [v for v in info_values(reg) if v not in QUANTITY_INFOS]
-            if extra:
-                yield Finding(
-                    f"Suureen lisätiedoiksi sallitaan vain {', '.join(sorted(QUANTITY_INFOS))}; nyt {', '.join(extra)}.",
-                    f"määräys {n + 1}",
-                )
-
-
-@check
 def use_class_target_values(ctx: CheckContext) -> Iterator[Finding]:
     """Information types whose value is a regulation type (data: ``lisatietojen_arvot``)."""
     for n, reg in enumerate(ctx.proposal.regulations):
@@ -222,8 +211,10 @@ def use_class_target_values(ctx: CheckContext) -> Iterator[Finding]:
 @check
 def additional_info_values(ctx: CheckContext) -> Iterator[Finding]:
     """R-21: a value of the kind the information type takes (data: ``rules/arvotyypit.yaml``).
-    A missing optional value (the period of a temporary regulation) is the case
-    ``valinnainen_arvo_puuttuu`` (a note: Ryhti accepts the information without it)."""
+    Ryhti rejects a value of the wrong type. A missing value it accepts although the code list
+    description asks for one (Syke test environment 29.–30.11.2026): the cases
+    ``valinnainen_arvo_puuttuu`` (the period of a temporary regulation) and ``arvo_puuttuu``
+    are Ryhti–code list conflicts (ADR-0024)."""
     for n, reg in enumerate(ctx.proposal.regulations):
         for m, info in enumerate(reg.additional_infos):
             spec = value_spec(ctx.kb, info.type.value)
@@ -235,15 +226,12 @@ def additional_info_values(ctx: CheckContext) -> Iterator[Finding]:
             else:
                 what = spec.get("kuvaus") or spec.get("arvotyyppi")
             value = info.value
-            if value is None and spec.get("valinnainen"):
+            if value is None:
                 yield Finding(
-                    f"Lisätiedolle {info.type.value} ei ole annettu arvoa: {what}. Arvo on valinnainen, "
-                    "ja Ryhti hyväksyy lisätiedon ilman sitä.",
+                    f"Lisätiedolle {info.type.value} ei ole annettu arvoa ({what}).",
                     target,
-                    "valinnainen_arvo_puuttuu",
+                    "valinnainen_arvo_puuttuu" if spec.get("valinnainen") else "arvo_puuttuu",
                 )
-            elif value is None:
-                yield Finding(f"Lisätiedolle {info.type.value} tarvitaan arvo: {what}.", target)
             elif spec.get("arvo") == "muu" and value.data_type != spec.get("arvotyyppi"):
                 yield Finding(
                     f"Lisätiedon {info.type.value} arvon tyyppi on {value.data_type}; tarvitaan {what}.",
@@ -270,41 +258,48 @@ def main_use_area_reservation(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def same_main_use_or_sub_area(ctx: CheckContext) -> Iterator[Finding]:
-    if ctx.proposal.kind != "kaavakohde":
+    """R-08 (Ryhti): an area object has a regulation with main use or sub-area; a point or a line
+    has none. Ryhti does not require the same information on every regulation (30.11.2026)."""
+    if ctx.proposal.kind != "kaavakohde" or not ctx.proposal.regulations:
         return
     geometry = set(ctx.proposal.geometry_types)
-    regs = ctx.structural()
-    kinds = [{MAIN_USE, SUB_AREA} & set(info_values(r)) for _, r in regs]
+    with_kind = [
+        n for n, r in enumerate(ctx.proposal.regulations) if {MAIN_USE, SUB_AREA} & set(info_values(r))
+    ]
     if not geometry:
-        if regs and any(kinds):
+        if with_kind:
             yield Finding(
                 "Geometriatyyppi puuttuu: pääkäyttötarkoitus ja osa-alue edellyttävät aluemaista kohdetta.",
                 case="geometria_tuntematon",
             )
-        elif regs:
+        else:
             yield Finding(
                 "Geometriatyyppi puuttuu: jos kohde on aluemainen, ryhmään tarvitaan pääkäyttötarkoitus tai osa-alue.",
                 case="geometria_tuntematon",
             )
         return
-    if "alue" in geometry:
-        if not regs:
-            return
-        if any(len(k) != 1 for k in kinds) or len({frozenset(k) for k in kinds}) > 1:
-            yield Finding(
-                "Aluemaisen ryhmän muilla kuin sanallisilla määräyksillä on oltava sama lisätieto: "
-                "pääkäyttötarkoitus tai osa-alue."
-            )
-    if geometry & {"piste", "viiva"} and "alue" not in geometry and any(kinds):
-        yield Finding("Piste- tai viivamaisella kohteella ei saa olla pääkäyttötarkoitusta eikä osa-aluetta.")
+    if "alue" in geometry and not with_kind:
+        yield Finding(
+            "Aluemaisen kohteen ryhmässä on oltava kaavamääräys, jonka lisätieto on pääkäyttötarkoitus tai osa-alue."
+        )
+    if geometry & {"piste", "viiva"} and "alue" not in geometry and with_kind:
+        yield Finding(
+            "Piste- tai viivamaisella kohteella ei saa olla pääkäyttötarkoitusta eikä osa-aluetta.",
+            f"määräys {with_kind[0] + 1}",
+        )
 
 
 @check
-def not_only_verbal_or_quantity(ctx: CheckContext) -> Iterator[Finding]:
+def not_only_quantity(ctx: CheckContext) -> Iterator[Finding]:
+    """R-09 (Ryhti): at least one regulation type that is not a quantity (a verbal one will do)."""
     if ctx.proposal.kind != "kaavakohde":
         return
-    if not any(not ctx.is_verbal(r) and not ctx.is_quantity(r) for r in ctx.proposal.regulations):
-        yield Finding("Kaavakohteen ryhmässä on oltava muukin kuin sanallinen tai suureellinen määräys.")
+    if not ctx.proposal.regulations:
+        yield Finding(
+            "Kaavakohteen ryhmässä ei ole kaavamääräyksiä: tarvitaan vähintään yksi kaavamääräys, joka ei ole suure."
+        )
+    elif not any(not ctx.is_quantity(r) for r in ctx.proposal.regulations):
+        yield Finding("Kaavakohteen ryhmässä on oltava muukin kuin suureellinen kaavamääräys.")
 
 
 @check
@@ -332,29 +327,26 @@ def letter_code_with_main_use(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def development_zone(ctx: CheckContext) -> Iterator[Finding]:
+    """R-12: the code list description of *kehittämisvyöhyke* (an area, with a verbal regulation).
+    Ryhti accepts both deviations (Syke test environment 30.11.2026): conflicts RK-04 and RK-05.
+    With a sub-area a line or a point is rejected by Ryhti, which R-08 tells."""
     zones = [n for n, r in enumerate(ctx.proposal.regulations) if r.type.value == "kehittamisvyohyke"]
     if not zones:
         return
     geometry = ctx.proposal.geometry_types
-    if geometry and geometry != ["alue"]:
-        yield Finding("Kehittämisvyöhyke on aina aluemainen.", f"määräys {zones[0] + 1}")
-    verbal = [r for r in ctx.proposal.regulations if ctx.is_verbal(r)]
-    if not verbal:
-        yield Finding("Kehittämisvyöhykkeeseen liittyy aina sanallinen määräys.", f"määräys {zones[0] + 1}")
-    elif not any(r.type.value == "suunnittelumaarays" for r in verbal):
+    zone = ctx.proposal.regulations[zones[0]]
+    if geometry and "alue" not in geometry and not {MAIN_USE, SUB_AREA} & set(info_values(zone)):
         yield Finding(
-            "Opas 3.3.3.1 edellyttää sanallista suunnittelumääräystä; ryhmässä on "
-            f"{verbal[0].type.value} (linjaus L-04; vaihtoehto kehittamisvyohyke_suunnittelumaarays noudattaa opasta).",
-            case="ei_suunnittelumaaraysta",
+            f"Kehittämisvyöhykkeen geometria on {', '.join(geometry)}; koodiston kuvauksen mukaan se on alue.",
+            f"määräys {zones[0] + 1}",
+            "ei_aluemainen",
         )
-
-
-@check
-def connection_need_line(ctx: CheckContext) -> Iterator[Finding]:
-    geometry = ctx.proposal.geometry_types
-    for n, reg in enumerate(ctx.proposal.regulations):
-        if "yhteystarve" in info_values(reg) and geometry and "viiva" not in geometry:
-            yield Finding("Yhteystarve osoitetaan käytännössä aina viivamaisena.", f"määräys {n + 1}")
+    if not any(ctx.is_verbal_code(r) for r in ctx.proposal.regulations):
+        yield Finding(
+            "Kehittämisvyöhykkeeseen ei liity sanallista määräystä, joka kertoo, miten aluetta kehitetään.",
+            f"määräys {zones[0] + 1}",
+            "ei_sanallista",
+        )
 
 
 @check
@@ -368,43 +360,25 @@ def temporary_restriction(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def temporary_info_elsewhere(ctx: CheckContext) -> Iterator[Finding]:
-    """R-22: "väliaikainen määräys" on a regulation that is not temporary (Ryhti allows it, P3-04)."""
+    """R-22: "väliaikainen määräys" on a regulation that is not one of the temporary types: the
+    code list description says the regulation itself is then temporary (Ryhti allows it, P3-04)."""
     info, types = temporary_codes(ctx.kb)
     for n, reg in enumerate(ctx.proposal.regulations):
         if info in info_values(reg) and reg.type.value not in types:
             yield Finding(
-                f"Lisätieto väliaikainen määräys on kaavamääräyksessä {reg.type.value}, joten tämä "
-                "kaavamääräys on väliaikainen. Lisätieto on tarkoitettu määräaikaisille kaavamääräyksille "
-                f"({', '.join(sorted(types))}); Ryhti sallii sen muuallakin.",
+                f"Lisätieto väliaikainen määräys on kaavamääräyksessä {reg.type.value}. Koodiston mukaan se "
+                "ilmaisee, että kaavamääräys on väliaikainen: tarkista, että tämä kaavamääräys on voimassa vain "
+                f"määräajan. Ryhti vaatii lisätiedon määräaikaisille kaavamääräyksille ({', '.join(sorted(types))}).",
                 f"määräys {n + 1}",
             )
 
 
 # --------------------------------------------------------------------------------------
-# R-15 – R-20
-
-
-def signature_of_regulations(ctx: CheckContext) -> frozenset:
-    """The code combination compared with annex 4. *Väliaikainen määräys* is left out: Ryhti
-    requires it for temporary regulations (R-14), but annex 4 rows (mrr, mrk) do not list it."""
-    temporary, _ = temporary_codes(ctx.kb)
-    items = set()
-    for _, reg in ctx.structural():
-        items.add(("laji", reg.type.value))
-        for info in reg.additional_infos:
-            if info.type.value == temporary:
-                continue
-            items.add(
-                (
-                    "lisatieto",
-                    info.type.value,
-                    info.value.code.value if info.value and info.value.code else None,
-                )
-            )
-    return frozenset(items)
+# R-16 – R-20
 
 
 def signature_of_row(row: dict) -> frozenset:
+    """The code combination of an annex 4 row (the suggestion source, ADR-0024)."""
     from kaavamaaraysavustaja.core.convert import VERBAL_TYPES, code_from_annex
 
     items = set()
@@ -422,76 +396,28 @@ def signature_of_row(row: dict) -> frozenset:
 
 
 @check
-def annex_title(ctx: CheckContext) -> Iterator[Finding]:
-    if ctx.proposal.kind != "kaavakohde" or not ctx.structural():
-        return
-    rows = ctx.kb.annex.get(ctx.plan_level, [])
-    title = match.fold(ctx.proposal.title.get("fin", ""))
-    signature = signature_of_regulations(ctx)
-    same = [r for r in rows if r.get("otsikko") and signature_of_row(r) == signature]
-    has_verbal = any(ctx.is_verbal(r) for r in ctx.proposal.regulations)
-    if same:
-        if title not in {match.fold(r["otsikko"]) for r in same}:
-            yield Finding(
-                f'Koodiyhdistelmä vastaa liitteen 4 määräystä "{same[0]["otsikko"]}" (rivi {same[0]["rivi"]}); '
-                "opas 3.1.1: käytetään liitteen otsikkoa"
-                + (", ellei tietosisältö ole laajempi (Katja 2 §; linjaus L-15)." if has_verbal else "."),
-                case="laajempi_tietosisalto" if has_verbal else "",
-            )
-    else:
-        clash = [r for r in rows if r.get("otsikko") and match.fold(r["otsikko"]) == title]
-        if clash:
-            yield Finding(
-                f'Omassa koodiyhdistelmässä ei saa käyttää liitteen 4 otsikkoa "{clash[0]["otsikko"]}".'
-            )
-
-
-@check
 def general_targets_markings(ctx: CheckContext) -> Iterator[Finding]:
+    """R-16 (plan data model): a general regulation group gathers regulations of the whole plan area."""
     if ctx.proposal.kind != "yleismaarays":
         return
     for hint in match.find_general_targets(ctx.unit.normalized_text):
         yield Finding(
-            f'Yleismääräys koskee vain merkintöjä {", ".join(hint.letter_codes)}: "{hint.sentence}" '
-            "(opas 3.2.1; linjaus L-05)."
+            f'Yleismääräys koskee vain merkintöjä {", ".join(hint.letter_codes)}: "{hint.sentence}". '
+            "Kaavatietomallin mukaan yleismääräysryhmä kokoaa koko kaava-aluetta koskevat määräykset "
+            "(linjaus L-05)."
         )
 
 
 @check
 def recommendation_obligation(ctx: CheckContext) -> Iterator[Finding]:
+    """R-17 (plan data model): a plan recommendation is a non-binding guideline."""
     for n, rec in enumerate(ctx.proposal.recommendations):
         found = match.obligation_words(ctx.kb, rec.text.get("fin", ""))
         if found:
             yield Finding(
-                f"Kaavasuosituksessa on velvoittavia ilmauksia: {', '.join(found)}.", f"suositus {n + 1}"
-            )
-
-
-@check
-def number_in_text(ctx: CheckContext) -> Iterator[Finding]:
-    texts = ctx.text_regulations()
-    for n, reg in enumerate(ctx.proposal.regulations):
-        if reg not in texts or not reg.value or not reg.value.text:
-            continue
-        text = reg.value.text.get("fin", "")
-        quantities = {
-            (r.type.value, float(r.value.number))
-            for r in ctx.proposal.regulations
-            if ctx.is_quantity(r) and r.value and r.value.number is not None
-        }
-        for hit in match.find_numbers(ctx.kb, text):
-            if (hit.quantity_code, hit.value) in quantities:
-                yield Finding(
-                    f'Numeroarvo "{text[hit.span[0] : hit.span[1]]}" on sanallisessa tekstissä ja myös suureena '
-                    f"{hit.quantity_code}; poista se tarvittaessa tekstistä (teksti on laatijan).",
-                    f"määräys {n + 1}",
-                )
-                continue
-            where = f" ({hit.place}: paikkasidonnainen, linjaus L-07)" if hit.place else ""
-            yield Finding(
-                f'Numeroarvo "{text[hit.span[0] : hit.span[1]]}" on sanallisena; suure {hit.quantity_code} '
-                f"olisi mahdollinen{where}.",
-                f"määräys {n + 1}",
+                f"Kaavasuosituksessa on velvoittavia ilmauksia: {', '.join(found)}. Kaavatietomallin mukaan "
+                "kaavasuositus on ei-velvoittava ohje.",
+                f"suositus {n + 1}",
             )
 
 

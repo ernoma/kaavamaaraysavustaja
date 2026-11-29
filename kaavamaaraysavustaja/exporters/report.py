@@ -36,7 +36,7 @@ def summary(project: ConversionProject) -> dict[str, Any]:
     units = project.units
     proposals = [u.proposal for u in units if u.proposal]
     questions = [q for p in proposals for q in p.questions]
-    results = [r for p in proposals for r in p.rule_results]
+    results = [r for p in proposals for r in p.checks()]
     r19 = [r for r in results if r.rule_id == "R-19" and r.severity == "virhe"]
     return {
         "yksikoita": len(units),
@@ -46,6 +46,8 @@ def summary(project: ConversionProject) -> dict[str, Any]:
         "avoimet": Counter(q.kind for q in questions if q.is_open),
         "ratkaistut": Counter(q.kind for q in questions if not q.is_open),
         "saannot": Counter((r.rule_id, r.severity) for r in results),
+        # Ryhti–code list conflicts by known conflict (ADR-0024): apart from the rule results
+        "ristiriidat": Counter(r.conflict or r.rule_id for p in proposals for r in p.conflicts()),
         "tekstimuutokset": len(r19),
         "kaksoiskappaleet": sum(1 for u in units if u.duplicates_of),
     }
@@ -161,6 +163,7 @@ def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
         "|---|---|---:|",
         *[f"| {rule} | {sev} | {n} |" for (rule, sev), n in sorted(s["saannot"].items())],
         "",
+        *conflicts_markdown(project, kb, s),
     ]
     if kb is not None:  # vaihe C (ADR-0023): the metric, vocabulary and approved conversion suggestions
         from kaavamaaraysavustaja.core import learning
@@ -173,6 +176,39 @@ def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
     for unit in project.units:
         out += unit_markdown(unit, kb)
     return "\n".join(out) + "\n"
+
+
+def conflicts_markdown(
+    project: ConversionProject, kb: KnowledgeBase | None, s: dict[str, Any] | None = None
+) -> list[str]:
+    """The chapter on Ryhti–code list conflicts (ADR-0024): what Ryhti accepts, what the code
+    list says, what the assistant does and which units have the conflict."""
+    from kaavamaaraysavustaja.core import conflicts
+
+    s = s or summary(project)
+    out = ["## Ryhdin ja koodiston ristiriidat", "", conflicts.EXPLANATION, ""]
+    if not s["ristiriidat"]:
+        return [*out, "Ei ristiriitoja tässä muunnoksessa.", ""]
+    for conflict_id, count in sorted(s["ristiriidat"].items()):
+        entry = (kb.conflicts.get(conflict_id) if kb else None) or {}
+        where = [
+            u.id
+            for u in units_of(project)
+            if any((r.conflict or r.rule_id) == conflict_id for r in u.proposal.conflicts())
+        ]
+        title = " ".join(str(entry.get("otsikko") or "").split())
+        out.append(f"### {conflict_id}{' ' + title if title else ''} ({count} kpl)")
+        out.append("")
+        if entry:
+            codelist = entry.get("koodisto") or {}
+            out += [
+                f"- {' '.join(str(entry.get('viesti') or '').split())}",
+                f"- Ryhti: {conflicts.ryhti_text(entry)}",
+                f"- Koodisto: {' '.join(str(codelist.get('sanoo') or '').split())} (`{codelist.get('uri', '')}`)",
+                f"- Avustaja: {' '.join(str(entry.get('avustaja') or '').split())}",
+            ]
+        out += [f"- Yksiköt: {', '.join(where)}", ""]
+    return out
 
 
 def unit_markdown(unit: SourceUnit, kb: KnowledgeBase | None) -> list[str]:
@@ -228,9 +264,17 @@ def unit_markdown(unit: SourceUnit, kb: KnowledgeBase | None) -> list[str]:
                 + (f". Vaihtoehdot: {options}" if options else "")
                 + (f". Peruste: {q.basis}" if q.basis and q.is_open else "")
             )
-    if p.rule_results:
+    if p.conflicts():
+        from kaavamaaraysavustaja.core import conflicts
+
+        out += ["", "Ryhdin ja koodiston ristiriidat (eivät estä vientiä):"]
+        if kb is not None:
+            out += [f"- {c.line()}" for c in conflicts.views(kb, p)]
+        else:
+            out += [f"- {r.conflict or r.rule_id}: {r.message}" for r in p.conflicts()]
+    if p.checks():
         out += ["", "Sääntötarkistus:"]
-        for r in p.rule_results:
+        for r in p.checks():
             ryhti = ""
             if r.ryhti_rules:
                 ids = ", ".join(f"`{rid}`" for rid in r.ryhti_rules)
@@ -261,6 +305,7 @@ CSV_FIELDS = [
     "virheet",
     "varoitukset",
     "huomiot",
+    "ristiriidat",
     "vahvistettavat_normalisoinnit",
     "kaksoiskappale",
     "rakenteen_lahde",
@@ -303,6 +348,7 @@ def csv_text(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
                 virheet="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("virhe")),
                 varoitukset="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("varoitus")),
                 huomiot="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("huomio")),
+                ristiriidat="; ".join(f"{r.conflict or r.rule_id}: {r.message}" for r in p.conflicts()),
                 rakenteen_lahde=learning.structure_source(learning.assistant_of(unit)),
                 muokattu="kyllä" if p.status == "muokattu" else "ei",
                 muutokset="; ".join(c.text for c in edited[unit.id].changes) if unit.id in edited else "",

@@ -76,7 +76,7 @@ def test_edited_group_is_sent_with_the_users_version(kb):
     (request,) = provider.requests
     task = json.loads(request.task_input)
     version = task["kayttajan_versio"]
-    assert "vahvistama rakenne" in version["ohje"]  # prompt v4: kayttajan_versio.md
+    assert "vahvistama rakenne" in version["ohje"]  # prompt v4–v5: kayttajan_versio.md
     assert [r["laji"] for r in version["maaraykset"]] == [
         "tyopaikkojenAlue",
         "asumisenAlue",
@@ -89,7 +89,7 @@ def test_edited_group_is_sent_with_the_users_version(kb):
     # the rule-based result in the task is the assistant's proposal
     assert task["vaihe1"]["rakenne"] == ["tyopaikkojenAlue(paakayttotarkoitus)"]
     assert request.metadata["avain"] == request_key(project, unit) != unit_key(unit)
-    assert request.metadata["kehote"] == "prompts/v4 v4"
+    assert request.metadata["kehote"] == "prompts/v5 v5"
     assert report.totals()["kutsuja"] == 1
 
 
@@ -169,7 +169,8 @@ def test_edited_group_goes_with_the_others_when_not_certain(kb):
 
 def test_requests_of_unedited_groups_are_as_in_v3(kb, policies):
     """VOOKA and drafting: system, static context and the tasks of unedited groups are the same
-    in v4 as in v3, so the recorded responses (tests/recorded_llm) stay valid."""
+    in v4 as in v3 (history: v4 kept the v3 recordings). v5 changed them (ADR-0024), and the
+    responses in tests/recorded_llm were recorded again with v5."""
     v3, v4 = PromptSet.load(kb, "prompts/v3"), PromptSet.load(kb, "prompts/v4")
     assert v4.label == "prompts/v4 v4" and v4.user_version_text and not v3.user_version_text
     choices = policies.resolve()

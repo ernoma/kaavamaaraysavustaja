@@ -51,11 +51,15 @@ def test_info_choices(kb):
 
 
 def test_quantity_takes_only_some_information(kb):
+    """A quantity card offers the code list's Suure hierarchy of information types (data:
+    rules_v1.yaml suureen_lisatiedot); a suggestion, not a rule (R-05 removed, ADR-0024)."""
     project, unit, draft = draft_of(kb)
     index = editor.add_regulation(kb, "yleiskaava", draft, "sallittuKerrosala")
     offered = {c.value for c in editor.card_info_choices(kb, "yleiskaava", draft.proposal.regulations[index])}
-    assert "kayttotarkoituskohdistus" in offered  # R-05: only these on a quantity
-    assert offered <= {"ehdottomastiNoudatettava", "kayttotarkoituskohdistus"}
+    assert "kayttotarkoituskohdistus" in offered
+    assert offered <= editor.quantity_infos(kb)
+    assert "uusi" not in offered and "paakayttotarkoitus" not in offered
+    assert "ehdottomastiNoudatettava" in editor.quantity_infos(kb)  # its description: quantities only
 
 
 # -- group information ------------------------------------------------------------------------

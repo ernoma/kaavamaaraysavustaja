@@ -69,7 +69,10 @@ def test_lowercase_index_is_k1_sub_area(kb, policies):
     k4 = next(q for q in p.questions if q.kind == "K4")
     assert k4.resolved_by == "linjaus L-07" and "Kaleva" in k4.question
     assert p.confidence == "matala"
-    assert any(r.rule_id == "R-18" for r in p.rule_results)
+    # ADR-0024: no guide-only notes (R-12 suunnittelumääräys, R-15 annex title, R-18 number in text)
+    assert not [r for r in p.rule_results if r.rule_id in ("R-12", "R-15", "R-18")], p.rule_results
+    title = next(r for r in p.rationale if "vakiomääräysluettelon (liite 4) otsikkoa" in r.claim)
+    assert "Katja 2 §" not in title.claim and "opas" not in (title.reference or "").lower()
 
 
 def test_general_regulation_targets(kb, policies):
