@@ -27,20 +27,7 @@ def words(text: str) -> list[str]:
     return re.findall(r"[0-9a-zåäö]+(?:-[0-9a-zåäö]+)*", fold(text))
 
 
-# --------------------------------------------------------------------------------------
-# Approved conversions (linjauskirjasto)
-
-
-def find_approved(kb: KnowledgeBase, heading: str | None, letter_code: str | None) -> dict[str, Any] | None:
-    if not heading:
-        return None
-    for entry in kb.approved:
-        source = entry.get("lahde", {})
-        if fold(source.get("otsikko", "")) == fold(heading) and (source.get("kirjaintunnus") or None) == (
-            letter_code or None
-        ):
-            return entry
-    return None
+# Approved conversions (linjauskirjasto) are found in core/approved.py (find).
 
 
 # --------------------------------------------------------------------------------------

@@ -1,23 +1,44 @@
-# Tampereen hyväksytyt muunnokset (linjauskirjasto; käsin ylläpidettävä, suunnitelman luku 6.5 kohta 4a).
+# Tampereen hyväksytyt muunnokset (linjauskirjasto; käsin ylläpidettävä, suunnitelman luku 6.5 kohta 4a,
+# ADR-0023).
 #
-# Kun kaavoittaja hyväksyy merkinnän muunnoksen Tampereen linjaukseksi (tulkintakysymyksen
-# laajuus "Tampereen linjaus", luku 6.10), rakenne kirjataan tänne. Sääntöpohjainen
-# täsmäys käyttää samaa rakennetta seuraavissa muunnoksissa, kun lähteen otsikko ja
-# kirjaintunnus ovat samat. Sanallinen teksti otetaan aina lähteestä.
+# Kun linjauksista vastaava hyväksyy merkinnän muunnoksen, rakenne kirjataan tänne. Sääntöpohjainen
+# täsmäys käyttää samaa rakennetta seuraavissa muunnoksissa, kun lähteen otsikko, kirjaintunnus ja
+# kaavataso ovat samat: ryhmä muuntuu hyväksytyn mukaisesti korkealla varmuudella. Sanallinen teksti
+# otetaan aina lähteestä. Hyväksytyt muunnokset ovat myös kielimallin esimerkkejä (luku 6.8).
 #
-# Muoto:
-#   - lahde: { otsikko: "KESKUSTATOIMINTOJEN ALUE", kirjaintunnus: null }
+# Ehdotukset tulevat käyttäjän versioista (telakan vienti "Ehdotus hyväksytyiksi muunnoksiksi" tai
+# kma learn), ja ne hyväksytään työkalulla, joka lisää ne tähän tiedostoon:
+#   python tools/approve_conversions.py <ehdotus.yaml> --hyvaksyja <yksikkö tai rooli>
+# Sen jälkeen: python tools/build_knowledge.py (tarkistaa koodit ja hyväksynnän), pytest ja
+# tools/evaluate.py. Hyväksyjäksi kirjataan yksikkö tai rooli, ei henkilön nimeä (säilö on julkinen).
+#
+# Muoto (koodit ovat koodiarvoja; muun koodiston arvo on {koodisto, koodi}; luku, arvoväli ja aikaväli
+# ovat {arvotyyppi, luku, luku_max, yksikko, alku, loppu}):
+#   - lahde: { otsikko: "TYÖPAIKKOJEN ALUE", kirjaintunnus: TP, kaavataso: yleiskaava,
+#              tekstin_tiiviste: 364217e5890e72c3 }        # tiiviste: lähdeteksti, jolle hyväksyttiin
 #     hyvaksytty: { paivamaara: 2027-03-01, hyvaksyja: yleiskaavoitus, perustelu: "…" }
+#     ehdotus: { tekija: paikkatietoasiantuntija, paivamaara: …, yksikko: u001, muutokset: […] }
 #     ryhma:
-#       otsikko: Keskustatoimintojen alue
-#       kirjaintunnus: C
+#       otsikko: Työpaikkojen alue
+#       kirjaintunnus: TP
+#       tyyppi: aluevaraus
 #       geometria: [alue]
 #       maaraykset:
-#         - laji: keskustatoimintojenAlue
+#         - laji: tyopaikkojenAlue
 #           lisatiedot: [{ laji: paakayttotarkoitus }]
-#       sanallisen_lajit: [yhdyskuntarakenteenOhjaus, kaupanOhjaus]
+#         - laji: asumisenAlue
+#           lisatiedot:
+#             - { laji: paakayttotarkoitus }
+#             - { laji: kayttotarkoituksenOsuusKerrosalastaPros,
+#                 arvo: { arvotyyppi: PositiveNumeric, luku: 30, yksikko: "%" } }
+#       sanalliset:                                         # lähdetekstin sanalliset määräykset järjestyksessä
+#         - { laji: sanallinenMaarays, sanallisen_lajit: [kehittamisperiaate] }
 #
-# Vaiheessa 1 kirjasto on tyhjä: kaavoittajat eivät ole vielä hyväksyneet muunnoksia.
+# Jos lähdeteksti poikkeaa tiivisteestä tai siinä on eri määrä sanallisia määräyksiä, rakenne on
+# hyväksytyn mukainen, mutta sanallisen määräyksen lajit tulevat sanastosta ja varmuus on keskitaso.
+# Käsin kirjoitetussa merkinnässä voi olla "sanalliset"-listan sijaan koko ryhmän sanallisen_lajit.
+#
+# Kirjasto on vielä tyhjä: muunnoksia ei ole hyväksytty (kaavoittajat vaiheessa 5, tehtävä T-22).
 
 versio: 1
 paivitetty: 2026-11-22

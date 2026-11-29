@@ -17,7 +17,9 @@ like Arho's regulation group form – cards, additional information inside a car
 value, the verbal regulation type, the live check, the difference to the proposal, saving the
 user's version without a re-run, removal with the information, Peru and Palauta ehdotus, a
 temporary building restriction with an optional period, and the language model suggestions
-of an edited group; screenshots of the narrow dock drawn off screen (no window is shown).
+of an edited group; phase C (0.4.1, ADR-0023): the metric in the report and the proposal for
+an approved conversion in the export; screenshots of the narrow dock drawn off screen (no
+window is shown).
 No API key is used; settings go to a separate organisation (``KMA-savutesti``).
 """
 
@@ -574,6 +576,14 @@ def run() -> None:
     )
     report = (out / "versio_raportti.md").read_text(encoding="utf-8")
     check("käyttäjän versio" in report.lower(), "raportti kertoo käyttäjän versiosta")
+    # vaihe C (ADR-0023): the metric in the report and the proposal for an approved conversion
+    check("## Muokkaukset ja oppiminen" in report, "raportin mittari")
+    proposal = out / "versio_hyvaksyttavat.yaml"
+    check(
+        proposal.exists() and "asumisenAlue" in proposal.read_text(encoding="utf-8"),
+        "vienti: ehdotus hyväksytyksi muunnokseksi",
+    )
+    check("hyväksytyksi muunnokseksi" in dock.edit_state_label.text(), "Muokkaa kertoo ehdotuksesta")
     dock.new_conversion()
     check(dock.group_box.isHidden(), "uusi muunnos tyhjentää lomakkeen")
     dock.load_project(saved)

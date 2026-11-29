@@ -806,6 +806,23 @@ def check_rule_codes(rules: dict[str, Any], codelists: dict[str, Any]) -> None:
             )
 
 
+def check_approved(data: dict[str, Any], codelists: dict[str, Any]) -> None:
+    """Approved conversions (ADR-0023): approver and date, codes in the code lists, no duplicates."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from kaavamaaraysavustaja.core import approved
+
+    def has_code(codelist: str, value: str) -> bool | None:
+        return None if codelist not in codelists else value in codelists[codelist]["codes"]
+
+    entries = data.get("ryhmat") or []
+    problems = approved.duplicates(entries)
+    for entry in entries:
+        problems += approved.problems(entry, has_code, approved=True)
+    if problems:
+        raise SystemExit(f"knowledge/{APPROVED_FILE}:\n  " + "\n  ".join(problems))
+
+
 # --------------------------------------------------------------------------------------
 # g) Hand-maintained files
 
@@ -945,6 +962,7 @@ def build(root: Path = ROOT) -> BuildResult:
         hand[relative] = parsed
         files[knowledge + relative] = data
     check_rule_codes(hand[RULES_FILE], index["codelists"])
+    check_approved(hand[APPROVED_FILE], index["codelists"])
 
     # e) validation messages (copied as such from Arho)
     messages = (root / MESSAGES_SOURCE).read_bytes()

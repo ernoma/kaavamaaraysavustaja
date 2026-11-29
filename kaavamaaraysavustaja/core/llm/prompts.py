@@ -187,6 +187,8 @@ class PromptSet:
         return terms
 
     def all_examples(self, kb: KnowledgeBase, mode: str = "vooka") -> list[dict[str, Any]]:
+        from kaavamaaraysavustaja.core.approved import example_result
+
         approved = []
         for entry in kb.approved:
             source = entry.get("lahde", {})
@@ -200,7 +202,7 @@ class PromptSet:
                         "kirjaintunnus": source.get("kirjaintunnus"),
                         "teksti": "",
                     },
-                    "tulos": entry.get("ryhma", {}),
+                    "tulos": example_result(entry),  # the format of esimerkit.yaml (ADR-0023)
                 }
             )
         return approved + [e for e in self.examples if e.get("tila", mode) == mode]

@@ -162,6 +162,10 @@ def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
         *[f"| {rule} | {sev} | {n} |" for (rule, sev), n in sorted(s["saannot"].items())],
         "",
     ]
+    if kb is not None:  # vaihe C (ADR-0023): the metric, vocabulary and approved conversion suggestions
+        from kaavamaaraysavustaja.core import learning
+
+        out += [*learning.markdown(kb, project), ""]
     arho_notes = arho_notes_of(project, kb)
     if arho_notes:
         out += ["## Arho-kirjasto", "", *[f"- {note}" for note in arho_notes], ""]
@@ -259,10 +263,17 @@ CSV_FIELDS = [
     "huomiot",
     "vahvistettavat_normalisoinnit",
     "kaksoiskappale",
+    "rakenteen_lahde",
+    "muokattu",
+    "muutokset",
 ]
 
 
-def csv_text(project: ConversionProject) -> str:
+def csv_text(project: ConversionProject, kb: KnowledgeBase | None = None) -> str:
+    """One row per unit. With ``kb``, ``muutokset`` lists the user's changes in plain language."""
+    from kaavamaaraysavustaja.core import learning
+
+    edited = {e.unit.id: e for e in learning.edited_units(kb, project)} if kb is not None else {}
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDS, lineterminator="\n")
     writer.writeheader()
@@ -292,6 +303,9 @@ def csv_text(project: ConversionProject) -> str:
                 virheet="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("virhe")),
                 varoitukset="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("varoitus")),
                 huomiot="; ".join(f"{r.rule_id}: {r.message}" for r in p.results("huomio")),
+                rakenteen_lahde=learning.structure_source(learning.assistant_of(unit)),
+                muokattu="kyllä" if p.status == "muokattu" else "ei",
+                muutokset="; ".join(c.text for c in edited[unit.id].changes) if unit.id in edited else "",
             )
         writer.writerow(row)
     return buffer.getvalue()

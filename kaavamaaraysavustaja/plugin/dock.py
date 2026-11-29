@@ -4,9 +4,11 @@ Tabs: 1 Syöte (input, mode, plan level, policy choices explained, language mode
 (units with status icons, the proposal in the planner's language and technically, its Ryhti
 JSON, the group edited like Arho's regulation group form and saved as the user's version
 (Muokkaa, 0.4.0, ADR-0022), with language model suggestions,
+with the hint that a saved version can be proposed as an approved conversion (0.4.1, ADR-0023),
 rationale, rule results, interpretation questions with who resolved them and how the answer
-can be changed) and 3 Vienti (project, report, Ryhti JSON, optional Arho YAML, optional Syke
-validation; existing files are kept unless overwriting is chosen).
+can be changed) and 3 Vienti (project, report, Ryhti JSON, optional Arho YAML, optional proposal
+for the approved conversions, optional Syke validation; existing files are kept unless
+overwriting is chosen).
 
 All conversion logic is in ``core/workflow.py``; this module only builds widgets and runs the
 work in ``QgsTask``s (``plugin/tasks.py``). The dock works without ``iface`` (tests).
@@ -81,6 +83,7 @@ EXPORT_LABELS = {
     "html": "Muunnosraportti (HTML)",
     "ryhti": "Ryhti-JSON",
     "arho": "Arho-kirjasto",
+    "hyvaksyttavat": "Ehdotus hyväksytyiksi muunnoksiksi",
 }
 SINGLE_HELP = (
     "Kirjoita otsikko ja halutessasi kirjaintunnus omiin kenttiinsä ja määräysteksti alle. "
@@ -1961,6 +1964,12 @@ class AvustajaDock(QDockWidget):
             ("html", "Muunnosraportti (HTML)", False),
             ("ryhti", "Ryhti-JSON (kaavamääräysryhmät ja yleismääräysryhmät)", True),
             ("arho", "Arhon kaavamääräysryhmäkirjasto (YAML, valinnainen; Arhoa ei tarvita)", False),
+            (
+                "hyvaksyttavat",
+                "Ehdotus hyväksytyiksi muunnoksiksi (YAML): muokatut ryhmät linjauksista vastaavan "
+                "hyväksyttäviksi, jotta samat otsikot muuntuvat jatkossa suoraan oikein",
+                False,
+            ),
         ]:
             row = _CheckRow(text, checked)
             self.export_checks[key] = row.box

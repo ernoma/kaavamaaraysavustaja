@@ -65,7 +65,7 @@ tiedostot:
   katja/annex4_corrections.yaml: 12cd9ecc81f00c77734d6511ca7c16dc9aa24741432c91d00d94299ded954ead
   katja/annex4_katja-ii_393-2025.yaml: 25a5e7ec38e549e9a2694da7ed8581f0b0cc032dfa1fde58ec5dbfdd8e32854f
   llm/hinnasto.yaml: 7c0866c7c9098e063429bbfb7c551c75e1b6b2265d6cd735643f5d7439cf55f2
-  org/tampere/hyvaksytyt.yaml: 36b363fee5d8c40e8cc3dcc9a6b68d703f53a30f37c092549a6ac605ae338905
+  org/tampere/hyvaksytyt.yaml: 72717b94f8bbbcdbc015ce1ff683f6f10a15bd91906f9cb3071ea8835270fe58
   org/tampere/linjaukset.yaml: 902f37b7f9c4f0f88a7a2b2a8df3e101c6aff5964b9a127a5302e8c11491baa8
   prompts/v1/esimerkit.yaml: c6b373e5064de1aeda21acde35515c21fea40f148fb555c410abc357d2a9c5b2
   prompts/v1/jarjestelmaohje.md: 99f1e6113fb8a0414424fb89bddf6a81ecd431c4896a30bb51799542d1bdfdac

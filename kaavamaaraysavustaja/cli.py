@@ -1,4 +1,4 @@
-"""Command line: ``kma convert`` and ``kma validate``.
+"""Command line: ``kma convert``, ``kma validate`` and ``kma learn``.
 
 Examples::
 
@@ -8,6 +8,7 @@ Examples::
     kma convert work/kooste.txt --kartta 1 --kielimalli claude --budjetti 3 --asetukset valinnat.yaml
     kma convert work/kooste.txt --kartta 1 --projekti work/k1/kooste.kma.json --asetukset valinnat.yaml
     kma validate work/k1/kooste.kma.json --syke --yksikot u003,u004
+    kma learn work/k1/kooste.kma.json work/k2/kooste.kma.json --sanasto work/sanastoehdotukset.yaml
 
 Without ``--kielimalli`` (default ``ei``) the conversion is rule-based and needs no SDK.
 
@@ -156,7 +157,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
     fragments = ryhti_json.project_fragments(project)
     paths["ryhti"].write_text(json.dumps(fragments, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     paths["raportti"].write_text(report.markdown(project, kb), encoding="utf-8")
-    paths["csv"].write_text(report.csv_text(project), encoding="utf-8-sig")
+    paths["csv"].write_text(report.csv_text(project, kb), encoding="utf-8-sig")
     paths["ratkaisupohja"].write_text(decision_log.template(project), encoding="utf-8")
     if args.html:
         paths["html"] = out / f"{stem}_raportti.html"
@@ -361,6 +362,57 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
 
 
 # --------------------------------------------------------------------------------------
+# learn (vaihe C, ADR-0023)
+
+
+def cmd_learn(args: argparse.Namespace) -> int:
+    """The user's corrections back to the conversion: the metric, vocabulary suggestions and the
+    proposal for the approved conversions of one or more projects."""
+    from kaavamaaraysavustaja.core import approved, learning
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    kb = KnowledgeBase.load()
+    projects = []
+    for path in args.projektit:
+        if not path.exists():
+            _print(f"Projektia ei löydy: {path}")
+            return EXIT_USAGE
+        projects.append(ConversionProject.load(path))
+    total = learning.Metrics()
+    for project in projects:
+        total.add(learning.metrics(kb, project))
+    _print(f"Muunnosprojekteja {len(projects)}, tietopohja {kb.version}.")
+    for line in learning.metrics_lines(total):
+        _print(line)
+    suggestions = learning.vocabulary_suggestions(kb, projects, minimum=args.vahintaan)
+    _print("")
+    _print(
+        f"Ehdotukset sanastoon (toistuvat korjaukset, vähintään {args.vahintaan} ryhmässä): {len(suggestions)}"
+    )
+    for s in suggestions:
+        _print(f"- {s.text} (sanasto: {s.section}; yksiköt {', '.join(s.units)})")
+    if args.sanasto and suggestions:
+        args.sanasto.write_text(learning.suggestions_yaml(suggestions), encoding="utf-8")
+        _print(f"  sanastoehdotukset: {args.sanasto}")
+    text, found = approved.proposal_document(kb, projects)
+    _print("")
+    _print(f"Ehdotus hyväksytyiksi muunnoksiksi: {found.count} ryhmää.")
+    for line in found.left_out:
+        _print(f"  ei ehdoteta: {line}")
+    if found.count:
+        out = args.ulos or args.projektit[0].with_name(
+            args.projektit[0].name.removesuffix(".kma.json") + "_hyvaksyttavat.yaml"
+        )
+        out.write_text(text, encoding="utf-8")
+        _print(f"  ehdotus: {out}")
+        _print(
+            "  Linjauksista vastaava hyväksyy: python tools/approve_conversions.py "
+            f"{out} --hyvaksyja <yksikkö tai rooli>"
+        )
+    return EXIT_OK
+
+
+# --------------------------------------------------------------------------------------
 
 
 def parser() -> argparse.ArgumentParser:
@@ -421,6 +473,23 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--kunta", default="837", help="kuntakoodi (oletus 837 Tampere)")
     v.add_argument("--tallenna", type=Path, help="tallenna Syken tulokset JSON-tiedostoon")
     v.set_defaults(func=cmd_validate)
+
+    learn = sub.add_parser(
+        "learn",
+        help="kokoa muokkauksista mittari, sanastoehdotukset ja ehdotus hyväksytyiksi muunnoksiksi",
+    )
+    learn.add_argument("projektit", type=Path, nargs="+", help="*.kma.json (yksi tai useampi)")
+    learn.add_argument(
+        "--ulos", type=Path, help="ehdotus hyväksytyiksi muunnoksiksi (oletus <projekti>_hyvaksyttavat.yaml)"
+    )
+    learn.add_argument("--sanasto", type=Path, help="kirjoita sanastoehdotukset YAML-tiedostoon")
+    learn.add_argument(
+        "--vahintaan",
+        type=int,
+        default=2,
+        help="korjaus on toistuva, kun se on tehty vähintään näin moneen ryhmään (oletus 2)",
+    )
+    learn.set_defaults(func=cmd_learn)
     return p
 
 

@@ -625,6 +625,41 @@ def _info_sig(info: AdditionalInfo) -> tuple:
     )
 
 
+# Kinds of a change (Change.kind) and how the metric of the report names them (vaihe C)
+CHANGE_LABELS = {
+    "otsikko": "otsikko muutettu",
+    "kirjaintunnus": "kirjaintunnus muutettu",
+    "tyyppi": "tyyppi vaihdettu",
+    "kaavamaarays_lisatty": "kaavamääräys lisätty",
+    "kaavamaarays_poistettu": "kaavamääräys poistettu",
+    "kaavamaarayslaji": "kaavamääräyslaji vaihdettu",
+    "arvo": "arvo muutettu",
+    "lisatieto_lisatty": "lisätieto lisätty",
+    "lisatieto_poistettu": "lisätieto poistettu",
+    "laji_lisatty": "sanallisen määräyksen laji lisätty",
+    "laji_poistettu": "sanallisen määräyksen laji poistettu",
+}
+
+
+@dataclass(frozen=True)
+class Change:
+    """One difference from the assistant's proposal (*Ero ehdotukseen*; the metric and the
+    vocabulary suggestions of the report, ``core/learning.py``).
+
+    ``regulation`` is the code value of the regulation the change concerns (the new one when
+    the regulation type changed) and ``code`` the code changed: the information type, the
+    verbal regulation type or the earlier regulation type. ``regulation_text`` is the span of
+    a verbal regulation in the source text.
+    """
+
+    kind: str
+    text: str
+    regulation: str = ""
+    code: str = ""
+    value: str = ""  # the code value or the amount of an information
+    regulation_text: tuple[int, int] | None = None
+
+
 def diff(
     kb: KnowledgeBase,
     base: GroupProposal | None,
@@ -633,19 +668,44 @@ def diff(
     current_type: str = "",
 ) -> list[str]:
     """What differs from the assistant's proposal, in plain language."""
+    return [c.text for c in changes(kb, base, current, base_type, current_type)]
+
+
+def _info_value(info: AdditionalInfo) -> str:
+    if info.value and info.value.code:
+        return info.value.code.value
+    return edit_log.amount_text(info.value) if info.value is not None else ""
+
+
+def changes(
+    kb: KnowledgeBase,
+    base: GroupProposal | None,
+    current: GroupProposal,
+    base_type: str = "",
+    current_type: str = "",
+) -> list[Change]:
+    """What differs from the assistant's proposal, one :class:`Change` per difference."""
     if base is None:
         return []
-    out = []
+    out: list[Change] = []
     if base.title.get("fin") != current.title.get("fin"):
-        out.append(f"Otsikko: ”{base.title.get('fin') or '–'}” → ”{current.title.get('fin') or '–'}”")
+        out.append(
+            Change(
+                "otsikko", f"Otsikko: ”{base.title.get('fin') or '–'}” → ”{current.title.get('fin') or '–'}”"
+            )
+        )
     if (base.letter_code or "") != (current.letter_code or ""):
-        out.append(f"Kirjaintunnus: {base.letter_code or '–'} → {current.letter_code or '–'}")
+        out.append(
+            Change(
+                "kirjaintunnus", f"Kirjaintunnus: {base.letter_code or '–'} → {current.letter_code or '–'}"
+            )
+        )
     if (base_type or versions_log.group_type_of(base)) != (
         current_type or versions_log.group_type_of(current)
     ):
         before = TYPE_LABELS.get(base_type or versions_log.group_type_of(base), "–")
         after = TYPE_LABELS.get(current_type or versions_log.group_type_of(current), "–")
-        out.append(f"Tyyppi: {before} → {after}")
+        out.append(Change("tyyppi", f"Tyyppi: {before} → {after}"))
     unmatched = list(base.regulations)
 
     def partner(reg: Regulation) -> Regulation | None:
@@ -661,35 +721,93 @@ def diff(
     for reg in current.regulations:
         old = partner(reg)
         name = _name(kb, reg.type)
+        code = reg.type.value
+        span = tuple(reg.text_span) if reg.text_span else None
         if old is None:
+            amount = edit_log.amount_text(reg.value) if edit_log.is_amount(reg.value) else ""
             out.append(
-                f"+ kaavamääräys {name}"
-                + (f" {edit_log.amount_text(reg.value)}" if edit_log.is_amount(reg.value) else "")
+                Change(
+                    "kaavamaarays_lisatty",
+                    f"+ kaavamääräys {name}" + (f" {amount}" if amount else ""),
+                    code,
+                    code,
+                    amount,
+                    span,
+                )
             )
             continue
         if old.type.uri != reg.type.uri:
-            out.append(f"{_name(kb, old.type)} → kaavamääräyslaji {name}")
+            out.append(
+                Change(
+                    "kaavamaarayslaji",
+                    f"{_name(kb, old.type)} → kaavamääräyslaji {name}",
+                    code,
+                    old.type.value,
+                    regulation_text=span,
+                )
+            )
         if edit_log.is_amount(reg.value) or edit_log.is_amount(old.value):
             if versions_log._value_sig(old.value) != versions_log._value_sig(reg.value):
                 out.append(
-                    f"{name}: arvo {edit_log.amount_text(old.value) or '–'} → {edit_log.amount_text(reg.value) or '–'}"
+                    Change(
+                        "arvo",
+                        f"{name}: arvo {edit_log.amount_text(old.value) or '–'} → "
+                        f"{edit_log.amount_text(reg.value) or '–'}",
+                        code,
+                        code,
+                        edit_log.amount_text(reg.value),
+                        span,
+                    )
                 )
         old_infos = {_info_sig(i): i for i in old.additional_infos}
         new_infos = {_info_sig(i): i for i in reg.additional_infos}
         out += [
-            f"{name}: + lisätieto {_info_label(kb, i)}" for k, i in new_infos.items() if k not in old_infos
+            Change(
+                "lisatieto_lisatty",
+                f"{name}: + lisätieto {_info_label(kb, i)}",
+                code,
+                i.type.value,
+                _info_value(i),
+                span,
+            )
+            for k, i in new_infos.items()
+            if k not in old_infos
         ]
         out += [
-            f"{name}: − lisätieto {_info_label(kb, i)}" for k, i in old_infos.items() if k not in new_infos
+            Change(
+                "lisatieto_poistettu",
+                f"{name}: − lisätieto {_info_label(kb, i)}",
+                code,
+                i.type.value,
+                _info_value(i),
+                span,
+            )
+            for k, i in old_infos.items()
+            if k not in new_infos
         ]
         old_verbal = {v.uri for v in old.verbal_types}
         new_verbal = {v.uri for v in reg.verbal_types}
-        out += [f"{name}: + laji {_name(kb, v)}" for v in reg.verbal_types if v.uri not in old_verbal]
-        out += [f"{name}: − laji {_name(kb, v)}" for v in old.verbal_types if v.uri not in new_verbal]
+        out += [
+            Change("laji_lisatty", f"{name}: + laji {_name(kb, v)}", code, v.value, regulation_text=span)
+            for v in reg.verbal_types
+            if v.uri not in old_verbal
+        ]
+        out += [
+            Change("laji_poistettu", f"{name}: − laji {_name(kb, v)}", code, v.value, regulation_text=span)
+            for v in old.verbal_types
+            if v.uri not in new_verbal
+        ]
     for reg in unmatched:
         if reg.text_span is not None and any(r.text_span == reg.text_span for r in current.regulations):
             continue  # the text moved into a restriction
-        out.append(f"− kaavamääräys {_name(kb, reg.type)} lisätietoineen")
+        out.append(
+            Change(
+                "kaavamaarays_poistettu",
+                f"− kaavamääräys {_name(kb, reg.type)} lisätietoineen",
+                reg.type.value,
+                reg.type.value,
+            )
+        )
     return out
 
 
@@ -886,13 +1004,21 @@ def view(
     state = versions_log.state(unit, version)
     state_text = {
         versions_log.IN_USE: "Ryhmä on käyttäjän versio"
-        + (f" (tallennettu {versions_log.fi_date(version.at)})." if version else "."),
+        + (f" (tallennettu {versions_log.fi_date(version.at)})." if version else ".")
+        + " Sen voi ehdottaa hyväksytyksi muunnokseksi (Vienti).",
         versions_log.PROPOSAL_CHANGED: "Ryhmä on käyttäjän versio. Avustajan ehdotus on muuttunut sen jälkeen, kun "
         "tallensit version (esim. uusi linjaus tai tietopohja): katso Ero ehdotukseen.",
         versions_log.STALE: "Lähdeteksti on muuttunut sen jälkeen, kun tallensit käyttäjän version, joten versiota ei "
         "käytetty. Voit ottaa version käyttöön silti (Käytä silti) tai jatkaa avustajan ehdotuksesta.",
         None: "Ryhmä on avustajan ehdotus.",
     }[state]
+    if state == versions_log.PROPOSAL_CHANGED and not changes(
+        kb, unit.assistant_proposal, p, "", saved_type(project, unit)
+    ):
+        state_text = (
+            "Ryhmä on käyttäjän versio, ja avustajan ehdotus vastaa nyt sitä (esim. hyväksytty muunnos). "
+            "Voit palauttaa ehdotuksen (Palauta ehdotus)."
+        )
     errors = sum(r.severity == "virhe" for r in results)
     warnings = sum(r.severity == "varoitus" for r in results)
     notes = sum(r.severity == "huomio" for r in results)

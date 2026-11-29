@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
+from kaavamaaraysavustaja.core import approved as approved_log
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import match
@@ -182,6 +183,7 @@ class Structure:
     method: str = ""
     annex_row: dict[str, Any] | None = None
     exact_annex: bool = False
+    approved: dict[str, Any] | None = None  # the approved conversion (hyvaksytyt.yaml), if used
 
 
 def regulation_from_codes(
@@ -866,7 +868,9 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     if user_code is not None:  # K5 answered with a code from the code list: the user's structure
         structure = structure_from_user_code(ctx, unit, user_code)
         questions.append(k5_question(ctx, unit, heading, user_code))
-    approved = None if structure else match.find_approved(ctx.kb, heading, unit.letter_code)
+    approved = (
+        None if structure else approved_log.find(ctx.kb.approved, heading, unit.letter_code, ctx.plan_level)
+    )
     if approved:
         structure = structure_from_approved(ctx, unit, approved)
     if structure is None:
@@ -914,14 +918,20 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     rationale += structure.rationale
     proposal.geometry_types = structure.geometry or ([unit.geometry_hint] if unit.geometry_hint else [])
     proposal.title = {"fin": structure.title or sentence_case(heading)}
-    if structure.title and fold(structure.title) != fold(heading):
-        rationale.append(
-            Rationale(f'Otsikoksi liitteen 4 otsikko "{structure.title}".', "vakioluettelo", "korkea")
-        )
-    proposal.letter_code = letter_code_for(ctx, unit, structure, questions, rationale)
-    apply_title_policy(ctx, unit, proposal, rationale)
+    if structure.approved is not None:
+        # The approved conversion settles the title, the letter code and the structure (no K2, K7, K14).
+        proposal.letter_code = approved_letter_code(unit, structure)
+    else:
+        if structure.title and fold(structure.title) != fold(heading):
+            rationale.append(
+                Rationale(f'Otsikoksi liitteen 4 otsikko "{structure.title}".', "vakioluettelo", "korkea")
+            )
+        proposal.letter_code = letter_code_for(ctx, unit, structure, questions, rationale)
+        apply_title_policy(ctx, unit, proposal, rationale)
 
     _, modifiers = match.split_modifiers(ctx.kb, heading)
+    if structure.approved is not None:
+        modifiers = []
     if len(modifiers) > 1 or any(m.needs_confirmation for m in modifiers):
         questions.append(
             question(
@@ -937,7 +947,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
                 "Yhdistelmät ja vahvistettavat määreet kysytään (suunnitelma 6.10 K7).",
             )
         )
-    if "sekoittunut" in fold(heading):
+    if "sekoittunut" in fold(heading) and structure.approved is None:
         questions.append(
             question(
                 ctx,
@@ -976,6 +986,8 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     finish(
         ctx, unit, proposal, structure.confidence, questions, rationale, start_index=len(proposal.regulations)
     )
+    if structure.approved is not None:
+        apply_approved_verbal(ctx, unit, proposal, structure.approved)
     return proposal
 
 
@@ -1118,34 +1130,114 @@ def annex_rows_by_signature(ctx: Context, regulations: list[Regulation]) -> list
 
 
 def structure_from_approved(ctx: Context, unit: SourceUnit, entry: dict[str, Any]) -> Structure:
+    """The structure of an approved conversion (``hyvaksytyt.yaml``, ADR-0023): the regulations with
+    their values and additional information and the verbal regulation types of a restriction. The
+    verbal regulations come from the source text (:func:`apply_approved_verbal`)."""
     group = entry["ryhma"]
     regulations = []
-    for n, item in enumerate(group.get("maaraykset", [])):
-        infos = []
-        for info in item.get("lisatiedot", []):
-            value = code_from_annex(info["arvo"], REGULATION_TYPE) if "arvo" in info else None
-            infos.append((ADDITIONAL_INFO_TYPE, info["laji"], value))
-        regulations.append(regulation_from_codes(ctx, unit, n, item["laji"], infos))
-    approved = entry.get("hyvaksytty", {})
-    rationale = [
-        Rationale(
-            f"Tampereen hyväksymä muunnos ({approved.get('hyvaksyja', '')} {approved.get('paivamaara', '')}).".replace(
-                " )", ")"
-            ),
-            "hyvaksytty",
-            "korkea",
-            reference="knowledge/org/tampere/hyvaksytyt.yaml",
+    for n, item in enumerate(group.get("maaraykset") or []):
+        infos = [
+            AdditionalInfo(
+                ctx.ref(ADDITIONAL_INFO_TYPE, info["laji"]), approved_log.value_of(ctx.kb, info.get("arvo"))
+            )
+            for info in item.get("lisatiedot") or []
+        ]
+        regulations.append(
+            Regulation(
+                key=ctx.key(unit.id, f"r{n}"),
+                type=ctx.ref(REGULATION_TYPE, item["laji"]),
+                value=approved_log.value_of(ctx.kb, item.get("arvo")),
+                additional_infos=infos,
+                verbal_types=[ctx.ref(VERBAL_REGULATION_TYPE, v) for v in item.get("sanallisen_lajit") or []],
+            )
         )
-    ]
+    accepted = entry.get("hyvaksytty") or {}
+    who = " ".join(
+        x
+        for x in (str(accepted.get("hyvaksyja") or ""), versions_log.fi_date(accepted.get("paivamaara")))
+        if x and x != "None"
+    )
+    claim = f"Tampereen hyväksymä muunnos{f' ({who})' if who else ''}: otsikko, kirjaintunnus ja rakenne hyväksytyn mukaan."
+    if accepted.get("perustelu"):
+        claim += f" Peruste: {accepted['perustelu']}"
+    rationale = [Rationale(claim, "hyvaksytty", "korkea", reference=approved_log.REFERENCE)]
+    geometry = list(
+        group.get("geometria") or versions_log.GEOMETRY_OF_TYPE.get(group.get("tyyppi") or "", [])
+    )
     return Structure(
         regulations,
         rationale,
-        list(group.get("geometria", [])),
+        geometry,
         group.get("otsikko"),
         group.get("kirjaintunnus"),
         "korkea",
         "hyvaksytty",
+        approved=entry,
     )
+
+
+def approved_letter_code(unit: SourceUnit, structure: Structure) -> str | None:
+    """The letter code of the approved group (``null`` = none); the source's if not given."""
+    group = (structure.approved or {}).get("ryhma") or {}
+    if "kirjaintunnus" in group:
+        return group["kirjaintunnus"] or None
+    return unit.letter_code
+
+
+def apply_approved_verbal(
+    ctx: Context, unit: SourceUnit, proposal: GroupProposal, entry: dict[str, Any]
+) -> None:
+    """The regulation type and the verbal regulation types of the verbal regulations as approved.
+
+    Only when the source text is the approved one (``tekstin_tiiviste``) and has as many verbal
+    regulations; otherwise the types come from the vocabulary and the confidence is medium.
+    """
+    group = entry["ryhma"]
+    source = entry.get("lahde") or {}
+    verbal = [r for r in proposal.regulations if edit_log.is_verbal(ctx.kb, r) and r.text_span is not None]
+    stored = group.get("sanalliset")
+    expected = source.get("tekstin_tiiviste")
+    if expected and expected != approved_log.text_hash(unit.normalized_text):
+        proposal.confidence = "keskitaso"
+        proposal.rationale.append(
+            Rationale(
+                "Lähdeteksti poikkeaa hyväksytyn muunnoksen tekstistä: rakenne on hyväksytyn mukainen, mutta "
+                "sanallisen määräyksen lajit tulevat sanastosta. Tarkista arvot ja lajit.",
+                "hyvaksytty",
+                "keskitaso",
+                reference=approved_log.REFERENCE,
+            )
+        )
+        return
+    if stored is not None and len(stored) != len(verbal):
+        proposal.confidence = "keskitaso"
+        proposal.rationale.append(
+            Rationale(
+                f"Hyväksytyssä muunnoksessa on {len(stored)} sanallista määräystä, tekstissä {len(verbal)} "
+                "(esim. eri kappalejako, linjaus L-03): lajit tulevat sanastosta.",
+                "hyvaksytty",
+                "keskitaso",
+                reference=approved_log.REFERENCE,
+            )
+        )
+        return
+    if stored is None:  # a hand-written entry: the same verbal regulation types for every text
+        if not group.get("sanallisen_lajit"):
+            return
+        stored = [{"sanallisen_lajit": group["sanallisen_lajit"]}] * len(verbal)
+    for reg, item in zip(verbal, stored, strict=True):
+        if item.get("laji"):
+            reg.type = ctx.ref(REGULATION_TYPE, item["laji"])
+        reg.verbal_types = [ctx.ref(VERBAL_REGULATION_TYPE, v) for v in item.get("sanallisen_lajit") or []]
+        reg.rationale = [r for r in reg.rationale if r.method not in ("linjaus", "sanasto")]
+        reg.rationale.append(
+            Rationale(
+                "Kaavamääräyslaji ja sanallisen määräyksen lajit hyväksytyn muunnoksen mukaan.",
+                "hyvaksytty",
+                "korkea",
+                reference=approved_log.REFERENCE,
+            )
+        )
 
 
 def propose_general(ctx: Context, unit: SourceUnit) -> GroupProposal:
@@ -1335,7 +1427,8 @@ def drafting_additions(
     """
     text = unit.normalized_text
     numbers = [n for n in match.find_numbers(ctx.kb, text) if not n.place]
-    if proposal.kind == "kaavakohde" and numbers:
+    has_quantity = any(edit_log.is_quantity(ctx.kb, r) for r in proposal.regulations)
+    if proposal.kind == "kaavakohde" and numbers and not has_quantity:  # R-04: one quantity per group
         distinct = {(n.quantity_code, n.value) for n in numbers}
         if len(distinct) == 1:
             hit = numbers[0]

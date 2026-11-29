@@ -14,8 +14,9 @@ as the command line (``kma convert``):
 * the *Muokkaa* tab (editing a group like Arho's form, the user's version, ADR-0022) is in
   :mod:`core.editor`; :func:`llm_plan` and :func:`run_llm` with ``only`` send one group
   (*Pyydä kielimallin ehdotus*)
-* :func:`export` – project, report, Ryhti JSON and optionally the Arho library; existing files
-  are kept unless overwriting is chosen; :func:`suggested_stem` – the file name
+* :func:`export` – project, report, Ryhti JSON and optionally the Arho library and the proposal
+  for the approved conversions (ADR-0023); existing files are kept unless overwriting is chosen;
+  :func:`suggested_stem` – the file name
 * :func:`unit_status` / :func:`detail_html` / :func:`question_view` / :func:`ryhti_view` – what
   the dock shows, in plain language (:func:`plain_text`, feedback round 1, P1-01)
 """
@@ -80,6 +81,8 @@ EXPORT_SUFFIXES = {
     "html": "_raportti.html",
     "ryhti": ".ryhti.json",
     "arho": ".arho.yaml",
+    # the user's versions as a proposal for the approved conversions (vaihe C, ADR-0023)
+    "hyvaksyttavat": "_hyvaksyttavat.yaml",
 }
 EXPORTS = tuple(EXPORT_SUFFIXES)
 USER = "paikkatietoasiantuntija"
@@ -214,9 +217,11 @@ def summary_text(project: ConversionProject) -> str:
     s = summary(project)
     units = s["yksikoita"]
     open_q = sum(s["avoimet"].values())
+    edited = sum(1 for u in project.units if u.proposal is not None and u.proposal.status == "muokattu")
     return (
         f"{units} {'yksikkö' if units == 1 else 'yksikköä'}, hyväksyttävissä sellaisenaan "
         f"{s['automaatioehdokkaat']}, avoimia kysymyksiä {open_q}."
+        + (f" Käyttäjän muokkaamia {edited}." if edited else "")
     )
 
 
@@ -783,6 +788,23 @@ def export(
         library = arho_yaml.library(project, include_incomplete=include_incomplete, kb=kb)
         paths["arho"].write_text(arho_yaml.dumps(library), encoding="utf-8")
         notes += arho_yaml.notes(project, include_incomplete=include_incomplete, kb=kb)
+    if "hyvaksyttavat" in paths:
+        from kaavamaaraysavustaja.core import approved
+
+        text, found = approved.proposal_document(kb, project)
+        if found.count:
+            paths["hyvaksyttavat"].write_text(text, encoding="utf-8")
+            notes.append(
+                f"Ehdotuksessa hyväksytyiksi muunnoksiksi on {found.count} ryhmää. Linjauksista vastaava "
+                "tarkistaa ja hyväksyy ne; sen jälkeen samat otsikot muuntuvat suoraan hyväksytyn mukaisesti."
+            )
+        else:
+            del paths["hyvaksyttavat"]
+            notes.append(
+                "Ehdotusta hyväksytyiksi muunnoksiksi ei tehty: yhtään ryhmää ei ole tallennettu käyttäjän "
+                "versioksi Muokkaa-välilehdellä."
+            )
+        notes += [f"Ei ehdoteta hyväksytyksi muunnokseksi: {line}" for line in found.left_out]
     return ExportResult(paths, used, requested, replaced, notes)
 
 
