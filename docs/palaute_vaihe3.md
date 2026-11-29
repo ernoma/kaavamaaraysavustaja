@@ -421,7 +421,8 @@ Kokeile (versio 0.4.1), käynnistä ensin QGIS uudelleen. Kaavataso on *Yleiskaa
    - kommenteissa ovat lähdeteksti, rakenne selkokielellä ja muutoksesi;
    - itse merkinnässä on rakenne (esim. `asumisenAlue` ja osuus 30 %) ilman sanallista tekstiä.
 3. **Raportti**: avaa `…_raportti.md`. Luvussa *Muokkaukset ja oppiminen* on *käyttäjän
-   muokkaamia 1*, rakenteen lähde (*Katja-liite 4*) ja muutokset, esim. *kaavamääräys lisätty*.
+   muokkaamia 1*, rakenteen lähde (*Katja-liite 4*; versiosta 0.5.0 *vakiomääräysluettelo (liite
+   4)*) ja muutokset, esim. *kaavamääräys lisätty*.
 4. **Sanastoehdotus**: paina *Uusi muunnos*, valitse *Liitetty teksti* ja liitä:
 
    ```
@@ -454,6 +455,73 @@ Kokeile (versio 0.4.1), käynnistä ensin QGIS uudelleen. Kaavataso on *Yleiskaa
 | 4 Sanastoehdotus | | |
 | 5 Hyväksyntä ja uusi muunnos (valinnainen) | | |
 | 6 Kapea telakka | | |
+
+### ADR-0024 (versio 0.5.0): vaatimukset Ryhdistä, koodistoista ja kaavatietomallista
+
+Tehty 30.11.2026
+([ADR-0024](adr/0024-vaatimusten-lahteet-ryhti-koodisto-ja-kaavatietomalli.md)):
+
+- Säännöt perustuvat vain Ryhtiin, kansallisiin koodistoihin ja kansalliseen kaavatietomalliin.
+  Oppaaseen perustuneet säännöt R-05, R-13, R-15 ja R-18 poistettiin, ja R-08 ja R-09 rajattiin
+  Ryhdin sääntöihin.
+- **Ryhdin ja koodiston ristiriita** (⇄) on oma tuloslajinsa: Ryhti hyväksyy muodon, jonka
+  koodisto rajaa pois. Se ei ole virhe eikä estä vientiä. Tunnetut ristiriidat RK-01–RK-05 ovat
+  tietopohjassa.
+- Syken validointi verrataan paikalliseen tarkistukseen: sama tulos, tunnettu ristiriita tai
+  tuntematon ero.
+- Ryhmän otsikon ratkaisee linjaus L-15 kaikille ryhmille: oletuksena lähteen otsikko säilyy myös
+  ilman sanallista määräystä.
+
+Kokeile (versio 0.5.0), käynnistä ensin QGIS uudelleen. Kaavataso on *Yleiskaava*, tila
+*Voimassa oleva määräys (VOOKA)* ja syöte *Yksi määräys*. Syken validointiin tarvitaan avain
+(käyttöohje luku 2).
+
+1. **Ristiriita 2 Ehdotus -välilehdellä**: paina *Uusi muunnos*. Otsikko *KEHITTÄMISVYÖHYKE*,
+   ei kirjaintunnusta eikä tekstiä. Muunna. Ehdotuksessa on kohta **⇄ Ryhdin ja koodiston
+   ristiriidat (1)** ennen sääntötarkistusta: *Kehittämisvyöhyke ilman sanallista määräystä
+   (RK-04)*, selitys, *Ryhti hyväksyy (Syken testiympäristö 30.11.2026)*, koodiston kuvaus ja
+   URI sekä mitä avustaja teki. Yksikkö on ✔, ja tilarivillä lukee *Ryhdin ja koodiston
+   ristiriitoja 1 (eivät estä vientiä)*. Ryhti-JSON-välilehti kertoo saman.
+2. **Syke: tunnettu ristiriita**: *3 Vienti → Validoi Syken testiympäristössä*. Ryhmä näkyy
+   muodossa *✔ … Ryhti hyväksyi ryhmän*, ja kohdassa *Syke ja paikallinen tarkistus* lukee
+   *Tunnettu ristiriita RK-04: Syke hyväksyy, kuten luettelossa …*.
+3. **Syke: sama tulos**: paina *Uusi muunnos*. Otsikko *ALUE, JOTA KOSKEE MÄÄRÄAIKAINEN
+   RAKENTAMISRAJOITUS*, kirjaintunnus *mrr* ja teksti *Alueella on voimassa maankäyttö- ja
+   rakennuslain 43 §:n mukainen rakentamisrajoitus.* Muunna ja validoi Syken testiympäristössä
+   ennen korjausta. Syke hylkää ryhmän (HTTP 422), ja vertailu sanoo *Sama tulos* säännöille
+   R-03 ja R-14.
+4. **Ristiriita Muokkaa-välilehdellä**: avaa *Muokkaa*. Paina rajoituksen kortissa **+
+   Lisätieto**, valitse *Väliaikainen määräys* **ilman** rastia *Anna aikaväli* ja paina
+   *Lisää*. Lisää kortille laji *Rakentamismääräys*. Tarkistus: *✔ ei virheitä · ⇄ Ryhdin ja
+   koodiston ristiriitoja 1 (eivät estä vientiä)*, ja kortissa on rivi *⇄ Ryhdin ja koodiston
+   ristiriita (RK-02): …*. Tallenna muutokset. *2 Ehdotus* näyttää RK-02:n.
+5. **Syke: ristiriita hyväksytään**: validoi uudelleen. Ryhmä on ✔, ja vertailu sanoo
+   *Tunnettu ristiriita RK-02*.
+6. **Korjaus koodiston mukaiseksi**: lisää väliaikainen määräys uudelleen, nyt rastilla *Anna
+   aikaväli* (esim. 1.1.2027–31.12.2028), ja tallenna. Ristiriita poistuu.
+7. **Raportti**: vie *Muunnosraportti (Markdown)*. Luvussa *Ryhdin ja koodiston ristiriidat* on
+   kerrottu ristiriidat (tai *Ei ristiriitoja tässä muunnoksessa*), ja yksikön kohdalla on oma
+   rivi ristiriidalle erillään sääntötarkistuksesta.
+8. **Otsikko ilman tekstiä (L-15)**: paina *Uusi muunnos*. Otsikko *HAUTAUSMAA*, ei tekstiä.
+   Muunna. Ryhmän otsikko on *Hautausmaa* (lähteen otsikko; ennen versiota 0.5.0
+   *Hautausmaa-alue*), ja perusteluissa lukee *Koodiyhdistelmä vastaa vakiomääräysluettelon
+   (liite 4) otsikkoa "Hautausmaa-alue" …; lähteen otsikko säilyy*. Tarkista, ettei mikään teksti
+   väitä Katja-asetuksen edellyttävän jotain.
+9. Kavenna telakkaa: ristiriitarivit rivittyvät, eikä mikään leikkaudu.
+
+| Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
+|---|---|---|
+| 1 Ristiriita 2 Ehdotus -välilehdellä (RK-04) | | |
+| 2 Syke: tunnettu ristiriita | | |
+| 3 Syke: sama tulos (R-03, R-14) | | |
+| 4 Ristiriita Muokkaa-välilehdellä (RK-02) | | |
+| 5 Syke: ristiriita hyväksytään | | |
+| 6 Korjaus koodiston mukaiseksi | | |
+| 7 Raportin luku | | |
+| 8 Otsikko ilman tekstiä (L-15) | | |
+| 9 Kapea telakka | | |
+
+Kerro myös, onko ristiriitailmoitus selkeä ja tiedätkö sen perusteella, mitä pitää tehdä.
 
 ## T-01 Kokeilu
 

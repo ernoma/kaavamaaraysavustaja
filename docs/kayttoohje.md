@@ -1,7 +1,8 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.4.1, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a)
 
-Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen Katja-asetuksen
-mukaiseksi kaavamääräysryhmäksi QGISissa, ilman Arhoa. Kokeiluversiossa muunnetaan yksi
+Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen
+kaavamääräysryhmäksi, jonka Ryhti hyväksyy ja joka noudattaa kansallisia koodistoja, QGISissa
+ilman Arhoa. Kokeiluversiossa muunnetaan yksi
 määräys kerrallaan (tai lyhyt liitetty teksti). Palaute kirjataan tiedostoon
 [`palaute_vaihe3.md`](palaute_vaihe3.md) (tehtävät T-01 ja T-02,
 [`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)). Versio 0.3.1 korjasi ensimmäisen
@@ -16,6 +17,10 @@ versiona ja näkyvät heti, ja kielimalli käsittelee myös muokatun ryhmän (va
 Versio 0.4.1 tekee vaiheen C: muokatut ryhmät voi ehdottaa hyväksytyiksi muunnoksiksi, jolloin
 sama otsikko muuntuu jatkossa suoraan oikein, ja muunnosraportti kertoo, kuinka moni ryhmä
 muokattiin ja mitä sanastossa kannattaisi parantaa (luku 8, *Muokkauksesta oppiminen*).
+Versio 0.5.0 (ADR-0024): vaatimukset tulevat vain Ryhdistä, kansallisista koodistoista ja
+kansallisesta kaavatietomallista. Katja-asetuksen liite 4 (vakiomääräysluettelo) on ehdotusten
+lähde, ei vaatimus. Kun Ryhti hyväksyy muodon, jonka koodisto rajaa pois, telakka näyttää
+**Ryhdin ja koodiston ristiriidan** (luku 6).
 
 Avustaja on ennen kaikkea **yleiskaavoja** varten: strategiset yleiskaavat, vaiheyleiskaavat ja
 osayleiskaavat. Kaavataso on oletuksena *Yleiskaava*, ja kokeilut keskittyvät nyt
@@ -55,10 +60,10 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
 4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai työkalurivin
    painike. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
    sääntöjä avustaja käyttää (esim. *Koodistot ja säännöt: marraskuu 2026*). Kun viet hiiren
-   rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-4) on avustajan
-   käyttämä koodistojen, Katja-asetuksen liitteen 4, tarkistussääntöjen, linjausten ja
-   kielimallin ohjeiden kokonaisuus, ja sen tunnus kirjataan muunnokseen, jotta tuloksen voi
-   toistaa.
+   rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-6) on avustajan
+   käyttämä kokonaisuus: kansalliset koodistot, Ryhdin säännöt ja tunnetut Ryhdin ja koodiston
+   ristiriidat, tarkistussäännöt, vakiomääräysluettelo (liite 4) ehdotusten lähteenä, linjaukset ja
+   kielimallin ohjeet. Sen tunnus kirjataan muunnokseen, jotta tuloksen voi toistaa.
 
 ## 2 API-avaimet
 
@@ -87,11 +92,12 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
 
 Mitä avustaja tekee laadintatilassa:
 
-- ehdottaa Katja-asetuksen liitteen 4 mukaisen rakenteen, otsikon ja kirjaintunnuksen, jos ne
-  vastaavat tekstiä (muuten lähimmän koodin ja kysymyksen *Ei sopivaa Katja-koodia*)
+- ehdottaa vakiomääräysluettelon (liite 4) mukaisen rakenteen, otsikon ja kirjaintunnuksen, jos
+  ne vastaavat tekstiä (muuten lähimmän koodin ja kysymyksen *Koodistosta puuttuu sopiva koodi*).
+  Luettelo on ehdotusten lähde; vaatimukset tulevat Ryhdistä ja koodistoista.
 - antaa **yhden numeroarvon suureena** (esim. "6 000 k-m²" → sallittu kerrosala 6000 k-m²,
-  "e=0,6" → tehokkuusluku). Teksti säilyy; huomio kertoo, että arvo on myös suureena. Useita
-  arvoja ei muuteta suureiksi (ryhmässä voi olla vain yksi suure).
+  "e=0,6" → tehokkuusluku). Teksti säilyy ennallaan. Useita arvoja ei muuteta suureiksi
+  (Ryhti: ryhmässä voi olla vain yksi suure).
 - kysyy **Määräys vai suositus?**, kun kappaleessa on "suositellaan" tai vastaava ilmaus.
   Valinta *Kaavasuositus* siirtää kappaleen kaavasuositukseksi.
 - **ei muuta tekstiä**. Muotoiluehdotukset eivät kuulu tähän versioon.
@@ -165,9 +171,10 @@ Mitä avustaja tekee laadintatilassa:
   - **Rakenne** kaavoittajan kielellä (esim. "Asuinpientaloalue (Pääkäyttötarkoitus)",
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
   - **Tekninen näkymä**: koodit ja URIt
-  - **Perustelut**: menetelmä (esim. Katja-asetuksen liite 4, sanasto, linjaus), varmuus,
-    lähde ja lainaus lähdetekstistä
-  - **Sääntötarkistus**: tarkistussäännön nimi ja tunnus (esim. R-15) sekä viesti
+  - **Perustelut**: menetelmä (esim. vakiomääräysluettelo (liite 4, ehdotusten lähde),
+    sanasto, linjaus), varmuus, lähde ja lainaus lähdetekstistä
+  - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
+  - **Sääntötarkistus**: tarkistussäännön nimi ja tunnus (esim. R-08) sekä viesti
   - lähdeteksti
 - **Ryhti-JSON**-välilehti näyttää valitun yksikön tai koko muunnoksen (*Näytä*) Ryhti-JSONin
   täsmälleen sellaisena kuin vienti kirjoittaa sen; *Kopioi* vie sen leikepöydälle. Yläpuolella
@@ -179,14 +186,50 @@ Mitä avustaja tekee laadintatilassa:
   *Kaavamääräysryhmän muokkaus*). Tallennettu muutos näkyy heti.
 - **Onko tulos Ryhti-kelpoinen?** Vain sääntö*virhe* estää Ryhdin hyväksynnän. *Varoitus*
   kannattaa tarkistaa, ja *huomio* on tiedoksi: sitä ei tarvitse eikä yleensä voi korjata
-  telakassa (esim. huomio siitä, että numeroarvo on sekä tekstissä että suureena; teksti on
-  laatijan). Kun virheitä ei ole, Ryhti-JSON-välilehti sanoo *Avustajan tarkistussäännöt: ei
-  virheitä*. Ryhdin oman tarkistuksen saat kohdassa *3 Vienti → Validoi Syken
-  testiympäristössä* (luku 8).
+  telakassa (esim. huomio siitä, että geometria puuttuu). *Ryhdin ja koodiston ristiriita* ei
+  ole virhe eikä estä vientiä (alla). Kun virheitä ei ole, Ryhti-JSON-välilehti sanoo
+  *Avustajan tarkistussäännöt: ei virheitä*. Ryhdin oman tarkistuksen saat kohdassa *3 Vienti →
+  Validoi Syken testiympäristössä* (luku 8).
+- Säännöt perustuvat Ryhdin validointisääntöihin, kansallisiin koodistoihin ja kansalliseen
+  kaavatietomalliin (ADR-0024). Katja-asetus, liite 4, opas ja muistio eivät ole sääntöjen
+  perusteita, eikä niiden keskinäisiä ristiriitoja näytetä.
 - Tekstien tunnisteet näytetään selitettyinä: linjaus nimellään (esim. *linjaus
   Kirjaintunnukset (L-06)*), tulkintakysymys tyypillään (esim. *Kirjaintunnus (tulkintakysymys
   K14)*) ja sääntö sanalla *tarkistussääntö*.
 - Kielimallin hylkäämät vaihtoehdot näkyvät perusteluissa ("Hylätty vaihtoehto: …").
+
+### Ryhdin ja koodiston ristiriitailmoitus (⇄)
+
+Ryhdin validointipalvelu hyväksyy joitakin muotoja, jotka kansallinen koodisto rajaa pois. Esim.
+koodin kuvauksen mukaan kehittämisvyöhykkeeseen liitetään sanallinen määräys, mutta Ryhti hyväksyy
+kehittämisvyöhykkeen ilman sitä. Avustaja noudattaa Ryhtiä (ADR-0024) ja kertoo ristiriidasta
+selvästi:
+
+- *2 Ehdotus*: kohta **⇄ Ryhdin ja koodiston ristiriidat** ennen sääntötarkistusta. Jokaisesta
+  ristiriidasta näkyvät tunnus (RK-01 …), mitä ryhmässä on, selkokielinen selitys, mitä Ryhti
+  hyväksyy (Syken testipäivät), mitä koodisto sanoo (koodin URI) ja mitä avustaja tekee.
+- *Muokkaa*: kortin tai ryhmän rivi *⇄ Ryhdin ja koodiston ristiriita (RK-nn)* ja tarkistuksen
+  yhteenveto. Ryhti-JSON-välilehti ja tilarivi kertovat ristiriitojen määrän.
+- Muunnosraportissa on luku *Ryhdin ja koodiston ristiriidat*, ja CSV:ssä sarake `ristiriidat`.
+
+Mitä ristiriita tarkoittaa:
+
+- Se **ei ole virhe, varoitus eikä huomio**, eikä se estä vientiä tai hyväksyntää sellaisenaan.
+  Ryhti-JSON on Ryhdin mukainen. Varmuus on enintään *keskitaso*, jotta ryhmä tarkistetaan.
+- Tunnetut ristiriidat ovat tietopohjassa (`knowledge/ryhti/ristiriidat.yaml`): RK-01 koodi
+  kaavalajin määrityshierarkian ulkopuolelta, RK-02 väliaikainen määräys ilman aikaväliä, RK-03
+  lisätiedolta puuttuu arvo, RK-04 kehittämisvyöhyke ilman sanallista määräystä ja RK-05
+  kehittämisvyöhyke viiva- tai pistemäisenä.
+
+Mitä sinun pitää tehdä:
+
+1. Lue selitys ja tarkista ryhmä: onko koodiston mukainen muoto parempi (esim. kaavalajin oma
+   koodi, aikaväli väliaikaiselle määräykselle, arvo osuudelle tai sanallinen määräys
+   kehittämisvyöhykkeelle)?
+2. Jos on, korjaa ryhmä Muokkaa-välilehdellä ja tallenna. Ilmoitus poistuu.
+3. Jos lähde ei anna tietoa (esim. voimassa olevassa kaavassa ei ole aikaväliä), jätä ryhmä
+   ennalleen. Ryhti hyväksyy sen.
+4. Jos Syken validointi on eri mieltä kuin ilmoitus (luku 8), kirjaa se palautteeseen.
 
 ## 7 Tulkintakysymysten ratkaiseminen
 
@@ -204,12 +247,13 @@ Mitä avustaja tekee laadintatilassa:
    | Lukittu linjaus 🔒 | Ei muutettavissa: Tampere on päättänyt linjauksesta, ja kortti kertoo, kuka päätti ja milloin. |
    | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse tila *Uusi määräys (laadinta)*. |
 
-   **Ei sopivaa Katja-koodia**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee vain
-   sanallinen määräys (ja sääntövirhe). Valitse kortin kohdasta *Tai valitse kaavamääräyslaji
+   **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
+   vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
+   kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin kohdasta *Tai valitse kaavamääräyslaji
    itse kansallisesta koodistosta* sopiva laji: kirjoita hakusana (esim. "työpaikka"), valitse
    listasta (kuvaus näkyy alla) ja paina **Tallenna koodi ratkaisuksi**. Uudelleenajossa ryhmän
    rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
-   liitteestä 4, jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
+   vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
    kielimallille. Lisätiedot (esim. *ympäristö asettaa toiminnan laadulle erityisiä
@@ -251,8 +295,10 @@ muutokset**. Uudelleenajoa ei tarvita.
      haluat antaa alkamis- ja päättymispäivän.
 
    Paina **Lisää**. Saman lisätiedon uusi arvo korvaa vanhan. **Sulje** sulkee lisäyksen.
-   Suureelle tarjotaan vain lisätiedot, jotka sille sallitaan. Määräaikaiselle kaavamääräykselle
-   tarjotaan ensimmäisenä *väliaikainen määräys*.
+   Suureelle tarjotaan koodiston Suure-määrityshierarkian lisätiedot (esim.
+   *käyttötarkoituskohdistus*); Ryhti hyväksyy muutkin. Määräaikaiselle kaavamääräykselle
+   tarjotaan ensimmäisenä *väliaikainen määräys*. Lisätieto, jolle koodisto antaa arvon, kannattaa
+   antaa arvon kanssa: ilman arvoa Ryhti hyväksyy sen, mutta telakka näyttää ristiriidan RK-03.
 4. **Suure** (esim. *Sallittu kerrosala*): kortissa on arvokenttä yksikköineen. Arvotyyppi ja
    yksikkö ovat samat kuin Arhossa (esim. `k-m2`). Korjaa tekstin numeroarvosta tehty arvo tai
    anna arvo käsin lisätylle suureelle ja paina **Aseta**.
@@ -267,9 +313,12 @@ muutokset**. Uudelleenajoa ei tarvita.
    **Lisää kaavamääräys**. Lista on ryhmitelty Arhon hakupuun tapaan (*— Aluevaraukset —*,
    *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Mukana ovat kaavatason koodit,
    myös suureet ja rajoitukset. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.
-   Muun kuin aluevarauksen lisäys aluevaraukseen antaa sääntövirheen (R-08).
-8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä. Viestit näkyvät
-   sen kortin kohdalla, jota ne koskevat, ja koko ryhmää koskevat viestit tarkistuksen alla.
+   Muun kuin aluevarauksen voi lisätä aluevaraukseen: Ryhti vaatii vain, että aluemaisella
+   kohteella on vähintään yksi pääkäyttötarkoitus tai osa-alue (R-08).
+8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä sekä
+   *⇄ Ryhdin ja koodiston ristiriitoja n (eivät estä vientiä)*. Viestit näkyvät sen kortin
+   kohdalla, jota ne koskevat, ja koko ryhmää koskevat viestit tarkistuksen alla. Ristiriidan
+   rivi alkaa ⇄-merkillä ja tunnuksella (esim. *RK-02*).
 9. **Ero ehdotukseen** luettelee, mitä muutit avustajan ehdotukseen nähden (esim. *+ kaavamääräys
    ”Asumisen alue”*, *”Sanallinen määräys”: + laji ”Kehittämisperiaate”*).
 10. **Perustelu** (valinnainen) tallentuu versioon ja näkyy perusteluissa ja raportissa.
@@ -290,16 +339,18 @@ muutokset**. Uudelleenajoa ei tarvita.
 - Jos **lähdeteksti muuttuu** (esim. korjaat syötettä), versiota ei käytetä automaattisesti.
   Valitse **Käytä silti**, jolloin rakenne otetaan versiosta ja sanallinen teksti uudesta
   lähteestä, ja tallenna. Voit myös jatkaa avustajan ehdotuksesta.
-- Versio ratkaisee ryhmän rakennetta koskevat tulkintakysymykset (esim. *Ei sopivaa
-  Katja-koodia*, *Geometriatyyppi*). Muihin kysymyksiin vastataan kuten ennen.
+- Versio ratkaisee ryhmän rakennetta koskevat tulkintakysymykset (esim. *Koodistosta puuttuu
+  sopiva koodi*, *Geometriatyyppi*). Muihin kysymyksiin vastataan kuten ennen.
 - Muokkaus koskee vain tätä merkintää. Numeroidut alakohdat eivät peri yläkohdan versiota, vaan
   niitä muokataan erikseen.
 
 **Väliaikainen määräys ja rajoitukset**: väliaikainen määräys kuuluu aina yhdelle
-kaavamääräykselle, sen kortille. Se kertoo, että juuri se kaavamääräys on väliaikainen. Se on
-tarkoitettu määräaikaisille kaavamääräyksille (*määräaikainen rakentamisrajoitus*,
-*määräaikainen kielto rakennuksen rakentamiseksi*), joille se on pakollinen (virhe R-14).
-Muulla kaavamääräyksellä se saa huomion R-22. Puuttuva aikaväli on huomio (R-21).
+kaavamääräykselle, sen kortille. Koodiston mukaan se kertoo, että juuri se kaavamääräys on
+väliaikainen. Määräaikaisille kaavamääräyksille (*määräaikainen rakentamisrajoitus*,
+*määräaikainen kielto rakennuksen rakentamiseksi*) Ryhti vaatii sen (virhe R-14). Muulla
+kaavamääräyksellä se saa huomion R-22: tarkista, että kaavamääräys on voimassa vain määräajan.
+Puuttuva aikaväli on Ryhdin ja koodiston ristiriita RK-02: Ryhti hyväksyy sen, mutta koodisto
+ohjaa antamaan alkamis- ja loppumispäivän.
 
 Rajoitusmerkinnät (*rr*, *mrr*, *tr*) ovat Ryhdissä sanallisia kaavamääräyksiä. Siksi
 rajoituksen kortissa on lähdeteksti, *Laji* ja *+ Lisätieto*, esimerkiksi *Määräaikainen
@@ -336,6 +387,10 @@ näet jokaisesta linjauksesta selitteen, valinnan ja sen **vaikutuksen**.
 - Joillakin linjauksilla on tässä versiossa vain yksi käytettävissä oleva vaihtoehto; telakka
   kertoo sen.
 - Linjauksen tunnus (esim. L-06) näkyy työkaluvihjeessä, kun viet hiiren linjauksen nimen päälle.
+- *Ryhmän otsikko* (L-15) koskee versiosta 0.5.0 alkaen kaikkia ryhmiä: oletuksena lähteen
+  otsikko säilyy myös ryhmässä, jossa ei ole sanallista määräystä (esim. *Hautausmaa*), ja
+  vakiomääräysluettelon otsikko (*Hautausmaa-alue*) näkyy perusteluissa. Valinta *liitteen 4
+  otsikko* ottaa luettelon otsikon. Ryhti ei rajoita otsikkoa.
 
 ## 8 Vienti ja validointi
 
@@ -374,6 +429,22 @@ testikaavana; kaavatason havainnot suodatetaan pois. Hyväksytty ryhmä näkyy m
 Ryhti hyväksyi ryhmän, ei havaintoja*. Havainto näytetään selkokielisenä, ja Ryhdin
 sääntötunniste on sulkeissa. Tarvitset Syken avaimen (luku 2).
 
+Jokaisen ryhmän alla on kohta **Syke ja paikallinen tarkistus** (ADR-0024):
+
+- *Sama tulos*: Syke ja avustajan säännöt ovat samaa mieltä (esim. molemmat hylkäävät
+  puuttuvan kirjaintunnuksen).
+- *Tunnettu ristiriita RK-nn*: Syke hyväksyy, kuten ristiriitaluettelossa kerrotaan, vaikka
+  koodisto rajaa muodon pois. Ei toimenpiteitä.
+- *Tuntematon ero*: Syke hylkää jotain, mitä avustaja ei huomannut, tai avustaja antaa virheen,
+  jota Syke ei palauttanut. Kohta on otsikolla *… ovat eri mieltä*, ja sen alla on **ehdotus
+  ristiriitaluetteloon** kehittäjälle. Kirjaa tapaus palautteeseen (`palaute_vaihe3.md`):
+  kopioi ehdotus ja kerro ryhmä. Ryhdin tulos ratkaisee.
+- *Ristiriita on muuttunut*: Syke hylkää muodon, jonka luettelon mukaan Ryhti hyväksyy (Ryhti on
+  päivittynyt). Kirjaa tämäkin palautteeseen.
+
+Komentorivillä `kma validate <projekti>.kma.json --syke` tulostaa saman vertailun, ja
+`kma validate` ilman Sykeä luettelee ristiriidat erikseen sääntövirheistä.
+
 ### Muokkauksesta oppiminen
 
 Kun korjaat ryhmän Muokkaa-välilehdellä, korjaus koskee vain tätä muunnosta. Jotta samaa ei
@@ -398,7 +469,7 @@ tarvitse korjata uudelleen, avustaja kokoaa korjauksista ehdotuksia tietopohjaan
 **Muunnosraportin luku *Muokkaukset ja oppiminen***:
 
 - *Mittari*: kuinka moni ryhmä muunnettiin sellaisenaan ja kuinka moni muokattiin. Taulukot
-  näyttävät rakenteen lähteen (Katja-liite 4, hyväksytty muunnos, koodien nimet, sanasto,
+  näyttävät rakenteen lähteen (vakiomääräysluettelo (liite 4), hyväksytty muunnos, koodien nimet, sanasto,
   käyttäjän ratkaisu, kielimalli) ja muutosten lajit, esim. *lisätieto lisätty* tai
   *sanallisen määräyksen laji lisätty*. Suuri muokattujen osuus jossakin lähteessä kertoo,
   mitä tietopohjassa kannattaa parantaa.
@@ -407,7 +478,7 @@ tarvitse korjata uudelleen, avustaja kokoaa korjauksista ehdotuksia tietopohjaan
   poistit. Kehittäjä päättää sanaston muutoksista.
 - *Ehdotukset hyväksytyiksi muunnoksiksi*: ryhmät, jotka viennin ehdotustiedostoon tulisi.
 
-CSV-raportissa on sarakkeet `rakenteen_lahde`, `muokattu` ja `muutokset`. Komentorivillä
+CSV-raportissa on sarakkeet `rakenteen_lahde`, `muokattu`, `muutokset` ja `ristiriidat`. Komentorivillä
 `kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto ehdotukset.yaml]` kokoaa saman
 usealta muunnokselta ja kirjoittaa ehdotuksen hyväksytyiksi muunnoksiksi.
 
@@ -420,7 +491,8 @@ versiot ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää s
 versiot ja tuloksen. Muokkaa-välilehden tallentamattomat muutokset hylätään uudelleenajossa
 (telakka kertoo sen), joten tallenna ennen kuin ajat uudelleen.
 
-Versio 0.4.0 tallentaa projektin muodossa 4, jota vanhemmat versiot eivät avaa. Vanhemmat
+Versio 0.5.0 tallentaa projektin muodossa 5 (sääntötulokseen tulevat alatapaus ja ristiriidan
+tunnus), ja versio 0.4.0 muodossa 4; vanhemmat versiot eivät avaa uudempaa muotoa. Vanhemmat
 projektit avautuvat: **versioiden 0.3.4–0.3.6 muutosluettelot muuttuvat avattaessa käyttäjän
 versioiksi** (tallennettu ehdotus, jossa muutokset ovat mukana). Aiemmin tallennetussa tuloksessa
 yksikkö voi olla `k-m²`; uudelleenajo päivittää sen muotoon `k-m2`.
