@@ -1011,7 +1011,14 @@ class AvustajaDock(QDockWidget):
         self.range_unit = QLabel()
         span.addWidget(self.range_unit)
         add.addWidget(self.range_row)
-        # a period
+        # a period; optional for a temporary regulation (ADR-0021): the dates only when ticked
+        self.period_given = _CheckRow("Anna aikaväli")
+        self.period_given.setToolTip(
+            "Aikaväli on valinnainen: Ryhti hyväksyy väliaikaisen määräyksen ilman sitä, ja Arho-kirjastoon "
+            "se ei siirry. Ilman aikaväliä tarkistussääntö antaa huomion."
+        )
+        self.period_given.box.toggled.connect(self._period_toggled)
+        add.addWidget(self.period_given)
         self.period_row = QWidget()
         period = QFormLayout(self.period_row)
         period.setContentsMargins(0, 0, 0, 0)
@@ -1043,7 +1050,14 @@ class AvustajaDock(QDockWidget):
         layout.addWidget(self.edit_rerun)
         layout.addStretch(1)
         scroll.setWidget(page)
-        for widget in (self.value_row, self.number_row, self.range_row, self.period_row, self.value_label):
+        for widget in (
+            self.value_row,
+            self.number_row,
+            self.range_row,
+            self.period_given,
+            self.period_row,
+            self.value_label,
+        ):
             widget.setVisible(False)
         return scroll
 
@@ -1206,18 +1220,23 @@ class AvustajaDock(QDockWidget):
         self.info_desc.setToolTip(choice.description if choice else "")
         self.info_search.lineEdit().setCursorPosition(0)  # the name, not the end of a long label
         kind = choice.value_input if choice else None
+        optional = bool(choice and choice.value_optional)
         self.value_label.setVisible(bool(kind))
         self.value_row.setVisible(kind == "koodi")
         self.number_row.setVisible(kind == "luku")
         self.range_row.setVisible(kind == "arvovali")
         self.period_row.setVisible(kind == "aikavali")
+        self.period_given.setVisible(kind == "aikavali" and optional)
+        self.period_given.box.setChecked(False)  # an optional period is given only when ticked
+        self._period_toggled()
         if not kind:
             return
         hint = f" – {choice.value_hint}" if choice.value_hint else ""
         if kind == "koodi":
             self.value_label.setText(f"<i>Arvo ({_e(choice.value_kind)}) kansallisesta koodistosta:</i>")
         else:
-            self.value_label.setText(f"<i>Arvo: {_e(workflow.INPUT_TEXT[kind])}{_e(hint)}</i>")
+            what = workflow.INPUT_TEXT[kind] + (" (valinnainen)" if optional else "")
+            self.value_label.setText(f"<i>Arvo: {_e(what)}{_e(hint)}</i>")
             self.number_unit.setText(choice.unit or "")
             self.range_unit.setText(choice.unit or "")
             return
@@ -1235,6 +1254,12 @@ class AvustajaDock(QDockWidget):
             self.value_search.blockSignals(False)
             self._values_key = key
         self._value_selected()
+
+    def _period_toggled(self, *_args) -> None:
+        """The dates are entered always when the period is required, when optional only when ticked."""
+        choice = self.selected_info() if self.info_search.currentIndex() >= 0 else None
+        required = not (choice and choice.value_optional)
+        self.period_row.setEnabled(required or self.period_given.box.isChecked())
 
     def _value_selected(self, *_args) -> None:
         index = self.value_search.currentIndex()
@@ -1259,7 +1284,9 @@ class AvustajaDock(QDockWidget):
             values["number"] = self.number_value.value()
         elif choice.value_input == "arvovali":
             values.update(number=self.range_min.value(), number_max=self.range_max.value())
-        elif choice.value_input == "aikavali":
+        elif choice.value_input == "aikavali" and (
+            not choice.value_optional or self.period_given.box.isChecked()
+        ):
             values.update(
                 begin=self.period_begin.date().toString("yyyy-MM-dd"),
                 end=self.period_end.date().toString("yyyy-MM-dd"),
@@ -1697,6 +1724,8 @@ class AvustajaDock(QDockWidget):
             )
         if result.replaced:
             lines.append(f"<p>Korvattiin {len(result.replaced)} aiempaa tiedostoa.</p>")
+        for note in result.notes:  # e.g. a period that the Arho library cannot carry (ADR-0021)
+            lines.append(f"<p><b>Huomautus:</b> {_e(note)}</p>")
         if not problems:
             lines.append("<p>Ryhti-skeema: ei virheitä.</p>")
         elif "skeema" in problems:

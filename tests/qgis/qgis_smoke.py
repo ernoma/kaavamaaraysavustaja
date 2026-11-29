@@ -14,7 +14,9 @@ several maps, one pasted marking, who resolved a question and the policy switch 
 the Ryhti JSON view, the file name suggestion and export without overwriting. Round 3
 (0.3.3–0.3.4): a regulation type from the code list (K5) and additional information added,
 given a value, removed and restored on the Muokkaa tab, kept in the project and on
-reopening; numbers, periods and a second regulation (0.3.5); screenshots of the narrow dock drawn off screen (no window is shown).
+reopening; numbers, periods and a second regulation (0.3.5); an optional period ("Anna
+aikaväli"), notes R-21 and R-22 and the Arho export telling that a period is left out (0.3.6);
+screenshots of the narrow dock drawn off screen (no window is shown).
 No API key is used; settings go to a separate organisation (``KMA-savutesti``).
 """
 
@@ -563,9 +565,23 @@ def run() -> None:
     dock.add_info()
     choose_info(dock, "valiaikainenMaarays")
     check(not dock.period_row.isHidden() and dock.number_row.isHidden(), "aikavälille omat kentät")
+    # ADR-0021: the period is optional; the dates are used only when "Anna aikaväli" is ticked
+    check(
+        not dock.period_given.isHidden()
+        and not dock.period_given.box.isChecked()
+        and not dock.period_row.isEnabled()
+        and "(valinnainen)" in dock.value_label.text(),
+        "aikaväli valinnainen: päivämäärät käytössä vasta, kun Anna aikaväli on valittu",
+    )
+    dock.period_given.box.setChecked(True)
+    check(dock.period_row.isEnabled(), "Anna aikaväli ottaa päivämäärät käyttöön")
     dock.period_begin.setDate(QDate(2027, 1, 1))
     dock.period_end.setDate(QDate(2030, 12, 31))
+    screenshot(dock, out, "muokkaa_2_aikavali")
     dock.add_info()
+    check(
+        dock.edits[-1].amount is not None and dock.edits[-1].amount.end == "2030-12-31", "aikaväli tallessa"
+    )
     check(
         "Työpaikkojen alue (tyopaikkojenAlue) – päämääräys" in dock.reg_list.item(0).text()
         and not dock.reg_box.isHidden(),
@@ -593,7 +609,52 @@ def run() -> None:
         "lisätiedon kohteeksi voi valita lisätyn kaavamääräyksen",
     )
     check('"TimePeriodDateOnly"' in dock.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
-    screenshot(dock, out, "muokkaa_2_kaksi_maaraysta")
+    check(
+        [(r.rule_id, r.severity) for r in p.rule_results if r.rule_id in ("R-21", "R-22")]
+        == [("R-22", "huomio")],
+        "huomio R-22: väliaikainen määräys aluevarauksella",
+    )
+    screenshot(dock, out, "muokkaa_3_kaksi_maaraysta")
+    # The Arho library has no field for a period: the export tells it (ADR-0021)
+    dock.export_checks["arho"].setChecked(True)
+    dock.export_stem.setText("aikavali")
+    dock.export()
+    check(
+        "Huomautus" in dock.export_result.toHtml()
+        and "ei siirry Arho-kirjastoon" in dock.export_result.toPlainText(),
+        "vienti kertoo, ettei aikaväli siirry Arho-kirjastoon",
+    )
+    library_text = (out / "aikavali.arho.yaml").read_text(encoding="utf-8")
+    report_text = (out / "aikavali_raportti.md").read_text(encoding="utf-8")
+    check(
+        "Aikaväli ei siirry Arho-kirjastoon" in library_text
+        and "2030" not in library_text
+        and "## Arho-kirjasto" in report_text,
+        "kirjaston kuvaus ja raportti kertovat aikavälistä",
+    )
+    dock.export_checks["arho"].setChecked(False)
+    # A temporary regulation without a period ("Anna aikaväli" not ticked) on the added regulation
+    dock.detail_tabs.setCurrentIndex(2)
+    dock.edit_target.setCurrentIndex(1)
+    check("Asumisen alue" in dock.edit_target.currentText(), "kohde: lisätty kaavamääräys")
+    choose_info(dock, "valiaikainenMaarays")
+    check(not dock.period_given.box.isChecked() and not dock.period_row.isEnabled(), "aikaväli jätetään pois")
+    screenshot(dock, out, "muokkaa_4_ei_aikavalia")
+    dock.add_info()
+    check(dock.edits[-1].amount is None, "väliaikainen määräys ilman aikaväliä tallessa")
+    dock.convert()
+    p = dock.project.units[0].proposal
+    housing = next(r for r in p.regulations if r.type.value == "asumisenAlue")
+    check(
+        [(i.type.value, i.value) for i in housing.additional_infos if i.type.value == "valiaikainenMaarays"]
+        == [("valiaikainenMaarays", None)],
+        "väliaikainen määräys ilman arvoa rakenteessa",
+    )
+    notes = sorted({(r.rule_id, r.severity) for r in p.rule_results if r.rule_id in ("R-21", "R-22")})
+    check(
+        notes == [("R-21", "huomio"), ("R-22", "huomio")] and not p.results("virhe"),
+        "puuttuva aikaväli on huomio (R-21), ei virhe",
+    )
     added = next(i for i in range(dock.reg_list.count()) if "Asumisen alue" in dock.reg_list.item(i).text())
     dock.reg_list.setCurrentRow(added)
     check(dock.reg_item_button.text() == "Poista kaavamääräys", "lisätyn kaavamääräyksen voi poistaa")
