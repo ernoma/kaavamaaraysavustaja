@@ -4,10 +4,12 @@
 import json
 
 import pytest
+import yaml
 
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import workflow
 from kaavamaaraysavustaja.core.hybrid import needs_model
+from kaavamaaraysavustaja.core.model import Value
 from kaavamaaraysavustaja.exporters import arho_yaml
 from kaavamaaraysavustaja.exporters.report import markdown, plain_structure
 from tests.unit.test_edits import QUALITY, main_infos, with_code
@@ -115,6 +117,146 @@ def test_period_value(kb):
     assert label == "Väliaikainen määräys: 1.1.2027–31.12.2030 (lisäsit)"
     library = arho_yaml.library(again, include_incomplete=True)  # the period is left out of the library
     assert "2027" not in arho_yaml.dumps(library)
+
+
+# -- a temporary regulation: the period is optional (ADR-0021, P3-04) ---------------------------
+
+PERIOD_NOTE = (
+    "Väliaikainen määräys: aikaväli 1.1.2027–31.12.2030 ei siirry Arho-kirjastoon, koska kirjastomuodossa "
+    "ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (ryhmä TP Työpaikkojen ja elinkeinojen alue, jolla "
+    "ympäristö asettaa toiminnan laadulle erityisiä vaatimuksia)."
+)
+
+
+def test_period_is_left_out_of_the_arho_library_and_told(kb, tmp_path):
+    request, project = with_code(kb)
+    again = add(kb, request, project, PERIOD, begin="2027-01-01", end="2030-12-31")
+    p = again.units[0].proposal
+    assert [(r.rule_id, r.severity) for r in p.rule_results if r.rule_id in ("R-21", "R-22")] == [
+        ("R-22", "huomio")  # on an area reservation: the reservation itself is temporary
+    ]
+    library = arho_yaml.library(again, include_incomplete=True, kb=kb)
+    loaded = yaml.safe_load(arho_yaml.dumps(library))
+    infos = loaded["plan_regulation_groups"][0]["plan_regulations"][0]["additional_information"]
+    assert {"type": PERIOD} in infos  # the information is there, its period is not
+    assert loaded["description"].endswith(
+        "Aikaväli ei siirry Arho-kirjastoon (kirjastomuodossa ei ole aikavälikenttää); Ryhti-JSONissa se on "
+        "mukana: Väliaikainen määräys (TP)"
+    )
+    assert arho_yaml.notes(again, include_incomplete=True, kb=kb) == [PERIOD_NOTE]
+    result = workflow.export(kb, again, tmp_path, "v", ["projekti", "markdown", "ryhti", "arho"])
+    assert result.notes == [PERIOD_NOTE]
+    assert workflow.export(kb, again, tmp_path, "w", ["projekti", "ryhti"]).notes == []  # no library
+    report_text = result.paths["markdown"].read_text(encoding="utf-8")
+    assert f"## Arho-kirjasto\n\n- {PERIOD_NOTE}\n" in report_text
+    ryhti = json.loads(result.paths["ryhti"].read_text(encoding="utf-8"))
+    assert "2030-12-31" in json.dumps(ryhti)  # the Ryhti JSON has the period
+
+
+def test_temporary_regulation_without_a_period(kb):
+    request, project = with_code(kb)
+    unit = project.units[0]
+    choice = next(c for c in workflow.info_choices(kb, "yleiskaava") if c.value == PERIOD)
+    assert choice.value_optional and choice.label.endswith("– arvona aikaväli (valinnainen)")
+    again = add(kb, request, project, PERIOD)  # no dates
+    assert request.edits[-1].amount is None
+    p = again.units[0].proposal
+    info = next(i for i in p.regulations[0].additional_infos if i.type.value == PERIOD)
+    assert info.value is None and info_json(again, PERIOD) is None
+    found = {r.rule_id: r for r in p.rule_results if r.rule_id in ("R-21", "R-22")}
+    assert {k: r.severity for k, r in found.items()} == {"R-21": "huomio", "R-22": "huomio"}
+    assert "ei ole annettu arvoa: aikaväli" in found["R-21"].message
+    assert "Ryhti hyväksyy lisätiedon ilman sitä" in found["R-21"].message
+    assert not p.results("virhe") and workflow.schema_problems(kb, again) == {}
+    view = workflow.edit_view(kb, again, again.units[0], request.edits)
+    assert view.targets[0].items[-1].label == "Väliaikainen määräys (lisäsit)"
+    with pytest.raises(workflow.InputError, match="on jo"):
+        add(kb, request, again, PERIOD)
+    assert arho_yaml.notes(again, include_incomplete=True, kb=kb) == []  # nothing left out
+    # the settings file too: no value needed
+    (edit,) = edit_log.parse_edits(kb, [{"otsikko": unit.heading, "lisaa": PERIOD}])
+    assert edit.amount is None
+
+
+def test_period_can_be_given_later_and_left_out_again(kb):
+    request, project = with_code(kb)
+    first = add(kb, request, project, PERIOD)
+    unit = first.units[0]
+    target = workflow.edit_view(kb, first, unit, request.edits).targets[0]
+    request.edits = workflow.add_info(
+        kb, "yleiskaava", request.edits, unit, PERIOD, begin="2027-01-01", end="2028-12-31", target=target
+    )
+    second = workflow.rule_based(kb, request)
+    periods = [i for i in second.units[0].proposal.regulations[0].additional_infos if i.type.value == PERIOD]
+    assert [(i.value.begin, i.value.end) for i in periods] == [("2027-01-01", "2028-12-31")]
+    target = workflow.edit_view(kb, second, second.units[0], request.edits).targets[0]
+    request.edits = workflow.add_info(kb, "yleiskaava", request.edits, second.units[0], PERIOD, target=target)
+    assert workflow.pending_edits(second, request.edits) == 1
+    third = workflow.rule_based(kb, request)
+    periods = [i for i in third.units[0].proposal.regulations[0].additional_infos if i.type.value == PERIOD]
+    assert [i.value for i in periods] == [None]  # an optional value left out replaces the period
+
+
+def test_a_required_value_is_still_an_error(kb):
+    request, project = with_code(kb)
+    unit = project.units[0]
+    missing = workflow.edit_for(
+        unit, edit_log.ADD, edit_log.ref(kb, "RY_Kaavamaarayksen_Lisatiedonlaji", SHARE)
+    )
+    request.edits = [missing]
+    p = workflow.rule_based(kb, request).units[0].proposal
+    (finding,) = [r for r in p.results("virhe") if r.rule_id == "R-21"]
+    assert "tarvitaan arvo: positiivinen kokonaisluku (%)" in finding.message
+
+
+# -- units as in Arho (ADR-0021) and ranges in the Arho library --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("info", "unit"),
+    [
+        ("kayttotarkoituksenOsuusKerrosalastaK-m2", "k-m2"),
+        ("kayttotarkoituksenOsuusRakennustilavuudestaK-m3", "m3"),
+        (SHARE, "%"),
+    ],
+)
+def test_units_of_additional_information(kb, info, unit):
+    request, project = with_code(kb)
+    choice = next(c for c in workflow.info_choices(kb, "yleiskaava") if c.value == info)
+    assert choice.unit == unit and choice.label.endswith(f"– arvona luku ({unit})")
+    again = add(kb, request, project, info, number=2000)
+    assert info_json(again, info) == {"dataType": "PositiveNumeric", "number": 2000, "unitOfMeasure": unit}
+    library = yaml.safe_load(arho_yaml.dumps(arho_yaml.library(again, include_incomplete=True)))
+    infos = library["plan_regulation_groups"][0]["plan_regulations"][0]["additional_information"]
+    assert {"type": info, "value_data_type": "PositiveNumeric", "numeric_value": 2000, "unit": unit} in infos
+
+
+def test_range_goes_to_the_arho_library(kb):
+    """Arho's AttributeValue.from_template_dict reads numeric_range_min and numeric_range_max."""
+    edits = edit_log.parse_edits(
+        kb, [{"yksikko": "u001", "lisaa": "kerroksetJotaMaaraysKoskee", "arvo": [1, 2]}]
+    )
+    request, project = with_code(kb)
+    request.edits = edits
+    again = workflow.rule_based(kb, request)
+    library = yaml.safe_load(arho_yaml.dumps(arho_yaml.library(again, include_incomplete=True)))
+    infos = library["plan_regulation_groups"][0]["plan_regulations"][0]["additional_information"]
+    assert {
+        "type": "kerroksetJotaMaaraysKoskee",
+        "value_data_type": "NumericRange",
+        "numeric_range_min": 1,
+        "numeric_range_max": 2,
+    } in infos  # no unit: none in Arho's configuration (empty values are dropped)
+    # a regulation value that is a range, with a unit
+    value = Value("PositiveNumericRange", number=1, number_max=3, unit="kerrosta")
+    assert arho_yaml.value_fields(value) == {
+        "value_data_type": "PositiveNumericRange",
+        "numeric_range_min": 1,
+        "numeric_range_max": 3,
+        "unit": "kerrosta",
+    }
+    assert arho_yaml.value_fields(Value("TimePeriodDateOnly", begin="2027-01-01", end="2027-12-31")) == {}
+    assert "description" in library and "Aikaväli" not in library["description"]
 
 
 def test_range_value(kb):

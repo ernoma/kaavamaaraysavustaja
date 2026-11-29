@@ -86,6 +86,10 @@ def value_optional(kb: KnowledgeBase, info: str) -> bool:
     return bool((value_spec(kb, info) or {}).get("valinnainen"))
 
 
+def amount_given(*values: Any) -> bool:
+    return any(v not in (None, "") for v in values)
+
+
 def value_codelist(kb: KnowledgeBase, info: str) -> str | None:
     """The code list of the value of ``info`` (e.g. RY_Kaavamaarayslaji), if it takes a code."""
     spec = value_spec(kb, info)
@@ -417,7 +421,9 @@ def apply(
             continue
         present = [i for i in target.additional_infos if same_info(i, edit)]
         if edit.action == ADD:
-            if present and (edit.amount is None or any(same_amount(i.value, edit.amount) for i in present)):
+            # The same code value (or none) and the same number, range or period: nothing to do.
+            # An optional value left out replaces a given one (e.g. a period, ADR-0021).
+            if any(same_amount(i.value, edit.amount) for i in present):
                 applied.append(Applied(edit, PRESENT, target))
                 continue
             if edit.value is not None:
@@ -629,7 +635,7 @@ def parse_edits(kb: KnowledgeBase, items: list[dict[str, Any]] | None) -> list[S
                 value = ref(kb, codelist, str(item["arvo"]))
             else:
                 amount = _amount_from_settings(kb, info, item["arvo"], n)
-        elif action == ADD and kind is not None:
+        elif action == ADD and kind is not None and not value_optional(kb, info):
             what = (
                 f"koodistosta {codelist}"
                 if kind == "koodi"

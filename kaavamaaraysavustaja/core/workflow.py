@@ -719,6 +719,8 @@ class ExportResult:
     stem: str  # the start of the file names used
     requested_stem: str
     replaced: list[Path] = field(default_factory=list)  # files overwritten (overwrite=True)
+    # e.g. what does not carry over to the Arho library (a period, ADR-0021); shown to the user
+    notes: list[str] = field(default_factory=list)
 
     @property
     def renamed(self) -> bool:
@@ -738,7 +740,8 @@ def export(
     """Write the chosen outputs; the project first.
 
     Existing files are never replaced unless ``overwrite`` is set: by default a running
-    number is added to the file names (``uusi_2.kma.json``, P1-09).
+    number is added to the file names (``uusi_2.kma.json``, P1-09). ``notes`` tell what an
+    output could not carry (a period is not in the Arho library format, ADR-0021).
     """
     from kaavamaaraysavustaja.exporters import arho_yaml, report
 
@@ -760,10 +763,12 @@ def export(
         paths["html"].write_text(report.html_text(project, kb), encoding="utf-8")
     if "ryhti" in paths:
         paths["ryhti"].write_text(ryhti_text(project), encoding="utf-8")
+    notes: list[str] = []
     if "arho" in paths:
-        library = arho_yaml.library(project, include_incomplete=include_incomplete)
+        library = arho_yaml.library(project, include_incomplete=include_incomplete, kb=kb)
         paths["arho"].write_text(arho_yaml.dumps(library), encoding="utf-8")
-    return ExportResult(paths, used, requested, replaced)
+        notes += arho_yaml.notes(project, include_incomplete=include_incomplete, kb=kb)
+    return ExportResult(paths, used, requested, replaced, notes)
 
 
 @dataclass
@@ -1050,14 +1055,16 @@ class InfoChoice:
     description: str
     value_codelist: str | None  # the information takes a code of this code list as its value
     value_input: str | None = None  # koodi | luku | arvovali | aikavali; None = no value
-    unit: str | None = None  # of a number or a range (e.g. k-m², %)
+    unit: str | None = None  # of a number or a range (e.g. k-m2, %)
     value_hint: str = ""  # e.g. "positiivinen kokonaisluku (%)"
+    value_optional: bool = False  # the value may be left out (the period of a temporary regulation)
 
     @property
     def value_kind(self) -> str:
+        optional = " (valinnainen)" if self.value_optional else ""
         if self.value_input in INPUT_TEXT:
-            return INPUT_TEXT[self.value_input] + (f" ({self.unit})" if self.unit else "")
-        return VALUE_KIND.get(self.value_codelist or "", self.value_codelist or "")
+            return INPUT_TEXT[self.value_input] + (f" ({self.unit})" if self.unit else "") + optional
+        return VALUE_KIND.get(self.value_codelist or "", self.value_codelist or "") + optional
 
     @property
     def label(self) -> str:
@@ -1078,6 +1085,7 @@ def info_choices(kb: KnowledgeBase, plan_level: str) -> list[InfoChoice]:
                 edit_log.value_input(kb, code.value),
                 spec.get("mittayksikko") or None,
                 str(spec.get("kuvaus") or ""),
+                edit_log.value_optional(kb, code.value),
             )
         )
     return sorted(out, key=lambda c: c.name.casefold())
@@ -1253,18 +1261,21 @@ def add_info(
     basis: str = "",
 ) -> list[StructureEdit]:
     """Add the information ``info`` to the target regulation: with the code ``value``, or with a
-    number (``number``), a range (``number``–``number_max``) or a period (``begin``–``end``)."""
+    number (``number``), a range (``number``–``number_max``) or a period (``begin``–``end``).
+    An optional value may be left out (the period of a temporary regulation, ADR-0021)."""
     choice = next((c for c in info_choices(kb, plan_level) if c.value == info), None)
     if choice is None:
         raise InputError("Valitse lisätiedon laji listasta.")
     value_ref = amount = None
-    given = any(x not in (None, "") for x in (number, number_max, begin, end))
+    given = edit_log.amount_given(number, number_max, begin, end)
     if choice.value_input == "koodi":
         if not value:
             raise InputError(f"Valitse lisätiedolle ”{choice.name}” arvo ({choice.value_kind}) listasta.")
         if value not in {c.value for c in value_choices(kb, plan_level, info)}:
             raise InputError(f"Valitse arvo ({choice.value_kind}) listasta.")
         value_ref = edit_log.ref(kb, choice.value_codelist, value)
+    elif choice.value_input and choice.value_optional and not given:
+        pass  # no value: R-21 tells it as a note
     elif choice.value_input:
         try:
             amount = edit_log.make_amount(

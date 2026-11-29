@@ -148,7 +148,9 @@ def cmd_convert(args: argparse.Namespace) -> int:
         "ratkaisupohja": out / f"{stem}_ratkaisut.yaml",
     }
     project.save(paths["projekti"])
-    library = arho_yaml.library(project, name=args.kirjaston_nimi, include_incomplete=args.myos_keskeneraiset)
+    library = arho_yaml.library(
+        project, name=args.kirjaston_nimi, include_incomplete=args.myos_keskeneraiset, kb=kb
+    )
     paths["arho"].write_text(arho_yaml.dumps(library), encoding="utf-8")
     fragments = ryhti_json.project_fragments(project)
     paths["ryhti"].write_text(json.dumps(fragments, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -193,6 +195,8 @@ def cmd_convert(args: argparse.Namespace) -> int:
             else " (virheelliset jätetty pois; --myos-keskeneraiset ottaa mukaan)"
         )
     )
+    for note in arho_yaml.notes(project, include_incomplete=args.myos_keskeneraiset, kb=kb):
+        _print(f"  huomautus: {note}")
     schema_note = _schema_check(kb, fragments)
     _print(
         f"Ryhti-fragmentteja {len(fragments['planRegulationGroups'])} + {len(fragments['generalRegulationGroups'])} "

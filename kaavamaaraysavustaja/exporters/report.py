@@ -107,6 +107,13 @@ def units_of(project: ConversionProject) -> list[SourceUnit]:
     return [u for u in project.units if u.proposal]
 
 
+def arho_notes_of(project: ConversionProject, kb: KnowledgeBase | None) -> list[str]:
+    """What would not carry over to the Arho library (any group of a plan object, ADR-0021)."""
+    from kaavamaaraysavustaja.exporters import arho_yaml
+
+    return arho_yaml.notes(project, include_incomplete=True, kb=kb)
+
+
 def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str:
     meta = project.meta
     s = summary(project)
@@ -153,8 +160,11 @@ def markdown(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
         "|---|---|---:|",
         *[f"| {rule} | {sev} | {n} |" for (rule, sev), n in sorted(s["saannot"].items())],
         "",
-        "## Yksiköt",
     ]
+    arho_notes = arho_notes_of(project, kb)
+    if arho_notes:
+        out += ["## Arho-kirjasto", "", *[f"- {note}" for note in arho_notes], ""]
+    out.append("## Yksiköt")
     for unit in project.units:
         out += unit_markdown(unit, kb)
     return "\n".join(out) + "\n"

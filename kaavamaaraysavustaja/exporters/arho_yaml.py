@@ -7,6 +7,11 @@ fe456a8bac3e80df5b556ced9b667ba691ce7f72, see lahtoaineistot/arho/LAHDE.md):
 from_template_dict``). Code-valued additional information is written like Arho's own
 ``katja_yleiskaava.yaml``: a regulation type code as its value, other code lists as a URI.
 
+Values (``AttributeValue.from_template_dict``): a number as ``numeric_value``, a range as
+``numeric_range_min`` and ``numeric_range_max``, both with ``value_data_type`` and ``unit``. The
+format has no field for a period (e.g. of a temporary regulation), so a period is left out and
+:func:`notes` tells it (ADR-0021); the Ryhti JSON has it.
+
 General regulations are not part of the library format (Arho enters them on the plan).
 """
 
@@ -16,8 +21,16 @@ from typing import Any
 
 import yaml
 
-from kaavamaaraysavustaja.core.model import ConversionProject, GroupProposal, Regulation, Value
+from kaavamaaraysavustaja.core.edits import amount_text
+from kaavamaaraysavustaja.core.model import (
+    AdditionalInfo,
+    ConversionProject,
+    GroupProposal,
+    Regulation,
+    Value,
+)
 from kaavamaaraysavustaja.exporters.ryhti_json import exported_units
+from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 
 FORMAT_VERSION = 2
 LIBRARY_TYPE = "regulation_group"
@@ -44,11 +57,20 @@ def value_fields(value: Value | None, *, code_only: bool = False) -> dict[str, A
         return {"code_value": code} if code_only else {"value_data_type": "Code", "code_value": code}
     if value.data_type in ("LocalizedText", "Text"):
         return {"value_data_type": value.data_type, "text_value": dict(value.text or {})}
-    if value.data_type.endswith("Range") or value.data_type.startswith("TimePeriod"):
-        # Ranges and periods (ADR-0020): the library fields are not confirmed yet (T-14, vaihe 6),
-        # so the value is left out rather than written in a guessed form.
-        return {}
+    if is_period(value):
+        return {}  # no field in the library format: left out, see notes()
+    if value.data_type.endswith("Range"):
+        return {
+            "value_data_type": value.data_type,
+            "numeric_range_min": value.number,
+            "numeric_range_max": value.number_max,
+            "unit": value.unit,
+        }
     return {"value_data_type": value.data_type, "numeric_value": value.number, "unit": value.unit}
+
+
+def is_period(value: Value | None) -> bool:
+    return value is not None and value.data_type.startswith("TimePeriod")
 
 
 def regulation_dict(regulation: Regulation) -> dict[str, Any]:
@@ -76,28 +98,82 @@ def group_dict(proposal: GroupProposal) -> dict[str, Any]:
     }
 
 
+def library_groups(project: ConversionProject, *, include_incomplete: bool = False) -> list[GroupProposal]:
+    """The groups of the library: regulation groups of plan objects; groups with rule errors
+    only with ``include_incomplete``."""
+    return [
+        unit.proposal
+        for unit in exported_units(project)
+        if unit.proposal.kind == "kaavakohde" and (include_incomplete or not unit.proposal.results("virhe"))
+    ]
+
+
+def _name(kb: KnowledgeBase | None, uri: str, fallback: str) -> str:
+    code = kb.index.by_uri(uri) if kb else None
+    return (code.name.get("fi") if code else None) or fallback
+
+
+def _group_label(proposal: GroupProposal, *, short: bool = False) -> str:
+    """``TP Työpaikkojen alue``; ``short``: the letter code, or the title if there is none."""
+    title = proposal.title.get("fin") or ""
+    if short:
+        return proposal.letter_code or title or proposal.key
+    return " ".join(x for x in (proposal.letter_code, title) if x) or proposal.key
+
+
+def left_out(
+    project: ConversionProject, *, include_incomplete: bool = False, kb: KnowledgeBase | None = None
+) -> list[tuple[GroupProposal, str, str]]:
+    """(group, information or regulation, period): periods the library cannot carry."""
+    found = []
+    for proposal in library_groups(project, include_incomplete=include_incomplete):
+        for reg in proposal.regulations:
+            items: list[tuple[Regulation | AdditionalInfo, Value | None]] = [(reg, reg.value)]
+            items += [(info, info.value) for info in reg.additional_infos]
+            for item, value in items:
+                if is_period(value):
+                    found.append((proposal, _name(kb, item.type.uri, item.type.value), amount_text(value)))
+    return found
+
+
+def notes(
+    project: ConversionProject, *, include_incomplete: bool = False, kb: KnowledgeBase | None = None
+) -> list[str]:
+    """What does not carry over to the library, in plain language (export result, report)."""
+    return [
+        f"{what}: aikaväli {period} ei siirry Arho-kirjastoon, koska kirjastomuodossa ei ole "
+        f"aikavälikenttää; Ryhti-JSONissa se on mukana (ryhmä {_group_label(group)})."
+        for group, what, period in left_out(project, include_incomplete=include_incomplete, kb=kb)
+    ]
+
+
 def library(
-    project: ConversionProject, *, name: str | None = None, include_incomplete: bool = False
+    project: ConversionProject,
+    *,
+    name: str | None = None,
+    include_incomplete: bool = False,
+    kb: KnowledgeBase | None = None,
 ) -> dict[str, Any]:
     """Library dict. Groups with rule errors are left out unless ``include_incomplete``."""
-    groups = []
-    for unit in exported_units(project):
-        proposal = unit.proposal
-        if proposal.kind != "kaavakohde":
-            continue
-        if not include_incomplete and proposal.results("virhe"):
-            continue
-        groups.append(group_dict(proposal))
+    groups = [group_dict(p) for p in library_groups(project, include_incomplete=include_incomplete)]
     meta = project.meta
+    description = (
+        f"Kaavamääräysavustaja {meta.assistant_version} · tietopohja {meta.knowledge_version} · "
+        f"{meta.map or 'kaikki kartat'} · sääntöpohjainen muunnos, tarkistamaton"
+    )
+    periods = left_out(project, include_incomplete=include_incomplete, kb=kb)
+    if periods:
+        description += (
+            " · Aikaväli ei siirry Arho-kirjastoon (kirjastomuodossa ei ole aikavälikenttää); "
+            "Ryhti-JSONissa se on mukana: "
+            + ", ".join(f"{what} ({_group_label(group, short=True)})" for group, what, _ in periods)
+        )
     return clean(
         {
             "format_version": FORMAT_VERSION,
             "name": name or f"{meta.title} (muunnettu)",
             "version": 1,
-            "description": (
-                f"Kaavamääräysavustaja {meta.assistant_version} · tietopohja {meta.knowledge_version} · "
-                f"{meta.map or 'kaikki kartat'} · sääntöpohjainen muunnos, tarkistamaton"
-            ),
+            "description": description,
             "library_type": LIBRARY_TYPE,
             "plan_regulation_groups": groups,
         }
