@@ -284,11 +284,30 @@ Kokeile (versio 0.3.6), käynnistä ensin QGIS uudelleen:
 
 | Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
 |---|---|---|
-| 1–3 Väliaikainen määräys ilman aikaväliä ja aikavälin kanssa | | |
-| 4 Yksikkö k-m2 | | |
-| 5 Vienti: aikavälin huomautus | | |
-| 6 Arvoväli Arho-kirjastoon | | |
-| 7 Kapea telakka | | |
+| 1–3 Väliaikainen määräys ilman aikaväliä ja aikavälin kanssa | kyllä | kokeiltu 30.11.2026 (versio 0.3.6) |
+| 4 Yksikkö k-m2 | kyllä | |
+| 5 Vienti: aikavälin huomautus | kyllä | |
+| 6 Arvoväli Arho-kirjastoon | ei kokeiltu | asemakaavaa koskeva askel jätettiin pois: avustaja on ennen kaikkea yleiskaavoja varten |
+| 7 Kapea telakka | kyllä | |
+
+Kokeilija (keskustelussa 30.11.2026): kaikki kokeillut askeleet onnistuivat. Samalla kokeilija
+linjasi:
+
+- **Painotus yleiskaavoihin.** Avustaja on ennen kaikkea yleiskaavoja varten (strategiset
+  yleiskaavat, vaiheyleiskaavat, osayleiskaavat). Käyttäjätestaus keskittyy nyt niihin, ja asema-
+  ja maakuntakaavan askeleet jätetään kokeiluohjeista pois. Kirjattu `CLAUDE.md`:hen,
+  käyttöohjeeseen ja suunnitelmaan.
+- **Päätökset suunnitelman kohtiin (T-18):**
+  - muokkaus telakassa;
+  - käyttäjän versio;
+  - yksiköt ja aikaväli suosituksen mukaan;
+  - ruotsinkielinen otsikko ja teemat vaiheessa D.
+- **Kielimalli.** Kaavamääräyksiä ja -ryhmiä on voitava käsitellä kielimallilla myös
+  lisätietoineen. Kirjaus tekoälyltä: muokkaamattomat ryhmät lisätietoineen käsitellään jo nyt.
+  Vain käyttäjän muokkaamaa ryhmää ei lähetetä, koska mallin vastaus korvaisi muutokset.
+  Suunnitelmaa muutettiin (luku 5): vaiheessa B myös muokattu ryhmä lähetetään. Käyttäjän versio
+  annetaan mallille vahvistettuna rakenteena, ja mallin vastaus näytetään ehdotuksina, jotka
+  käyttäjä ottaa käyttöön.
 
 ## T-01 Kokeilu
 

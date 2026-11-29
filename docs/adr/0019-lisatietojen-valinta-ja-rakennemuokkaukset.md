@@ -72,6 +72,14 @@ Tallennusmuodolle oli kaksi vaihtoehtoa:
   `ratkaisut`.
 - Projektin muoto on 2 (`format_version`); muodon 1 projektit avautuvat ennallaan.
 
+### Täydennys 30.11.2026
+
+Käyttäjä linjasi, että kielimallin on voitava käsitellä myös muokattuja ryhmiä. Muokattua
+ryhmää ei vielä lähetetä kielimallille (versiot 0.3.4–0.3.6). Suunnitelman
+[`suunnitelma_kaavamaaraysryhman_muokkaus.md`](../suunnitelma_kaavamaaraysryhman_muokkaus.md)
+vaiheessa B käyttäjän versio lähetetään mallille vahvistettuna rakenteena, ja vastaus näytetään
+ehdotuksina. Päätös kirjataan ADR-0022:een.
+
 ## Seuraukset
 
 - `core/edits.py` sisältää muokkausten logiikan (valittavat lajit ja arvot, tunnistus,

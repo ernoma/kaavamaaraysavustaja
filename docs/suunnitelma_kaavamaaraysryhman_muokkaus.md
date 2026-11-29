@@ -2,7 +2,11 @@
 
 - Tila: **ehdotus 29.11.2026**. **Vaihe A tehty 29.11.2026** (versio 0.3.6,
   [ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)); vaiheet B–D
-  tekemättä. Päätettävät asiat ovat luvussa 9 (tehtävä T-18).
+  tekemättä. Käyttäjä päätti luvun 9 kohdat 30.11.2026 (tehtävä T-18): muokkaus telakassa,
+  käyttäjän versio, ja kielimallin on voitava käsitellä myös muokattua ryhmää (luku 5).
+- Painotus: avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat,
+  vaiheyleiskaavat, osayleiskaavat). Käyttäjätestaus ja esimerkit keskittyvät nyt niihin.
+  Asemakaava ja maakuntakaava pysyvät tuettuina, mutta niitä ei nyt erikseen kokeilla.
 - Lähteet:
   - kokeilun havainnot P3-02–P3-04 ([`palaute_vaihe3.md`](palaute_vaihe3.md));
   - Arho-lisäosan lähdekoodi, [GispoCoding/arho-qgis-plugin](https://github.com/GispoCoding/arho-qgis-plugin),
@@ -115,31 +119,37 @@ Ne on kuitenkin varmistettu Arhon lähdekoodista (`AttributeValue.from_template_
 tietokantakentät `numeric_range_min` ja `numeric_range_max`), joten **arvovälin voi viedä
 Arho-kirjastoon**. Aikavälille Arhossa ei ole kenttää. Korjaus tehtiin versioon 0.3.6 (vaihe A).
 
-## 4 Tavoite: muokkausikkuna kuin Arhossa
+## 4 Tavoite: muokkaus telakassa Arhon lomakkeen tapaan
 
-*2 Ehdotus* → valittu yksikkö → painike **Muokkaa kaavamääräysryhmää…** avaa oman ikkunan. Se
-toimii kuin Arhon kaavamääräysryhmälomake, mutta lähtee avustajan ehdotuksesta ja pitää
-lähdetekstin koskemattomana. Oma ikkuna, koska telakka on kapea ja Arhon lomake tarvitsee
-leveyttä (hakupuu ja kortit rinnakkain).
+Päätös 30.11.2026 (T-18, kohta 1): muokkaus tehdään **telakassa** kuten nyt, ei omassa
+ikkunassa. *2 Ehdotus* → valittu yksikkö → välilehti **Muokkaa** muuttuu Arhon
+kaavamääräysryhmälomakkeen kaltaiseksi. Se lähtee avustajan ehdotuksesta ja pitää lähdetekstin
+koskemattomana. Koska telakka on kapea, Arhon rinnakkaiset osat (hakupuu ja kortit) ovat
+allekkain: ylimpänä ryhmän tiedot, sitten kaavamääräyskortit lisätietoineen ja alimpana
+kaavamääräyksen haku ja lisäys. Muutos tallennetaan painikkeella **Tallenna muutokset**, ja se
+näkyy heti ilman uudelleenajoa.
 
 ```
-┌ Muokkaa kaavamääräysryhmää ───────────────────────────────────────────────────┐
-│ Otsikko  [Työpaikkojen ja elinkeinojen alue, jolla ympäristö asettaa …]       │
-│ Kirjaintunnus [TP]   Tyyppi [Aluevaraus ▾]    Lähde: TYÖPAIKKOJEN JA …        │
-├─────────────────────────┬─────────────────────────────────────────────────────┤
-│ Kaavamääräykset         │ ▣ Työpaikkojen alue (päämääräys)  [Muu tieto +] [✕] │
-│ [hae…               ]   │     Lisätieto: Pääkäyttötarkoitus               [✕] │
-│ ▸ Aluevaraukset         │ ▣ Asumisen alue                   [Muu tieto +] [✕] │
-│     Asumisen alue       │     Lisätieto: Pääkäyttötarkoitus               [✕] │
-│     Työpaikkojen alue   │     Lisätieto: Käyttötarkoituksen osuus         [✕] │
-│ ▸ Suureet               │               kerrosalasta  [30] %                  │
-│ ▸ …                     │ ▣ Sanallinen määräys (lähdeteksti, ei muokattava)   │
-│ Kuvaus: …               │     ”Alue varataan toimisto- ja …”                  │
-│                         │     Laji [Ympäristöhäiriöt ▾] [+]                   │
-├─────────────────────────┴─────────────────────────────────────────────────────┤
-│ Tarkistus: ✔ ei virheitä · 1 huomio …          [Palauta avustajan ehdotus]   │
-│ Ero avustajan ehdotukseen: + Asumisen alue, + osuus 30 %       [OK] [Peruuta] │
-└───────────────────────────────────────────────────────────────────────────────┘
+┌ 2 Ehdotus → Muokkaa ──────────────────┐
+│ Otsikko [Työpaikkojen ja elinkei…]    │
+│ Kirjaintunnus [TP] Tyyppi [Aluev… ▾]  │
+│ Lähde: TYÖPAIKKOJEN JA …              │
+│ ── Kaavamääräykset ──                 │
+│ ▣ Työpaikkojen alue (päämääräys) [✕]  │
+│   • Pääkäyttötarkoitus           [✕]  │
+│   [+ Lisätieto]                       │
+│ ▣ Asumisen alue                  [✕]  │
+│   • Pääkäyttötarkoitus           [✕]  │
+│   • Osuus kerrosalasta [30] %    [✕]  │
+│   [+ Lisätieto]                       │
+│ ▣ Sanallinen määräys (lukittu)        │
+│   ”Alue varataan toimisto- ja …”      │
+│   Laji [Ympäristöhäiriöt ▾] [+]       │
+│ [hae kaavamääräys…        ▾] [Lisää]  │
+│ Tarkistus: ✔ ei virheitä · 1 huomio   │
+│ Ero ehdotukseen: + Asumisen alue, …   │
+│ [Palauta ehdotus] [Tallenna muutokset]│
+└───────────────────────────────────────┘
 ```
 
 Toiminnot:
@@ -166,11 +176,11 @@ Toiminnot:
   näkyvät selkokielisinä ja kohdistettuina korttiin. ⏳-tilaa ja uudelleenajoa ei tarvita.
 - **Palauta avustajan ehdotus** poistaa käyttäjän version. **Ero avustajan ehdotukseen**
   näyttää, mitä käyttäjä muutti.
-- *OK* tallentaa käyttäjän version, ja tulos näkyy heti Ehdotus- ja Ryhti-JSON-välilehdillä.
-  *Peruuta* hylkää muutokset.
+- *Tallenna muutokset* tallentaa käyttäjän version, ja tulos näkyy heti Ehdotus- ja
+  Ryhti-JSON-välilehdillä. *Peru* hylkää tallentamattomat muutokset.
 
-Telakan nykyinen *Muokkaa*-välilehti poistuu. Ehdotus-välilehdelle jää tiivis yhteenveto ja
-painike.
+Telakan nykyinen *Muokkaa*-välilehti (erilliset osiot *Kaavamääräykset* ja *Lisätiedot* sekä
+⏳-tila) korvautuu tällä. Kapean telakan ulkoasu tarkistetaan kuvakaappauksin kuten ennenkin.
 
 ## 5 Tietomalli ja tallennus: käyttäjän versio
 
@@ -191,9 +201,37 @@ Jos se on muuttunut muokkaushetkestä (esim. uusi linjaus tai tietopohja), kortt
 *Avustajan ehdotus on muuttunut – näytä ero*. Jos **lähdeteksti** on muuttunut (tiiviste ei
 täsmää), versiota ei käytetä automaattisesti, vaan käyttäjä päättää.
 
-Muokattua ryhmää ei lähetetä kielimallille (kuten nyt). Muiden ryhmien pyyntö ei muutu.
+### Kielimalli ja muokattu ryhmä
 
-| | A: käyttäjän versio (suositus) | B: muutosluettelo, kohdistus kaavamääräykseen |
+Päätös 30.11.2026 (T-18, kohta 2): kaavamääräyksiä ja kaavamääräysryhmiä on voitava käsitellä
+kielimallilla myös silloin, kun niissä on lisätietoja tai käyttäjä on muokannut niitä.
+
+Nykyinen toteutus (0.3.4–0.3.6) ei lähetä käyttäjän muokkaamaa ryhmää kielimallille. Syy on se,
+että kielimallin vastaus korvaa koko ryhmän rakenteen, jolloin käyttäjän muutokset katoaisivat.
+Muokkaamattomat ryhmät lisätietoineen käsitellään kielimallilla jo nyt: malli ehdottaa myös
+lisätietoja, esim. pääkäyttötarkoituksen ja käyttötarkoituskohdistuksen.
+
+Uusi toimintatapa vaiheessa B:
+
+- Myös muokattu ryhmä lähetetään kielimallille, kun kielimalli on valittu. Pyynnössä on
+  lähdeteksti, avustajan sääntöpohjainen tulos ja **käyttäjän versio vahvistettuna rakenteena**:
+  kaavamääräykset, lisätiedot arvoineen ja sanallisen määräyksen lajit.
+- Kielimallin vastaus ei korvaa käyttäjän versiota. Se näkyy Muokkaa-välilehdellä
+  **ehdotuksina**, jotka käyttäjä voi ottaa käyttöön yksitellen. Ehdotus voi olla esimerkiksi
+  puuttuva lisätieto, sanallisen määräyksen laji, uusi tulkintakysymys tai huomautus
+  ristiriidasta. Hyväksytty ehdotus tallentuu käyttäjän versioon.
+- Kustannusarvio näytetään ennen lähetystä kuten nyt. Muokkauksen jälkeen ryhmän voi lähettää
+  uudelleen painikkeella *Pyydä kielimallin ehdotus*.
+- Muokkaamattomien ryhmien pyyntö ei muutu. Muokatun ryhmän pyyntöön tulee uusi osa (käyttäjän
+  versio) ja ohje sen käsittelystä. Tämä on kehotteen muutos (kehote v4, CLAUDE.md sääntö 4), ja
+  laadintatilan tallenteet äänitetään tarvittaessa uudelleen kustannusarvion jälkeen. VOOKA-pyyntö
+  muokkaamattomille ryhmille pysyy merkki merkiltä samana.
+- Kielimallin vastausmuoto tuntee nyt vain koodiarvoiset lisätiedot. Jos mallin halutaan
+  ehdottavan myös lukuja, arvovälejä tai aikavälejä (esim. osuus kerrosalasta), vastausmuotoa
+  laajennetaan. Tämä muuttaa myös VOOKA-pyyntöä, joten se tehdään vasta, kun tallenteiden
+  uusinnan kustannus on arvioitu ja hyväksytty.
+
+| | A: käyttäjän versio (päätetty) | B: muutosluettelo, kohdistus kaavamääräykseen |
 |---|---|---|
 | Vastaa Arhoa | kyllä: mitä näet, se tallentuu | osittain |
 | Poisto vie lisätiedot mukanaan | luonnostaan | vaatii ketjutussäännöt |
@@ -267,7 +305,7 @@ oppia se:
 | Vaihe | Sisältö | Laajuus |
 |---|---|---|
 | **A** (0.3.6) ✔ tehty 29.11.2026 | Arho-kirjastoon arvovälit (`numeric_range_min/max`), aikavälistä ilmoitus. R-21: väliaikaisen aikaväli huomioksi, uusi huomio väliaikaisesta muussa kuin määräaikaisessa (R-22). Yksiköt Arhon kirjoitusasulla (Syke-tarkistus). Arvotyypit Arhon asetuksista dataksi. ADR-0020:n korjaus. ADR-0021. | pieni; ainoa käyttöliittymämuutos valintaruutu *Anna aikaväli* |
-| **B** (0.4.0) | Muokkausikkuna ja käyttäjän versio (ADR-0022): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
+| **B** (0.4.0) | Muokkaus telakassa Arhon lomakkeen tapaan ja käyttäjän versio (ADR-0022), kielimallin ehdotukset muokatulle ryhmälle (luku 5): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
 | **C** (0.4.x) | Muokkauksesta takaisin muunnokseen (luku 7): hyväksytyn muunnoksen ehdotus, sanastoehdotukset, raportin mittari. | keskikokoinen |
 | **D** (tarpeen mukaan) | Kaavoitusteema, aihetunniste, ryhmänumero, ruotsinkielinen otsikko, yleismääräysryhmien muokkaus, laajuus *kaikki samankaltaiset*, kielimallin esimerkit. | palautteen mukaan |
 
@@ -275,6 +313,17 @@ Vaihe A tehtiin 29.11.2026 (0.3.6). Vaihe B korvaa telakan nykyisen *Muokkaa*-v�
 sen korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata tehdä erikseen.
 
 ## 9 Päätettävät asiat (T-18)
+
+**Käyttäjän päätökset 30.11.2026**:
+
+1. Telakassa, kuten nyt (luku 4).
+2. Käyttäjän versio, kuten suositeltiin. Lisäksi kielimallin on voitava käsitellä myös
+   lisätietoja sisältäviä ja muokattuja ryhmiä (luku 5, *Kielimalli ja muokattu ryhmä*).
+3. Yksiköt suosituksen mukaan (Arhon kirjoitusasu, toteutettu 0.3.6).
+4. Aikaväli suosituksen mukaan (valinnainen, toteutettu 0.3.6).
+5. Ruotsinkielinen otsikko ja kaavoitusteemat vaiheessa D.
+
+Alkuperäiset kysymykset:
 
 1. **Muokkaus omassa ikkunassa** kuten Arhossa vai telakan välilehdellä? *Suositus*: oma
    ikkuna (leveys, Arhon käytäntö).
@@ -299,7 +348,10 @@ sen korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata te
   - VOOKA-kielimallipyyntö ennallaan muille ryhmille;
   - siirtymä 0.3.4–0.3.5-projekteista;
   - Arho-kirjaston kentät (arvoväli; aikaväli puuttuu).
-- **QGIS-savutesti**: ikkunan avaus ja käyttäjän versio esimerkkiryhmälle (Työpaikkojen alue +
+- **Kielimalli**: muokatun ryhmän pyyntö (käyttäjän versio mukana), ehdotusten käyttöönotto,
+  muokkaamattomien ryhmien pyyntö ennallaan; tallennetut vastaukset (ei verkkoa CI:ssä).
+- **Esimerkit yleiskaavoista** (strateginen yleiskaava, vaiheyleiskaava, osayleiskaava).
+- **QGIS-savutesti**: Muokkaa-välilehti ja käyttäjän versio esimerkkiryhmälle (Työpaikkojen alue +
   Asumisen alue + osuus 30 % Asumisen alueelle + poisto). Kuvakaappaukset ikkunasta ilman
   näkyvää näyttöä.
 - **Syke**: uudet arvot ja yksiköt testiympäristössä.

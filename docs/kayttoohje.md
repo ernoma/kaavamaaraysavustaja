@@ -12,6 +12,11 @@ suunnitelman vaiheen A ([`suunnitelma_kaavamaaraysryhman_muokkaus.md`](suunnitel
 arvovälit Arho-kirjastoon, yksiköt Arhon kirjoitusasulla (`k-m2`, `m3`) ja väliaikaisen
 määräyksen aikaväli valinnaiseksi.
 
+Avustaja on ennen kaikkea **yleiskaavoja** varten: strategiset yleiskaavat, vaiheyleiskaavat ja
+osayleiskaavat. Kaavataso on oletuksena *Yleiskaava*, ja kokeilut keskittyvät nyt
+yleiskaavoihin. Asemakaava ja maakuntakaava ovat valittavissa, mutta niitä ei nyt erikseen
+kokeilla.
+
 Ehdotus on aina ehdotus: avustaja perustelee jokaisen valinnan ja kysyy monitulkintaiset kohdat,
 ja sinä päätät. Mitään ei toimiteta Ryhtiin.
 

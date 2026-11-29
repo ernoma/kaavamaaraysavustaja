@@ -9,6 +9,10 @@ Kaavamääräysavustaja muuntaa sanalliset kaava- ja yleismääräykset Katja-as
 kaavamääräysryhmäkirjastoksi (YAML). Käyttöliittymäteksti on suomeksi, koodi englanniksi;
 alla jokaisesta termistä molemmat.
 
+Avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat, vaiheyleiskaavat,
+osayleiskaavat). Käyttäjätestaus, kokeiluohjeet ja esimerkit keskittyvät nyt yleiskaavoihin;
+asema- ja maakuntakaava pysyvät tuettuina, mutta niiden kokeiluja ei pyydetä (päätös 30.11.2026).
+
 Päävastuullinen käyttäjä on paikkatietoasiantuntija. Lisäosan on toimittava QGISissa ilman
 Arhoa ja ilman kaavoittajia. Arho-integraatio (vaihe 6) ja kaavoittajia edellyttävät
 tehtävät (vaihe 5) tehdään vasta, kun työkalu toimii itsenäisesti (ADR-0012).
