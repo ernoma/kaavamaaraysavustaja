@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.3.4, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.3.5, vaihe 3a)
 
 Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen Katja-asetuksen
 mukaiseksi kaavamääräysryhmäksi QGISissa, ilman Arhoa. Kokeiluversiossa muunnetaan yksi
@@ -6,7 +6,8 @@ määräys kerrallaan (tai lyhyt liitetty teksti). Palaute kirjataan tiedostoon
 [`palaute_vaihe3.md`](palaute_vaihe3.md) (tehtävät T-01 ja T-02,
 [`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)). Versio 0.3.1 korjasi ensimmäisen
 palautekierroksen havainnot P1-01–P1-09, versio 0.3.2 toisen kierroksen havainnot P2-01–P2-03
-ja versiot 0.3.3–0.3.4 havainnon P3-01 (kaavamääräyslajin ja lisätietojen valinta koodistosta).
+ja versiot 0.3.3–0.3.5 havainnon P3-01 (kaavamääräyslajin, lisätietojen ja niiden arvojen
+sekä useamman kaavamääräyksen valinta koodistosta).
 
 Ehdotus on aina ehdotus: avustaja perustelee jokaisen valinnan ja kysyy monitulkintaiset kohdat,
 ja sinä päätät. Mitään ei toimiteta Ryhtiin.
@@ -157,8 +158,8 @@ Mitä avustaja tekee laadintatilassa:
   kerrotaan, onko tulkintakysymyksiä avoinna (JSON perustuu silloin avustajan suosituksiin), onko
   sääntövirheitä ja onko tallennettuja ratkaisuja tai lisätietojen muutoksia, jotka näkyvät vasta
   uudelleenajon jälkeen. Jos yksikköä ei viedä (esim. ei kaavamääräys), syy kerrotaan.
-- **Lisätiedot**-välilehdellä lisäät ja poistat valitun yksikön lisätietoja (luku 7,
-  *Lisätietojen lisäys ja poisto*).
+- **Muokkaa**-välilehdellä lisäät ja poistat valitun yksikön kaavamääräyksiä ja lisätietoja
+  (luku 7, *Rakenteen muokkaus*).
 - **Onko tulos Ryhti-kelpoinen?** Vain sääntö*virhe* estää Ryhdin hyväksynnän. *Varoitus*
   kannattaa tarkistaa, ja *huomio* on tiedoksi: sitä ei tarvitse eikä yleensä voi korjata
   telakassa (esim. huomio siitä, että numeroarvo on sekä tekstissä että suureena; teksti on
@@ -195,7 +196,7 @@ Mitä avustaja tekee laadintatilassa:
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
    kielimallille. Lisätiedot (esim. *ympäristö asettaa toiminnan laadulle erityisiä
-   vaatimuksia*) valitaan sen jälkeen Lisätiedot-välilehdellä (alla).
+   vaatimuksia*) ja muut kaavamääräykset lisätään sen jälkeen Muokkaa-välilehdellä (alla).
 3. **Laajuus**: *Vain tämä merkintä* tai *Kaikki samankaltaiset tässä muunnoksessa* (sama
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
    halutessasi perustelu ja paina **Tallenna ratkaisu**. Ratkaisu menee päätöslokiin, ja kortti
@@ -205,49 +206,73 @@ Mitä avustaja tekee laadintatilassa:
    geometria) ja säilyy jokaisessa uudelleenajossa. Aiemmat kielimallivastaukset käytetään
    uudelleen ilman kustannusta, kun kielimalli on edelleen valittuna.
 
-### Lisätietojen lisäys ja poisto
+### Rakenteen muokkaus: kaavamääräykset ja lisätiedot
 
-Lisätiedot täydentävät kaavamääräystä (koodisto RY_Kaavamaarayksen_Lisatiedonlaji), esim.
-*pääkäyttötarkoitus*, *uusi* tai *ympäristö asettaa toiminnan laadulle erityisiä vaatimuksia*.
-Avustaja ehdottaa lisätiedot liitteestä 4, koodistosta tai sanastosta; voit lisätä niitä ja
-poistaa minkä tahansa, myös avustajan ehdottaman. Rakenne voi tulla mistä tahansa (liite 4,
-koodin nimi, sanasto tai oma kaavamääräyslajin valinta).
+*2 Ehdotus* → välilehti **Muokkaa** (versiossa 0.3.4 nimeltään *Lisätiedot*). Rakenne voi tulla
+mistä tahansa (liite 4, koodin nimi, sanasto tai oma kaavamääräyslajin valinta). Voit lisätä
+ryhmään kaavamääräyksiä ja lisätietoja ja poistaa minkä tahansa, myös avustajan ehdottaman.
+Ylimpään kenttään **Perustelu** voit kirjoittaa perustelun ennen kuin painat lisäys- tai
+poistopainiketta; se näkyy perusteluissa ja raportissa.
 
-1. Valitse yksikkö ja avaa *2 Ehdotus* → **Lisätiedot**.
-2. Ylhäällä näkyy **päämääräys** (ryhmän ensimmäinen muu kuin sanallinen määräys, esim.
-   *Työpaikkojen alue*). Jos ryhmässä on muitakin ei-sanallisia määräyksiä (esim. suure
-   *Sallittu kerrosala*), valitse kohde kohdasta **Määräys**. Jos ryhmässä on vain sanallinen
-   määräys, valitse ensin kaavamääräyslaji (*Ei sopivaa Katja-koodia*) ja aja muunnos uudelleen.
-3. Luettelo näyttää kohteen lisätiedot: *(avustajan ehdotus)*, *(lisäsit)* tai muutoksen tila
+**Kaavamääräykset** (esim. kaksi käyttötarkoitusta samalle alueelle):
+
+1. Luettelossa ovat ryhmän muut kuin sanalliset määräykset. Ensimmäinen on **päämääräys**.
+   Suureet (esim. *Sallittu kerrosala*) tulevat tekstin numeroarvosta, eivätkä ne ole tässä.
+2. **Lisää**: kirjoita hakusana (esim. "asumisen"), valitse kaavamääräyslaji listasta (kuvaus
+   näkyy alla) ja paina **Lisää kaavamääräys**. Jos päämääräyksellä on pääkäyttötarkoitus ja
+   lisäämäsi koodi on aluevaraus, sekin saa pääkäyttötarkoituksen (opas: sekoittunut
+   käyttötarkoitus määräysyhdistelmänä). Muun kuin aluevarauksen lisäys aluevaraukseen antaa
+   sääntövirheen (tarkistussääntö R-08).
+3. **Poista**: valitse määräys ja paina **Poista kaavamääräys**. Jos poistat päämääräyksen,
+   seuraavasta tulee päämääräys. Samasta painikkeesta voit perua muutoksen tai palauttaa
+   poistamasi (*Palauta kaavamääräys*).
+
+**Lisätiedot** (esim. *ympäristö asettaa toiminnan laadulle erityisiä vaatimuksia*):
+
+1. Valitse kohdasta **Määräys**, mihin määräykseen lisätieto liitetään, jos niitä on useampi
+   (oletus: päämääräys; myös lisätty kaavamääräys tai suure).
+2. Luettelo näyttää kohteen lisätiedot: *(avustajan ehdotus)*, *(lisäsit)* tai muutoksen tila
    (⏳ *lisätään*, *poistetaan* tai *palautetaan, kun ajat uudelleen*; *poistit*).
-4. **Lisää**: kirjoita hakusana kenttään *Lisää lisätieto* (esim. "ympäristö"), valitse listasta
-   (kuvaus näkyy alla) ja paina **Lisää lisätieto**. Jos lisätiedolla on arvo (esim.
-   *käyttötarkoituskohdistus*, *poisluettava käyttötarkoitus*), valitse arvoksi kaavamääräyslaji
-   kentästä *Arvo*. Perustelu on valinnainen ja näkyy perusteluissa ja raportissa.
-5. **Poista**: valitse lisätieto luettelosta ja paina **Poista lisätieto**. Samasta painikkeesta
-   voit perua tallennetun muutoksen (*Peru lisäys*, *Peru poisto*) tai palauttaa poistamasi
-   (*Palauta lisätieto*).
-6. Paina **Aja uudelleen muutoksin** (tai *Aja uudelleen ratkaisuin*). Muutos näkyy rakenteessa,
-   perusteluissa (*Käyttäjä lisäsi lisätiedon …*), raportissa ja Ryhti-JSONissa.
+3. **Lisää**: kirjoita hakusana kenttään *Lisää lisätieto* (esim. "ympäristö" tai "osuus"),
+   valitse listasta (kuvaus näkyy alla) ja anna tarvittaessa arvo:
+   - **koodi** (*käyttötarkoituskohdistus*, *poisluettava käyttötarkoitus*): valitse
+     kaavamääräyslaji listasta;
+   - **luku** (*käyttötarkoituksen osuus kerrosalasta* % tai k-m², *osuus rakennustilavuudesta*,
+     *osuus maapinta-alasta*): positiivinen kokonaisluku, yksikkö näkyy kentän vieressä;
+   - **arvoväli** (*kerrokset, joita määräys koskee*, vain asemakaavassa): alku ja loppu, esim.
+     1–1;
+   - **aikaväli** (*väliaikainen määräys*): alkamis- ja päättymispäivä.
+
+   Paina **Lisää lisätieto**. Jos lisäät saman lisätiedon uudella luvulla, uusi arvo korvaa
+   vanhan.
+4. **Poista**: valitse lisätieto ja paina **Poista lisätieto**; perua tai palauttaa voi samasta
+   painikkeesta.
+
+Paina lopuksi **Aja uudelleen muutoksin** (tai *Aja uudelleen ratkaisuin*). Muutos näkyy
+rakenteessa (esim. *Käyttötarkoituksen osuus kerrosalasta (%): 30 %*), perusteluissa
+(*Käyttäjä lisäsi …*), raportissa ja Ryhti-JSONissa.
 
 Huomaa:
 
-- Valittavissa ovat kaavatason voimassa olevat lisätiedon lajit ilman otsikkotason koodeja.
-  Lajit, joiden arvo on luku, arvoväli tai aikaväli (esim. *käyttötarkoituksen osuus
-  kerrosalasta*, *väliaikainen määräys*) tai jonka koodisto ei ole tietopohjassa (*rakennusluvan
-  peruste*), eivät vielä ole valittavissa.
+- Valittavissa ovat kaavatason voimassa olevat koodit ilman otsikkotason koodeja. Kaavamääräyksinä
+  eivät ole tarjolla sanalliset määräykset eivätkä suureet. *Rakennusluvan peruste* ei ole
+  valittavissa, koska sen arvon koodisto ei ole tietopohjassa.
+- Jos ryhmässä on vain sanallinen määräys, valitse ensin kaavamääräyslaji (*Ei sopivaa
+  Katja-koodia*) ja aja muunnos uudelleen.
 - Muutos koskee vain tätä merkintää. Se säilyy uudelleenajoissa ja tallentuu muunnosprojektiin,
   ja se palautuu, kun avaat aiemman muunnoksen. Päämääräykseen tehty muutos säilyy, vaikka
   vaihtaisit kaavamääräyslajia. Numeroidut alakohdat (esim. *1. HERVANNAN ALUE*) saavat
-  yläkohdan rakenteen muutoksineen; perustelu kertoo sen, ja alakohdan lisätietoja voi muuttaa
+  yläkohdan rakenteen muutoksineen; perustelu kertoo sen, ja alakohdan rakennetta voi muuttaa
   erikseen.
 - Tarkistussäännöt tarkistavat tuloksen, eikä avustaja estä ristiriitaista muutosta. Esimerkiksi
-  aluevarauksen pääkäyttötarkoituksen poisto antaa virheen (tarkistussääntö R-08), ja suureeseen
-  sallitaan vain *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (R-05). Korjaa
-  poistamalla tai palauttamalla.
+  aluevarauksen pääkäyttötarkoituksen poisto antaa virheen (R-08), suureeseen sallitaan vain
+  *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (R-05), ja lisätiedolla on oltava
+  lajinsa edellyttämä arvo (R-21). Korjaa poistamalla tai palauttamalla.
 - Kirjaintunnus: jos muokattu koodiyhdistelmä vastaa liitteen 4 riviä, tunnus otetaan siltä
-  riviltä (esim. *Teollisuusalue* + *ympäristö asettaa …* → TY). Muuten käytetään sen rivin
-  tunnusta, josta rakenne tuli (esim. TP), ja perustelu kehottaa tarkistamaan sen.
+  riviltä (esim. *Teollisuusalue* + *Varastoalue* → T, *Teollisuusalue* + *ympäristö asettaa …* →
+  TY). Muuten käytetään sen rivin tunnusta, josta rakenne tuli (esim. TP), ja perustelu kehottaa
+  tarkistamaan sen.
+- Arho-kirjastoon ei vielä viedä arvovälejä eikä aikavälejä (Ryhti-JSONiin viedään).
 - **Muokattua ryhmää ei lähetetä kielimallille.** Jos ryhmälle on aiempi kielimallin vastaus, se
   käytetään uudelleen ilman kustannusta ja muutokset tehdään sen päälle. Voimassa olevan
   määräyksen sanallinen teksti säilyy aina ennallaan.
@@ -296,11 +321,11 @@ sääntötunniste on sulkeissa. Tarvitset Syken avaimen (luku 2).
 ## 9 Aiemman muunnoksen jatkaminen
 
 *1 Syöte → Avaa aiempi muunnos (*.kma.json)*: projekti avautuu ratkaisuineen,
-lisätietojen muutoksineen ja linjausvalintoineen. Yhden määräyksen syöte palautuu kenttiin;
+rakenteen muutoksineen ja linjausvalintoineen. Yhden määräyksen syöte palautuu kenttiin;
 liitetty teksti liitetään uudelleen. *Muunna* tai *Aja uudelleen ratkaisuin* säilyttää
 ratkaisut ja muutokset ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää
-syötteen, ratkaisut, muutokset ja tuloksen. Version 0.3.4 projekteja ei voi avata vanhemmilla
-versioilla (projektin muoto 2); vanhemmat projektit avautuvat.
+syötteen, ratkaisut, muutokset ja tuloksen. Version 0.3.5 projekteja ei voi avata vanhemmilla
+versioilla (projektin muoto 3); vanhemmat projektit avautuvat.
 
 Komentorivillä `kma convert … --projekti aiempi.kma.json` käyttää aiemman projektin ratkaisut ja
 muutokset. Asetustiedostoon voi kirjoittaa muutokset kenttään `muokkaukset`, esim.
@@ -314,9 +339,15 @@ muokkaukset:
     lisaa: kayttotarkoituskohdistus
     arvo: asuinpientaloalue
     maarays: sallittuKerrosala   # oletus: päämääräys
+  - otsikko: "SEKOITTUNUT ALUE"
+    lisaa_maarays: asumisenAlue  # toinen käyttötarkoitus
+  - otsikko: "SEKOITTUNUT ALUE"
+    lisaa: kayttotarkoituksenOsuusKerrosalastaPros
+    arvo: 30                     # luku; arvoväli [1, 2]; aikaväli {alku: 2027-01-01, loppu: 2030-12-31}
 ```
 
-(`poista: <laji>` poistaa lisätiedon; `tunnus` tunnistaa merkinnän otsikon lisäksi.)
+(`poista: <laji>` poistaa lisätiedon ja `poista_maarays: <laji>` kaavamääräyksen; `tunnus`
+tunnistaa merkinnän otsikon lisäksi.)
 
 ## 10 Tunnetut rajoitukset
 
@@ -324,9 +355,8 @@ muokkaukset:
   jäsennystaulukko tulevat palautteen mukaan.
 - Rakenteeseen vaikutetaan ratkaisuilla, linjausvalinnoilla, kaavamääräyslajin valinnalla
   koodistosta (kun sopivaa Katja-koodia ei ole) ja lisätietojen lisäyksellä ja poistolla.
-  Useamman kaavamääräyslajin valinta, otsikon, kirjaintunnuksen ja geometrian muokkaus sekä
-  lisätiedot, joiden arvo on luku tai väli, puuttuvat vielä. Lisätietojen muutos koskee vain
-  yhtä merkintää (ei laajuutta *kaikki samankaltaiset*).
+  Otsikon, kirjaintunnuksen ja geometrian muokkaus sekä suureen lisäys käsin puuttuvat vielä.
+  Rakenteen muutos koskee vain yhtä merkintää (ei laajuutta *kaikki samankaltaiset*).
 - Laadintatilan muotoiluehdotuksia ei ole.
 - Välityspalvelinta ei ole testattu (tällä työasemalla sitä ei tarvita).
 - Käyttöliittymä on vain suomeksi.

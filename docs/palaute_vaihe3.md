@@ -168,6 +168,55 @@ Kokeile (versio 0.3.4), käynnistä ensin QGIS uudelleen:
 
 Kokeilija: kaikki askeleet toimivat (keskustelussa 29.11.2026).
 
+### P3-01 jatko 2 (versio 0.3.5): arvot ja useampi kaavamääräys
+
+Kokeilija piti tarpeellisina (keskustelussa 29.11.2026) kahta 0.3.4:stä puuttunutta asiaa:
+lisätietoja, joiden arvo on luku, arvoväli tai aikaväli, ja useamman kaavamääräyksen
+(esim. kaksi käyttötarkoitusta) valintaa. Laajuutta *kaikki samankaltaiset* ei tarvita.
+
+Tehty 29.11.2026 ([ADR-0020](adr/0020-arvolliset-lisatiedot-ja-kaavamaaraysten-lisays.md)):
+
+- Välilehden nimi on nyt **Muokkaa** (ennen *Lisätiedot*). Siinä on osiot **Kaavamääräykset** ja
+  **Lisätiedot**.
+- *Kaavamääräykset*: kaavamääräyslajin voi lisätä samasta listasta kuin K5:ssä ja poistaa mikä
+  tahansa (myös päämääräys); poistetun voi palauttaa. Lisätty aluevaraus saa saman
+  pääkäyttötarkoituksen kuin päämääräys, joten esim. *Työpaikkojen alue* + *Asumisen alue* on
+  sääntöjen mukainen.
+- *Lisätiedot*: arvoksi voi antaa luvun (esim. *käyttötarkoituksen osuus kerrosalasta* 30 %),
+  arvovälin (*kerrokset, joita määräys koskee*, asemakaava) tai aikavälin (*väliaikainen
+  määräys*). Uusi luku korvaa vanhan. Lisätiedon voi liittää myös lisättyyn kaavamääräykseen.
+- Uusi tarkistussääntö R-21: lisätiedolla on lajinsa edellyttämä arvo ja arvotyyppi.
+- Syken testiympäristö hyväksyi 29.11.2026 prosentti-, k-m²- ja aikaväliarvot sekä kaksi
+  käyttötarkoitusta ilman havaintoja. Kerroksille Syke hyväksyy vain arvotyypin `NumericRange`,
+  ja avustaja käyttää sitä.
+- Arho-kirjastoon ei vielä viedä arvovälejä eikä aikavälejä (kentät varmistetaan T-14:ssä).
+
+Kokeile (versio 0.3.5), käynnistä ensin QGIS uudelleen:
+
+1. Muunna sama voimassa oleva määräys kuin edellä ja valitse kaavamääräyslajiksi *Työpaikkojen
+   alue* (askeleet 1–2 edellä). Avaa välilehti **Muokkaa**.
+2. *Kaavamääräykset*: kirjoita hakukenttään "asumisen", valitse *Asumisen alue* ja paina
+   **Lisää kaavamääräys**. Luetteloon tulee rivi, jossa on ⏳.
+3. *Lisätiedot*: kirjoita hakukenttään "osuus", valitse *Käyttötarkoituksen osuus kerrosalasta
+   (%)*, kirjoita lukukenttään 30 (yksikkö % näkyy vieressä) ja paina **Lisää lisätieto**.
+4. Kirjoita "väliaikainen", valitse *Väliaikainen määräys*, anna alkamis- ja päättymispäivä ja
+   paina **Lisää lisätieto**.
+5. Paina **Aja uudelleen muutoksin**. *Ehdotus*-välilehden rakenteessa pitäisi näkyä
+   *Työpaikkojen alue (Pääkäyttötarkoitus; …; Käyttötarkoituksen osuus kerrosalasta (%): 30 %;
+   Väliaikainen määräys: …)* ja *Asumisen alue (Pääkäyttötarkoitus)*, eikä sääntövirheitä
+   pitäisi olla. Muokkaa-välilehdellä kohdan **Määräys** valikosta voi nyt valita myös *Asumisen
+   alue*.
+6. *Ryhti-JSON*: lisätiedoilla on arvot (`PositiveNumeric` 30 %, `TimePeriodDateOnly`).
+   Halutessasi validoi Syken testiympäristössä (*3 Vienti*).
+7. Poista *Asumisen alue* (valitse rivi, **Poista kaavamääräys**) ja aja uudelleen.
+
+| Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
+|---|---|---|
+| 1–2 Kaavamääräyksen lisäys | | |
+| 3–4 Luku ja aikaväli | | |
+| 5–6 Uudelleenajo, rakenne ja Ryhti-JSON | | |
+| 7 Kaavamääräyksen poisto | | |
+
 ## T-01 Kokeilu
 
 ### A. Asennus ja käynnistys
