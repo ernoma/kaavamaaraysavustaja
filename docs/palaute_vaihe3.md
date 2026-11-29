@@ -160,11 +160,13 @@ Kokeile (versio 0.3.4), käynnistä ensin QGIS uudelleen:
 
 | Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
 |---|---|---|
-| 1–3 Koodi ja Lisätiedot-välilehti | | |
-| 4–5 Lisätiedon lisäys ja uudelleenajo | | |
-| 6–7 Poisto, palautus ja arvo | | |
-| 8 Tallennus ja avaus | | |
-| 9 Kapea telakka | | |
+| 1–3 Koodi ja Lisätiedot-välilehti | kyllä | kokeiltu 29.11.2026 (versio 0.3.4) |
+| 4–5 Lisätiedon lisäys ja uudelleenajo | kyllä | |
+| 6–7 Poisto, palautus ja arvo | kyllä | |
+| 8 Tallennus ja avaus | kyllä | |
+| 9 Kapea telakka | kyllä | |
+
+Kokeilija: kaikki askeleet toimivat (keskustelussa 29.11.2026).
 
 ## T-01 Kokeilu
 
