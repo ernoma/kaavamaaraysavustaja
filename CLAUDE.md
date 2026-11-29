@@ -4,10 +4,17 @@ Ohjeet tekoälyavusteiselle kehitykselle tässä säilössä. Kokonaiskuva ja va
 [`docs/Toteutussuunnitelma_Kaavamaaraysavustaja.md`](docs/Toteutussuunnitelma_Kaavamaaraysavustaja.md).
 Arkkitehtuuripäätökset: [`docs/adr/`](docs/adr/).
 
-Kaavamääräysavustaja muuntaa sanalliset kaava- ja yleismääräykset Katja-asetuksen
-(YM 311/2024) mukaisiksi kaavamääräysryhmiksi: Ryhti-JSONiksi ja valinnaisesti Arhon
-kaavamääräysryhmäkirjastoksi (YAML). Käyttöliittymäteksti on suomeksi, koodi englanniksi;
+Kaavamääräysavustaja muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka
+Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja: Ryhti-JSONiksi ja valinnaisesti
+Arhon kaavamääräysryhmäkirjastoksi (YAML). Käyttöliittymäteksti on suomeksi, koodi englanniksi;
 alla jokaisesta termistä molemmat.
+
+**Vaatimukset (ADR-0024, päätös 30.11.2026):** vaatimukset määrittelevät vain Ryhti
+(validointisäännöt ja tietomääritykset), kansalliset koodistot (koodistot.suomi.fi) ja
+kansallinen kaavatietomalli (tietomallit.suomi.fi). Ristiriidassa noudatetaan muotoa, jonka Ryhdin
+validointipalvelu hyväksyy, ja Ryhdin ja koodiston ristiriidasta ilmoitetaan käyttäjälle
+selvästi. Katja-asetus liitteineen, opas ja muistio eivät ole vaatimuksia, eikä niiden
+ristiriitoja näytetä käyttäjälle. Liitteen 4 vakiomääräysluettelo on vain ehdotusten lähde.
 
 Avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat, vaiheyleiskaavat,
 osayleiskaavat). Käyttäjätestaus, kokeiluohjeet ja esimerkit keskittyvät nyt yleiskaavoihin;
@@ -106,7 +113,13 @@ kehotteet, Ryhti-skeema ja linjaukset. Tietopohja on niiden yhdistelmä, jolla o
 (esim. TP-2026.11-3) ja manifesti tarkistussummineen.
 
 **Vakiomääräysluettelo (standard regulation list)**:
-Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`).
+Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`). Ehdotusten lähde
+(otsikot, kirjaintunnukset, koodiyhdistelmät), ei vaatimus (ADR-0024).
+
+**Ryhdin ja koodiston ristiriita (Ryhti–codelist conflict)**:
+Tapaus, jossa Ryhdin validointipalvelu hyväksyy muodon, jonka kansallinen koodisto rajaa pois
+(tai päinvastoin), esim. poistunut koodi tai määrityshierarkian ulkopuolinen koodi. Avustaja
+noudattaa Ryhtiä ja ilmoittaa ristiriidasta käyttäjälle selvästi; ei sääntövirhe (ADR-0024).
 
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
@@ -156,6 +169,12 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
 10. **Ei Arho-riippuvuutta.** Mikään toiminto tai hyväksymiskriteeri ei saa edellyttää Arhoa,
     Arhon tietokantaa tai kaavoittajien työpanosta ennen vaiheita 5–6 (ADR-0012). Arhon
     kirjasto-YAML on valinnainen vientimuoto.
+11. **Vaatimukset Ryhdistä, koodistoista ja kaavatietomallista (ADR-0024).** Säännön, virheen,
+    varoituksen tai huomion peruste on Ryhdin validointisääntö tai tietomääritys, kansallinen
+    koodisto tai kansallinen kaavatietomalli; Katja-asetus, liite 4, opas tai muistio ei riitä.
+    Ristiriidassa ratkaisee Ryhdin validointipalvelun hyväksymä muoto, todettuna Syken
+    testiympäristössä (päivä ja tulos kirjataan). Ryhdin ja koodiston ristiriidat ovat dataa
+    tietopohjassa, ja niistä ilmoitetaan käyttäjälle selvästi erillään sääntövirheistä.
 
 ## Komennot
 

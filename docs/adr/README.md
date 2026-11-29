@@ -10,7 +10,7 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0003](0003-tietopakettien-muoto.md) | Tietopakettien muoto ja rakentaminen | hyväksytty |
 | [0004](0004-api-avaimet-qgsauthmanagerissa.md) | API-avaimet QgsAuthManagerissa | hyväksytty, testattu QGIS 3.44.7:ssä |
 | [0005](0005-kielimalliadapteri-ja-rakenteinen-tuloste.md) | Kielimalliadapteri ja rakenteinen tuloste | hyväksytty, live-ajo tehty |
-| [0006](0006-liitteen-4-korjaukset-erillisessa-tiedostossa.md) | Liitteen 4 korjaukset erillisessä tiedostossa | hyväksytty |
+| [0006](0006-liitteen-4-korjaukset-erillisessa-tiedostossa.md) | Liitteen 4 korjaukset erillisessä tiedostossa | hyväksytty (liite 4 on ehdotusten lähde, ei vaatimus: ADR-0024) |
 | [0007](0007-voimassa-olevat-maaraykset-uusien-kaavojen-pohjaksi.md) | Voimassa olevat määräykset uusien kaavojen pohjaksi, ei VOOKA-toimitusta Ryhtiin | hyväksytty |
 | [0008](0008-linjaukset-kayttajan-valintoina-lukittavissa.md) | Linjaukset käyttäjän valintoina, jotka voidaan lukita | hyväksytty |
 | [0009](0009-syotteen-muoto-ja-normalisointi.md) | Syötteen muoto: tekstitiedosto, ohjerivit ja normalisoinnin erolista | hyväksytty |
@@ -19,7 +19,7 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0012](0012-itsenainen-qgis-tyokalu-ensin.md) | Itsenäinen QGIS-työkalu ensin, Arho ja kaavoittajat myöhemmin | hyväksytty |
 | [0013](0013-hybridiputki-kehotteet-ja-kustannus.md) | Hybridiputki, kehotteet datana, kustannusarvio ja Mistral-adapteri | hyväksytty |
 | [0014](0014-tulkintakysymysten-ratkaisut-ja-paatosloki.md) | Tulkintakysymysten ratkaisut ja päätösloki muunnosprojektissa | hyväksytty |
-| [0015](0015-otsikkolinjaus-l15-ja-l04-r12.md) | Otsikkolinjaus L-15 sekä L-04:n ja R-12:n suhde | hyväksytty |
+| [0015](0015-otsikkolinjaus-l15-ja-l04-r12.md) | Otsikkolinjaus L-15 sekä L-04:n ja R-12:n suhde | hyväksytty (oppaaseen perustuva otsikkopoikkeus ja R-12:n peruste muuttuvat: ADR-0024) |
 | [0016](0016-kokeiltava-kayttoliittyma-ja-uudet-maaraykset-ensin.md) | Kokeiltava käyttöliittymä ja uusien määräysten muunnos ensin | hyväksytty |
 | [0017](0017-telakka-laadintatila-ja-kehote-v3.md) | Kokeiltava telakka, laadintatilan käsittely ja kehote v3 | hyväksytty |
 | [0018](0018-palautekierros-1-selkokieli-ja-linjauksen-vaihto.md) | Palautekierros 1: selkokieli, linjauksen vaihto kortista ja vienti ilman korvaamista | hyväksytty |
@@ -28,3 +28,4 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0021](0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md) | Arvotyypit ja yksiköt Arhon asetuksista, aikaväli ja väliaikainen määräys | hyväksytty (T-18 kohdat 3–4 vahvistettu 30.11.2026) |
 | [0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md) | Käyttäjän versio ja kaavamääräysryhmän muokkaus telakassa Arhon lomakkeen tapaan | hyväksytty (korvaa ADR-0019:n ja ADR-0020:n muutosluettelon telakassa) |
 | [0023](0023-muokkauksesta-hyvaksytyiksi-muunnoksiksi-ja-sanastoon.md) | Muokkauksesta takaisin muunnokseen: hyväksytyt muunnokset, sanastoehdotukset ja mittari | hyväksytty |
+| [0024](0024-vaatimusten-lahteet-ryhti-koodisto-ja-kaavatietomalli.md) | Vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli; Katja-asetus ei ole vaatimus | hyväksytty, toteutus odottaa |

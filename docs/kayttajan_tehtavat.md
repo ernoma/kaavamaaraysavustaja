@@ -64,7 +64,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 |---|---|---|---|---|
 | T-10 | Testiaineiston vahvistus (`tila: vahvistettu`) ja mittarien uusinta. | vaihe 5 | odottaa | `tests/golden/*_odotetut.yaml` |
 | T-11 | Linjausten lukitus, erityisesti L-04, L-05 ja L-15 (ADR-0015). | vaihe 5 | odottaa | `knowledge/org/tampere/linjaukset.yaml`; ADR-0008, ADR-0010 |
-| T-12 | Liitteen 4 korjausten vahvistus (`vahvistettava: true`). | vaihe 5 | odottaa | [vaihe0_kayttajan_tehtavat.md](vaihe0_kayttajan_tehtavat.md) tehtävä 7 |
+| T-12 | Liitteen 4 korjausten vahvistus (`vahvistettava: true`). Arvioidaan uudelleen ADR-0024:n toteutuksessa: liite 4 on ehdotusten lähde, ei vaatimus, joten vahvistus koskee enää ehdotusten laatua. | vaihe 5 | odottaa | [vaihe0_kayttajan_tehtavat.md](vaihe0_kayttajan_tehtavat.md) tehtävä 7 |
 | T-13 | Koosteen tekstin tarkistus alkuperäisiä kaava-asiakirjoja vasten. | vaihe 5 | odottaa | suunnitelma luku 3.7 |
 | T-22 | **Hyväksytyt muunnokset**: linjauksista vastaava (kaavoittajat) käy läpi käyttäjän versioista viedyt ehdotukset (`*_hyvaksyttavat.yaml`) ja hyväksyy valitut (`python tools/approve_conversions.py <tiedosto> --hyvaksyja <yksikkö>`); hyväksyjäksi yksikkö tai rooli, ei henkilön nimeä. Sen jälkeen tietopohja rakennetaan ja arviointi ajetaan uudelleen. Päätä myös, kuka hyväksyy ennen vaihetta 5 (esim. paikkatietoasiantuntija kokeiluna). | vaihe 5 (kokeiluna jo vaiheessa 3) | odottaa | [ADR-0023](adr/0023-muokkauksesta-hyvaksytyiksi-muunnoksiksi-ja-sanastoon.md); `knowledge/org/tampere/hyvaksytyt.yaml` |
 

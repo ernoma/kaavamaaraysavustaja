@@ -1,11 +1,11 @@
 # Kaavamääräysavustaja – toteutussuunnitelma
 
-*Työkalu sanallisten kaava- ja yleismääräysten muuntamiseen Katja-asetuksen mukaiseen rakenteiseen muotoon (Ryhti-JSON) QGISissa, valinnaisesti myös Arho-yhteensopiviksi kaavamääräysryhmiksi*
+*Työkalu sanallisten kaava- ja yleismääräysten muuntamiseen rakenteiseen muotoon (Ryhti-JSON), jonka Ryhti hyväksyy ja joka noudattaa kansallisia koodistoja, QGISissa, valinnaisesti myös Arho-yhteensopiviksi kaavamääräysryhmiksi*
 
 | | |
 |---|---|
-| Versio | 0.3 – vaiheen 3 painotus päivitetty vaiheen 2 jälkeen: kokeiltava käyttöliittymä ja uudet määräykset ensin (ADR-0016) |
-| Päivämäärä | 22.11.2026 |
+| Versio | 0.4 – vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli; Katja-asetus ei ole vaatimus (ADR-0024). Aiemmin 0.3: kokeiltava käyttöliittymä ja uudet määräykset ensin (ADR-0016) |
+| Päivämäärä | 30.11.2026 |
 | Työnimi | Kaavamääräysavustaja (nimi tarkentuu) |
 | Toteutus | yksi kehittäjä tekoälyavusteisesti; päävastuullinen käyttäjä paikkatietoasiantuntija; kaavoittajat sisällön asiantuntijoina vaiheesta 5 alkaen |
 | Pohja-aineisto | säilön `lahtoaineistot/`-kansio (liite C) ja Arho-lisäosan lähdekoodi ([GispoCoding/arho-qgis-plugin](https://github.com/GispoCoding/arho-qgis-plugin)) |
@@ -17,6 +17,14 @@
 - Tampereen voimassa olevista yleiskaavoista on **vektorimuotoiset kaavakohteet**, joten muunnetut kaavamääräysryhmät voidaan myöhemmin kytkeä geometrioihin.
 - **Määräystekstit saa lähettää kielimallille, kaava-PDF:iä ei.** Käyttäjä kopioi merkintöjen otsikot ja määräystekstit sovellukseen (tai teksti poimitaan PDF:stä paikallisesti). Claude API:n tilalle on voitava vaihtaa esim. Mistral API tai vastaava.
 - Toteutuksen tekee **yksi kehittäjä tekoälyavusteisesti**.
+
+**Vaatimusten lähteet (vahvistettu 30.11.2026, ADR-0024):**
+
+- Avustajan noudattamat vaatimukset määrittelevät **Ryhti** (validointisäännöt ja tietomääritykset), **kansalliset koodistot** (koodistot.suomi.fi) ja **kansallinen kaavatietomalli** (tietomallit.suomi.fi).
+- Ristiriidassa noudatetaan muotoa, jonka **Ryhdin validointipalvelu hyväksyy**. Ryhdin ja koodiston ristiriidasta ilmoitetaan käyttäjälle selvästi.
+- **Katja-asetus liitteineen, opas ja muistio eivät ole vaatimuksia**, eikä niiden ristiriidoilla ole merkitystä käyttäjälle. Liitteen 4 vakiomääräysluettelo on ehdotusten lähde.
+
+Suunnitelman aiemmat kohdat, joissa Katja-asetus tai opas esitetään vaatimuksena (esim. luku 3.4 ja liitteen B lähteet), tulkitaan tämän mukaan ja päivitetään toteutuksen yhteydessä.
 
 ---
 
@@ -51,7 +59,7 @@ Liitteet: [A Hakemistorakenne](#liite-a-hakemistorakenne) · [B Sääntöluettel
 1. ottaa vastaan merkintöjen otsikot ja määräystekstit (kirjoitettuna, PDF:stä kopioituna tai PDF:stä paikallisesti poimittuna) ja jäsentää ne määräysyksiköiksi
 2. tunnistaa ensin sääntöpohjaisesti kaiken, minkä voi: Katja-asetuksen liitteen 4 vakiomääräykset, Tampereen aiemmin hyväksymät tulkinnat sekä numeroarvot ja yksiköt
 3. käyttää kielimallia (aluksi Claude, vaihdettavissa esim. Mistraliin) vain jäljelle jäävään tulkintaan. Malli voi valita vain voimassa olevista koodiarvoista, ja sen on perusteltava valintansa lainauksilla lähdetekstistä.
-4. tarkistaa jokaisen ehdotuksen sääntömoottorilla (Katja, oppaan säännöt, Ryhdin validointisäännöt)
+4. tarkistaa jokaisen ehdotuksen sääntömoottorilla (Ryhdin validointisäännöt ja tietomääritykset, kansalliset koodistot ja kaavatietomalli; ADR-0024) ja ilmoittaa selvästi, jos Ryhti ja koodisto ovat ristiriidassa
 5. näyttää käyttäjälle ehdotuksen kaavoittajan kielellä sekä perustelut, varmuusasteen ja **tulkintakysymykset**. Käyttäjän vastaukset tallentuvat muunnoskohtaisina valintoina, ja kun Tampere päättää, ne lukitaan **linjauksiksi**, joita sovelletaan jatkossa automaattisesti.
 6. kytkee kaavamääräysryhmät QGISissa voimassa olevien kaavojen vektoriaineistoon
 7. vie tuloksen Ryhti-JSONiksi, muunnosraportiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi (YAML). Tulos validoidaan paikallisesti ja halutessa Syken julkisella validointirajapinnalla.
@@ -80,12 +88,16 @@ Liitteet: [A Hakemistorakenne](#liite-a-hakemistorakenne) · [B Sääntöluettel
   - [Opas tietomallimuotoisten kaavamääräysten laatimiseen](<../lahtoaineistot/katja/Liite 1_LUONNOS_Opas tietomallimuotoisten kaavamääräysten laatimiseen.pdf>) on luonnos (16.2.2026).
   - Ryhdin rajapintaan tulee muutoksia kuukausijulkaisuina (esim. 2026-release-11).
   - Arho kehittyy aktiivisesti; esimerkiksi kirjastojen tiedostomuodolla on versionumero (`format_version`).
+- **Vaatimusten etusija avustajassa (ADR-0024)**
+  - Vaatimukset: Ryhti (validointisäännöt ja tietomääritykset), kansalliset koodistot ja kansallinen kaavatietomalli.
+  - Ryhdin validointipalvelun hyväksymä muoto ratkaisee ristiriidan. Ryhdin ja koodiston ristiriidoista ilmoitetaan käyttäjälle.
+  - Katja-asetus liitteineen, opas ja muistio ovat taustatietoa ja ehdotusten lähde (liite 4), eivät vaatimuksia.
 
 ### 2.2 Tavoitteet
 
 | # | Tavoite |
 |---|---|
-| T1 | Muuntaa voimassa olevien kaavojen sanalliset kaava- ja yleismääräykset Katja-asetuksen mukaiseen rakenteiseen muotoon niin, että alkuperäinen oikeudellinen sisältö säilyy muuttumattomana. |
+| T1 | Muuntaa voimassa olevien kaavojen sanalliset kaava- ja yleismääräykset rakenteiseen muotoon, jonka Ryhti hyväksyy ja joka noudattaa kansallisia koodistoja (ADR-0024), niin, että alkuperäinen oikeudellinen sisältö säilyy muuttumattomana. |
 | T2 | Perustella jokainen muunnospäätös ymmärrettävästi: miksi juuri tämä koodi, lisätieto, otsikko ja kirjaintunnus. |
 | T3 | Tunnistaa monitulkintaiset kohdat, esittää vaihtoehdot seurauksineen ja antaa käyttäjän ratkaista ne. Ratkaisut hyödynnetään jatkossa. |
 | T4 | Tukea uusien määräysten laatimista: kaavoittaja kirjoittaa sisällön, avustaja ehdottaa rakenteen, Katja-otsikon ja kirjaintunnuksen sekä huomauttaa ristiriidoista. |
@@ -166,9 +178,13 @@ Taulukossa on laatuongelmia (oma tarkistus 22.11.2026). Yleiskaavavälilehdellä
 
 Lisäksi joillakin riveillä koodi on koodistossa olemassa, mutta vastaavuus on semanttisesti epäilyttävä, esim. *LV Venesatama → kanava*. Asemakaava- ja maakuntakaavavälilehdillä on vastaavia havaintoja. **Johtopäätös:** tietopaketin rakentaja tarkistaa taulukon koodistoja vasten ja tuottaa laaturaportin. Korjaukset kirjataan erilliseen, perusteltuun korjaustiedostoon eikä alkuperäistä muokata.
 
+**ADR-0024:** liite 4 on ehdotusten lähde, ei vaatimus. Kun taulukko on ristiriidassa koodiston tai Ryhdin kanssa, koodisto ja Ryhti ratkaisevat, eikä ristiriitaa näytetä käyttäjälle. Laaturaportti on kehittäjän työkalu.
+
 ### 3.4 Oppaan ja asetuksen säännöt
 
-Oppaasta saadaan suoraan sääntömoottorin sisältö (kokonaisluettelo liitteessä B). Keskeisimmät:
+**ADR-0024 (30.11.2026):** opas ja asetus eivät ole vaatimuksia. Alla olevista jäävät voimaan vain ne, joille on peruste Ryhdin validointisäännöistä tai tietomäärityksistä, kansallisista koodistoista tai kaavatietomallista; muut poistuvat sääntömoottorista toteutuksen yhteydessä. Luettelo kuvaa lähtötilannetta.
+
+Oppaasta saatiin sääntömoottorin ensimmäinen sisältö (kokonaisluettelo liitteessä B). Keskeisimmät:
 
 - Jokaisella kaavamääräyksellä on vähintään yksi kaavamääräyslaji (3.1).
 - Sanallisella määräyksellä on aina vähintään yksi sanallisen määräyksen laji (3.2).
@@ -194,6 +210,7 @@ Oppaasta saadaan suoraan sääntömoottorin sisältö (kokonaisluettelo liittees
   Avustaja toteuttaa nämä säännöt paikallisesti ja käyttää samoja selkokielisiä viestejä.
 - **Syken julkinen validointirajapinta** (Ryhti Plan Public Validate API): `POST https://api.ymparisto.fi/ryhti/plan-public/api/Plan/Validate?planType=…&administrativeAreaIdentifiers=…` validoi yksittäisen kaavan ilman kaava-asiaa. API-avain (`Ocp-Apim-Subscription-Key`) saadaan rekisteröitymällä osoitteessa api-developer.ymparisto.fi (testiportaali api-test-developer.ymparisto.fi). → **Validointi onnistuu ilman Arhon taustajärjestelmää** (luku 6.11).
 - Arhon taustajärjestelmä validoi kaavan ja lähettää sen Ryhtiin. Tämä on olemassa oleva toiminto.
+- **Ryhti ja koodisto eivät ole aina yhtä mieltä.** Syken testiympäristö ei tunnistanut poistunutta koodia eikä tarkista kaavalajin määrityshierarkiaa (22.11.2026). Se hyväksyy väliaikaisen määräyksen ilman aikaväliä ja muulle kuin määräaikaiselle kaavamääräykselle (29.11.2026), vaikka koodien kuvaukset ohjaavat toisin. ADR-0024: Ryhdin hyväksymä muoto ratkaisee, ja ristiriidasta ilmoitetaan käyttäjälle. Tunnetut ristiriidat: ADR-0024.
 
 ### 3.6 Arho-lisäosa
 
@@ -254,6 +271,7 @@ Samaan aikaan liitteen 4 taulukko viittaa jo nyt poistuneisiin koodeihin, opas o
 | P9 | **Tietojen minimointi** | Mallille lähetetään vain määräysteksti ja tarvittava konteksti. Lähetettävä sisältö on esikatseltavissa. PDF:iä ei lähetetä. |
 | P10 | **Toimii ilman taustajärjestelmää** | Kaikki toimii työasemalla. Taustapalvelu on myöhempi valinnainen lisä (avainten keskitetty hallinta, yhteinen kirjasto). |
 | P11 | **Itsenäinen ensin, integraatiot sitten** | Lisäosa on paikkatietoasiantuntijan työkalu, joka toimii QGISissa ilman Arhoa ja ilman kaavoittajia. Arho-integraatio ja kaavoittajia edellyttävät tehtävät tehdään vasta, kun lisäosa toimii käytettävästi ja tehokkaasti (ADR-0012). |
+| P12 | **Ryhti ratkaisee** | Vaatimukset tulevat Ryhdistä (validointisäännöt ja tietomääritykset), kansallisista koodistoista ja kaavatietomallista. Ristiriidassa noudatetaan Ryhdin validointipalvelun hyväksymää muotoa, ja Ryhdin ja koodiston ristiriidasta ilmoitetaan käyttäjälle selvästi. Katja-asetus, liite 4, opas ja muistio eivät ole vaatimuksia (ADR-0024). |
 
 ---
 
@@ -475,6 +493,8 @@ Säännöt jaetaan neljään ryhmään:
 
 Jokainen tulos sisältää selkokielisen viestin ja lähdeviitteen.
 
+**ADR-0024:** ryhmä *Katja ja opas* poistuu. Säännön lähde on Ryhti, kansallinen koodisto tai kaavatietomalli, ja Ryhdin hylkäämä muoto on aina virhe. Kun Ryhti hyväksyy muodon, jonka koodisto rajaa pois, tulos ei ole virhe vaan erillinen **ristiriitailmoitus** (mitä Ryhti hyväksyy, mitä koodisto sanoo, mitä avustaja teki). Tunnetut ristiriidat ovat tietopohjassa dataa.
+
 ### 6.8 Kielimalliadapteri ja kehotteet
 
 **Rajapinta (pseudokoodi):**
@@ -580,7 +600,7 @@ Tunnistetut kysymystyypit Tampereen koosteen esimerkein:
 
 1. **Skeemavalidointi**: Ryhdin OpenAPI:n komponenttiskeemoista generoitu JSON Schema, Ryhdin julkaisukohtaisesti versioituna.
 2. **Paikalliset säännöt**: luvun 6.7 sääntömoottori. Toimii ilman verkkoa.
-3. **Syken julkinen validointirajapinta** (valinnainen, käyttäjän oma API-avain): määräysryhmät kääritään testikaavaksi, jossa on synteettiset geometriat ryhmää kohden. Geometria- ja elinkaarisääntöjen virheet suodatetaan pois sääntötunnisteen perusteella. Vaiheesta 4 alkaen validoidaan varsinainen kaava geometrioineen.
+3. **Syken julkinen validointirajapinta** (valinnainen, käyttäjän oma API-avain): määräysryhmät kääritään testikaavaksi, jossa on synteettiset geometriat ryhmää kohden. Geometria- ja elinkaarisääntöjen virheet suodatetaan pois sääntötunnisteen perusteella. Vaiheesta 4 alkaen validoidaan varsinainen kaava geometrioineen. Ryhdin tulos ratkaisee (ADR-0024): jos Syke ja paikallinen tarkistus ovat eri mieltä, avustaja näyttää eron ja kertoo, onko kyse tunnetusta Ryhdin ja koodiston ristiriidasta.
 Kohdat 1–3 riittävät itsenäiseen käyttöön. Arhoon liittyvät tarkistukset tehdään vaiheessa 6:
 
 4. **Arhossa**: tuonnin jälkeen Arhon oma validointi taustajärjestelmän kautta.
@@ -915,7 +935,8 @@ Arviot ovat kehitysviikkoja yhdelle kehittäjälle tekoälyavusteisesti. Paikkat
 | Koosteen teksti poikkeaa alkuperäisestä kaavasta | keski | keski | lähdekaavan kirjaus, tarkistus alkuperäistä vasten, normalisointierojen vahvistus |
 | Kaavoittajat eivät koe avustajaa hyödylliseksi | keski | keski | kaavoittajat mukaan vasta toimivan työkalun kanssa; pilotti, selitettävyys, kaavoittajan kieli teknisen sijaan; työkalu on hyödyllinen paikkatietoasiantuntijalle silloinkin |
 | Kustannukset tai toimittajan hinnoittelu muuttuu | pieni | pieni | sääntöpohjainen ensin, välimuisti, budjettiraja, vaihdettava toimittaja |
-| Kansallinen ohjeistus muuttuu (opas luonnos) | suuri | keski | linjaukset versioituina; säännöt lähdeviitteineen; helppo päivittää |
+| Kansallinen ohjeistus muuttuu (opas luonnos) | suuri | keski | linjaukset versioituina; säännöt lähdeviitteineen; helppo päivittää; opas ei ole vaatimus (ADR-0024) |
+| Ryhti ja kansallinen koodisto ovat ristiriidassa | suuri | keski | Ryhdin hyväksymä muoto ratkaisee; ristiriitaluettelo tietopohjassa testipäivineen; selvä ilmoitus käyttäjälle; tarkistus Syken testiympäristössä Ryhdin julkaisujen jälkeen (ADR-0024) |
 
 ---
 
@@ -949,6 +970,7 @@ Vaiheet 0–2 ovat valmiit (tulokset: [vaihe1_raportti.md](vaihe1_raportti.md), 
 1. Vaihe 3 (ADR-0016): kokeiltava käyttöliittymä on valmis (3a), jolla voi muuntaa sekä uuden että voimassa olevan sanallisen määräyksen (hybridiputki, kustannusarvio, perustelut ja tulkintakysymykset). Paikkatietoasiantuntijan kokeilu ja palaute (`docs/kayttajan_tehtavat.md` T-01, T-02) ohjaavat jatkoa; koko koosteen eräkäsittely ja muokkausnäkymät sen jälkeen.
 2. Paikkatietoasiantuntija tarkistaa testiaineiston kohdat `tarkistettava: true` ja vaiheen 1 vahvistettavat normalisoinnit.
 3. Mistral-vertailu, kun avain on käytettävissä (vaiheen 2 raportin luku 5).
+4. ADR-0024:n toteutus: sääntöjen lähteet Ryhdistä, koodistoista ja kaavatietomallista, Ryhdin ja koodiston ristiriitojen ilmoitus sekä Katja-asetuksen ja oppaan poisto vaatimuksina säännöistä, linjauksista, kysymystyypeistä, kehotteista (v5) ja käyttöliittymästä.
 
 Kaavoittajien tehtävät (testiaineiston vahvistus, linjausten lukitus) ja Arhon latautumistesti odottavat vaiheita 5 ja 6.
 
@@ -976,6 +998,8 @@ kaavamaaraysavustaja/                  # säilö
 ```
 
 ## Liite B: Sääntöluettelo v1
+
+Lähtötilanne. ADR-0024 muuttaa lähteitä: säännöt, joiden ainoa lähde on opas tai Katja-asetus, poistuvat, ja koodistoon perustuvat tapaukset, jotka Ryhti hyväksyy, muuttuvat ristiriitailmoituksiksi. Alustava luokittelu on ADR-0024:ssä, ja ajantasainen luettelo on tiedostossa `knowledge/rules/rules_v1.yaml`.
 
 | Tunniste | Sääntö | Lähde | Vakavuus |
 |---|---|---|---|
