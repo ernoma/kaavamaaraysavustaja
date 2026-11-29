@@ -1,8 +1,9 @@
 # Suunnitelma: kaavamääräysryhmän muokkaus Arhon tapaan
 
 - Tila: **ehdotus 29.11.2026**. **Vaihe A tehty 29.11.2026** (versio 0.3.6,
-  [ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)); vaiheet B–D
-  tekemättä. Käyttäjä päätti luvun 9 kohdat 30.11.2026 (tehtävä T-18): muokkaus telakassa,
+  [ADR-0021](adr/0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md)). **Vaihe B tehty
+  30.11.2026** (versio 0.4.0, [ADR-0022](adr/0022-kayttajan-versio-ja-muokkaus-telakassa.md));
+  vaiheet C–D tekemättä. Käyttäjä päätti luvun 9 kohdat 30.11.2026 (tehtävä T-18): muokkaus telakassa,
   käyttäjän versio, ja kielimallin on voitava käsitellä myös muokattua ryhmää (luku 5).
 - Painotus: avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat,
   vaiheyleiskaavat, osayleiskaavat). Käyttäjätestaus ja esimerkit keskittyvät nyt niihin.
@@ -182,6 +183,20 @@ Toiminnot:
 Telakan nykyinen *Muokkaa*-välilehti (erilliset osiot *Kaavamääräykset* ja *Lisätiedot* sekä
 ⏳-tila) korvautuu tällä. Kapean telakan ulkoasu tarkistetaan kuvakaappauksin kuten ennenkin.
 
+*Tehty vaiheessa B 30.11.2026 (versio 0.4.0, ADR-0022). Toteutus poikkesi luonnoksesta
+seuraavasti:*
+
+- *Hakupuun tilalla on haettava lista, jossa otsikkotason koodit (tai koodin laji, esim.
+  Aluevaraukset) ovat valitsemattomina ryhmäotsikkoina. Lisäys tehdään painikkeella.*
+- *Lisätiedon lisäys avautuu kortin sisään (+ Lisätieto). Alavalikoita otsikkotason koodeittain
+  ei ole, vaan haku kattaa kortille sopivat lisätiedot. Suureelle tarjotaan vain sallitut, ja
+  määräaikaiselle kaavamääräykselle väliaikainen määräys ensin.*
+- *Sanallista määräystä (lähdetekstiä) ei voi poistaa. Rajoituksen poisto jättää sen tekstin
+  sanalliseksi määräykseksi.*
+- *Tyypin vaihto muuttaa geometrian (aluevaraus ja osa-alue → alue). Lomake huomauttaa, jos tyyppi
+  ja pääkäyttötarkoitus ovat ristiriidassa.*
+- *Numeroidut alakohdat eivät enää peri yläkohdan muokkauksia.*
+
 ## 5 Tietomalli ja tallennus: käyttäjän versio
 
 **Ehdotus**: muutosluettelon (ADR-0019 ja ADR-0020) tilalle tulee ryhmäkohtainen **käyttäjän
@@ -206,7 +221,11 @@ täsmää), versiota ei käytetä automaattisesti, vaan käyttäjä päättää.
 Päätös 30.11.2026 (T-18, kohta 2): kaavamääräyksiä ja kaavamääräysryhmiä on voitava käsitellä
 kielimallilla myös silloin, kun niissä on lisätietoja tai käyttäjä on muokannut niitä.
 
-Nykyinen toteutus (0.3.4–0.3.6) ei lähetä käyttäjän muokkaamaa ryhmää kielimallille. Syy on se,
+*Toteutettu vaiheessa B (0.4.0, ADR-0022, kehote v4). Muokattu ryhmä lähetetään automaattisesti
+kuten muut ryhmät, jos se ei ole varma (virheitä, varoituksia tai avoimia kysymyksiä). Painike
+lähettää valitun ryhmän aina.*
+
+Toteutus 0.3.4–0.3.6 ei lähettänyt käyttäjän muokkaamaa ryhmää kielimallille. Syy oli se,
 että kielimallin vastaus korvaa koko ryhmän rakenteen, jolloin käyttäjän muutokset katoaisivat.
 Muokkaamattomat ryhmät lisätietoineen käsitellään kielimallilla jo nyt: malli ehdottaa myös
 lisätietoja, esim. pääkäyttötarkoituksen ja käyttötarkoituskohdistuksen.
@@ -259,6 +278,8 @@ seuraavasti:*
   R-19, eikä Muokkaa-välilehti tarjoa niitä lisätiedon kohteeksi. Väliaikaista määräystä ei
   siksi voi vielä lisätä määräaikaiselle rakentamisrajoitukselle. Asia korjataan ennen vaihetta B
   tai sen yhteydessä (luku 4: väliaikainen määräys ensisijaisesti määräaikaisille).*
+  *Korjattu vaiheessa B (0.4.0): rajoitus on sanallinen kaavamääräys, joka kantaa lähdetekstin
+  ja ottaa osa-alueen, väliaikaisen määräyksen ja lajin. Syke hyväksyi rakenteen (liite B).*
 
 - **Arvotyypit ja yksiköt dataksi Arhon asetusten mukaan.** Arhon `additional_information.yaml`
   (lisätiedot) ja `kaavamaaraykset.yaml` (kaavamääräysten arvot) kopioidaan lähdeaineistoksi
@@ -305,12 +326,12 @@ oppia se:
 | Vaihe | Sisältö | Laajuus |
 |---|---|---|
 | **A** (0.3.6) ✔ tehty 29.11.2026 | Arho-kirjastoon arvovälit (`numeric_range_min/max`), aikavälistä ilmoitus. R-21: väliaikaisen aikaväli huomioksi, uusi huomio väliaikaisesta muussa kuin määräaikaisessa (R-22). Yksiköt Arhon kirjoitusasulla (Syke-tarkistus). Arvotyypit Arhon asetuksista dataksi. ADR-0020:n korjaus. ADR-0021. | pieni; ainoa käyttöliittymämuutos valintaruutu *Anna aikaväli* |
-| **B** (0.4.0) | Muokkaus telakassa Arhon lomakkeen tapaan ja käyttäjän versio (ADR-0022), kielimallin ehdotukset muokatulle ryhmälle (luku 5): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
+| **B** (0.4.0) ✔ tehty 30.11.2026 | Muokkaus telakassa Arhon lomakkeen tapaan ja käyttäjän versio (ADR-0022), kielimallin ehdotukset muokatulle ryhmälle (luku 5): ryhmän tiedot, kaavamääräyskortit (lisäys hakupuusta, poisto, suureen arvo), lisätiedot kortin sisällä arvoineen, sanallisen määräyksen laji, elävä tarkistus, palautus ja ero, siirtymä vanhoista muutosluetteloista; rajoitusmerkinnät (luku 6). Logiikka ytimeen (pytest), ikkuna `plugin/`-kansioon, savutesti ja kuvakaappaukset. | suuri |
 | **C** (0.4.x) | Muokkauksesta takaisin muunnokseen (luku 7): hyväksytyn muunnoksen ehdotus, sanastoehdotukset, raportin mittari. | keskikokoinen |
 | **D** (tarpeen mukaan) | Kaavoitusteema, aihetunniste, ryhmänumero, ruotsinkielinen otsikko, yleismääräysryhmien muokkaus, laajuus *kaikki samankaltaiset*, kielimallin esimerkit. | palautteen mukaan |
 
-Vaihe A tehtiin 29.11.2026 (0.3.6). Vaihe B korvaa telakan nykyisen *Muokkaa*-välilehden, joten
-sen korjaamista (lisätiedot kaavamääräyksittäin, ketjupoisto) ei kannata tehdä erikseen.
+Vaihe A tehtiin 29.11.2026 (0.3.6) ja vaihe B 30.11.2026 (0.4.0, ADR-0022). Kokeilu on tehtävä
+T-20 ([`kayttajan_tehtavat.md`](kayttajan_tehtavat.md)).
 
 ## 9 Päätettävät asiat (T-18)
 
@@ -400,3 +421,14 @@ hylkää ryhmän säännöllä `verbal-regulation-codevalue`, yksiköstä riippu
 | tehokkuusluku 0,6 `k-m2/m2` (`PositiveDecimal`) | hyväksyy |
 | tehokkuusluku 0,6 ilman yksikköä (vertailu) | hyväksyy |
 | keksitty yksikkö `xyz` suureessa ja lisätiedossa | hyväksyy: yksikön kirjoitusasua ei tarkisteta |
+
+Vaihe B, 30.11.2026: rajoitusmerkinnät ja muokatut esimerkkiryhmät.
+
+| Tapaus | Ryhti |
+|---|---|
+| määräaikainen rakentamisrajoitus (osa-alue, väliaikainen) ilman tekstiä ja lajia + erillinen sanallinen määräys | hylkää (`verbal-regulation-codevalue`: rajoitukselta puuttuu sanallisen määräyksen laji) |
+| määräaikainen rakentamisrajoitus tekstein ja lajein (osa-alue, väliaikainen) | hyväksyy |
+| määräaikainen rakentamisrajoitus tekstein ilman lajia | hylkää |
+| rakentamisrajoitus (osa-alue), laji ilman tekstiä | hyväksyy |
+| pelkkä sanallinen määräys aluemaisessa ryhmässä | hylkää (pääkäyttötarkoitus tai osa-alue puuttuu) |
+| avustajan viemät muokatut ryhmät: Työpaikkojen alue + Asumisen alue + osuus 30 %; mrr + väliaikainen (aikavälin kanssa ja ilman) + laji; Työpaikkojen alue + sallittu kerrosala 6 000 `k-m2` käsin | hyväksyy kaikki |

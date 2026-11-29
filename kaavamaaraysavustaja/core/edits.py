@@ -244,7 +244,7 @@ def is_restriction_code(kb: KnowledgeBase, ref_: CodeRef) -> bool:
     In the code list it is a sub-code of ``sanallinenMaarays`` that is not one of the plain
     verbal types; annex 4 uses it as the structure of a marking (rr, mrr, tr, mrk). Ryhti treats
     it as verbal: it needs a verbal regulation type, may carry the text, and takes additional
-    information (osa-alue, väliaikainen määräys); Syke test environment 29.11.2026 (ADR-0022).
+    information (osa-alue, väliaikainen määräys); Syke test environment 30.11.2026 (ADR-0022).
     """
     from kaavamaaraysavustaja.core.convert import VERBAL_TYPES  # convert imports this module
 

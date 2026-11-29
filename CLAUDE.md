@@ -124,10 +124,11 @@ Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`).
    Arhon asetuksista `lahtoaineistot/arho/`, rakentaja tekee `rules/arvotyypit.yaml`, ADR-0021),
    `rules/sanasto_v1.yaml` (täsmäyksen sanasto), `org/tampere/linjaukset.yaml` (linjaukset,
    ADR-0008, ADR-0010), `org/tampere/hyvaksytyt.yaml` (hyväksytyt muunnokset),
-   `prompts/v1/`–`prompts/v3/` (kehotteet, aktiivinen v3: `kehote.yaml`, `jarjestelmaohje.md`,
-   `jarjestelmaohje_laadinta.md`, `konteksti.md`, `laadintaohje.md`, `kysymystyypit.yaml`,
-   `esimerkit.yaml`; ADR-0013, ADR-0017; VOOKA-pyynnön on pysyttävä samana kuin v2:ssa, ellei
-   tallenteita äänitetä uudelleen) ja `llm/hinnasto.yaml` (kielimallien hinnat). Muuta lähdettä tai rakentajaa ja aja `python tools/build_knowledge.py`, myös
+   `prompts/v1/`–`prompts/v4/` (kehotteet, aktiivinen v4: `kehote.yaml`, `jarjestelmaohje.md`,
+   `jarjestelmaohje_laadinta.md`, `konteksti.md`, `laadintaohje.md`, `kayttajan_versio.md`,
+   `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022; VOOKA-pyynnön ja
+   muokkaamattomien ryhmien pyynnön on pysyttävä samana kuin v2:ssa ja v3:ssa, ellei tallenteita
+   äänitetä uudelleen) ja `llm/hinnasto.yaml` (kielimallien hinnat). Muuta lähdettä tai rakentajaa ja aja `python tools/build_knowledge.py`, myös
    käsin ylläpidettävän tiedoston muutoksen jälkeen (tarkistussummat). Kehotteen muutos
    kasvattaa kehoteversiota, ja tallennetut vastaukset (`tests/recorded_llm/`) äänitetään
    uudelleen. Lähdeaineistoja (`lahtoaineistot/`) ei muokata.

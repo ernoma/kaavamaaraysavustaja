@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.3.6, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.4.0, vaihe 3a)
 
 Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen Katja-asetuksen
 mukaiseksi kaavamääräysryhmäksi QGISissa, ilman Arhoa. Kokeiluversiossa muunnetaan yksi
@@ -10,7 +10,9 @@ ja versiot 0.3.3–0.3.5 havainnon P3-01 (kaavamääräyslajin, lisätietojen ja
 sekä useamman kaavamääräyksen valinta koodistosta). Versio 0.3.6 tekee ryhmän muokkauksen
 suunnitelman vaiheen A ([`suunnitelma_kaavamaaraysryhman_muokkaus.md`](suunnitelma_kaavamaaraysryhman_muokkaus.md)):
 arvovälit Arho-kirjastoon, yksiköt Arhon kirjoitusasulla (`k-m2`, `m3`) ja väliaikaisen
-määräyksen aikaväli valinnaiseksi.
+määräyksen aikaväli valinnaiseksi. Versio 0.4.0 tekee vaiheen B: kaavamääräysryhmää muokataan
+Muokkaa-välilehdellä Arhon kaavamääräysryhmälomakkeen tapaan, muutokset tallentuvat käyttäjän
+versiona ja näkyvät heti, ja kielimalli käsittelee myös muokatun ryhmän (vastaus ehdotuksina).
 
 Avustaja on ennen kaikkea **yleiskaavoja** varten: strategiset yleiskaavat, vaiheyleiskaavat ja
 osayleiskaavat. Kaavataso on oletuksena *Yleiskaava*, ja kokeilut keskittyvät nyt
@@ -134,7 +136,10 @@ Mitä avustaja tekee laadintatilassa:
 
 - Valitse *Kielimalli: Claude* ja aseta **Budjettiraja ajoa kohden** (oletus 2 $).
 - Sääntöpohjainen muunnos tehdään aina ensin. Kielimallille lähetetään vain yksiköt, joita se
-  ei ratkaissut varmasti.
+  ei ratkaissut varmasti. Myös muokkaamasi ryhmä (käyttäjän versio) lähetetään, jos siinä on
+  virheitä, varoituksia tai avoimia kysymyksiä; vastaus näytetään silloin ehdotuksina
+  Muokkaa-välilehdellä, eikä se muuta versiotasi (luku 7). Yksittäisen ryhmän voi lähettää
+  painikkeella *Pyydä kielimallin ehdotus*.
 - **Ennen jokaista kielimallikutsua** avautuu kustannusarvio: kutsujen määrä, arvio dollareina
   ja budjettiraja. *Näytä lähetettävä sisältö* näyttää kaiken, mitä lähetetään (järjestelmäohje,
   tietopohjan konteksti, määräysteksti). PDF:iä, kuvia tai avaimia ei lähetetä. Valinnan
@@ -164,10 +169,11 @@ Mitä avustaja tekee laadintatilassa:
 - **Ryhti-JSON**-välilehti näyttää valitun yksikön tai koko muunnoksen (*Näytä*) Ryhti-JSONin
   täsmälleen sellaisena kuin vienti kirjoittaa sen; *Kopioi* vie sen leikepöydälle. Yläpuolella
   kerrotaan, onko tulkintakysymyksiä avoinna (JSON perustuu silloin avustajan suosituksiin), onko
-  sääntövirheitä ja onko tallennettuja ratkaisuja tai lisätietojen muutoksia, jotka näkyvät vasta
-  uudelleenajon jälkeen. Jos yksikköä ei viedä (esim. ei kaavamääräys), syy kerrotaan.
-- **Muokkaa**-välilehdellä lisäät ja poistat valitun yksikön kaavamääräyksiä ja lisätietoja
-  (luku 7, *Rakenteen muokkaus*).
+  sääntövirheitä, onko tallennettuja ratkaisuja, jotka näkyvät vasta uudelleenajon jälkeen, ja
+  onko ryhmä käyttäjän versio. Jos yksikköä ei viedä (esim. ei kaavamääräys), syy kerrotaan.
+- **Muokkaa**-välilehdellä muokkaat valitun yksikön kaavamääräysryhmää Arhon lomakkeen tapaan:
+  ryhmän tiedot, kaavamääräykset, lisätiedot arvoineen ja sanallisen määräyksen lajit (luku 7,
+  *Kaavamääräysryhmän muokkaus*). Tallennettu muutos näkyy heti.
 - **Onko tulos Ryhti-kelpoinen?** Vain sääntö*virhe* estää Ryhdin hyväksynnän. *Varoitus*
   kannattaa tarkistaa, ja *huomio* on tiedoksi: sitä ei tarvitse eikä yleensä voi korjata
   telakassa (esim. huomio siitä, että numeroarvo on sekä tekstissä että suureena; teksti on
@@ -204,7 +210,8 @@ Mitä avustaja tekee laadintatilassa:
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
    kielimallille. Lisätiedot (esim. *ympäristö asettaa toiminnan laadulle erityisiä
-   vaatimuksia*) ja muut kaavamääräykset lisätään sen jälkeen Muokkaa-välilehdellä (alla).
+   vaatimuksia*) ja muut kaavamääräykset lisätään sen jälkeen Muokkaa-välilehdellä (alla). Voit
+   myös lisätä kaavamääräyksen suoraan Muokkaa-välilehdellä ilman uudelleenajoa.
 3. **Laajuus**: *Vain tämä merkintä* tai *Kaikki samankaltaiset tässä muunnoksessa* (sama
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
    halutessasi perustelu ja paina **Tallenna ratkaisu**. Ratkaisu menee päätöslokiin, ja kortti
@@ -214,89 +221,102 @@ Mitä avustaja tekee laadintatilassa:
    geometria) ja säilyy jokaisessa uudelleenajossa. Aiemmat kielimallivastaukset käytetään
    uudelleen ilman kustannusta, kun kielimalli on edelleen valittuna.
 
-### Rakenteen muokkaus: kaavamääräykset ja lisätiedot
+### Kaavamääräysryhmän muokkaus (Muokkaa)
 
-*2 Ehdotus* → välilehti **Muokkaa** (versiossa 0.3.4 nimeltään *Lisätiedot*). Rakenne voi tulla
-mistä tahansa (liite 4, koodin nimi, sanasto tai oma kaavamääräyslajin valinta). Voit lisätä
-ryhmään kaavamääräyksiä ja lisätietoja ja poistaa minkä tahansa, myös avustajan ehdottaman.
-Ylimpään kenttään **Perustelu** voit kirjoittaa perustelun ennen kuin painat lisäys- tai
-poistopainiketta; se näkyy perusteluissa ja raportissa.
+*2 Ehdotus* → valitse yksikkö → välilehti **Muokkaa**. Välilehti on Arhon
+kaavamääräysryhmälomakkeen kaltainen. Osat ovat allekkain, koska telakka on kapea. Lähtökohta
+on avustajan ehdotus (tai aiemmin tallentamasi käyttäjän versio). Rakenne voi tulla mistä
+tahansa: liitteestä 4, koodin nimestä, sanastosta tai omasta kaavamääräyslajin valinnasta.
+Jokainen muutos tarkistetaan heti. Muutokset tulevat voimaan, kun painat **Tallenna
+muutokset**. Uudelleenajoa ei tarvita.
 
-**Kaavamääräykset** (esim. kaksi käyttötarkoitusta samalle alueelle):
-
-1. Luettelossa ovat ryhmän muut kuin sanalliset määräykset. Ensimmäinen on **päämääräys**.
-   Suureet (esim. *Sallittu kerrosala*) tulevat tekstin numeroarvosta, eivätkä ne ole tässä.
-2. **Lisää**: kirjoita hakusana (esim. "asumisen"), valitse kaavamääräyslaji listasta (kuvaus
-   näkyy alla) ja paina **Lisää kaavamääräys**. Jos päämääräyksellä on pääkäyttötarkoitus ja
-   lisäämäsi koodi on aluevaraus, sekin saa pääkäyttötarkoituksen (opas: sekoittunut
-   käyttötarkoitus määräysyhdistelmänä). Muun kuin aluevarauksen lisäys aluevaraukseen antaa
-   sääntövirheen (tarkistussääntö R-08).
-3. **Poista**: valitse määräys ja paina **Poista kaavamääräys**. Jos poistat päämääräyksen,
-   seuraavasta tulee päämääräys. Samasta painikkeesta voit perua muutoksen tai palauttaa
-   poistamasi (*Palauta kaavamääräys*).
-
-**Lisätiedot** (esim. *ympäristö asettaa toiminnan laadulle erityisiä vaatimuksia*):
-
-1. Valitse kohdasta **Määräys**, mihin määräykseen lisätieto liitetään, jos niitä on useampi
-   (oletus: päämääräys; myös lisätty kaavamääräys tai suure).
-2. Luettelo näyttää kohteen lisätiedot: *(avustajan ehdotus)*, *(lisäsit)* tai muutoksen tila
-   (⏳ *lisätään*, *poistetaan* tai *palautetaan, kun ajat uudelleen*; *poistit*).
-3. **Lisää**: kirjoita hakusana kenttään *Lisää lisätieto* (esim. "ympäristö" tai "osuus"),
-   valitse listasta (kuvaus näkyy alla) ja anna tarvittaessa arvo:
-   - **koodi** (*käyttötarkoituskohdistus*, *poisluettava käyttötarkoitus*): valitse
-     kaavamääräyslaji listasta;
+1. **Ryhmän tiedot**: *Otsikko*, *Kirjaintunnus* ja *Tyyppi* (aluevaraus, osa-alue, viiva tai
+   piste). Tyyppi johdetaan geometriasta sekä pääkäyttötarkoituksesta tai osa-alueesta. Kun
+   vaihdat tyypin, myös geometria vaihtuu. *Lähde* näyttää lähteen otsikon ja tunnuksen
+   vertailuna.
+2. **Kaavamääräykset** kortteina. Kortin otsikossa on kaavamääräyksen nimi ja koodi, ja
+   ensimmäisessä muussa kuin sanallisessa määräyksessä merkintä *(päämääräys)*. **✕** poistaa
+   kaavamääräyksen, ja **sen lisätiedot poistuvat mukana**.
+3. **Lisätiedot kortin sisällä**: kortin rivit (•) ovat sen kaavamääräyksen lisätietoja, ja ✕
+   poistaa lisätiedon. **+ Lisätieto** avaa lisäyksen juuri sille kaavamääräykselle. Kirjoita
+   hakusana (esim. "osuus"), valitse listasta (kuvaus näkyy alla) ja anna arvo:
+   - **koodi** (*käyttötarkoituskohdistus*, *poisluettava käyttötarkoitus*): kaavamääräyslaji
+     listasta;
    - **luku** (*käyttötarkoituksen osuus kerrosalasta* % tai k-m2, *osuus rakennustilavuudesta*
-     % tai m3, *osuus maapinta-alasta* %; asemakaavassa myös *autopaikkojen sijoittuminen
-     sallittu*, arvona korttelin numero): positiivinen kokonaisluku, yksikkö näkyy kentän
-     vieressä;
-   - **arvoväli** (*kerrokset, joita määräys koskee*, vain asemakaavassa): alku ja loppu, esim.
-     1–1;
-   - **aikaväli** (*väliaikainen määräys*), **valinnainen**: jos haluat antaa alkamis- ja
-     päättymispäivän, rastita **Anna aikaväli**, jolloin päivämääräkentät tulevat käyttöön.
-     Ilman rastia lisätieto tallentuu ilman aikaväliä.
+     % tai m3, *osuus maapinta-alasta* %): positiivinen kokonaisluku, yksikkö kentän vieressä;
+   - **aikaväli** (*väliaikainen määräys*), **valinnainen**: rastita **Anna aikaväli**, jos
+     haluat antaa alkamis- ja päättymispäivän.
 
-   Arvotyypit ja yksiköt ovat samat kuin Arhossa (Arhon asetuksista, kirjoitusasu `k-m2`, `m3`,
-   `%`). Paina **Lisää lisätieto**. Jos lisäät saman lisätiedon uudella arvolla, uusi arvo korvaa
-   vanhan; väliaikaisen määräyksen voi lisätä uudelleen ilman aikaväliä tai aikavälin kanssa.
-4. **Poista**: valitse lisätieto ja paina **Poista lisätieto**; perua tai palauttaa voi samasta
-   painikkeesta.
+   Paina **Lisää**. Saman lisätiedon uusi arvo korvaa vanhan. **Sulje** sulkee lisäyksen.
+   Suureelle tarjotaan vain lisätiedot, jotka sille sallitaan. Määräaikaiselle kaavamääräykselle
+   tarjotaan ensimmäisenä *väliaikainen määräys*.
+4. **Suure** (esim. *Sallittu kerrosala*): kortissa on arvokenttä yksikköineen. Arvotyyppi ja
+   yksikkö ovat samat kuin Arhossa (esim. `k-m2`). Korjaa tekstin numeroarvosta tehty arvo tai
+   anna arvo käsin lisätylle suureelle ja paina **Aseta**.
+5. **Sanallinen määräys**: teksti näkyy lähteen mukaisena eikä ole muokattavissa, eikä
+   sanallista määräystä voi poistaa. **Laji** (sanallisen määräyksen lajit, esim.
+   *Kehittämisperiaate*): lisää hakemalla ja painamalla **+ Laji**, ja poista ✕:llä. Puuttuva
+   laji on sääntövirhe, ja sen voi korjata tässä. **Kaavamääräyslaji** (esim. *Sanallinen
+   määräys* tai *Suunnittelumääräys*) valitaan sanallisten lajien joukosta.
+6. **Suositukset** näkyvät lähteen mukaisina ja lukittuina. Määräys/suositus-jako ratkaistaan
+   tulkintakysymyksellä *Määräys vai suositus?*.
+7. **Lisää kaavamääräys**: kirjoita hakusana (esim. "asumisen"), valitse listasta ja paina
+   **Lisää kaavamääräys**. Lista on ryhmitelty Arhon hakupuun tapaan (*— Aluevaraukset —*,
+   *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Mukana ovat kaavatason koodit,
+   myös suureet ja rajoitukset. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.
+   Muun kuin aluevarauksen lisäys aluevaraukseen antaa sääntövirheen (R-08).
+8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä. Viestit näkyvät
+   sen kortin kohdalla, jota ne koskevat, ja koko ryhmää koskevat viestit tarkistuksen alla.
+9. **Ero ehdotukseen** luettelee, mitä muutit avustajan ehdotukseen nähden (esim. *+ kaavamääräys
+   ”Asumisen alue”*, *”Sanallinen määräys”: + laji ”Kehittämisperiaate”*).
+10. **Perustelu** (valinnainen) tallentuu versioon ja näkyy perusteluissa ja raportissa.
+11. **Tallenna muutokset** (tähti * kertoo tallentamattomista muutoksista) tallentaa
+    **käyttäjän version**. Tulos näkyy heti Ehdotus- ja Ryhti-JSON-välilehdillä ja yksikkölistan
+    tilakuvakkeessa. **Peru** hylkää tallentamattomat muutokset. **Palauta ehdotus** poistaa
+    käyttäjän version, ja avustajan ehdotus on taas tulos (kysytään ensin).
 
-Paina lopuksi **Aja uudelleen muutoksin** (tai *Aja uudelleen ratkaisuin*). Muutos näkyy
-rakenteessa (esim. *Käyttötarkoituksen osuus kerrosalasta (%): 30 %*), perusteluissa
-(*Käyttäjä lisäsi …*), raportissa ja Ryhti-JSONissa.
+**Käyttäjän versio**:
 
-Huomaa:
+- Versio on koko muokattu ryhmä, samaan tapaan kuin Arho tallentaa ryhmän. Siihen kuuluvat
+  otsikko, tunnus, tyyppi sekä kaavamääräykset arvoineen ja lisätietoineen. Sanallisesta
+  tekstistä tallentuu vain kohta lähdetekstissä, joten teksti tulee aina lähteestä.
+- Versio tallentuu muunnosprojektiin ja säilyy uudelleenajoissa: avustaja muuntaa ja kysyy kuten
+  ennen, mutta tulos on versiosi. Avustajan ehdotus säilyy vertailuna. Jos ehdotus muuttuu
+  myöhemmin (esim. vaihdat linjausta), Muokkaa-välilehti kertoo sen, ja *Ero ehdotukseen*
+  näyttää eron.
+- Jos **lähdeteksti muuttuu** (esim. korjaat syötettä), versiota ei käytetä automaattisesti.
+  Valitse **Käytä silti**, jolloin rakenne otetaan versiosta ja sanallinen teksti uudesta
+  lähteestä, ja tallenna. Voit myös jatkaa avustajan ehdotuksesta.
+- Versio ratkaisee ryhmän rakennetta koskevat tulkintakysymykset (esim. *Ei sopivaa
+  Katja-koodia*, *Geometriatyyppi*). Muihin kysymyksiin vastataan kuten ennen.
+- Muokkaus koskee vain tätä merkintää. Numeroidut alakohdat eivät peri yläkohdan versiota, vaan
+  niitä muokataan erikseen.
 
-- Valittavissa ovat kaavatason voimassa olevat koodit ilman otsikkotason koodeja. Kaavamääräyksinä
-  eivät ole tarjolla sanalliset määräykset eivätkä suureet. *Rakennusluvan peruste* ei ole
-  valittavissa, koska sen arvon koodisto ei ole tietopohjassa.
-- Jos ryhmässä on vain sanallinen määräys, valitse ensin kaavamääräyslaji (*Ei sopivaa
-  Katja-koodia*) ja aja muunnos uudelleen.
-- Muutos koskee vain tätä merkintää. Se säilyy uudelleenajoissa ja tallentuu muunnosprojektiin,
-  ja se palautuu, kun avaat aiemman muunnoksen. Päämääräykseen tehty muutos säilyy, vaikka
-  vaihtaisit kaavamääräyslajia. Numeroidut alakohdat (esim. *1. HERVANNAN ALUE*) saavat
-  yläkohdan rakenteen muutoksineen; perustelu kertoo sen, ja alakohdan rakennetta voi muuttaa
-  erikseen.
-- Tarkistussäännöt tarkistavat tuloksen, eikä avustaja estä ristiriitaista muutosta. Esimerkiksi
-  aluevarauksen pääkäyttötarkoituksen poisto antaa virheen (R-08), suureeseen sallitaan vain
-  *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (R-05), ja lisätiedolla on oltava
-  lajinsa edellyttämä arvo (R-21). Korjaa poistamalla tai palauttamalla.
-- **Väliaikainen määräys** kuuluu aina yhdelle kaavamääräykselle (kohta *Määräys*), ja se kertoo,
-  että juuri se kaavamääräys on väliaikainen. Se on tarkoitettu määräaikaisille
-  kaavamääräyksille (*määräaikainen rakentamisrajoitus*, *määräaikainen kielto rakennuksen
-  rakentamiseksi*), joille se on pakollinen (virhe R-14). Muulla kaavamääräyksellä, esimerkiksi
-  aluevarauksella, se saa huomion R-22, koska aluevaraus itse tuskin on väliaikainen; Ryhti
-  sallii sen. Puuttuva aikaväli on huomio (R-21): Ryhti hyväksyy väliaikaisen määräyksen ilman
-  aikaväliä.
-- Kirjaintunnus: jos muokattu koodiyhdistelmä vastaa liitteen 4 riviä, tunnus otetaan siltä
-  riviltä (esim. *Teollisuusalue* + *Varastoalue* → T, *Teollisuusalue* + *ympäristö asettaa …* →
-  TY). Muuten käytetään sen rivin tunnusta, josta rakenne tuli (esim. TP), ja perustelu kehottaa
-  tarkistamaan sen.
-- Arho-kirjastoon viedään luvut ja arvovälit. Aikaväli ei siirry Arho-kirjastoon, koska
-  kirjastomuodossa ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (luku 8).
-- **Muokattua ryhmää ei lähetetä kielimallille.** Jos ryhmälle on aiempi kielimallin vastaus, se
-  käytetään uudelleen ilman kustannusta ja muutokset tehdään sen päälle. Voimassa olevan
-  määräyksen sanallinen teksti säilyy aina ennallaan.
+**Väliaikainen määräys ja rajoitukset**: väliaikainen määräys kuuluu aina yhdelle
+kaavamääräykselle, sen kortille. Se kertoo, että juuri se kaavamääräys on väliaikainen. Se on
+tarkoitettu määräaikaisille kaavamääräyksille (*määräaikainen rakentamisrajoitus*,
+*määräaikainen kielto rakennuksen rakentamiseksi*), joille se on pakollinen (virhe R-14).
+Muulla kaavamääräyksellä se saa huomion R-22. Puuttuva aikaväli on huomio (R-21).
+
+Rajoitusmerkinnät (*rr*, *mrr*, *tr*) ovat Ryhdissä sanallisia kaavamääräyksiä. Siksi
+rajoituksen kortissa on lähdeteksti, *Laji* ja *+ Lisätieto*, esimerkiksi *Määräaikainen
+rakentamisrajoitus (päämääräys)* + *Osa-alue* + *Väliaikainen määräys* + laji
+*Rakentamismääräys*. Syke hyväksyi tämän rakenteen 30.11.2026.
+
+**Kielimallin ehdotukset** (kun kielimalli on valittu *1 Syöte* -välilehdellä):
+
+- **Pyydä kielimallin ehdotus** lähettää valitun ryhmän kielimallille tallennettuna käyttäjän
+  versiona. Kustannusarvio näytetään ensin (luku 5). Tallenna tai peru muutokset ennen
+  pyyntöä.
+- Vastaus ei korvaa versiotasi. Erot näkyvät kohdassa *Kielimallin ehdotukset*: puuttuva
+  lisätieto, sanallisen määräyksen laji, kaavamääräys tai tulkintakysymys. **Ota käyttöön**
+  lisää ehdotuksen muokattavaan ryhmään, ja **Hylkää** jättää sen pois. Tallenna lopuksi.
+  *Huomautus* (esim. kielimalli ei ehdottanut lisäämääsi kaavamääräystä) on tiedoksi.
+- Saman version uusi pyyntö käyttää aiemman vastauksen ilman kustannusta.
+- Arvot (luvut, aikavälit) ovat aina sinun: kielimalli ei ehdota niitä.
+
+Arho-kirjastoon viedään luvut ja arvovälit. Aikaväli ei siirry Arho-kirjastoon, koska
+kirjastomuodossa ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (luku 8).
 
 ### Linjausvalinnat
 
@@ -352,31 +372,36 @@ sääntötunniste on sulkeissa. Tarvitset Syken avaimen (luku 2).
 
 ## 9 Aiemman muunnoksen jatkaminen
 
-*1 Syöte → Avaa aiempi muunnos (*.kma.json)*: projekti avautuu ratkaisuineen,
-rakenteen muutoksineen ja linjausvalintoineen. Yhden määräyksen syöte palautuu kenttiin;
-liitetty teksti liitetään uudelleen. *Muunna* tai *Aja uudelleen ratkaisuin* säilyttää
-ratkaisut ja muutokset ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää
-syötteen, ratkaisut, muutokset ja tuloksen. Version 0.3.5–0.3.6 projekteja ei voi avata
-vanhemmilla versioilla (projektin muoto 3); vanhemmat projektit avautuvat. Aiemmin tallennetussa
-tuloksessa yksikkö voi olla `k-m²`; uudelleenajo päivittää sen muotoon `k-m2`.
+*1 Syöte → Avaa aiempi muunnos (*.kma.json)*: projekti avautuu ratkaisuineen, käyttäjän
+versioineen ja linjausvalintoineen. Yhden määräyksen syöte palautuu kenttiin; liitetty teksti
+liitetään uudelleen. *Muunna* tai *Aja uudelleen ratkaisuin* säilyttää ratkaisut ja käyttäjän
+versiot ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää syötteen, ratkaisut,
+versiot ja tuloksen. Muokkaa-välilehden tallentamattomat muutokset hylätään uudelleenajossa
+(telakka kertoo sen), joten tallenna ennen kuin ajat uudelleen.
+
+Versio 0.4.0 tallentaa projektin muodossa 4, jota vanhemmat versiot eivät avaa. Vanhemmat
+projektit avautuvat: **versioiden 0.3.4–0.3.6 muutosluettelot muuttuvat avattaessa käyttäjän
+versioiksi** (tallennettu ehdotus, jossa muutokset ovat mukana). Aiemmin tallennetussa tuloksessa
+yksikkö voi olla `k-m²`; uudelleenajo päivittää sen muotoon `k-m2`.
 
 Komentorivillä `kma convert … --projekti aiempi.kma.json` käyttää aiemman projektin ratkaisut ja
-muutokset. Asetustiedostoon voi kirjoittaa muutokset kenttään `muokkaukset`, esim.
+käyttäjän versiot. Asetustiedoston kenttä `muokkaukset` on komentorivin erätyökalu: muutokset
+tehdään ryhmän käyttäjän versioon (tai avustajan ehdotukseen), ja tulos tallentuu käyttäjän
+versiona. Yleiskaavaesimerkki:
 
 ```yaml
 muokkaukset:
   - otsikko: "TYÖPAIKKOJEN JA ELINKEINOJEN ALUE, JOLLA YMPÄRISTÖ ASETTAA TOIMINNAN LAADULLE ERITYISIÄ VAATIMUKSIA"
     lisaa: ymparistoAsettaaToiminnanLaadulleErityisiaVaatimuksia
     perustelu: vrt. liitteen 4 rivi TY
-  - otsikko: "PIENTALOVALTAINEN ASUNTOALUE"
-    lisaa: kayttotarkoituskohdistus
-    arvo: asuinpientaloalue
-    maarays: sallittuKerrosala   # oletus: päämääräys
-  - otsikko: "SEKOITTUNUT ALUE"
+  - otsikko: "TYÖPAIKKOJEN ALUE"
     lisaa_maarays: asumisenAlue  # toinen käyttötarkoitus
-  - otsikko: "SEKOITTUNUT ALUE"
+  - otsikko: "TYÖPAIKKOJEN ALUE"
     lisaa: kayttotarkoituksenOsuusKerrosalastaPros
-    arvo: 30                     # luku; arvoväli [1, 2]; aikaväli {alku: 2027-01-01, loppu: 2030-12-31}
+    arvo: 30                     # luku; aikaväli {alku: 2027-01-01, loppu: 2030-12-31}
+    maarays: asumisenAlue        # oletus: päämääräys
+  - otsikko: "ALUE, JOTA KOSKEE MÄÄRÄAIKAINEN RAKENTAMISRAJOITUS"
+    lisaa: valiaikainenMaarays   # aikaväli valinnainen
 ```
 
 (`poista: <laji>` poistaa lisätiedon ja `poista_maarays: <laji>` kaavamääräyksen; `tunnus`
@@ -387,17 +412,14 @@ aikaväli on valinnainen, joten `arvo` voi puuttua.)
 
 - Yksi määräys tai lyhyt liitetty teksti kerrallaan; koko koosteen eräkäsittely ja
   jäsennystaulukko tulevat palautteen mukaan.
-- Rakenteeseen vaikutetaan ratkaisuilla, linjausvalinnoilla, kaavamääräyslajin valinnalla
-  koodistosta (kun sopivaa Katja-koodia ei ole) ja lisätietojen lisäyksellä ja poistolla.
-  Otsikon, kirjaintunnuksen ja geometrian muokkaus sekä suureen lisäys käsin puuttuvat vielä.
-  Rakenteen muutos koskee vain yhtä merkintää (ei laajuutta *kaikki samankaltaiset*). Lisätiedon
-  kohde valitaan erikseen, eikä kaavamääräyksen poisto vie sen lisätietoja mukanaan (palaute
-  P3-02 ja P3-03); nämä korjaa suunnitelman vaiheen B muokkausikkuna.
-- Rajoitusmerkinnät (esim. *mrr Alue, jota koskee määräaikainen rakentamisrajoitus*, *rr*, *tr*,
-  *mrk*) muuntuvat vielä puutteellisesti: niiden kaavamääräyslaji on koodistossa sanallisen
-  määräyksen alakoodi, joten tulokseen tulee sääntövirheitä (R-03, R-09, R-19), eikä
-  *Muokkaa*-välilehti tarjoa niitä lisätiedon kohteeksi. Väliaikaista määräystä ei siksi voi
-  vielä lisätä määräaikaiselle rakentamisrajoitukselle telakassa.
+- Muokkaus koskee vain yhtä merkintää (ei laajuutta *kaikki samankaltaiset*). Ruotsinkielinen
+  otsikko, kaavoitusteemat, aihetunnisteet, ryhmänumero ja yleismääräysryhmien muokkaus tulevat
+  myöhemmin (suunnitelman vaihe D). Sanallista tekstiä ei muokata telakassa.
+- Avustajan parannukset (uusi linjaus tai tietopohja) eivät päivity käyttäjän versioon; ero
+  näytetään, ja *Palauta ehdotus* ottaa uuden ehdotuksen.
+- Kielimalli ehdottaa vain koodiarvoja; luvut, arvovälit ja aikavälit annetaan itse.
+- Rajoitusmerkintä saa avustajalta sääntövirheet, kunnes annat sille sanallisen määräyksen lajin
+  ja määräaikaiselle väliaikaisen määräyksen (Muokkaa-välilehdellä).
 - Väliaikaisen määräyksen aikaväli ei siirry Arho-kirjastoon (kirjastomuodossa ei ole kenttää).
 - Laadintatilan muotoiluehdotuksia ei ole.
 - Välityspalvelinta ei ole testattu (tällä työasemalla sitä ei tarvita).

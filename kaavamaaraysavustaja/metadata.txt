@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Katja-asetuksen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset Katja-asetuksen (YM 311/2024) mukaisiksi kaavamääräysryhmiksi: Ryhti-JSONiksi ja Arho-yhteensopivaksi kaavamääräysryhmäkirjastoksi. Kokeiluversio (vaihe 3a): uuden ja voimassa olevan määräyksen muunnos telakasta, tulkintakysymysten ratkaisu ja vienti ilman Arhoa. Ei vielä tuotantokäyttöön.
-version=0.3.6
+version=0.4.0
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.3.6 Muokkaussuunnitelman vaihe A: arvovälit Arho-kirjastoon, väliaikaisen määräyksen aikaväli ei siirry kirjastoon ja vienti kertoo sen; yksiköt Arhon kirjoitusasulla (k-m2, m3); arvotyypit ja yksiköt Arhon asetuksista; väliaikaisen määräyksen aikaväli valinnainen (valintaruutu Anna aikaväli, huomio R-21) ja uusi huomio R-22; tietopohja TP-2026.11-4
+changelog=0.4.0 Muokkaussuunnitelman vaihe B: Muokkaa-välilehti Arhon kaavamääräysryhmälomakkeen tapaan (ryhmän tiedot, kaavamääräyskortit, lisätiedot kortin sisällä arvoineen, suureen arvo, sanallisen määräyksen laji, elävä tarkistus, ero ehdotukseen); muutokset tallentuvat käyttäjän versiona ja näkyvät heti ilman uudelleenajoa; kaavamääräyksen poisto vie lisätiedot mukanaan; rajoitusmerkinnät (rr, mrr, tr, mrk) kantavat tekstin ja ottavat väliaikaisen määräyksen; kielimalli käsittelee myös muokatun ryhmän ja vastaus näytetään ehdotuksina (Pyydä kielimallin ehdotus); kehote v4; projektin muoto 4, vanhat muutokset muuttuvat käyttäjän versioiksi; tietopohja TP-2026.11-5
+    0.3.6 Muokkaussuunnitelman vaihe A: arvovälit Arho-kirjastoon, väliaikaisen määräyksen aikaväli ei siirry kirjastoon ja vienti kertoo sen; yksiköt Arhon kirjoitusasulla (k-m2, m3); arvotyypit ja yksiköt Arhon asetuksista; väliaikaisen määräyksen aikaväli valinnainen (valintaruutu Anna aikaväli, huomio R-21) ja uusi huomio R-22; tietopohja TP-2026.11-4
     0.3.5 Palautekierros 3: lisätiedoille luku-, arvoväli- ja aikaväliarvot (esim. käyttötarkoituksen osuus kerrosalasta 30 %, väliaikainen määräys) ja kaavamääräyksen lisäys ja poisto (esim. kaksi käyttötarkoitusta); välilehti Muokkaa; uusi tarkistussääntö R-21
     0.3.4Palautekierros 3: lisätietojen lisäys ja poisto koodistosta (Ehdotus → Lisätiedot), myös arvollisille lisätiedoille; muokkaukset säilyvät uudelleenajossa ja projektissa, muokattua ryhmää ei lähetetä kielimallille; telakka toimii kapeana
     0.3.3 Palautekierros 3: kun sopivaa Katja-koodia ei ole, kaavamääräyslajin voi valita kansallisesta koodistosta kysymyskortissa

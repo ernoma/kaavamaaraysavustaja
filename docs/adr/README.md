@@ -23,6 +23,7 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0016](0016-kokeiltava-kayttoliittyma-ja-uudet-maaraykset-ensin.md) | Kokeiltava käyttöliittymä ja uusien määräysten muunnos ensin | hyväksytty |
 | [0017](0017-telakka-laadintatila-ja-kehote-v3.md) | Kokeiltava telakka, laadintatilan käsittely ja kehote v3 | hyväksytty |
 | [0018](0018-palautekierros-1-selkokieli-ja-linjauksen-vaihto.md) | Palautekierros 1: selkokieli, linjauksen vaihto kortista ja vienti ilman korvaamista | hyväksytty |
-| [0019](0019-lisatietojen-valinta-ja-rakennemuokkaukset.md) | Lisätietojen valinta käsin: rakennemuokkausten luettelo muunnosprojektissa | hyväksytty |
-| [0020](0020-arvolliset-lisatiedot-ja-kaavamaaraysten-lisays.md) | Luku-, arvoväli- ja aikaväliarvot sekä kaavamääräyksen lisäys käsin | hyväksytty (Arho-kirjaston arvovälit korjattu: ADR-0021) |
-| [0021](0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md) | Arvotyypit ja yksiköt Arhon asetuksista, aikaväli ja väliaikainen määräys | hyväksytty (T-18 kohdat 3–4 odottavat vahvistusta) |
+| [0019](0019-lisatietojen-valinta-ja-rakennemuokkaukset.md) | Lisätietojen valinta käsin: rakennemuokkausten luettelo muunnosprojektissa | hyväksytty (telakan muutosluettelo korvattu: ADR-0022) |
+| [0020](0020-arvolliset-lisatiedot-ja-kaavamaaraysten-lisays.md) | Luku-, arvoväli- ja aikaväliarvot sekä kaavamääräyksen lisäys käsin | hyväksytty (Arho-kirjaston arvovälit korjattu: ADR-0021; telakan muutosluettelo korvattu: ADR-0022) |
+| [0021](0021-arvotyypit-arhosta-yksikot-ja-valiaikainen-maarays.md) | Arvotyypit ja yksiköt Arhon asetuksista, aikaväli ja väliaikainen määräys | hyväksytty (T-18 kohdat 3–4 vahvistettu 30.11.2026) |
+| [0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md) | Käyttäjän versio ja kaavamääräysryhmän muokkaus telakassa Arhon lomakkeen tapaan | hyväksytty (korvaa ADR-0019:n ja ADR-0020:n muutosluettelon telakassa) |

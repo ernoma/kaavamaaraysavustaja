@@ -1,7 +1,9 @@
 # ADR-0021 Arvotyypit ja yksiköt Arhon asetuksista, aikaväli ja väliaikainen määräys
 
 - Tila: hyväksytty 29.11.2026 (versio 0.3.6). Yksiköt ja väliaikaisen määräyksen aikaväli
-  noudattavat suunnitelman suosituksia (T-18 kohdat 3 ja 4); käyttäjän vahvistus odottaa.
+  noudattavat suunnitelman suosituksia (T-18 kohdat 3 ja 4); käyttäjä vahvisti ne 30.11.2026.
+  Rajoitusmerkintöjen havainto korjattiin versiossa 0.4.0
+  ([ADR-0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md)).
 - Lähde: [`suunnitelma_kaavamaaraysryhman_muokkaus.md`](../suunnitelma_kaavamaaraysryhman_muokkaus.md)
   vaihe A (luvut 2, 3, 6, 8 ja 9, liitteet A–B); palaute P3-02–P3-04
   ([`palaute_vaihe3.md`](../palaute_vaihe3.md)); ADR-0020 ja sen korjaus 29.11.2026; Arho-lisäosan

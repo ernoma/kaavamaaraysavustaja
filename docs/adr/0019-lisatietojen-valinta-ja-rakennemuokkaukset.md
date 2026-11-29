@@ -1,6 +1,8 @@
 # ADR-0019 Lisätietojen valinta käsin: rakennemuokkausten luettelo muunnosprojektissa
 
-- Tila: hyväksytty 27.11.2026 (versio 0.3.4)
+- Tila: hyväksytty 27.11.2026 (versio 0.3.4). Telakan muutosluettelo korvattu käyttäjän versiolla
+  30.11.2026 ([ADR-0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md)); asetustiedoston
+  `muokkaukset` säilyy komentorivin erätyökaluna.
 - Lähde: [`palaute_vaihe3.md`](../palaute_vaihe3.md) havainto P3-01; ADR-0014 (päätösloki),
   ADR-0017 (telakka), ADR-0018 (täydennys: kaavamääräyslaji koodistosta)
 

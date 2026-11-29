@@ -230,9 +230,9 @@ suunnitelman, jolla ryhmän muokkaus toimii mahdollisimman samoin kuin Arhossa:
 
 | # | Kohta | Havainto | Syy (versio 0.3.5) | Jatko |
 |---|---|---|---|---|
-| P3-02 | Muokkaa: lisätiedon kohde | Kun lisättiin osuus kerrosalasta 30 %, liittyikö se Työpaikkojen alueeseen vai Asumisen alueeseen? | Työpaikkojen alueeseen (päämääräykseen). Lisätty kaavamääräys on kohteena valittavissa vasta uudelleenajon jälkeen, eikä kohde näy selvästi. Osuus kuuluisi sille kaavamääräykselle, jonka käyttötarkoitusta se koskee (tässä Asumisen alue). | Suunnitelma luvut 2 ja 4: lisätiedot kaavamääräyksen kortin sisällä kuten Arhossa |
-| P3-03 | Muokkaa: kaavamääräyksen poisto | Kun Asumisen alue poistettiin, osuus jäi. Eikö sen pitäisi poistua samalla? | Osuus oli Työpaikkojen alueella. Jos se olisi ollut Asumisen alueella, se jäisi nykyisessä toteutuksessa "orvoksi" muutokseksi (perustelussa "ei voitu käsitellä"). Arhossa lisätieto poistuu kaavamääräyksen mukana. | Suunnitelma luku 5: käyttäjän versio, poisto vie lisätiedot mukanaan |
-| P3-04 | Muokkaa: väliaikainen määräys | Mihin kaavamääräykseen väliaikainen määräys liittyy, vai koko ryhmään? | Ryhdissä lisätieto kuuluu aina yhteen kaavamääräykseen. Väliaikainen määräys on tarkoitettu määräaikaisille kaavamääräyksille, joille Ryhti sen vaatii. Syke hyväksyy sen ilman arvoa ja aikavälin kanssa. Arhossa sille ei ole arvokenttää. | Suunnitelma luvut 2 ja 6: aikaväli valinnaiseksi, huomio muussa kuin määräaikaisessa. Tehty 0.3.6 (alla) |
+| P3-02 | Muokkaa: lisätiedon kohde | Kun lisättiin osuus kerrosalasta 30 %, liittyikö se Työpaikkojen alueeseen vai Asumisen alueeseen? | Työpaikkojen alueeseen (päämääräykseen). Lisätty kaavamääräys on kohteena valittavissa vasta uudelleenajon jälkeen, eikä kohde näy selvästi. Osuus kuuluisi sille kaavamääräykselle, jonka käyttötarkoitusta se koskee (tässä Asumisen alue). | Suunnitelma luvut 2 ja 4: lisätiedot kaavamääräyksen kortin sisällä kuten Arhossa. Tehty 0.4.0 (alla) |
+| P3-03 | Muokkaa: kaavamääräyksen poisto | Kun Asumisen alue poistettiin, osuus jäi. Eikö sen pitäisi poistua samalla? | Osuus oli Työpaikkojen alueella. Jos se olisi ollut Asumisen alueella, se jäisi nykyisessä toteutuksessa "orvoksi" muutokseksi (perustelussa "ei voitu käsitellä"). Arhossa lisätieto poistuu kaavamääräyksen mukana. | Suunnitelma luku 5: käyttäjän versio, poisto vie lisätiedot mukanaan. Tehty 0.4.0 (alla) |
+| P3-04 | Muokkaa: väliaikainen määräys | Mihin kaavamääräykseen väliaikainen määräys liittyy, vai koko ryhmään? | Ryhdissä lisätieto kuuluu aina yhteen kaavamääräykseen. Väliaikainen määräys on tarkoitettu määräaikaisille kaavamääräyksille, joille Ryhti sen vaatii. Syke hyväksyy sen ilman arvoa ja aikavälin kanssa. Arhossa sille ei ole arvokenttää. | Suunnitelma luvut 2 ja 6: aikaväli valinnaiseksi, huomio muussa kuin määräaikaisessa. Tehty 0.3.6 (alla); määräaikaiselle rakentamisrajoitukselle 0.4.0 |
 
 ### Suunnitelman vaihe A (versio 0.3.6): arvot, yksiköt ja väliaikainen määräys
 
@@ -308,6 +308,92 @@ linjasi:
   Suunnitelmaa muutettiin (luku 5): vaiheessa B myös muokattu ryhmä lähetetään. Käyttäjän versio
   annetaan mallille vahvistettuna rakenteena, ja mallin vastaus näytetään ehdotuksina, jotka
   käyttäjä ottaa käyttöön.
+
+### Suunnitelman vaihe B (versio 0.4.0): muokkaus Arhon lomakkeen tapaan ja käyttäjän versio
+
+Tehty 30.11.2026 käyttäjän päätösten (T-18) mukaan
+([ADR-0022](adr/0022-kayttajan-versio-ja-muokkaus-telakassa.md)):
+
+- *Muokkaa*-välilehti on Arhon kaavamääräysryhmälomakkeen kaltainen. Siinä ovat ryhmän tiedot
+  (otsikko, kirjaintunnus, tyyppi), kaavamääräyskortit ja lisätiedot kortin sisällä
+  arvoineen. Lisäksi on suureen arvo, sanallisen määräyksen laji ja kaavamääräyslaji, haku
+  otsikkotason koodein ryhmiteltynä, elävä tarkistus ja *Ero ehdotukseen*.
+- **P3-02**: lisätieto lisätään kortin omalla *+ Lisätieto* -painikkeella, joten kohde on aina
+  näkyvissä. Lisätty kaavamääräys on heti kortti, eikä uudelleenajoa tarvita.
+- **P3-03**: kaavamääräyksen ✕ vie lisätiedot mukanaan.
+- **P3-04**: väliaikainen määräys lisätään sen kaavamääräyksen korttiin, jota se koskee. Se
+  tarjotaan ensimmäisenä määräaikaiselle kaavamääräykselle.
+- Rajoitusmerkinnät (*rr*, *mrr*, *tr*, *mrk*) korjattiin: rajoitus kantaa lähdetekstin ja
+  ottaa osa-alueen, väliaikaisen määräyksen ja sanallisen määräyksen lajin. Syken
+  testiympäristö hyväksyi rakenteen 30.11.2026.
+- *Tallenna muutokset* tallentaa **käyttäjän version**, joka näkyy heti ilman uudelleenajoa.
+  *Peru* hylkää tallentamattomat muutokset, ja *Palauta ehdotus* poistaa version. Versio säilyy
+  uudelleenajossa. Muuttunut avustajan ehdotus kerrotaan, ja muuttunut lähdeteksti tekee
+  versiosta vanhentuneen (*Käytä silti*).
+- **Kielimalli**: myös muokattu ryhmä lähetetään. Painike *Pyydä kielimallin ehdotus* lähettää
+  valitun ryhmän kustannusarvion jälkeen. Vastaus näytetään ehdotuksina (*Ota käyttöön* /
+  *Hylkää*), eikä se muuta versiota itsestään. Kehote v4. Muokkaamattomien ryhmien pyyntö
+  pysyi merkki merkiltä samana.
+- Versioiden 0.3.4–0.3.6 projektit avautuvat, ja niiden muutosluettelot muuttuvat käyttäjän
+  versioiksi. Projektin muoto on 4.
+
+Kokeile (versio 0.4.0), käynnistä ensin QGIS uudelleen. Esimerkit ovat yleiskaavoista
+(esimerkiksi osayleiskaava); kaavataso on *Yleiskaava*.
+
+1. **Uusi muunnos**: *Voimassa oleva määräys*, *Yksi määräys*. Otsikko on *TYÖPAIKKOJEN
+   ALUE*, kirjaintunnus *TP* ja teksti *Alue varataan toimisto- ja palvelutyöpaikoille.
+   Alueelle voi sijoittaa myös asumista.* Paina **Muunna** ja avaa *2 Ehdotus →* **Muokkaa**.
+   Ylimpänä ovat *Ryhmän tiedot* (otsikko, *TP*, tyyppi *Aluevaraus*, lähde). Kortissa
+   *Työpaikkojen alue (päämääräys)* on rivi *• ”Pääkäyttötarkoitus”*, ja kortissa *Sanallinen
+   määräys* on lukittu teksti. Jos tekstille ei löytynyt lajia, tarkistus kertoo sen
+   sanallisen määräyksen kortissa.
+2. **Lisää kaavamääräys**: kirjoita "asumisen", valitse *Asumisen alue* ja paina **Lisää
+   kaavamääräys**. Uusi kortti *Asumisen alue* näkyy heti, ja siinä on *• ”Pääkäyttötarkoitus”*.
+   ⏳-merkkiä ei tule.
+3. **Osuus Asumisen alueelle (P3-02)**: paina *Asumisen alue* -kortin **+ Lisätieto**.
+   Lisäys avautuu kortin sisään. Kirjoita "osuus", valitse *Käyttötarkoituksen osuus
+   kerrosalasta (%)*, anna 30 ja paina **Lisää**. Rivi *”Käyttötarkoituksen osuus kerrosalasta
+   (%)” 30 %* on *Asumisen alue* -kortissa.
+4. **Sanallisen määräyksen laji**: valitse *Sanallinen määräys* -kortin lajikentästä esim.
+   *Kehittämisperiaate* ja paina **+ Laji**. Tarkistus näyttää *✔ ei virheitä*. *Ero
+   ehdotukseen* luettelee muutokset. Kirjoita halutessasi perustelu.
+5. **Tallenna muutokset**. *Ehdotus*-välilehdellä ryhmä on käyttäjän versio, ja *Ryhti-JSON*
+   näyttää osuuden *asumisenAlue*-määräyksen lisätietona. Uudelleenajoa ei tarvita.
+6. **Poisto (P3-03)**: paina *Asumisen alue* -kortin **✕**. Kortti ja sen osuus poistuvat
+   yhdessä. Paina **Peru**, jolloin tallennettu versio palaa.
+7. **Uudelleenajo**: paina *Aja uudelleen ratkaisuin*. Ryhmä on edelleen käyttäjän versio.
+8. **Määräaikainen rakentamisrajoitus (P3-04)**: paina **Uusi muunnos**. Otsikko on *ALUE, JOTA
+   KOSKEE MÄÄRÄAIKAINEN RAKENTAMISRAJOITUS*, kirjaintunnus *mrr* ja teksti *Alueella on
+   voimassa maankäyttö- ja rakennuslain 43 §:n mukainen rakentamisrajoitus.* Muunna ja avaa
+   *Muokkaa*.
+   - Kortissa *Määräaikainen rakentamisrajoitus (päämääräys)* on teksti ja *Osa-alue*.
+     Tarkistus kertoo, että laji ja väliaikainen määräys puuttuvat.
+   - Paina **+ Lisätieto**. *Väliaikainen määräys* on listassa ensimmäisenä. Lisää se ilman
+     aikaväliä tai rastita *Anna aikaväli*.
+   - Lisää laji *Rakentamismääräys*. Tarkistus: *✔ ei virheitä* (aikavälin puuttuminen on huomio).
+   - Tallenna ja halutessasi *3 Vienti → Validoi Syken testiympäristössä*.
+9. **Kielimallin ehdotus**: valitse *1 Syöte* -välilehdellä *Kielimalli: Claude*. Palaa
+   *Muokkaa*-välilehdelle ja paina **Pyydä kielimallin ehdotus**.
+   - Kustannusarvio näytetään ennen lähetystä; yksi kutsu maksaa noin 0,05–0,30 $.
+   - Ehdotukset näkyvät kohdassa *Kielimallin ehdotukset*. Ota yksi käyttöön (**Ota käyttöön**),
+     hylkää toinen (**Hylkää**) ja tallenna.
+   - Versiosi ei muutu ilman sinua.
+10. **Tallennus ja avaus**: vie muunnosprojekti (*3 Vienti*), paina *Uusi muunnos* ja avaa se
+    (*Avaa aiempi muunnos*). Paina **Muunna**: ryhmä on käyttäjän versio. Avaa myös jokin
+    0.3.6:lla tallennettu muokattu projekti: muutokset ovat nyt käyttäjän versio.
+11. Kavenna telakkaa: kortit, lisäys ja painikkeet eivät saa leikkautua.
+
+| Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
+|---|---|---|
+| 1 Lomake: ryhmän tiedot, kortit, lisätieto kortissa | | |
+| 2–3 Asumisen alue ja osuus 30 % sen kortille (P3-02) | | |
+| 4–5 Laji, tarkistus, ero ja tallennus ilman uudelleenajoa | | |
+| 6 Poisto vie osuuden mukanaan (P3-03), Peru | | |
+| 7 Uudelleenajo säilyttää version | | |
+| 8 Määräaikainen rakentamisrajoitus ja väliaikainen määräys (P3-04) | | |
+| 9 Kielimallin ehdotukset | | |
+| 10 Tallennus, avaus ja vanha projekti | | |
+| 11 Kapea telakka | | |
 
 ## T-01 Kokeilu
 

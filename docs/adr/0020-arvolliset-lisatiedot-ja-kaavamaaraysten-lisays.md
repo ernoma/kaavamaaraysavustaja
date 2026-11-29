@@ -1,6 +1,8 @@
 # ADR-0020 Luku-, arvoväli- ja aikaväliarvot sekä kaavamääräyksen lisäys käsin
 
-- Tila: hyväksytty 29.11.2026 (versio 0.3.5)
+- Tila: hyväksytty 29.11.2026 (versio 0.3.5). Arvot ja kaavamääräysten lisäys säilyvät; telakan
+  muutosluettelo korvattu käyttäjän versiolla 30.11.2026
+  ([ADR-0022](0022-kayttajan-versio-ja-muokkaus-telakassa.md)).
 - Lähde: palautekierros 3 ([`palaute_vaihe3.md`](../palaute_vaihe3.md), P3-01:n jatko);
   ADR-0019 (rakennemuokkausten luettelo)
 

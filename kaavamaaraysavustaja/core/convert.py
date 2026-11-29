@@ -1196,7 +1196,7 @@ def finish(
                 "Arhossa.",
                 "saanto",
                 "korkea",
-                reference="Koodisto RY_Kaavamaarayslaji; Syken testiympäristö 29.11.2026",
+                reference="Koodisto RY_Kaavamaarayslaji; Syken testiympäristö 30.11.2026",
             )
         )
     text = unit.normalized_text
