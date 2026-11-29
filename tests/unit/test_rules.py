@@ -89,7 +89,7 @@ GOOD = unit(reg("keskustatoimintojenAlue", i("paakayttotarkoitus")), verbal())
 
 def test_every_rule_has_a_check(kb):
     assert {r["tarkistus"] for r in kb.rules["saannot"]} <= set(CHECKS)
-    assert [r["tunnus"] for r in kb.rules["saannot"]] == [f"R-{n:02d}" for n in range(1, 21)]
+    assert [r["tunnus"] for r in kb.rules["saannot"]] == [f"R-{n:02d}" for n in range(1, 22)]
 
 
 def test_good_group_has_no_findings(engine):

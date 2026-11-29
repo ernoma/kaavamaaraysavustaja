@@ -11,8 +11,9 @@ as the command line (``kma convert``):
 * :func:`run_llm` – hybrid step with budget, reuse of earlier answers and cancellation
 * :func:`decision_for` / :func:`add_decision` / :func:`remove_decision` – the user's answer
   to a question (decision log)
-* :func:`edit_view` / :func:`add_info` / :func:`change_item` / :func:`pending_edits` – additional
-  information added or removed by the user (structure edits, ADR-0019)
+* :func:`edit_view` / :func:`add_info` / :func:`change_item` / :func:`add_regulation` /
+  :func:`change_regulation` / :func:`pending_edits` – regulations and additional information
+  added or removed by the user (structure edits, ADR-0019, ADR-0020)
 * :func:`export` – project, report, Ryhti JSON and optionally the Arho library; existing files
   are kept unless overwriting is chosen; :func:`suggested_stem` – the file name
 * :func:`unit_status` / :func:`detail_html` / :func:`question_view` / :func:`ryhti_view` – what
@@ -44,6 +45,7 @@ from kaavamaaraysavustaja.core.model import (
     SourceDocument,
     SourceUnit,
     StructureEdit,
+    Value,
 )
 from kaavamaaraysavustaja.core.policy import IMPLEMENTED, PolicyLibrary
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -878,6 +880,11 @@ def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) 
         items = [
             f"lisätieto <code>{_e(i.type.value)}</code>"
             + (f" = <code>{_e(i.value.code.value)}</code>" if i.value and i.value.code else "")
+            + (
+                f" = {_e(edit_log.amount_text(i.value))} ({_e(i.value.data_type)})"
+                if i.value and not i.value.code
+                else ""
+            )
             + f" <small>{_e(i.type.uri)}</small>"
             for i in reg.additional_infos
         ] + [f"laji <code>{_e(v.value)}</code> <small>{_e(v.uri)}</small>" for v in reg.verbal_types]
@@ -1012,9 +1019,10 @@ def _option_text(kb: KnowledgeBase, described: dict[str, str], option: str | Non
     return described.get(option, option)
 
 
-# -- additional information added or removed by the user (ADR-0019, feedback P3-01) ----------
+# -- the user's structure edits: regulations and additional information (ADR-0019, ADR-0020) ---
 
 VALUE_KIND = {"RY_Kaavamaarayslaji": "kaavamääräyslaji"}
+INPUT_TEXT = {"luku": "luku", "arvovali": "arvoväli", "aikavali": "aikaväli"}
 ITEM_STATE = {
     "nykyinen": "",
     "lisataan": "⏳ lisätään, kun ajat uudelleen",
@@ -1023,10 +1031,10 @@ ITEM_STATE = {
     "palautetaan": "⏳ palautetaan, kun ajat uudelleen",
 }
 ITEM_BUTTON = {
-    "nykyinen": "Poista lisätieto",
+    "nykyinen": "Poista {}",
     "lisataan": "Peru lisäys",
     "poistetaan": "Peru poisto",
-    "poistettu": "Palauta lisätieto",
+    "poistettu": "Palauta {}",
     "palautetaan": "Peru palautus",
 }
 
@@ -1039,34 +1047,49 @@ class InfoChoice:
     name: str
     description: str
     value_codelist: str | None  # the information takes a code of this code list as its value
+    value_input: str | None = None  # koodi | luku | arvovali | aikavali; None = no value
+    unit: str | None = None  # of a number or a range (e.g. k-m², %)
+    value_hint: str = ""  # e.g. "positiivinen kokonaisluku (%)"
 
     @property
     def value_kind(self) -> str:
+        if self.value_input in INPUT_TEXT:
+            return INPUT_TEXT[self.value_input] + (f" ({self.unit})" if self.unit else "")
         return VALUE_KIND.get(self.value_codelist or "", self.value_codelist or "")
 
     @property
     def label(self) -> str:
-        return f"{self.name} ({self.value})" + (f" – arvona {self.value_kind}" if self.value_codelist else "")
+        return f"{self.name} ({self.value})" + (f" – arvona {self.value_kind}" if self.value_input else "")
 
 
 def info_choices(kb: KnowledgeBase, plan_level: str) -> list[InfoChoice]:
-    """Additional information types of the plan level (no header-level codes, ADR-0019)."""
-    out = [
-        InfoChoice(
-            code.value,
-            code.name.get("fi") or code.value,
-            " ".join(code.description.get("fi", "").split()),
-            edit_log.value_codelist(kb, code.value),
+    """Additional information types of the plan level (no header-level codes, ADR-0019, ADR-0020)."""
+    out = []
+    for code in edit_log.choosable_infos(kb, plan_level):
+        spec = edit_log.value_spec(kb, code.value) or {}
+        out.append(
+            InfoChoice(
+                code.value,
+                code.name.get("fi") or code.value,
+                " ".join(code.description.get("fi", "").split()),
+                edit_log.value_codelist(kb, code.value),
+                edit_log.value_input(kb, code.value),
+                spec.get("mittayksikko") or None,
+                str(spec.get("kuvaus") or ""),
+            )
         )
-        for code in edit_log.choosable_infos(kb, plan_level)
-    ]
     return sorted(out, key=lambda c: c.name.casefold())
 
 
 def value_choices(kb: KnowledgeBase, plan_level: str, info: str) -> list[CodeChoice]:
-    """Codes for the value of ``info`` ([] = the information has no value)."""
+    """Codes for the value of ``info`` ([] = the information has no code value)."""
     out = [_code_choice(kb, code) for code in edit_log.choosable_values(kb, plan_level, info)]
     return sorted(out, key=lambda c: c.name.casefold())
+
+
+def _item_label(text: str, origin: str, state: str) -> str:
+    who = "lisäsit" if origin == "kayttaja" else "avustajan ehdotus"
+    return f"{text} – {ITEM_STATE[state]}" if ITEM_STATE[state] else f"{text} ({who})"
 
 
 @dataclass(frozen=True)
@@ -1080,13 +1103,14 @@ class InfoItem:
     origin: str  # avustaja | kayttaja
     state: str  # nykyinen | lisataan | poistetaan | poistettu | palautetaan
     description: str
+    amount: Value | None = None  # a number, a range or a period
 
     @property
     def label(self) -> str:
         text = self.name + (f" → {self.value_name}" if self.value is not None else "")
-        who = "lisäsit" if self.origin == "kayttaja" else "avustajan ehdotus"
-        state = ITEM_STATE[self.state]
-        return f"{text} – {state}" if state else f"{text} ({who})"
+        if self.amount is not None:
+            text += f": {edit_log.amount_text(self.amount)}"
+        return _item_label(text, self.origin, self.state)
 
     @property
     def action(self) -> str:
@@ -1095,12 +1119,41 @@ class InfoItem:
 
     @property
     def button(self) -> str:
-        return ITEM_BUTTON[self.state]
+        return ITEM_BUTTON[self.state].format("lisätieto")
 
     @property
     def tooltip(self) -> str:
         code = f"{self.info.value}" + (f" = {self.value.value}" if self.value is not None else "")
         return f"{self.description} (koodi {code})".strip()
+
+
+@dataclass(frozen=True)
+class RegulationItem:
+    """A regulation of the group (not verbal, not a quantity) as the dock lists it (ADR-0020)."""
+
+    code: CodeRef
+    name: str
+    origin: str  # avustaja | kayttaja
+    state: str
+    description: str
+    main: bool = False
+
+    @property
+    def label(self) -> str:
+        text = f"{self.name} ({self.code.value})" + (" – päämääräys" if self.main else "")
+        return _item_label(text, self.origin, self.state)
+
+    @property
+    def action(self) -> str:
+        return "poista" if self.state in ("nykyinen", "lisataan", "palautetaan") else "palauta"
+
+    @property
+    def button(self) -> str:
+        return ITEM_BUTTON[self.state].format("kaavamääräys")
+
+    @property
+    def tooltip(self) -> str:
+        return f"{self.description} (koodi {self.code.value})".strip()
 
 
 @dataclass(frozen=True)
@@ -1111,10 +1164,11 @@ class EditTarget:
     label: str
     items: tuple[InfoItem, ...]
 
-    def has(self, info: str, value: str | None = None) -> bool:
+    def has(self, info: str, value: str | None = None, amount: Value | None = None) -> bool:
         return any(
             i.info.value == info
             and (i.value.value if i.value is not None else None) == (value or None)
+            and edit_log.same_amount(i.amount, amount)
             and i.state in ("nykyinen", "lisataan", "palautetaan")
             for i in self.items
         )
@@ -1123,27 +1177,35 @@ class EditTarget:
 @dataclass(frozen=True)
 class EditView:
     available: bool
-    message: str  # the help, or why additional information cannot be added
+    message: str  # the help, or why the structure cannot be edited
     targets: tuple[EditTarget, ...] = ()
     pending: str = ""  # changes saved but not yet applied
     edited: bool = False  # the proposal is the user's (not sent to the language model)
+    regulations: tuple[RegulationItem, ...] = ()
+
+    def has_regulation(self, code: str) -> bool:
+        return any(
+            r.code.value == code and r.state in ("nykyinen", "lisataan", "palautetaan")
+            for r in self.regulations
+        )
 
 
 EDIT_HELP = (
-    "Lisätiedot täydentävät kaavamääräystä, esim. ”ympäristö asettaa toiminnan laadulle erityisiä "
-    "vaatimuksia”. Voit lisätä lisätiedon koodistosta ja poistaa minkä tahansa lisätiedon. Muutos koskee "
-    "vain tätä merkintää ja näkyy, kun ajat muunnoksen uudelleen; tarkistussäännöt tarkistavat tuloksen. "
-    "Muokattua ryhmää ei lähetetä kielimallille."
+    "Voit lisätä ryhmään kaavamääräyksen (esim. toisen käyttötarkoituksen) ja lisätietoja, esim. ”ympäristö "
+    "asettaa toiminnan laadulle erityisiä vaatimuksia” tai käyttötarkoituksen osuuden kerrosalasta, ja poistaa "
+    "minkä tahansa niistä. Muutos koskee vain tätä merkintää ja näkyy, kun ajat muunnoksen uudelleen; "
+    "tarkistussäännöt tarkistavat tuloksen. Muokattua ryhmää ei lähetetä kielimallille."
 )
 
 
 def edit_for(
     unit: SourceUnit,
     action: str,
-    info: CodeRef,
+    info: CodeRef | None,
     *,
     value: CodeRef | None = None,
     regulation: CodeRef | None = None,
+    amount: Value | None = None,
     basis: str = "",
 ) -> StructureEdit:
     """A change of the user; the unit is identified by heading and letter code for re-runs."""
@@ -1155,6 +1217,7 @@ def edit_for(
         unit_id=unit.id,
         value=value,
         regulation=regulation,
+        amount=amount,
         heading=unit.heading or "",
         letter_code=unit.letter_code,
         by=USER,
@@ -1166,7 +1229,7 @@ def edit_for(
 def _toggle(edits: list[StructureEdit], edit: StructureEdit) -> list[StructureEdit]:
     """The opposite saved change is cancelled (add after remove = restore); else ``edit`` is saved."""
     existing = next((e for e in edits if edit_log.key(e) == edit_log.key(edit)), None)
-    if existing is not None and existing.action != edit.action:
+    if existing is not None and edit_log.adds(existing) != edit_log.adds(edit):
         return [e for e in edits if e is not existing]
     return edit_log.merge(edits, [edit])
 
@@ -1179,29 +1242,43 @@ def add_info(
     info: str,
     *,
     value: str | None = None,
+    number: Any = None,
+    number_max: Any = None,
+    begin: Any = None,
+    end: Any = None,
     target: EditTarget | None = None,
     basis: str = "",
 ) -> list[StructureEdit]:
-    """Add the information ``info`` (with the code ``value``) to the target regulation."""
+    """Add the information ``info`` to the target regulation: with the code ``value``, or with a
+    number (``number``), a range (``number``–``number_max``) or a period (``begin``–``end``)."""
     choice = next((c for c in info_choices(kb, plan_level) if c.value == info), None)
     if choice is None:
         raise InputError("Valitse lisätiedon laji listasta.")
-    value_ref = None
-    if choice.value_codelist:
+    value_ref = amount = None
+    given = any(x not in (None, "") for x in (number, number_max, begin, end))
+    if choice.value_input == "koodi":
         if not value:
             raise InputError(f"Valitse lisätiedolle ”{choice.name}” arvo ({choice.value_kind}) listasta.")
         if value not in {c.value for c in value_choices(kb, plan_level, info)}:
             raise InputError(f"Valitse arvo ({choice.value_kind}) listasta.")
         value_ref = edit_log.ref(kb, choice.value_codelist, value)
-    elif value:
+    elif choice.value_input:
+        try:
+            amount = edit_log.make_amount(
+                kb, info, number=number, number_max=number_max, begin=begin, end=end
+            )
+        except edit_log.EditError as error:
+            raise InputError(f"Lisätiedon ”{choice.name}” arvo: {error}") from error
+    elif value or given:
         raise InputError(f"Lisätiedolle ”{choice.name}” ei anneta arvoa.")
-    if target is not None and target.has(info, value):
+    if target is not None and target.has(info, value, amount):
         raise InputError(f"Lisätieto ”{choice.name}” on jo määräyksessä.")
     edit = edit_for(
         unit,
         edit_log.ADD,
         edit_log.ref(kb, ADDITIONAL_INFO_TYPE, info),
         value=value_ref,
+        amount=amount,
         regulation=target.regulation if target else None,
         basis=basis,
     )
@@ -1213,8 +1290,50 @@ def change_item(
 ) -> list[StructureEdit]:
     """The button of a listed information: remove it, cancel a change or restore it."""
     action = edit_log.REMOVE if item.action == "poista" else edit_log.ADD
-    edit = edit_for(unit, action, item.info, value=item.value, regulation=target.regulation, basis=basis)
+    edit = edit_for(
+        unit,
+        action,
+        item.info,
+        value=item.value,
+        amount=item.amount,
+        regulation=target.regulation,
+        basis=basis,
+    )
     return _toggle(edits, edit)
+
+
+def add_regulation(
+    kb: KnowledgeBase,
+    plan_level: str,
+    edits: list[StructureEdit],
+    unit: SourceUnit,
+    code: str,
+    *,
+    view: EditView | None = None,
+    basis: str = "",
+) -> list[StructureEdit]:
+    """Add the regulation type ``code`` to the group (e.g. a second main use, ADR-0020)."""
+    choice = next((c for c in code_choices(kb, plan_level) if c.value == code), None)
+    if choice is None:
+        raise InputError("Valitse kaavamääräyslaji listasta.")
+    if view is not None and view.has_regulation(code):
+        raise InputError(f"Kaavamääräys ”{choice.name}” on jo ryhmässä.")
+    edit = edit_for(
+        unit,
+        edit_log.ADD_REGULATION,
+        None,
+        regulation=edit_log.ref(kb, "RY_Kaavamaarayslaji", code),
+        basis=basis,
+    )
+    return _toggle(edits, edit)
+
+
+def change_regulation(
+    edits: list[StructureEdit], unit: SourceUnit, item: RegulationItem, *, basis: str = ""
+) -> list[StructureEdit]:
+    """The button of a listed regulation: remove it, cancel a change or restore it."""
+    action = edit_log.REMOVE_REGULATION if item.action == "poista" else edit_log.ADD_REGULATION
+    return _toggle(edits, edit_for(unit, action, None, regulation=item.code, basis=basis))
 
 
 def pending_edits(
@@ -1227,15 +1346,23 @@ def pending_edits(
             edit_log.for_unit(applied_edits, unit),
             edit_log.for_unit(wanted_edits, unit),
         )
-    applied = {edit_log.key(e): e.action for e in applied_edits}
-    wanted = {edit_log.key(e): e.action for e in wanted_edits}
-    changed = sum(1 for k, action in wanted.items() if applied.get(k) != action)
+
+    def state(e: StructureEdit) -> tuple:
+        a = e.amount
+        return (e.action, (a.data_type, a.number, a.number_max, a.unit, a.begin, a.end) if a else ())
+
+    applied = {edit_log.key(e): state(e) for e in applied_edits}
+    wanted = {edit_log.key(e): state(e) for e in wanted_edits}
+    changed = sum(1 for k, s in wanted.items() if applied.get(k) != s)
     return changed + sum(1 for k in applied if k not in wanted)
 
 
-def _same(edit: StructureEdit, info: CodeRef, value: CodeRef | None) -> bool:
-    return edit.info.uri == info.uri and (edit.value.uri if edit.value else None) == (
-        value.uri if value else None
+def _same(edit: StructureEdit, info: CodeRef, value: CodeRef | None, amount: Value | None = None) -> bool:
+    return (
+        edit.info is not None
+        and edit.info.uri == info.uri
+        and (edit.value.uri if edit.value else None) == (value.uri if value else None)
+        and (amount is None or edit.amount is None or edit_log.same_amount(edit.amount, amount))
     )
 
 
@@ -1248,10 +1375,110 @@ def _target_label(kb: KnowledgeBase, key: str | None, regulation) -> str:
     return f"{kind}: {name} ({regulation.type.value})"
 
 
+def _description(kb: KnowledgeBase, ref: CodeRef | None) -> str:
+    code = kb.index.by_uri(ref.uri) if ref else None
+    return " ".join(code.description.get("fi", "").split()) if code else ""
+
+
+def _state(own: bool, own_wanted: bool, removing: bool) -> str:
+    return "poistetaan" if removing or (own and not own_wanted) else "nykyinen"
+
+
+def _regulation_items(kb, p, wanted, applied) -> tuple[RegulationItem, ...]:
+    regs = [r for r in p.regulations if not edit_log.is_verbal(kb, r) and not edit_log.is_quantity(kb, r)]
+    main = edit_log.main_regulation(kb, p.regulations)
+    reg_wanted = [e for e in wanted if edit_log.is_regulation_edit(e) and e.regulation]
+    reg_applied = [e for e in applied if edit_log.is_regulation_edit(e) and e.regulation]
+
+    def any_of(items, action, uri):
+        return any(e.action == action and e.regulation.uri == uri for e in items)
+
+    def item(code, origin, state, is_main=False):
+        return RegulationItem(
+            code, edit_log.code_name(kb, code), origin, state, _description(kb, code), is_main
+        )
+
+    out, present = [], set()
+    for reg in regs:
+        uri = reg.type.uri
+        present.add(uri)
+        own = any_of(reg_applied, edit_log.ADD_REGULATION, uri)
+        state = _state(
+            own,
+            any_of(reg_wanted, edit_log.ADD_REGULATION, uri),
+            any_of(reg_wanted, edit_log.REMOVE_REGULATION, uri),
+        )
+        out.append(item(reg.type, "kayttaja" if own else "avustaja", state, reg is main))
+    for e in reg_wanted:
+        if e.action == edit_log.ADD_REGULATION and e.regulation.uri not in present:
+            out.append(item(e.regulation, "kayttaja", "lisataan"))
+    for e in reg_applied:
+        if e.action == edit_log.REMOVE_REGULATION and e.regulation.uri not in present:
+            still = any_of(reg_wanted, edit_log.REMOVE_REGULATION, e.regulation.uri)
+            out.append(item(e.regulation, "avustaja", "poistettu" if still else "palautetaan"))
+    return tuple(out)
+
+
+def _info_items(kb, regulation, wanted_here, applied_here) -> tuple[InfoItem, ...]:
+    def make(info, value, amount, origin, state):
+        return InfoItem(
+            info,
+            value,
+            edit_log.code_name(kb, info),
+            edit_log.code_name(kb, value),
+            origin,
+            state,
+            _description(kb, info),
+            amount,
+        )
+
+    items: list[InfoItem] = []
+    present: list[tuple] = []
+    for info in regulation.additional_infos:
+        value = info.value.code if info.value and info.value.code else None
+        amount = info.value if edit_log.is_amount(info.value) else None
+        present.append((info.type, value, amount))
+        own = any(e.action == edit_log.ADD and _same(e, info.type, value, amount) for e in applied_here)
+        own_wanted = any(e.action == edit_log.ADD and _same(e, info.type, value, amount) for e in wanted_here)
+        removing = any(e.action == edit_log.REMOVE and _same(e, info.type, value) for e in wanted_here)
+        replaced = amount is not None and any(
+            e.action == edit_log.ADD
+            and _same(e, info.type, value)
+            and not edit_log.same_amount(e.amount, amount)
+            for e in wanted_here
+        )
+        items.append(
+            make(
+                info.type,
+                value,
+                amount,
+                "kayttaja" if own else "avustaja",
+                _state(own, own_wanted and not replaced, removing or replaced),
+            )
+        )
+
+    def is_present(e: StructureEdit) -> bool:
+        return any(
+            e.info.uri == t.uri
+            and (e.value.uri if e.value else None) == (v.uri if v else None)
+            and edit_log.same_amount(e.amount, a)
+            for t, v, a in present
+        )
+
+    for e in wanted_here:
+        if e.action == edit_log.ADD and not is_present(e):
+            items.append(make(e.info, e.value, e.amount, "kayttaja", "lisataan"))
+    for e in applied_here:
+        if e.action == edit_log.REMOVE and not any(_same(e, t, v) for t, v, _ in present):
+            still = any(w.action == edit_log.REMOVE and _same(w, e.info, e.value) for w in wanted_here)
+            items.append(make(e.info, e.value, e.amount, "avustaja", "poistettu" if still else "palautetaan"))
+    return tuple(items)
+
+
 def edit_view(
     kb: KnowledgeBase, project: ConversionProject, unit: SourceUnit, edits: Iterable[StructureEdit] = ()
 ) -> EditView:
-    """The additional information of the unit's regulations and the user's changes (ADR-0019)."""
+    """The regulations and additional information of the unit and the user's changes (ADR-0019, ADR-0020)."""
     p = unit.proposal
     wanted = edit_log.for_unit(edits, unit)
     applied = edit_log.for_unit(project.edits, unit)
@@ -1267,88 +1494,39 @@ def edit_view(
         return EditView(
             False,
             "Avustajan mukaan tämä ei ole kaavamääräys. Jos se on määräys, ratkaise tulkintakysymys ja aja "
-            "muunnos uudelleen; sen jälkeen voit lisätä lisätietoja.",
+            "muunnos uudelleen; sen jälkeen voit muokata rakennetta.",
             pending=pending,
         )
     if p.kind != "kaavakohde":
         return EditView(
             False,
-            "Yleismääräysryhmän määräykset ovat sanallisia, eikä niihin lisätä lisätietoja tässä versiossa.",
+            "Yleismääräysryhmän määräykset ovat sanallisia, eikä niitä muokata tässä versiossa.",
             pending=pending,
         )
     found = edit_log.targets_of(kb, p.regulations)
+    regulations = _regulation_items(kb, p, wanted, applied)
     if not found:
         return EditView(
             False,
-            "Ryhmässä on vain sanallinen määräys, joten lisätiedolle ei ole kaavamääräystä. Valitse ensin "
-            "kaavamääräyslaji tulkintakysymyksessä ”Ei sopivaa Katja-koodia” ja aja muunnos uudelleen.",
+            "Ryhmässä on vain sanallinen määräys. Valitse ensin kaavamääräyslaji tulkintakysymyksessä ”Ei "
+            "sopivaa Katja-koodia” ja aja muunnos uudelleen; sen jälkeen voit lisätä kaavamääräyksiä ja "
+            "lisätietoja.",
             pending=pending,
             edited=p.status == "muokattu",
+            regulations=regulations,
         )
-
-    def description(ref: CodeRef) -> str:
-        code = kb.index.by_uri(ref.uri)
-        return " ".join(code.description.get("fi", "").split()) if code else ""
-
+    infos = [e for e in wanted if not edit_log.is_regulation_edit(e)]
+    infos_applied = [e for e in applied if not edit_log.is_regulation_edit(e)]
     targets = []
     for key, regulation in found:
         here = lambda e, key=key: (e.regulation.value if e.regulation else None) == key  # noqa: E731
-        wanted_here = [e for e in wanted if here(e)]
-        applied_here = [e for e in applied if here(e)]
-        items: list[InfoItem] = []
-        present = []
-        for info in regulation.additional_infos:
-            value = info.value.code if info.value and info.value.code else None
-            present.append((info.type.uri, value.uri if value else None))
-            own = any(e.action == edit_log.ADD and _same(e, info.type, value) for e in applied_here)
-            own_wanted = any(e.action == edit_log.ADD and _same(e, info.type, value) for e in wanted_here)
-            removing = any(e.action == edit_log.REMOVE and _same(e, info.type, value) for e in wanted_here)
-            state = "poistetaan" if removing or (own and not own_wanted) else "nykyinen"
-            items.append(
-                InfoItem(
-                    info.type,
-                    value,
-                    edit_log.code_name(kb, info.type),
-                    edit_log.code_name(kb, value),
-                    "kayttaja" if own else "avustaja",
-                    state,
-                    description(info.type),
-                )
-            )
-        for e in wanted_here:
-            if e.action == edit_log.ADD and (e.info.uri, e.value.uri if e.value else None) not in present:
-                items.append(
-                    InfoItem(
-                        e.info,
-                        e.value,
-                        edit_log.code_name(kb, e.info),
-                        edit_log.code_name(kb, e.value),
-                        "kayttaja",
-                        "lisataan",
-                        description(e.info),
-                    )
-                )
-        for e in applied_here:
-            if e.action == edit_log.REMOVE and (e.info.uri, e.value.uri if e.value else None) not in present:
-                still = any(w.action == edit_log.REMOVE and _same(w, e.info, e.value) for w in wanted_here)
-                items.append(
-                    InfoItem(
-                        e.info,
-                        e.value,
-                        edit_log.code_name(kb, e.info),
-                        edit_log.code_name(kb, e.value),
-                        "avustaja",
-                        "poistettu" if still else "palautetaan",
-                        description(e.info),
-                    )
-                )
-        targets.append(
-            EditTarget(
-                None if key is None else regulation.type, _target_label(kb, key, regulation), tuple(items)
-            )
+        items = _info_items(
+            kb, regulation, [e for e in infos if here(e)], [e for e in infos_applied if here(e)]
         )
+        target_ref = None if key is None else regulation.type
+        targets.append(EditTarget(target_ref, _target_label(kb, key, regulation), items))
     message = EDIT_HELP + (" Sanallinen teksti säilyy ennallaan." if project.meta.mode == "vooka" else "")
-    return EditView(True, message, tuple(targets), pending, p.status == "muokattu")
+    return EditView(True, message, tuple(targets), pending, p.status == "muokattu", regulations)
 
 
 def question_view(

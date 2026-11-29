@@ -60,9 +60,13 @@ def test_info_choices_of_the_plan_level(kb):
     assert "tyyppi" not in choices and "rakentamisenOhjaus" not in choices  # header-level codes
     assert "ehdottomastiNoudatettava" not in choices  # asemakaava only
     assert "ehdottomastiNoudatettava" in {c.value for c in workflow.info_choices(kb, "asemakaava")}
-    # Values that are numbers, ranges or periods, or codes of a list not in the knowledge base
-    assert "kayttotarkoituksenOsuusKerrosalastaK-m2" not in choices
-    assert "valiaikainenMaarays" not in choices and "rakennusluvanPeruste" not in choices
+    # A code list not in the knowledge base: not offered. Numbers, ranges and periods (ADR-0020).
+    assert "rakennusluvanPeruste" not in choices
+    share = choices["kayttotarkoituksenOsuusKerrosalastaPros"]
+    assert (share.value_input, share.unit) == ("luku", "%") and share.label.endswith("– arvona luku (%)")
+    assert choices["valiaikainenMaarays"].value_input == "aikavali"
+    detailed = {c.value: c for c in workflow.info_choices(kb, "asemakaava")}
+    assert detailed["kerroksetJotaMaaraysKoskee"].value_input == "arvovali"  # asemakaava only
     target = choices["kayttotarkoituskohdistus"]
     assert target.value_codelist == "RY_Kaavamaarayslaji" and target.label.endswith(
         "– arvona kaavamääräyslaji"
@@ -255,7 +259,7 @@ def test_edits_are_kept_in_the_project_and_on_reopening(kb, tmp_path):
     assert again.edits[0].info.codelist_version == kb.index.version("RY_Kaavamaarayksen_Lisatiedonlaji")
     path = workflow.export(kb, again, tmp_path, "p", ["projekti"]).paths["projekti"]
     loaded = ConversionProject.load(path)
-    assert loaded == again and json.loads(path.read_text(encoding="utf-8"))["format_version"] == 2
+    assert loaded == again and json.loads(path.read_text(encoding="utf-8"))["format_version"] == 3
     assert workflow.pending_edits(loaded, loaded.edits) == 0
     reopened = workflow.rule_based(
         kb, dataclasses.replace(request, decisions=loaded.decisions, edits=loaded.edits)

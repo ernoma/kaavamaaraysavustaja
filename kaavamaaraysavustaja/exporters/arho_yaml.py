@@ -44,6 +44,10 @@ def value_fields(value: Value | None, *, code_only: bool = False) -> dict[str, A
         return {"code_value": code} if code_only else {"value_data_type": "Code", "code_value": code}
     if value.data_type in ("LocalizedText", "Text"):
         return {"value_data_type": value.data_type, "text_value": dict(value.text or {})}
+    if value.data_type.endswith("Range") or value.data_type.startswith("TimePeriod"):
+        # Ranges and periods (ADR-0020): the library fields are not confirmed yet (T-14, vaihe 6),
+        # so the value is left out rather than written in a guessed form.
+        return {}
     return {"value_data_type": value.data_type, "numeric_value": value.number, "unit": value.unit}
 
 

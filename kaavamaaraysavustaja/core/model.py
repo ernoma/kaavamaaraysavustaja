@@ -17,9 +17,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-# 2 (version 0.3.4): the user's structure edits (``edits``, ADR-0019). Version 1 files load
-# unchanged (no edits).
-FORMAT_VERSION = 2
+# 2 (version 0.3.4): the user's structure edits (``edits``, ADR-0019). 3 (0.3.5): values that
+# are numbers, ranges or periods and regulations added by the user (ADR-0020). Older files load
+# unchanged.
+FORMAT_VERSION = 3
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -41,7 +42,7 @@ METHODS = (
 )
 STATUSES = ("ehdotus", "muokattu", "hyvaksytty", "hylatty")  # muokattu = the user edited the structure
 SEVERITIES = ("virhe", "varoitus", "huomio")
-EDIT_ACTIONS = ("lisaa_lisatieto", "poista_lisatieto")
+EDIT_ACTIONS = ("lisaa_lisatieto", "poista_lisatieto", "lisaa_maarays", "poista_maarays")
 
 
 @dataclass(frozen=True)
@@ -76,10 +77,13 @@ class Value:
 
     data_type: str
     text: dict[str, str] | None = None
-    number: float | int | None = None
+    number: float | int | None = None  # also the minimum of a range (…Range)
     unit: str | None = None
     code: CodeRef | None = None
     code_title: dict[str, str] | None = None
+    number_max: float | int | None = None  # the maximum of a range (…Range)
+    begin: str | None = None  # TimePeriodDateOnly: ISO dates
+    end: str | None = None
 
 
 @dataclass
@@ -274,18 +278,21 @@ class Decision:
 class StructureEdit:
     """The user's change to the structure of a group (ADR-0019, feedback P3-01).
 
-    ``lisaa_lisatieto`` adds the additional information ``info`` (with the code ``value`` when
-    the information type takes one, e.g. kayttotarkoituskohdistus → a regulation type) to the
-    regulation ``regulation`` of the group (None = the group's main regulation);
-    ``poista_lisatieto`` removes it. Codes are URIs with the code list version. ``heading``
-    and ``letter_code`` identify the unit on re-runs, as in :class:`Decision`.
+    ``lisaa_lisatieto`` adds the additional information ``info`` to the regulation
+    ``regulation`` of the group (None = the group's main regulation): with the code ``value``
+    when the information type takes a code (e.g. kayttotarkoituskohdistus → a regulation type)
+    or with ``amount`` when it takes a number, a range or a period (ADR-0020);
+    ``poista_lisatieto`` removes it. ``lisaa_maarays`` / ``poista_maarays`` add or remove the
+    regulation ``regulation`` itself (``info`` is None). Codes are URIs with the code list
+    version. ``heading`` and ``letter_code`` identify the unit on re-runs, as in :class:`Decision`.
     """
 
-    action: str  # lisaa_lisatieto | poista_lisatieto
-    info: CodeRef
+    action: str  # lisaa_lisatieto | poista_lisatieto | lisaa_maarays | poista_maarays
+    info: CodeRef | None
     unit_id: str
     value: CodeRef | None = None
     regulation: CodeRef | None = None  # None = the main regulation of the group
+    amount: Value | None = None  # a number, range or period (not a code)
     heading: str | None = None
     letter_code: str | None = None
     by: str | None = None

@@ -14,29 +14,35 @@
 #   voimassa    { alkaen, paattyen }
 #
 # Versio 2 (27.11.2026): lisätietojen arvot (lisatietojen_arvot), säännöt ennallaan.
+# Versio 3 (29.11.2026): muiden kuin koodiarvojen arvotyypit ja yksiköt; sääntö R-21.
 
-versio: 2
-paivitetty: 2026-11-27
+versio: 3
+paivitetty: 2026-11-29
 opas: "luonnos 16.2.2026"
 
 # Lisätiedon lajit, joille annetaan arvo (koodin kuvaus koodistossa
 # RY_Kaavamaarayksen_Lisatiedonlaji; Ryhti quality/req-codelist-additionalinfotype-allowed-datatypes).
-#   arvo      koodi (koodiarvo koodistosta) | muu (luku, arvoväli tai aikaväli)
-#   koodisto  arvon koodisto, kun arvo on koodi
-# R-06 tarkistaa lajit, joiden arvo on kaavamääräyslaji. Telakan lisätietovalinta (ADR-0019)
-# tarjoaa koodiarvot tietopohjan koodistosta; lajeja, joiden arvo on muu tai joiden koodisto ei
-# ole tietopohjassa, ei vielä tarjota. Muilla lisätiedon lajeilla ei ole arvoa.
+#   arvo          koodi (koodiarvo koodistosta) | muu (luku, arvoväli tai aikaväli)
+#   koodisto      arvon koodisto, kun arvo on koodi
+#   arvotyyppi    Ryhdin dataType, kun arvo on muu: PositiveNumeric (luku), NumericRange tai
+#                 PositiveNumericRange (arvoväli) tai TimePeriodDateOnly (aikaväli, päivämäärät).
+#                 Syken testiympäristö hyväksyi 29.11.2026 kaikki alla olevat arvotyypit.
+#   mittayksikko  Ryhdin unitOfMeasure (null = ei yksikköä)
+# R-06 tarkistaa lajit, joiden arvo on kaavamääräyslaji, ja R-21 muut. Telakan muokkaus
+# (ADR-0019, ADR-0020) tarjoaa koodiarvot tietopohjan koodistosta ja muille arvoille kentät;
+# lajeja, joiden koodisto ei ole tietopohjassa, ei tarjota. Muilla lisätiedon lajeilla ei ole arvoa.
 lisatietojen_arvot:
   kayttotarkoituskohdistus: { arvo: koodi, koodisto: RY_Kaavamaarayslaji }
   poisluettavaKayttotarkoitus: { arvo: koodi, koodisto: RY_Kaavamaarayslaji }
   rakennusluvanPeruste: { arvo: koodi, koodisto: oikeusvaik_YK }
-  valiaikainenMaarays: { arvo: muu, kuvaus: "aikaväli (alkamis- ja loppumispäivä)" }
-  kerroksetJotaMaaraysKoskee: { arvo: muu, kuvaus: "arvoväli (kerrokset)" }
-  kayttotarkoituksenOsuusKerrosalastaK-m2: { arvo: muu, kuvaus: "positiivinen kokonaisluku (k-m²)" }
-  kayttotarkoituksenOsuusKerrosalastaPros: { arvo: muu, kuvaus: "positiivinen kokonaisluku (%)" }
-  kayttotarkoituksenOsuusRakennustilavuudestaK-m3: { arvo: muu, kuvaus: "positiivinen kokonaisluku (k-m³)" }
-  kayttotarkoituksenOsuusRakennustilavuudestaPros: { arvo: muu, kuvaus: "positiivinen kokonaisluku (%)" }
-  kayttotarkoituksenOsuusMaapintaAlasta: { arvo: muu, kuvaus: "positiivinen kokonaisluku (%)" }
+  valiaikainenMaarays: { arvo: muu, arvotyyppi: TimePeriodDateOnly, mittayksikko: null, kuvaus: "aikaväli (alkamis- ja loppumispäivä)" }
+  # Syken testiympäristö 29.11.2026: kerroksille sallittu vain NumericRange.
+  kerroksetJotaMaaraysKoskee: { arvo: muu, arvotyyppi: NumericRange, mittayksikko: null, kuvaus: "arvoväli (kerrokset, esim. 1–1)" }
+  kayttotarkoituksenOsuusKerrosalastaK-m2: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "k-m²", kuvaus: "positiivinen kokonaisluku (k-m²)" }
+  kayttotarkoituksenOsuusKerrosalastaPros: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
+  kayttotarkoituksenOsuusRakennustilavuudestaK-m3: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "k-m³", kuvaus: "positiivinen kokonaisluku (k-m³)" }
+  kayttotarkoituksenOsuusRakennustilavuudestaPros: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
+  kayttotarkoituksenOsuusMaapintaAlasta: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
 
 saannot:
 
@@ -262,4 +268,17 @@ saannot:
     ryhti: [quality/req-spatialplanregulationgroup-colorcode-form]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: color_code_form
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-21
+    otsikko: Lisätiedolla on lajin edellyttämä arvo
+    lahde: "Koodin kuvaus; Ryhti req-codelist-additionalinfotype-allowed-datatypes"
+    vakavuus: virhe
+    kuvaus: >
+      Lisätiedon laji, jolle annetaan arvo (lisatietojen_arvot), saa arvon ja oikean tyyppisen
+      arvon: luku, arvoväli tai aikaväli (arvotyyppi) tai koodi muusta kuin kaavamääräyslaji-
+      koodistosta (koodisto). Kaavamääräyslaji-arvot tarkistaa R-06.
+    ryhti: [quality/req-codelist-additionalinfotype-allowed-datatypes]
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: additional_info_values
     voimassa: { alkaen: 2024-06-11 }

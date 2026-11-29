@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 from kaavamaaraysavustaja.core import match
-from kaavamaaraysavustaja.core.edits import value_codelist
+from kaavamaaraysavustaja.core.edits import value_codelist, value_spec
 from kaavamaaraysavustaja.core.ingest import normalization_preserves_content
 from kaavamaaraysavustaja.core.model import CodeRef, GroupProposal, Regulation, SourceUnit
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -185,6 +185,30 @@ def use_class_target_values(ctx: CheckContext) -> Iterator[Finding]:
                         f"Lisätiedon {info.type.value} arvoksi tarvitaan kaavamääräyslaji-koodi.",
                         f"määräys {n + 1}, lisätieto {m + 1}",
                     )
+
+
+@check
+def additional_info_values(ctx: CheckContext) -> Iterator[Finding]:
+    """R-21: a value of the kind the information type takes (data: ``lisatietojen_arvot``)."""
+    for n, reg in enumerate(ctx.proposal.regulations):
+        for m, info in enumerate(reg.additional_infos):
+            spec = value_spec(ctx.kb, info.type.value)
+            if spec is None or spec.get("koodisto") == REGULATION_TYPE:
+                continue  # no value, or a regulation type (R-06)
+            target = f"määräys {n + 1}, lisätieto {m + 1}"
+            what = spec.get("kuvaus") or spec.get("arvotyyppi") or f"koodi koodistosta {spec.get('koodisto')}"
+            value = info.value
+            if value is None:
+                yield Finding(f"Lisätiedolle {info.type.value} tarvitaan arvo: {what}.", target)
+            elif spec.get("arvo") == "muu" and value.data_type != spec.get("arvotyyppi"):
+                yield Finding(
+                    f"Lisätiedon {info.type.value} arvon tyyppi on {value.data_type}; tarvitaan {what}.",
+                    target,
+                )
+            elif spec.get("arvo") == "koodi" and (
+                value.code is None or value.code.codelist != spec.get("koodisto")
+            ):
+                yield Finding(f"Lisätiedon {info.type.value} arvoksi tarvitaan {what}.", target)
 
 
 @check

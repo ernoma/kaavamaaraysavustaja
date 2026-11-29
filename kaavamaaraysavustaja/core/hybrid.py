@@ -822,7 +822,12 @@ def _apply(ctx: Context, engine, unit: SourceUnit, outcome: UnitOutcome, prompts
 def _apply_edits(ctx: Context, engine, unit: SourceUnit, project) -> None:
     """The user's changes (ADR-0019) on top of a reused model proposal."""
     proposal = unit.proposal
-    applied = edit_log.apply(ctx.kb, proposal.regulations, ctx.edits.get(unit.id, []))
+    applied = edit_log.apply(
+        ctx.kb,
+        proposal.regulations,
+        ctx.edits.get(unit.id, []),
+        lambda code: ctx.key(unit.id, f"muokkaus-{code}"),
+    )
     proposal.rationale += edit_log.rationale(ctx.kb, applied)
     proposal.status = "muokattu"
     engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)

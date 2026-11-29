@@ -666,6 +666,16 @@ def check_hand_maintained(relative: str, data: Any) -> None:
                 fail(f"lisatietojen_arvot.{info}: arvo on koodi tai muu")
             if value["arvo"] == "koodi" and not value.get("koodisto"):
                 fail(f"lisatietojen_arvot.{info}: koodiarvolle tarvitaan koodisto")
+            if value["arvo"] == "muu" and value.get("arvotyyppi") not in (
+                "PositiveNumeric",
+                "NumericRange",
+                "PositiveNumericRange",
+                "TimePeriodDateOnly",
+            ):
+                fail(
+                    f"lisatietojen_arvot.{info}: arvotyyppi on PositiveNumeric, NumericRange, "
+                    "PositiveNumericRange tai TimePeriodDateOnly"
+                )
     elif relative == POLICY_FILE:
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))

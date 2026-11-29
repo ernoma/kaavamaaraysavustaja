@@ -38,6 +38,13 @@ def value_json(value: Value) -> dict[str, Any]:
         if value.unit:
             data["unitOfMeasure"] = value.unit
         return data
+    if value.data_type in ("NumericRange", "PositiveNumericRange", "DecimalRange", "PositiveDecimalRange"):
+        data = {"dataType": value.data_type, "minimumValue": value.number, "maximumValue": value.number_max}
+        if value.unit:
+            data["unitOfMeasure"] = value.unit
+        return data
+    if value.data_type == "TimePeriodDateOnly":
+        return {"dataType": "TimePeriodDateOnly", "begin": value.begin, "end": value.end}
     raise ValueError(f"Arvotyyppiä {value.data_type} ei osata viedä Ryhti-JSONiin")
 
 

@@ -8,6 +8,7 @@ import io
 from collections import Counter
 from typing import Any
 
+from kaavamaaraysavustaja.core.edits import amount_text
 from kaavamaaraysavustaja.core.model import ConversionProject, GroupProposal, SourceUnit
 from kaavamaaraysavustaja.core.policy import describe_choice
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -56,6 +57,8 @@ def code_list(proposal: GroupProposal) -> str:
         infos = []
         for info in reg.additional_infos:
             value = f"={info.value.code.value}" if info.value and info.value.code else ""
+            if info.value and not info.value.code:
+                value = f"={amount_text(info.value)}"
             infos.append(info.type.value + value)
         verbal = ",".join(v.value for v in reg.verbal_types)
         parts.append(
@@ -81,6 +84,8 @@ def plain_structure(kb: KnowledgeBase | None, proposal: GroupProposal) -> list[s
             text = name(info.type.uri, info.type.value)
             if info.value and info.value.code:
                 text += f" → {name(info.value.code.uri, info.value.code.value)}"
+            elif info.value:
+                text += f": {amount_text(info.value)}"
             infos.append(text)
         if reg.value and reg.value.text:
             text = reg.value.text.get("fin", "")

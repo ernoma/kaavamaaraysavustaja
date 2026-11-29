@@ -726,12 +726,14 @@ def apply_user_edits(ctx: Context, unit: SourceUnit, structure: Structure) -> No
     base = structure.annex_row
     if base is None and structure.method in ("koodisto", "saanto"):
         base = letter_code_by_signature(ctx, structure.regulations)
-    applied = edit_log.apply(ctx.kb, structure.regulations, user_edits)
+    applied = edit_log.apply(ctx.kb, structure.regulations, user_edits, edit_key(ctx, unit))
     ctx.edit_results[unit.id] = applied
     # A change without its regulation yet (e.g. a quantity added by the text) waits for finish().
     structure.rationale += edit_log.rationale(ctx.kb, [a for a in applied if a.result != edit_log.NO_TARGET])
     if not edit_log.changed(applied):
         return
+    if not structure.geometry and any(edit_log.MAIN_USE in a.auto for a in applied):
+        structure.geometry = ["alue"]  # an area reservation added by the user
     row = letter_code_by_signature(ctx, structure.regulations)
     if row is not None:
         structure.annex_row, structure.letter_code = row, row["kirjaintunnus"]
@@ -759,12 +761,17 @@ def apply_user_edits(ctx: Context, unit: SourceUnit, structure: Structure) -> No
         )
 
 
+def edit_key(ctx: Context, unit: SourceUnit):
+    """Keys of regulations added by the user: stable over re-runs."""
+    return lambda code: ctx.key(unit.id, f"muokkaus-{code}")
+
+
 def apply_late_edits(ctx: Context, unit: SourceUnit, proposal: GroupProposal) -> None:
     """Changes to a group that has no structure step (general regulation, not a regulation)."""
     user_edits = ctx.edits.get(unit.id)
     if not user_edits or unit.id in ctx.edit_results:
         return
-    applied = edit_log.apply(ctx.kb, proposal.regulations, user_edits)
+    applied = edit_log.apply(ctx.kb, proposal.regulations, user_edits, edit_key(ctx, unit))
     ctx.edit_results[unit.id] = applied
     proposal.rationale += edit_log.rationale(ctx.kb, applied)
     proposal.status = "muokattu"
@@ -922,7 +929,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
         applied = ctx.edit_results[unit.id]
         waiting = [a.edit for a in applied if a.result == edit_log.NO_TARGET]
         if waiting:  # e.g. the quantity of the text exists only now
-            later = edit_log.apply(ctx.kb, proposal.regulations, waiting)
+            later = edit_log.apply(ctx.kb, proposal.regulations, waiting, edit_key(ctx, unit))
             proposal.rationale += edit_log.rationale(ctx.kb, later)
             ctx.edit_results[unit.id] = [a for a in applied if a.result != edit_log.NO_TARGET] + later
         proposal.status = "muokattu"  # the user's structure: not sent to the language model
@@ -1581,12 +1588,12 @@ def convert_units(
     if edits:
         provenance.details["muokkauksia"] = len(edits)
         provenance.details["muokkausten_varoitukset"] = [
-            f"{unit_id}: lisätietoa {a.edit.info.value} ei voitu käsitellä (ei kohdemääräystä)"
+            f"{unit_id}: muokkausta {(a.edit.info or a.edit.regulation).value} ei voitu käsitellä (ei kohdemääräystä)"
             for unit_id, results in ctx.edit_results.items()
             for a in results
             if a.result == edit_log.NO_TARGET
         ] + [
-            f"muokkaukselle {e.info.value} ({e.heading or e.unit_id}) ei löytynyt yksikköä"
+            f"muokkaukselle {(e.info or e.regulation).value} ({e.heading or e.unit_id}) ei löytynyt yksikköä"
             for e in edit_log.unmatched(edits, units)
         ]
     return project

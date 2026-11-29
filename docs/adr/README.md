@@ -24,3 +24,4 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0017](0017-telakka-laadintatila-ja-kehote-v3.md) | Kokeiltava telakka, laadintatilan käsittely ja kehote v3 | hyväksytty |
 | [0018](0018-palautekierros-1-selkokieli-ja-linjauksen-vaihto.md) | Palautekierros 1: selkokieli, linjauksen vaihto kortista ja vienti ilman korvaamista | hyväksytty |
 | [0019](0019-lisatietojen-valinta-ja-rakennemuokkaukset.md) | Lisätietojen valinta käsin: rakennemuokkausten luettelo muunnosprojektissa | hyväksytty |
+| [0020](0020-arvolliset-lisatiedot-ja-kaavamaaraysten-lisays.md) | Luku-, arvoväli- ja aikaväliarvot sekä kaavamääräyksen lisäys käsin | hyväksytty |
