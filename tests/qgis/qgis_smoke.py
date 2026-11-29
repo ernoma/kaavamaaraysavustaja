@@ -13,8 +13,8 @@ round 1 (0.3.1): plain-language header and policy choices, map choice only for a
 several maps, one pasted marking, who resolved a question and the policy switch in the card,
 the Ryhti JSON view, the file name suggestion and export without overwriting. Round 3
 (0.3.3–0.3.4): a regulation type from the code list (K5) and additional information added,
-given a value, removed and restored on the Lisätiedot tab, kept in the project and on
-reopening; screenshots of the narrow dock drawn off screen (no window is shown).
+given a value, removed and restored on the Muokkaa tab, kept in the project and on
+reopening; numbers, periods and a second regulation (0.3.5); screenshots of the narrow dock drawn off screen (no window is shown).
 No API key is used; settings go to a separate organisation (``KMA-savutesti``).
 """
 
@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from qgis.core import QgsApplication  # noqa: E402
-from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication, QDate  # noqa: E402
 from qgis.PyQt.QtWidgets import QMainWindow, QWidget  # noqa: E402
 
 NEW_TEXT = (
@@ -118,6 +118,11 @@ def infos_of(proposal):
     ]
 
 
+def choose_info(dock, info: str) -> None:
+    dock.info_search.setCurrentIndex(dock.info_search.findData(info))
+    dock._info_selected()
+
+
 def show_offscreen(dock, width: int = 360, height: int = 1000) -> None:
     """A narrow floating dock that Qt lays out and draws, but not on the screen."""
     from qgis.PyQt.QtCore import Qt
@@ -136,7 +141,7 @@ def hide_offscreen(dock) -> None:
 
 
 def screenshot(dock, out: Path, name: str) -> Path:
-    """The dock and the Lisätiedot page at full height (layout check of the narrow dock)."""
+    """The dock and the Muokkaa page at full height (layout check of the narrow dock)."""
     for _ in range(5):  # layout requests cascade: label → page → scroll area
         QCoreApplication.processEvents()
         time.sleep(0.02)
@@ -460,15 +465,15 @@ def run() -> None:
     dock.tabs.setCurrentIndex(1)
     dock.detail_tabs.setCurrentIndex(2)
     check(
-        dock.detail_tabs.tabText(2) == "Lisätiedot" and not dock.add_box.isHidden(),
-        "Lisätiedot-välilehti: lisäys mahdollinen",
+        dock.detail_tabs.tabText(2) == "Muokkaa" and not dock.add_box.isHidden(),
+        "Muokkaa-välilehti: lisäys mahdollinen",
     )
     check(
         "Päämääräys: Työpaikkojen alue" in dock.edit_main.text()
         and dock.info_list.item(0).text() == "Pääkäyttötarkoitus (avustajan ehdotus)",
         "päämääräys ja avustajan lisätieto",
     )
-    check("välilehdellä Lisätiedot" in dock.detail.toHtml(), "ehdotus ohjaa Lisätiedot-välilehdelle")
+    check("välilehdellä Muokkaa" in dock.detail.toHtml(), "ehdotus ohjaa Muokkaa-välilehdelle")
     dock.info_search.setCurrentIndex(dock.info_search.findData(QUALITY))
     check(
         "kaavamääräyksellä määrätään" in dock.info_desc.text() and dock.value_row.isHidden(),
@@ -490,7 +495,7 @@ def run() -> None:
         and p.status == "muokattu",
         "lisätieto rakenteessa (P3-01)",
     )
-    check(dock.detail_tabs.currentIndex() == 2, "Lisätiedot-välilehti pysyy auki uudelleenajossa")
+    check(dock.detail_tabs.currentIndex() == 2, "Muokkaa-välilehti pysyy auki uudelleenajossa")
     check(
         dock.info_list.item(1).text().endswith("(lisäsit)") and dock.edit_pending.isHidden(),
         "lisäys tehty, ei odottavia",
@@ -538,11 +543,66 @@ def run() -> None:
     report = (out / "lisatiedot_raportti.md").read_text(encoding="utf-8")
     check("Käyttäjä lisäsi lisätiedon" in report, "perustelu raportissa")
     dock.new_conversion()
-    check(dock.edits == [] and dock.info_list.isHidden(), "uusi muunnos tyhjentää muokkaukset")
+    check(
+        dock.edits == [] and dock.info_box.isHidden() and dock.reg_box.isHidden(),
+        "uusi muunnos tyhjentää muokkaukset",
+    )
     dock.load_project(saved)
     check(len(dock.edits) == 2 and dock.edit_pending.isHidden(), "aiempi muunnos: muokkaukset palautuvat")
     dock.convert()
     check(infos_of(dock.project.units[0].proposal) == infos_of(p), "uudelleenajo avatusta muunnoksesta")
+
+    # -- 2e. A number, a period and a second regulation (ADR-0020) ----------------------------
+    choose_info(dock, "kayttotarkoituksenOsuusKerrosalastaPros")
+    check(
+        not dock.number_row.isHidden() and dock.number_unit.text() == "%" and dock.value_row.isHidden(),
+        "luvulle oma kenttä ja yksikkö",
+    )
+    dock.number_value.setValue(30)
+    screenshot(dock, out, "muokkaa_1_luku")
+    dock.add_info()
+    choose_info(dock, "valiaikainenMaarays")
+    check(not dock.period_row.isHidden() and dock.number_row.isHidden(), "aikavälille omat kentät")
+    dock.period_begin.setDate(QDate(2027, 1, 1))
+    dock.period_end.setDate(QDate(2030, 12, 31))
+    dock.add_info()
+    check(
+        "Työpaikkojen alue (tyopaikkojenAlue) – päämääräys" in dock.reg_list.item(0).text()
+        and not dock.reg_box.isHidden(),
+        "kaavamääräykset listattu",
+    )
+    dock.reg_search.setCurrentIndex(dock.reg_search.findData("asumisenAlue"))
+    check("asuminen" in dock.reg_desc.text().lower() or dock.reg_desc.text(), "kaavamääräyksen kuvaus näkyy")
+    dock.add_regulation()
+    check("⏳" in dock.reg_list.item(dock.reg_list.count() - 1).text(), "kaavamääräyksen lisäys odottaa")
+    dock.convert()
+    p = dock.project.units[0].proposal
+    structural = [
+        r.type.value for r in p.regulations if not (r.value and r.value.data_type == "LocalizedText")
+    ]
+    values = {i.type.value: i.value for r in p.regulations for i in r.additional_infos if i.value}
+    check(
+        structural == ["tyopaikkojenAlue", "asumisenAlue"]
+        and values["kayttotarkoituksenOsuusKerrosalastaPros"].number == 30
+        and values["valiaikainenMaarays"].end == "2030-12-31"
+        and not p.results("virhe"),
+        "luku, aikaväli ja toinen käyttötarkoitus rakenteessa",
+    )
+    check(
+        not dock.edit_target_row.isHidden() and dock.edit_target.count() == 2,
+        "lisätiedon kohteeksi voi valita lisätyn kaavamääräyksen",
+    )
+    check('"TimePeriodDateOnly"' in dock.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
+    screenshot(dock, out, "muokkaa_2_kaksi_maaraysta")
+    added = next(i for i in range(dock.reg_list.count()) if "Asumisen alue" in dock.reg_list.item(i).text())
+    dock.reg_list.setCurrentRow(added)
+    check(dock.reg_item_button.text() == "Poista kaavamääräys", "lisätyn kaavamääräyksen voi poistaa")
+    dock.change_reg_item()
+    dock.convert()
+    check(
+        "asumisenAlue" not in [r.type.value for r in dock.project.units[0].proposal.regulations],
+        "kaavamääräys poistettu",
+    )
     dock.detail_tabs.setCurrentIndex(0)
     hide_offscreen(dock)
 

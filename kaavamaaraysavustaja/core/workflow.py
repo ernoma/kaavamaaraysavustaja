@@ -861,11 +861,13 @@ def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) 
     out.append("</ul>")
     if p.status == "muokattu":
         out.append(
-            "<p><small>Olet muokannut rakennetta (lisätiedot): ryhmää ei lähetetä kielimallille. "
-            "Muutokset näkyvät perusteluissa ja välilehdellä Lisätiedot.</small></p>"
+            "<p><small>Olet muokannut rakennetta: ryhmää ei lähetetä kielimallille. "
+            "Muutokset näkyvät perusteluissa ja välilehdellä Muokkaa.</small></p>"
         )
     elif p.kind == "kaavakohde":
-        out.append("<p><small>Lisätietoja voit lisätä tai poistaa välilehdellä Lisätiedot.</small></p>")
+        out.append(
+            "<p><small>Kaavamääräyksiä ja lisätietoja voit lisätä tai poistaa välilehdellä Muokkaa.</small></p>"
+        )
     out.append(
         "<h4>Tekninen näkymä</h4><p><small>Koodit ja niiden URIt Ryhdin koodistoissa, samat kuin "
         "Ryhti-JSONissa.</small></p><ul>"
@@ -1182,6 +1184,7 @@ class EditView:
     pending: str = ""  # changes saved but not yet applied
     edited: bool = False  # the proposal is the user's (not sent to the language model)
     regulations: tuple[RegulationItem, ...] = ()
+    regulations_editable: bool = False  # e.g. a removed main regulation can be restored
 
     def has_regulation(self, code: str) -> bool:
         return any(
@@ -1506,14 +1509,23 @@ def edit_view(
     found = edit_log.targets_of(kb, p.regulations)
     regulations = _regulation_items(kb, p, wanted, applied)
     if not found:
-        return EditView(
-            False,
+        message = (
             "Ryhmässä on vain sanallinen määräys. Valitse ensin kaavamääräyslaji tulkintakysymyksessä ”Ei "
             "sopivaa Katja-koodia” ja aja muunnos uudelleen; sen jälkeen voit lisätä kaavamääräyksiä ja "
-            "lisätietoja.",
+            "lisätietoja."
+        )
+        if regulations:
+            message = (
+                "Ryhmässä ei nyt ole muuta kuin sanallinen määräys. Palauta poistamasi kaavamääräys tai lisää "
+                "uusi ja aja muunnos uudelleen; sen jälkeen voit muokata lisätietoja."
+            )
+        return EditView(
+            False,
+            message,
             pending=pending,
             edited=p.status == "muokattu",
             regulations=regulations,
+            regulations_editable=bool(regulations),
         )
     infos = [e for e in wanted if not edit_log.is_regulation_edit(e)]
     infos_applied = [e for e in applied if not edit_log.is_regulation_edit(e)]
@@ -1526,7 +1538,7 @@ def edit_view(
         target_ref = None if key is None else regulation.type
         targets.append(EditTarget(target_ref, _target_label(kb, key, regulation), items))
     message = EDIT_HELP + (" Sanallinen teksti säilyy ennallaan." if project.meta.mode == "vooka" else "")
-    return EditView(True, message, tuple(targets), pending, p.status == "muokattu", regulations)
+    return EditView(True, message, tuple(targets), pending, p.status == "muokattu", regulations, True)
 
 
 def question_view(

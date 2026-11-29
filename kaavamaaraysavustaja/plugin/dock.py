@@ -2,7 +2,8 @@
 
 Tabs: 1 Syöte (input, mode, plan level, policy choices explained, language model), 2 Ehdotus
 (units with status icons, the proposal in the planner's language and technically, its Ryhti
-JSON, additional information added or removed by the user (Lisätiedot, 0.3.4, ADR-0019),
+JSON, regulations and additional information added or removed by the user (Muokkaa, 0.3.4–0.3.5,
+ADR-0019, ADR-0020),
 rationale, rule results, interpretation questions with who resolved them and how the answer
 can be changed) and 3 Vienti (project, report, Ryhti JSON, optional Arho YAML, optional Syke
 validation; existing files are kept unless overwriting is chosen).
@@ -18,7 +19,7 @@ import html
 from pathlib import Path
 
 from qgis.core import Qgis, QgsApplication, QgsSettings
-from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtCore import QDate, Qt, QTimer
 from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -26,6 +27,7 @@ from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QComboBox,
     QCompleter,
+    QDateEdit,
     QDialog,
     QDockWidget,
     QDoubleSpinBox,
@@ -753,9 +755,10 @@ class AvustajaDock(QDockWidget):
         self.detail.setOpenExternalLinks(False)
         self.detail_tabs.addTab(self.detail, "Ehdotus")
         self.detail_tabs.addTab(self._json_page(), "Ryhti-JSON")
-        self.detail_tabs.addTab(self._edits_page(), "Lisätiedot")
+        self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
-            2, "Lisää tai poista valitun yksikön kaavamääräysten lisätietoja kansallisesta koodistosta."
+            2,
+            "Lisää tai poista valitun yksikön kaavamääräyksiä ja niiden lisätietoja kansallisesta koodistosta.",
         )
         splitter.addWidget(self.detail_tabs)
         questions = QScrollArea()
@@ -877,7 +880,8 @@ class AvustajaDock(QDockWidget):
             text += f" · lisätietojen muutoksia: {len(self.edits)}"
         self.decision_count.setText(text + (f". {note}" if note else ""))
 
-    # -- Lisätiedot: additional information added or removed by the user (P3-01, ADR-0019) --
+    # -- Muokkaa: regulations and additional information added or removed by the user ----------
+    # (feedback P3-01, ADR-0019, ADR-0020)
 
     def _edits_page(self) -> QWidget:
         scroll = QScrollArea()
@@ -887,6 +891,49 @@ class AvustajaDock(QDockWidget):
         layout = QVBoxLayout(page)
         self.edit_message = _wrapped()
         layout.addWidget(self.edit_message)
+        basis = QFormLayout()
+        self.edit_basis = QLineEdit()
+        self.edit_basis.setPlaceholderText("valinnainen, näkyy perusteluissa")
+        basis.addRow("Perustelu", self.edit_basis)
+        layout.addLayout(basis)
+
+        # Regulations (ADR-0020)
+        self.reg_box = QGroupBox("Kaavamääräykset")
+        regs = QVBoxLayout(self.reg_box)
+        self.reg_list = QListWidget()
+        self.reg_list.setMaximumHeight(80)
+        self.reg_list.setWordWrap(True)
+        self.reg_list.currentRowChanged.connect(self._reg_item_selected)
+        regs.addWidget(self.reg_list)
+        self.reg_item_button = QPushButton("Poista kaavamääräys")
+        self.reg_item_button.setToolTip(
+            "Poistaa valitun kaavamääräyksen tai peruu tallennetun muutoksen; poistetun voi palauttaa."
+        )
+        self.reg_item_button.clicked.connect(self.change_reg_item)
+        regs.addWidget(self.reg_item_button)
+        regs.addWidget(
+            _wrapped(
+                "<i>Lisää kaavamääräys kansallisesta koodistosta (RY_Kaavamaarayslaji), esim. toinen "
+                "käyttötarkoitus. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.</i>"
+            )
+        )
+        self.reg_search = _search_combo("hae nimellä, esim. asumisen")
+        self.reg_search.currentIndexChanged.connect(self._reg_selected)
+        regs.addWidget(self.reg_search)
+        self.reg_desc = _wrapped()
+        regs.addWidget(self.reg_desc)
+        self.add_reg_button = QPushButton("Lisää kaavamääräys")
+        self.add_reg_button.setToolTip(
+            "Tallentaa lisäyksen; se näkyy ehdotuksessa, kun ajat muunnoksen uudelleen."
+        )
+        self.add_reg_button.clicked.connect(self.add_regulation)
+        regs.addWidget(self.add_reg_button)
+        self._regs_level: str | None = None
+        layout.addWidget(self.reg_box)
+
+        # Additional information (ADR-0019, values ADR-0020)
+        self.info_box = QGroupBox("Lisätiedot")
+        infos = QVBoxLayout(self.info_box)
         self.edit_target_row = QWidget()
         row = QHBoxLayout(self.edit_target_row)
         row.setContentsMargins(0, 0, 0, 0)
@@ -898,26 +945,27 @@ class AvustajaDock(QDockWidget):
         )
         self.edit_target.currentIndexChanged.connect(self._fill_info_items)
         row.addWidget(self.edit_target, 1)
-        layout.addWidget(self.edit_target_row)
+        infos.addWidget(self.edit_target_row)
         self.edit_main = _wrapped()
-        layout.addWidget(self.edit_main)
+        infos.addWidget(self.edit_main)
         self.info_list = QListWidget()
         self.info_list.setMaximumHeight(110)
         self.info_list.setWordWrap(True)
         self.info_list.currentRowChanged.connect(self._info_item_selected)
-        layout.addWidget(self.info_list)
+        infos.addWidget(self.info_list)
         self.info_item_button = QPushButton("Poista lisätieto")
         self.info_item_button.setToolTip(
             "Poistaa valitun lisätiedon tai peruu tallennetun muutoksen; poistetun voi palauttaa."
         )
         self.info_item_button.clicked.connect(self.change_info_item)
-        layout.addWidget(self.info_item_button)
-        self.add_box = QGroupBox("Lisää lisätieto")
+        infos.addWidget(self.info_item_button)
+        self.add_box = QWidget()
         add = QVBoxLayout(self.add_box)
+        add.setContentsMargins(0, 4, 0, 0)
         add.addWidget(
             _wrapped(
-                "<i>Hae lisätiedon laji kansallisesta koodistosta (RY_Kaavamaarayksen_Lisatiedonlaji). "
-                "Jos lisätiedolla on arvo, valitse se alta.</i>"
+                "<i>Lisää lisätieto kansallisesta koodistosta (RY_Kaavamaarayksen_Lisatiedonlaji). Jos "
+                "lisätiedolla on arvo (koodi, luku, arvoväli tai aikaväli), anna se alla.</i>"
             )
         )
         self.info_search = _search_combo("hae nimellä, esim. ympäristö")
@@ -925,41 +973,78 @@ class AvustajaDock(QDockWidget):
         add.addWidget(self.info_search)
         self.info_desc = _wrapped()
         add.addWidget(self.info_desc)
+        self.value_label = _wrapped()
+        add.addWidget(self.value_label)
+        # a code value
         self.value_row = QWidget()
         value = QVBoxLayout(self.value_row)
         value.setContentsMargins(0, 0, 0, 0)
-        self.value_label = _wrapped()
-        value.addWidget(self.value_label)
-        self.value_search = _search_combo("hae nimellä, esim. asuin")
+        self.value_search = _search_combo("hae nimellä, esim. asumisen")
         self.value_search.currentIndexChanged.connect(self._value_selected)
         value.addWidget(self.value_search)
         self.value_desc = _wrapped()
         value.addWidget(self.value_desc)
         add.addWidget(self.value_row)
-        form = QFormLayout()
-        self.edit_basis = QLineEdit()
-        self.edit_basis.setPlaceholderText("valinnainen, näkyy perusteluissa")
-        form.addRow("Perustelu", self.edit_basis)
-        add.addLayout(form)
+        # a number
+        self.number_row = QWidget()
+        number = QHBoxLayout(self.number_row)
+        number.setContentsMargins(0, 0, 0, 0)
+        self.number_value = QSpinBox()
+        self.number_value.setRange(1, 2_147_483_647)
+        self.number_value.setGroupSeparatorShown(True)
+        number.addWidget(self.number_value, 1)
+        self.number_unit = QLabel()
+        number.addWidget(self.number_unit)
+        add.addWidget(self.number_row)
+        # a range
+        self.range_row = QWidget()
+        span = QHBoxLayout(self.range_row)
+        span.setContentsMargins(0, 0, 0, 0)
+        self.range_min = QSpinBox()
+        self.range_max = QSpinBox()
+        for box in (self.range_min, self.range_max):
+            box.setRange(-999, 9999)
+            box.setValue(1)
+        span.addWidget(self.range_min, 1)
+        span.addWidget(QLabel("–"))
+        span.addWidget(self.range_max, 1)
+        self.range_unit = QLabel()
+        span.addWidget(self.range_unit)
+        add.addWidget(self.range_row)
+        # a period
+        self.period_row = QWidget()
+        period = QFormLayout(self.period_row)
+        period.setContentsMargins(0, 0, 0, 0)
+        self.period_begin = QDateEdit(QDate.currentDate())
+        self.period_end = QDateEdit(QDate.currentDate().addYears(3))
+        for box in (self.period_begin, self.period_end):
+            box.setCalendarPopup(True)
+            box.setDisplayFormat("d.M.yyyy")
+        period.addRow("Alkaa", self.period_begin)
+        period.addRow("Päättyy", self.period_end)
+        add.addWidget(self.period_row)
         self.add_info_button = QPushButton("Lisää lisätieto")
         self.add_info_button.setToolTip(
             "Tallentaa lisäyksen; se näkyy ehdotuksessa, kun ajat muunnoksen uudelleen."
         )
         self.add_info_button.clicked.connect(self.add_info)
         add.addWidget(self.add_info_button)
-        layout.addWidget(self.add_box)
+        infos.addWidget(self.add_box)
+        layout.addWidget(self.info_box)
+
         self.edit_pending = _wrapped()
         layout.addWidget(self.edit_pending)
         self.edit_rerun = QPushButton("Aja uudelleen muutoksin")
         self.edit_rerun.setToolTip(
-            "Sääntöpohjainen muunnos uudelleen ratkaisujen ja lisätietojen muutosten kanssa (sama kuin Aja "
-            "uudelleen ratkaisuin)."
+            "Sääntöpohjainen muunnos uudelleen ratkaisujen ja muutosten kanssa (sama kuin Aja uudelleen "
+            "ratkaisuin)."
         )
         self.edit_rerun.clicked.connect(self.convert)
         layout.addWidget(self.edit_rerun)
         layout.addStretch(1)
         scroll.setWidget(page)
-        self.value_row.setVisible(False)
+        for widget in (self.value_row, self.number_row, self.range_row, self.period_row, self.value_label):
+            widget.setVisible(False)
         return scroll
 
     def _show_edits(self, unit) -> None:
@@ -981,14 +1066,94 @@ class AvustajaDock(QDockWidget):
         self.edit_main.setVisible(len(view.targets) == 1)
         if len(view.targets) == 1:
             self.edit_main.setText(f"<b>{_e(view.targets[0].label)}</b>")
-        for widget in (self.info_list, self.info_item_button, self.add_box):
-            widget.setVisible(view.available)
+        self.reg_box.setVisible(view.regulations_editable)
+        self.info_box.setVisible(view.available)
+        if view.regulations_editable:
+            self._fill_regs(self.project.meta.plan_level)
         if view.available:
             self._fill_infos(self.project.meta.plan_level)
+        self._fill_reg_items()
         self._fill_info_items()
         self.edit_pending.setText(_e(view.pending))
         self.edit_pending.setVisible(bool(view.pending))
         self.edit_rerun.setEnabled(unit is not None)
+
+    # regulations
+
+    def _fill_reg_items(self) -> None:
+        self.reg_list.clear()
+        items = self.edit_state.regulations if self.edit_state else ()
+        for item in items:
+            row = QListWidgetItem(item.label)
+            row.setToolTip(item.tooltip)
+            self.reg_list.addItem(row)
+        self._reg_item_selected()
+
+    def _reg_item_selected(self, *_args) -> None:
+        items, row = (self.edit_state.regulations if self.edit_state else ()), self.reg_list.currentRow()
+        item = items[row] if 0 <= row < len(items) else None
+        self.reg_item_button.setEnabled(item is not None)
+        self.reg_item_button.setText(item.button if item else "Poista kaavamääräys")
+
+    def _fill_regs(self, plan_level: str) -> None:
+        if self._regs_level == plan_level:
+            return
+        self.reg_search.blockSignals(True)
+        self.reg_search.clear()
+        for choice in workflow.code_choices(self.kb, plan_level):
+            self.reg_search.addItem(choice.label, choice.value)
+            self.reg_search.setItemData(
+                self.reg_search.count() - 1, choice.description, Qt.ItemDataRole.ToolTipRole
+            )
+        self.reg_search.setCurrentIndex(-1)
+        self.reg_search.setEditText("")
+        self.reg_search.blockSignals(False)
+        self._regs_level = plan_level
+        self._reg_selected()
+
+    def _reg_selected(self, *_args) -> None:
+        index = self.reg_search.currentIndex()
+        text = self.reg_search.itemData(index, Qt.ItemDataRole.ToolTipRole) if index >= 0 else ""
+        self.reg_desc.setText(f"<small>{_e(_short(text or ''))}</small>")
+        self.reg_desc.setToolTip(text or "")
+        self.reg_search.lineEdit().setCursorPosition(0)
+
+    def add_regulation(self) -> None:
+        unit = self.selected_unit()
+        if unit is None or self.edit_state is None or not self.edit_state.regulations_editable:
+            return
+        index = _typed_index(self.reg_search)
+        if index < 0:
+            self.notify("Valitse kaavamääräyslaji listasta.", warning=True)
+            return
+        try:
+            self.edits = workflow.add_regulation(
+                self.kb,
+                self.project.meta.plan_level,
+                self.edits,
+                unit,
+                self.reg_search.itemData(index),
+                view=self.edit_state,
+                basis=self.edit_basis.text().strip(),
+            )
+        except workflow.InputError as error:
+            self.notify(str(error), warning=True)
+            return
+        self.reg_search.setCurrentIndex(-1)
+        self.reg_search.setEditText("")
+        self._after_edit(unit)
+
+    def change_reg_item(self) -> None:
+        unit, row = self.selected_unit(), self.reg_list.currentRow()
+        items = self.edit_state.regulations if self.edit_state else ()
+        if unit is None or not 0 <= row < len(items):
+            return
+        self.edits = workflow.change_regulation(
+            self.edits, unit, items[row], basis=self.edit_basis.text().strip()
+        )
+        self._after_edit(unit)
+
+    # additional information
 
     def current_target(self) -> workflow.EditTarget | None:
         view, index = self.edit_state, self.edit_target.currentIndex()
@@ -1040,11 +1205,22 @@ class AvustajaDock(QDockWidget):
         self.info_desc.setText(f"<small>{_e(_short(choice.description))}</small>" if choice else "")
         self.info_desc.setToolTip(choice.description if choice else "")
         self.info_search.lineEdit().setCursorPosition(0)  # the name, not the end of a long label
-        needs_value = bool(choice and choice.value_codelist)
-        self.value_row.setVisible(needs_value)
-        if not needs_value:
+        kind = choice.value_input if choice else None
+        self.value_label.setVisible(bool(kind))
+        self.value_row.setVisible(kind == "koodi")
+        self.number_row.setVisible(kind == "luku")
+        self.range_row.setVisible(kind == "arvovali")
+        self.period_row.setVisible(kind == "aikavali")
+        if not kind:
             return
-        self.value_label.setText(f"<i>Arvo ({_e(choice.value_kind)}) kansallisesta koodistosta:</i>")
+        hint = f" – {choice.value_hint}" if choice.value_hint else ""
+        if kind == "koodi":
+            self.value_label.setText(f"<i>Arvo ({_e(choice.value_kind)}) kansallisesta koodistosta:</i>")
+        else:
+            self.value_label.setText(f"<i>Arvo: {_e(workflow.INPUT_TEXT[kind])}{_e(hint)}</i>")
+            self.number_unit.setText(choice.unit or "")
+            self.range_unit.setText(choice.unit or "")
+            return
         key = (self.project.meta.plan_level if self.project else "", choice.value)
         if self._values_key != key:
             self.value_search.blockSignals(True)
@@ -1075,10 +1251,19 @@ class AvustajaDock(QDockWidget):
         if choice is None:
             self.notify("Valitse lisätiedon laji listasta.", warning=True)
             return
-        value = None
-        if choice.value_codelist:
+        values: dict = {}
+        if choice.value_input == "koodi":
             index = _typed_index(self.value_search)
-            value = self.value_search.itemData(index) if index >= 0 else None
+            values["value"] = self.value_search.itemData(index) if index >= 0 else None
+        elif choice.value_input == "luku":
+            values["number"] = self.number_value.value()
+        elif choice.value_input == "arvovali":
+            values.update(number=self.range_min.value(), number_max=self.range_max.value())
+        elif choice.value_input == "aikavali":
+            values.update(
+                begin=self.period_begin.date().toString("yyyy-MM-dd"),
+                end=self.period_end.date().toString("yyyy-MM-dd"),
+            )
         try:
             self.edits = workflow.add_info(
                 self.kb,
@@ -1086,15 +1271,16 @@ class AvustajaDock(QDockWidget):
                 self.edits,
                 unit,
                 choice.value,
-                value=value,
                 target=self.current_target(),
                 basis=self.edit_basis.text().strip(),
+                **values,
             )
         except workflow.InputError as error:
             self.notify(str(error), warning=True)
             return
         self.info_search.setCurrentIndex(-1)
         self.info_search.setEditText("")
+        self._info_selected()
         self._after_edit(unit)
 
     def change_info_item(self) -> None:
