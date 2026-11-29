@@ -212,10 +212,27 @@ Kokeile (versio 0.3.5), käynnistä ensin QGIS uudelleen:
 
 | Askel | Toimiko? (kyllä / ei / osittain) | Huomiot |
 |---|---|---|
-| 1–2 Kaavamääräyksen lisäys | | |
-| 3–4 Luku ja aikaväli | | |
-| 5–6 Uudelleenajo, rakenne ja Ryhti-JSON | | |
-| 7 Kaavamääräyksen poisto | | |
+| 1–2 Kaavamääräyksen lisäys | kyllä | kokeiltu 29.11.2026 (versio 0.3.5) |
+| 3–4 Luku ja aikaväli | osittain | lisättiin, mutta epäselvää, mihin kaavamääräykseen ne liittyivät (P3-02, P3-04) |
+| 5–6 Uudelleenajo, rakenne ja Ryhti-JSON | kyllä | |
+| 7 Kaavamääräyksen poisto | osittain | osuus jäi jäljelle (P3-03) |
+
+Huom. askeleessa 3 osuus liittyy päämääräykseen (Työpaikkojen alue), koska lisätty Asumisen
+alue on lisätiedon kohteena valittavissa vasta uudelleenajon jälkeen. Kokeiluohje ohjasi tässä
+väärin (P3-02).
+
+### Palautekierros 3 (29.11.2026, versio 0.3.5): havainnot
+
+Kokeilija esitti kysymykset keskustelussa. Kohdat "Syy" ja "Jatko" ovat tekoälyn lisäyksiä,
+jotka on tarkistettu koodista, Arhon lähdekoodista ja Syken testiympäristöstä. Kokeilija pyysi
+suunnitelman, jolla ryhmän muokkaus toimii mahdollisimman samoin kuin Arhossa:
+[`suunnitelma_kaavamaaraysryhman_muokkaus.md`](suunnitelma_kaavamaaraysryhman_muokkaus.md).
+
+| # | Kohta | Havainto | Syy (versio 0.3.5) | Jatko |
+|---|---|---|---|---|
+| P3-02 | Muokkaa: lisätiedon kohde | Kun lisättiin osuus kerrosalasta 30 %, liittyikö se Työpaikkojen alueeseen vai Asumisen alueeseen? | Työpaikkojen alueeseen (päämääräykseen). Lisätty kaavamääräys on kohteena valittavissa vasta uudelleenajon jälkeen, eikä kohde näy selvästi. Osuus kuuluisi sille kaavamääräykselle, jonka käyttötarkoitusta se koskee (tässä Asumisen alue). | Suunnitelma luvut 2 ja 4: lisätiedot kaavamääräyksen kortin sisällä kuten Arhossa |
+| P3-03 | Muokkaa: kaavamääräyksen poisto | Kun Asumisen alue poistettiin, osuus jäi. Eikö sen pitäisi poistua samalla? | Osuus oli Työpaikkojen alueella. Jos se olisi ollut Asumisen alueella, se jäisi nykyisessä toteutuksessa "orvoksi" muutokseksi (perustelussa "ei voitu käsitellä"). Arhossa lisätieto poistuu kaavamääräyksen mukana. | Suunnitelma luku 5: käyttäjän versio, poisto vie lisätiedot mukanaan |
+| P3-04 | Muokkaa: väliaikainen määräys | Mihin kaavamääräykseen väliaikainen määräys liittyy, vai koko ryhmään? | Ryhdissä lisätieto kuuluu aina yhteen kaavamääräykseen. Väliaikainen määräys on tarkoitettu määräaikaisille kaavamääräyksille, joille Ryhti sen vaatii. Syke hyväksyy sen ilman arvoa ja aikavälin kanssa. Arhossa sille ei ole arvokenttää. | Suunnitelma luvut 2 ja 6: aikaväli valinnaiseksi, huomio muussa kuin määräaikaisessa |
 
 ## T-01 Kokeilu
 

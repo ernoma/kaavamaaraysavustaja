@@ -49,6 +49,15 @@ Kokeilija piti tarpeellisina:
   osiot *Kaavamääräykset* ja *Lisätiedot*. Luvulle, arvovälille ja aikavälille on omat kentät.
   Projektin muoto on 3.
 
+### Korjaus 29.11.2026
+
+Arvovälin kirjastokentät on jo varmistettu Arhon lähdekoodista (commit `fe456a8`): `AttributeValue`
+lukee ja kirjoittaa kentät `value_data_type`, `numeric_range_min`, `numeric_range_max` ja `unit`.
+Arvovälin voi siis viedä Arho-kirjastoon, ja vienti korjataan suunnitelman
+[`suunnitelma_kaavamaaraysryhman_muokkaus.md`](../suunnitelma_kaavamaaraysryhman_muokkaus.md)
+vaiheessa A. Aikavälille Arhossa ei ole kenttää. Syken testiympäristö hyväksyy väliaikaisen määräyksen
+myös ilman arvoa, joten R-21 muutetaan aikavälin osalta huomioksi (vaihe A).
+
 ## Seuraukset
 
 - Kielimallin pyyntö ei muuttunut: muokattua ryhmää ei lähetetä, ja muiden ryhmien rakenne on
