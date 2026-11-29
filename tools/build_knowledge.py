@@ -15,6 +15,9 @@ Outputs (plan chapter 6.6):
 * ``docs/laaturaportti_liite3.md`` – quality report: LIITE 3 codes checked against code lists
 * ``knowledge/ryhti/schema_<release>.json`` – JSON Schema for regulation-related Ryhti schemas
 * ``knowledge/ryhti/validation_messages.csv`` – Ryhti validation rules and messages (via Arho)
+* ``knowledge/rules/arvotyypit.yaml`` – value types and units of additional information and
+  regulations: Arho's configuration (``lahtoaineistot/arho/*.yaml``) with the assistant's
+  additions (``rules_v1.yaml``, ``lisatietojen_arvot``), ADR-0021
 * ``knowledge/manifest.yaml`` – versions and sha256 checksums
 
 The build is deterministic (no timestamps), so ``--check`` can run in CI. ``openpyxl`` is
@@ -38,7 +41,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.11-3"
+KNOWLEDGE_VERSION = "TP-2026.11-4"
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -91,6 +94,23 @@ MESSAGES_ORIGIN = {
         "?ref=507633d005b4193ccd3a53a1a0f20dc70f41b2b9'"
     ),
 }
+# Arho's value types and units (ADR-0021); copied byte by byte, see lahtoaineistot/arho/LAHDE.md
+VALUE_TYPES_FILE = "rules/arvotyypit.yaml"
+ARHO_INFO_SOURCE = "lahtoaineistot/arho/additional_information.yaml"
+ARHO_REGULATION_SOURCE = "lahtoaineistot/arho/kaavamaaraykset.yaml"
+ARHO_CONFIG_ORIGIN = {
+    "sailo": "https://github.com/GispoCoding/arho-qgis-plugin",
+    "commit": "fe456a8bac3e80df5b556ced9b667ba691ce7f72",
+    "haettu": "2026-11-29",
+    "lisenssi": "GPL-2.0",
+    "polut": {
+        ARHO_INFO_SOURCE: "arho_feature_template/resources/configs/additional_information.yaml",
+        ARHO_REGULATION_SOURCE: "arho_feature_template/resources/configs/kaavamaaraykset.yaml",
+    },
+}
+# The assistant's additions to Arho's information types (rules_v1.yaml, lisatietojen_arvot)
+VALUE_ADDITION_KEYS = {"kuvaus", "valinnainen", "peruste", "arvotyyppi", "mittayksikko", "koodisto"}
+VALUE_TYPE_KEYS = ("arvotyyppi", "mittayksikko", "koodisto")
 
 URI_PREFIX = "http://uri.suomi.fi/codelist/rytj/"
 URI_RE = re.compile(r"^http://uri\.suomi\.fi/codelist/rytj/([^/]+)/code/([^/\s]+)$")
@@ -634,6 +654,156 @@ def openapi_code_uris(node: Any) -> set[str]:
     return found
 
 
+def ryhti_data_types(openapi: dict[str, Any]) -> set[str]:
+    """Ryhti's dataType enumeration (the same in every value class of the OpenAPI)."""
+    found: set[str] = set()
+    for schema in openapi["components"]["schemas"].values():
+        found |= set(((schema.get("properties") or {}).get("dataType") or {}).get("enum") or [])
+    return found
+
+
+# --------------------------------------------------------------------------------------
+# h) Value types and units (Arho's configuration + the assistant's additions, ADR-0021)
+
+
+def codelist_name(uri: str) -> str:
+    """``http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji`` → ``RY_Kaavamaarayslaji``."""
+    if not uri.startswith(URI_PREFIX):
+        raise SystemExit(f"arvotyypit: koodiston URI {uri!r} ei ala {URI_PREFIX}")
+    return uri.removeprefix(URI_PREFIX).strip("/")
+
+
+def build_value_types(
+    info_config: dict[str, Any],
+    regulation_config: dict[str, Any],
+    additions: dict[str, Any],
+    vocabulary: dict[str, Any],
+    codelists: dict[str, Any],
+    data_types: set[str],
+) -> dict[str, Any]:
+    """``{lisatiedot: {code: spec}, kaavamaaraykset: {code: spec}}``.
+
+    Information types come from Arho's ``additional_information.yaml``; the assistant adds
+    descriptions, optional values and types Arho has no field for (``lisatietojen_arvot``). A
+    value type or unit that differs from Arho's needs a reason (``peruste``). Regulation value
+    types come from Arho's ``kaavamaaraykset.yaml`` (``category_only`` = header-level, left out);
+    the vocabulary's quantities (``sanasto_v1.yaml``, ``suureet``) must agree with them.
+    """
+
+    def fail(message: str) -> None:
+        raise SystemExit(f"arvotyypit: {message}")
+
+    def known(codelist: str, value: str) -> bool:
+        return value in codelists.get(codelist, {}).get("codes", {})
+
+    def check_type(where: str, data_type: Any) -> str:
+        if data_type not in data_types:
+            fail(f"{where}: arvotyyppi {data_type!r} ei ole Ryhdin dataType-arvo")
+        return str(data_type)
+
+    arho_infos: dict[str, dict[str, Any]] = {}
+    for item in info_config.get("additional_information") or []:
+        code = str(item.get("code"))
+        where = f"{ARHO_INFO_SOURCE}: {code}"
+        if not known(ADDITIONAL_INFO_TYPE, code):
+            fail(f"{where}: lisätiedon lajia ei ole koodistossa {ADDITIONAL_INFO_TYPE}")
+        if code in arho_infos:
+            fail(f"{where}: toistuu")
+        spec = {"arvotyyppi": check_type(where, item.get("data_type")), "mittayksikko": item.get("unit")}
+        if spec["arvotyyppi"] == "Code":
+            if not item.get("code_list"):
+                fail(f"{where}: koodiarvolle tarvitaan code_list")
+            spec["koodisto"] = codelist_name(str(item["code_list"]))
+        arho_infos[code] = spec
+
+    infos: dict[str, dict[str, Any]] = {}
+    for code in sorted(set(arho_infos) | set(additions)):
+        where = f"{RULES_FILE}: lisatietojen_arvot.{code}"
+        own = additions.get(code) or {}
+        if not known(ADDITIONAL_INFO_TYPE, code):
+            fail(f"{where}: lisätiedon lajia ei ole koodistossa {ADDITIONAL_INFO_TYPE}")
+        if set(own) - VALUE_ADDITION_KEYS:
+            fail(f"{where}: tuntemattomat kentät {', '.join(sorted(set(own) - VALUE_ADDITION_KEYS))}")
+        arho = arho_infos.get(code)
+        spec = dict(arho or {})
+        overrides = {key: own[key] for key in VALUE_TYPE_KEYS if key in own}
+        if arho is None:
+            if "arvotyyppi" not in own:
+                fail(f"{where}: Arhon asetuksissa ei ole lajia, joten arvotyyppi tarvitaan")
+            spec, source = {"mittayksikko": None, **overrides}, "avustaja"
+        else:
+            same = [key for key, value in overrides.items() if arho.get(key) == value]
+            if same:
+                fail(f"{where}: {', '.join(same)} on sama kuin Arhon asetuksissa; poista täydennys")
+            if overrides and not own.get("peruste"):
+                fail(f"{where}: poikkeama Arhon asetuksista ({', '.join(overrides)}) tarvitsee perusteen")
+            spec.update(overrides)
+            source = "avustaja (poikkeaa Arhosta)" if overrides else "arho"
+        data_type = check_type(where, spec.get("arvotyyppi"))
+        entry: dict[str, Any] = {"arvo": "koodi" if data_type == "Code" else "muu", "arvotyyppi": data_type}
+        if data_type == "Code":
+            if not spec.get("koodisto"):
+                fail(f"{where}: koodiarvolle tarvitaan koodisto")
+            entry["koodisto"] = spec["koodisto"]
+        else:
+            entry["mittayksikko"] = spec.get("mittayksikko")
+        if "valinnainen" in own:
+            if not isinstance(own["valinnainen"], bool):
+                fail(f"{where}: valinnainen on true tai false")
+            if own["valinnainen"]:
+                entry["valinnainen"] = True
+        if own.get("kuvaus"):
+            entry["kuvaus"] = str(own["kuvaus"])
+        elif data_type != "Code":
+            fail(f"{where}: arvon kuvaus (kuvaus) puuttuu")
+        entry["lahde"] = source
+        if own.get("peruste"):
+            entry["peruste"] = " ".join(str(own["peruste"]).split())
+        infos[code] = entry
+
+    regulations: dict[str, dict[str, Any]] = {}
+    for item in regulation_config.get("plan_regulations") or []:
+        code = str(item.get("regulation_code"))
+        where = f"{ARHO_REGULATION_SOURCE}: {code}"
+        if not known(REGULATION_TYPE, code):
+            fail(f"{where}: kaavamääräyslajia ei ole koodistossa {REGULATION_TYPE}")
+        if item.get("category_only"):
+            continue
+        if code in regulations:
+            fail(f"{where}: toistuu")
+        regulations[code] = {
+            "arvotyyppi": check_type(where, item.get("value_type")),
+            "mittayksikko": item.get("unit"),
+        }
+
+    for entry in vocabulary.get("suureet") or []:
+        code = entry.get("kaavamaarayslaji")
+        where = f"{VOCABULARY_FILE}: suureet, yksikkö {entry.get('yksikko')!r} ({code})"
+        arho = regulations.get(code)
+        if arho is None:
+            fail(f"{where}: kaavamääräyslajin arvotyyppiä ei ole Arhon asetuksissa")
+        for key in ("arvotyyppi", "mittayksikko"):
+            if entry.get(key) != arho[key]:
+                fail(
+                    f"{where}: {key} {entry.get(key)!r}, Arhon asetuksissa {arho[key]!r} "
+                    f"({ARHO_REGULATION_SOURCE})"
+                )
+    return {"lisatiedot": infos, "kaavamaaraykset": dict(sorted(regulations.items()))}
+
+
+def check_rule_codes(rules: dict[str, Any], codelists: dict[str, Any]) -> None:
+    """Codes named in the rule data (``maaraaikaiset``, R-14 and R-22) exist in the code lists."""
+    temporary = rules.get("maaraaikaiset") or {}
+    info = temporary.get("lisatieto")
+    if info not in codelists[ADDITIONAL_INFO_TYPE]["codes"]:
+        raise SystemExit(f"knowledge/{RULES_FILE}: maaraaikaiset.lisatieto {info!r} ei ole koodistossa")
+    for code in temporary.get("kaavamaarayslajit") or []:
+        if code not in codelists[REGULATION_TYPE]["codes"]:
+            raise SystemExit(
+                f"knowledge/{RULES_FILE}: maaraaikaiset.kaavamaarayslajit {code!r} ei ole koodistossa"
+            )
+
+
 # --------------------------------------------------------------------------------------
 # g) Hand-maintained files
 
@@ -662,20 +832,16 @@ def check_hand_maintained(relative: str, data: Any) -> None:
             if rule.get("vakavuus") not in ("virhe", "varoitus", "huomio") or not rule.get("tarkistus"):
                 fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus puuttuu")
         for info, value in (data.get("lisatietojen_arvot") or {}).items():
-            if not isinstance(value, dict) or value.get("arvo") not in ("koodi", "muu"):
-                fail(f"lisatietojen_arvot.{info}: arvo on koodi tai muu")
-            if value["arvo"] == "koodi" and not value.get("koodisto"):
-                fail(f"lisatietojen_arvot.{info}: koodiarvolle tarvitaan koodisto")
-            if value["arvo"] == "muu" and value.get("arvotyyppi") not in (
-                "PositiveNumeric",
-                "NumericRange",
-                "PositiveNumericRange",
-                "TimePeriodDateOnly",
-            ):
-                fail(
-                    f"lisatietojen_arvot.{info}: arvotyyppi on PositiveNumeric, NumericRange, "
-                    "PositiveNumericRange tai TimePeriodDateOnly"
-                )
+            if not isinstance(value, dict):  # contents are checked against Arho in build_value_types
+                fail(f"lisatietojen_arvot.{info}: sanakirja (kuvaus, valinnainen, peruste …)")
+        temporary = data.get("maaraaikaiset")
+        if (
+            not isinstance(temporary, dict)
+            or not temporary.get("lisatieto")
+            or not isinstance(temporary.get("kaavamaarayslajit"), list)
+            or not temporary["kaavamaarayslajit"]
+        ):
+            fail("maaraaikaiset: lisatieto ja kaavamaarayslajit (lista) ovat pakollisia")
     elif relative == POLICY_FILE:
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
@@ -769,16 +935,58 @@ def build(root: Path = ROOT) -> BuildResult:
     )
 
     # g) hand-maintained rules, vocabulary, policies and approved conversions
+    hand: dict[str, Any] = {}
     for relative in HAND_MAINTAINED:
         data = (root / knowledge / relative).read_bytes()
         parsed = data.decode("utf-8") if relative.endswith(".md") else yaml.safe_load(data)
         check_hand_maintained(relative, parsed)
+        hand[relative] = parsed
         files[knowledge + relative] = data
+    check_rule_codes(hand[RULES_FILE], index["codelists"])
 
     # e) validation messages (copied as such from Arho)
     messages = (root / MESSAGES_SOURCE).read_bytes()
     sources[MESSAGES_SOURCE] = sha256_bytes(messages)
     files[knowledge + MESSAGES_FILE] = messages
+
+    # h) value types and units: Arho's configuration + the assistant's additions (ADR-0021)
+    configs = {}
+    for source in (ARHO_INFO_SOURCE, ARHO_REGULATION_SOURCE):
+        data = (root / source).read_bytes()
+        sources[source] = sha256_bytes(data)
+        configs[source] = yaml.safe_load(data)
+    value_types = build_value_types(
+        configs[ARHO_INFO_SOURCE],
+        configs[ARHO_REGULATION_SOURCE],
+        hand[RULES_FILE].get("lisatietojen_arvot") or {},
+        hand[VOCABULARY_FILE],
+        index["codelists"],
+        ryhti_data_types(openapi),
+    )
+    value_doc = {
+        "tietopohja": KNOWLEDGE_VERSION,
+        "lahteet": {
+            "arho": {
+                **{k: v for k, v in ARHO_CONFIG_ORIGIN.items() if k != "polut"},
+                "tiedostot": {
+                    source: {"polku": path, "sha256": sources[source]}
+                    for source, path in ARHO_CONFIG_ORIGIN["polut"].items()
+                },
+            },
+            "taydennykset": f"{RULES_FILE} (lisatietojen_arvot)",
+        },
+        **value_types,
+    }
+    value_header = (
+        "# Lisätietojen ja kaavamääräysten arvotyypit ja yksiköt (generoitu, älä muokkaa käsin).\n"
+        "# Rakentaja: tools/build_knowledge.py (ADR-0021). Lähteet: Arhon asetukset\n"
+        "# lahtoaineistot/arho/additional_information.yaml ja kaavamaaraykset.yaml sekä avustajan\n"
+        "# täydennykset knowledge/rules/rules_v1.yaml (lisatietojen_arvot).\n"
+        "# lisatiedot: arvo koodi | muu; arvotyyppi = Ryhdin dataType; mittayksikko = unitOfMeasure;\n"
+        "#   valinnainen = arvo saa puuttua (R-21 huomio); lahde = arho | avustaja.\n"
+        "# kaavamaaraykset: kaavamääräyslajin arvotyyppi ja yksikkö (otsikkotason koodit pois).\n"
+    )
+    files[knowledge + VALUE_TYPES_FILE] = yaml_bytes(value_doc, value_header)
 
     # f) manifest
     manifest = {
@@ -802,6 +1010,7 @@ def build(root: Path = ROOT) -> BuildResult:
             "validointiviestien_lahde": MESSAGES_ORIGIN,
         },
         "saannot": RULES_FILE,
+        "arvotyypit": VALUE_TYPES_FILE,
         "sanasto": VOCABULARY_FILE,
         "kehotteet": {"hakemisto": PROMPTS_DIR, "kehote": f"{PROMPTS_DIR}/kehote.yaml"},
         "hinnasto": PRICING_FILE,

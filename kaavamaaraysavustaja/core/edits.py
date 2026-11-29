@@ -11,7 +11,9 @@ earlier conversion is opened. A group with changes is the user's (``status = "mu
 and is not sent to the language model.
 
 Which information types take a value, and what kind (a code of a code list, a number, a range
-or a period), is data (``rules_v1.yaml``, ``lisatietojen_arvot``).
+or a period), is data: ``rules/arvotyypit.yaml``, built from Arho's configuration and the
+assistant's additions in ``rules_v1.yaml`` (``lisatietojen_arvot``, ADR-0021). A value may be
+optional (the period of a temporary regulation).
 """
 
 from __future__ import annotations
@@ -73,9 +75,15 @@ def adds(edit: StructureEdit) -> bool:
 
 
 def value_spec(kb: KnowledgeBase, info: str) -> dict[str, Any] | None:
-    """``{"arvo": "koodi", "koodisto": …}`` or ``{"arvo": "muu", "arvotyyppi": …}``; None = no value."""
-    spec = ((kb.rules or {}).get("lisatietojen_arvot") or {}).get(info)
+    """``{"arvo": "koodi", "koodisto": …}`` or ``{"arvo": "muu", "arvotyyppi": …, "mittayksikko": …}``
+    (``rules/arvotyypit.yaml``); None = the information type takes no value."""
+    spec = ((kb.value_types or {}).get("lisatiedot") or {}).get(info)
     return spec if isinstance(spec, dict) else None
+
+
+def value_optional(kb: KnowledgeBase, info: str) -> bool:
+    """The value of ``info`` may be left out (e.g. the period of a temporary regulation, ADR-0021)."""
+    return bool((value_spec(kb, info) or {}).get("valinnainen"))
 
 
 def value_codelist(kb: KnowledgeBase, info: str) -> str | None:

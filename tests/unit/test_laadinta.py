@@ -67,7 +67,8 @@ def test_number_becomes_quantity_in_drafting_mode(kb, policies):
     quantities = [r for r in p.regulations if r.type.value == "sallittuKerrosala"]
     assert len(quantities) == 1
     q = quantities[0]
-    assert q.value.data_type == "PositiveNumeric" and q.value.number == 12000 and q.value.unit == "k-m²"
+    # The text is recognised as k-m² or k-m2; the unit is written as in Arho (ADR-0021).
+    assert q.value.data_type == "PositiveNumeric" and q.value.number == 12000 and q.value.unit == "k-m2"
     assert q.text_span is not None and text[q.text_span[0] : q.text_span[1]] == "12 000 k-m²"
     assert any("3.3.9" in (r.reference or "") for r in q.rationale)
     # A quantity is simple (opas 3.3.9): it gets no main use (R-08) and does not change the annex 4
@@ -81,7 +82,8 @@ def test_number_becomes_quantity_in_drafting_mode(kb, policies):
 def test_efficiency_number_is_decimal(kb, policies):
     p = convert(kb, policies, [unit("Asuntoalue", "Tehokkuusluku e=0,6.", "A")]).units[0].proposal
     q = next(r for r in p.regulations if r.type.value == "tehokkuusluku")
-    assert q.value.data_type == "PositiveDecimal" and q.value.number == 0.6 and q.value.unit is None
+    # k-m2/m2 as in Arho and the code description (Syke test environment accepted it 29.11.2026)
+    assert q.value.data_type == "PositiveDecimal" and q.value.number == 0.6 and q.value.unit == "k-m2/m2"
 
 
 def test_number_stays_verbal_in_vooka(kb, policies):
@@ -175,6 +177,6 @@ def test_report_shows_quantity_and_recommendation(kb, policies):
     decisions = parse_decisions([{"kysymys": "u001-K13", "valinta": "suositus"}])
     project = convert(kb, policies, [unit("Asuntoalue", text, "A")], decisions=decisions)
     lines = plain_structure(kb, project.units[0].proposal)
-    assert "Sallittu kerrosala: 12000 k-m²" in lines
+    assert "Sallittu kerrosala: 12000 k-m2" in lines
     assert 'Kaavasuositus: "Pihoille suositellaan puita."' in lines
     assert "Kappale on kaavasuositus (K13)" in markdown(project, kb)

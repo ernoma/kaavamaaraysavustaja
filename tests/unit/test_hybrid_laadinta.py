@@ -95,7 +95,7 @@ def test_rule_based_quantity_kept_with_its_value(kb, policies):
     run(kb, project, FakeProvider(responder()))
     p = project.units[0].proposal
     quantity = next(r for r in p.regulations if r.type.value == "sallittuKerrosala")
-    assert quantity.value.number == 12000 and quantity.value.unit == "k-m²"
+    assert quantity.value.number == 12000 and quantity.value.unit == "k-m2"  # as in Arho (ADR-0021)
     assert not [r for r in p.rule_results if r.rule_id == "R-04"]
 
 

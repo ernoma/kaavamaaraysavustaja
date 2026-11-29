@@ -1,0 +1,233 @@
+# Lisätietojen ja kaavamääräysten arvotyypit ja yksiköt (generoitu, älä muokkaa käsin).
+# Rakentaja: tools/build_knowledge.py (ADR-0021). Lähteet: Arhon asetukset
+# lahtoaineistot/arho/additional_information.yaml ja kaavamaaraykset.yaml sekä avustajan
+# täydennykset knowledge/rules/rules_v1.yaml (lisatietojen_arvot).
+# lisatiedot: arvo koodi | muu; arvotyyppi = Ryhdin dataType; mittayksikko = unitOfMeasure;
+#   valinnainen = arvo saa puuttua (R-21 huomio); lahde = arho | avustaja.
+# kaavamaaraykset: kaavamääräyslajin arvotyyppi ja yksikkö (otsikkotason koodit pois).
+tietopohja: TP-2026.11-4
+lahteet:
+  arho:
+    sailo: https://github.com/GispoCoding/arho-qgis-plugin
+    commit: fe456a8bac3e80df5b556ced9b667ba691ce7f72
+    haettu: '2026-11-29'
+    lisenssi: GPL-2.0
+    tiedostot:
+      lahtoaineistot/arho/additional_information.yaml:
+        polku: arho_feature_template/resources/configs/additional_information.yaml
+        sha256: b605ca5e0522eba18eebe3507acfd7e284f1f21f00ab41fd30796ea388d90349
+      lahtoaineistot/arho/kaavamaaraykset.yaml:
+        polku: arho_feature_template/resources/configs/kaavamaaraykset.yaml
+        sha256: 2008a30722e9439f9a46aa48c80f764ae5c1ede5149f2f86bc22af724bc55974
+  taydennykset: rules/rules_v1.yaml (lisatietojen_arvot)
+lisatiedot:
+  autopaikkojenSijoittuminenSallittu:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+    kuvaus: positiivinen kokonaisluku (korttelin numero)
+    lahde: arho
+  kayttotarkoituksenOsuusKerrosalastaK-m2:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: k-m2
+    kuvaus: positiivinen kokonaisluku (k-m2)
+    lahde: arho
+  kayttotarkoituksenOsuusKerrosalastaPros:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: '%'
+    kuvaus: positiivinen kokonaisluku (%)
+    lahde: arho
+  kayttotarkoituksenOsuusMaapintaAlasta:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: '%'
+    kuvaus: positiivinen kokonaisluku (%)
+    lahde: arho
+  kayttotarkoituksenOsuusRakennustilavuudestaK-m3:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: m3
+    kuvaus: positiivinen kokonaisluku (m3)
+    lahde: arho
+  kayttotarkoituksenOsuusRakennustilavuudestaPros:
+    arvo: muu
+    arvotyyppi: PositiveNumeric
+    mittayksikko: '%'
+    kuvaus: positiivinen kokonaisluku (%)
+    lahde: arho
+  kayttotarkoituskohdistus:
+    arvo: koodi
+    arvotyyppi: Code
+    koodisto: RY_Kaavamaarayslaji
+    lahde: arho
+  kerroksetJotaMaaraysKoskee:
+    arvo: muu
+    arvotyyppi: NumericRange
+    mittayksikko: null
+    kuvaus: arvoväli (kerrokset, esim. 1–1)
+    lahde: arho
+  poisluettavaKayttotarkoitus:
+    arvo: koodi
+    arvotyyppi: Code
+    koodisto: RY_Kaavamaarayslaji
+    lahde: arho
+  rakennusluvanPeruste:
+    arvo: koodi
+    arvotyyppi: Code
+    koodisto: oikeusvaik_YK
+    lahde: arho
+  valiaikainenMaarays:
+    arvo: muu
+    arvotyyppi: TimePeriodDateOnly
+    mittayksikko: null
+    valinnainen: true
+    kuvaus: aikaväli (alkamis- ja loppumispäivä)
+    lahde: avustaja
+    peruste: Arhossa väliaikaiselle määräykselle ei ole arvokenttää. Koodiston kuvaus ohjaa antamaan alkamis- ja loppumispäivän, ja Ryhti hyväksyy sen arvotyyppinä TimePeriodDateOnly. Syken testiympäristö hyväksyi 29.11.2026 lisätiedon myös ilman arvoa, joten arvo on valinnainen.
+kaavamaaraykset:
+  aaneneristavyys:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: dB
+  alinPainovoimainenViemarointitaso:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  asuntojenMaara:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  autopaikkojenMaara:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  autopaikkojenMaaraAsuntoaKohden:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: null
+  julkisivunEnimmaiskorkeus:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  julkisivupinnanJaVesikatonLeikkauskohdanKorkeusasema:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  kadunTaiTienNimi:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  kattokaltevuus:
+    arvotyyppi: Decimal
+    mittayksikko: °
+  kaupunginTaiKunnanosanNimi:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  kaupunginTaiKunnanosanNumero:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  kellarinSallittuOsuusKerrosalasta:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: prosentti
+  kerrosneliomaaraYhtaAutopaikkaaKohden:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: k-m2
+  kerrosneliomaaraYhtaPyorapaikkaaKohden:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: k-m2
+  korttelinNumero:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  kosteudelleAlttiidenRakenteidenAlinRakentamiskorkeus:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  maanalainenKerroslukuArvovali:
+    arvotyyppi: PositiveNumericRange
+    mittayksikko: null
+  maanalainenKerroslukuLuku:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  maanpaallinenKerroslukuArvovali:
+    arvotyyppi: PositiveNumericRange
+    mittayksikko: null
+  maanpaallinenKerroslukuLuku:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  maanpinnanKorkeusasema:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  maaraAikainenKieltoRakennuksenRakentamiseksi:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  maaraAikainenRakentamisrajoitus:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  puistonTaiMuunYleisenAlueenNimi:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  pyorapaikkojenMaara:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  pyorapaikkojenMaaraAsuntoaKohden:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: null
+  rakennuspaikkojenMaara:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  rakennustenRakenteidenJaLaitteidenAlinKorkeusasema:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  rakennustenRakenteidenJaLaitteidenYlinKorkeusasema:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  rakentamisenSuhdeAlueenPintaAlaan:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: prosentti
+  rakentamismaarays:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  rakentamisrajoitusMaakuntakaava:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  rakentamisrajoitusYleiskaava:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  sallittuKerrosala:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: k-m2
+  sallittuRakennustilavuus:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: m3
+  sanallinenMaarays:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  suojelumaarays:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  suunnittelumaarays:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  tehokkuusluku:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: k-m2/m2
+  toimenpiderajoitus:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  tontinTaiRakennuspaikanNumero:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  torinTaiKatuaukionNimi:
+    arvotyyppi: LocalizedText
+    mittayksikko: null
+  tuulivoimalanEnimmaiskorkeus:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: m
+  tuulivoimaloidenMaara:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: null
+  ullakonSallittuOsuusKerrosalasta:
+    arvotyyppi: PositiveNumeric
+    mittayksikko: prosentti
+  valjyysluku:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: m2/k-m2
+  vesikatonYlimmanKohdanKorkeusasema:
+    arvotyyppi: Decimal
+    mittayksikko: m
+  vihertehokkuus:
+    arvotyyppi: PositiveDecimal
+    mittayksikko: m2/m2

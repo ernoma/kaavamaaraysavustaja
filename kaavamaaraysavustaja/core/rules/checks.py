@@ -21,8 +21,14 @@ VERBAL_PARENT = "sanallinenMaarays"
 MAIN_USE = "paakayttotarkoitus"
 SUB_AREA = "osaAlue"
 QUANTITY_INFOS = {"ehdottomastiNoudatettava", "kayttotarkoituskohdistus"}
-TEMPORARY_TYPES = {"maaraAikainenRakentamisrajoitus", "maaraAikainenKieltoRakennuksenRakentamiseksi"}
 COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def temporary_codes(kb: KnowledgeBase) -> tuple[str, set[str]]:
+    """(information type, regulation types): the temporary regulations of R-14 and R-22 (data:
+    ``rules_v1.yaml``, ``maaraaikaiset``)."""
+    data = (kb.rules or {}).get("maaraaikaiset") or {}
+    return str(data.get("lisatieto") or ""), set(data.get("kaavamaarayslajit") or [])
 
 
 @dataclass
@@ -189,16 +195,28 @@ def use_class_target_values(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def additional_info_values(ctx: CheckContext) -> Iterator[Finding]:
-    """R-21: a value of the kind the information type takes (data: ``lisatietojen_arvot``)."""
+    """R-21: a value of the kind the information type takes (data: ``rules/arvotyypit.yaml``).
+    A missing optional value (the period of a temporary regulation) is the case
+    ``valinnainen_arvo_puuttuu`` (a note: Ryhti accepts the information without it)."""
     for n, reg in enumerate(ctx.proposal.regulations):
         for m, info in enumerate(reg.additional_infos):
             spec = value_spec(ctx.kb, info.type.value)
             if spec is None or spec.get("koodisto") == REGULATION_TYPE:
                 continue  # no value, or a regulation type (R-06)
             target = f"määräys {n + 1}, lisätieto {m + 1}"
-            what = spec.get("kuvaus") or spec.get("arvotyyppi") or f"koodi koodistosta {spec.get('koodisto')}"
+            if spec.get("arvo") == "koodi":
+                what = spec.get("kuvaus") or f"koodi koodistosta {spec.get('koodisto')}"
+            else:
+                what = spec.get("kuvaus") or spec.get("arvotyyppi")
             value = info.value
-            if value is None:
+            if value is None and spec.get("valinnainen"):
+                yield Finding(
+                    f"Lisätiedolle {info.type.value} ei ole annettu arvoa: {what}. Arvo on valinnainen, "
+                    "ja Ryhti hyväksyy lisätiedon ilman sitä.",
+                    target,
+                    "valinnainen_arvo_puuttuu",
+                )
+            elif value is None:
                 yield Finding(f"Lisätiedolle {info.type.value} tarvitaan arvo: {what}.", target)
             elif spec.get("arvo") == "muu" and value.data_type != spec.get("arvotyyppi"):
                 yield Finding(
@@ -315,9 +333,25 @@ def connection_need_line(ctx: CheckContext) -> Iterator[Finding]:
 
 @check
 def temporary_restriction(ctx: CheckContext) -> Iterator[Finding]:
+    """R-14: a temporary regulation has the information "väliaikainen määräys"."""
+    info, types = temporary_codes(ctx.kb)
     for n, reg in enumerate(ctx.proposal.regulations):
-        if reg.type.value in TEMPORARY_TYPES and "valiaikainenMaarays" not in info_values(reg):
+        if reg.type.value in types and info not in info_values(reg):
             yield Finding(f"{reg.type.value} edellyttää lisätietoa väliaikainen määräys.", f"määräys {n + 1}")
+
+
+@check
+def temporary_info_elsewhere(ctx: CheckContext) -> Iterator[Finding]:
+    """R-22: "väliaikainen määräys" on a regulation that is not temporary (Ryhti allows it, P3-04)."""
+    info, types = temporary_codes(ctx.kb)
+    for n, reg in enumerate(ctx.proposal.regulations):
+        if info in info_values(reg) and reg.type.value not in types:
+            yield Finding(
+                f"Lisätieto väliaikainen määräys on kaavamääräyksessä {reg.type.value}, joten tämä "
+                "kaavamääräys on väliaikainen. Lisätieto on tarkoitettu määräaikaisille kaavamääräyksille "
+                f"({', '.join(sorted(types))}); Ryhti sallii sen muuallakin.",
+                f"määräys {n + 1}",
+            )
 
 
 # --------------------------------------------------------------------------------------

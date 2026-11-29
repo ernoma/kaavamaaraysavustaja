@@ -15,34 +15,54 @@
 #
 # Versio 2 (27.11.2026): lisätietojen arvot (lisatietojen_arvot), säännöt ennallaan.
 # Versio 3 (29.11.2026): muiden kuin koodiarvojen arvotyypit ja yksiköt; sääntö R-21.
+# Versio 4 (29.11.2026, ADR-0021): arvotyypit ja yksiköt Arhon asetuksista (rakentaja tekee
+#   tiedoston rules/arvotyypit.yaml), täällä vain avustajan täydennykset; väliaikaisen määräyksen
+#   aikaväli valinnainen (R-21:n huomio); määräaikaiset kaavamääräykset dataksi; sääntö R-22.
 
-versio: 3
+versio: 4
 paivitetty: 2026-11-29
 opas: "luonnos 16.2.2026"
 
-# Lisätiedon lajit, joille annetaan arvo (koodin kuvaus koodistossa
-# RY_Kaavamaarayksen_Lisatiedonlaji; Ryhti quality/req-codelist-additionalinfotype-allowed-datatypes).
-#   arvo          koodi (koodiarvo koodistosta) | muu (luku, arvoväli tai aikaväli)
-#   koodisto      arvon koodisto, kun arvo on koodi
-#   arvotyyppi    Ryhdin dataType, kun arvo on muu: PositiveNumeric (luku), NumericRange tai
-#                 PositiveNumericRange (arvoväli) tai TimePeriodDateOnly (aikaväli, päivämäärät).
-#                 Syken testiympäristö hyväksyi 29.11.2026 kaikki alla olevat arvotyypit.
-#   mittayksikko  Ryhdin unitOfMeasure (null = ei yksikköä)
-# R-06 tarkistaa lajit, joiden arvo on kaavamääräyslaji, ja R-21 muut. Telakan muokkaus
-# (ADR-0019, ADR-0020) tarjoaa koodiarvot tietopohjan koodistosta ja muille arvoille kentät;
-# lajeja, joiden koodisto ei ole tietopohjassa, ei tarjota. Muilla lisätiedon lajeilla ei ole arvoa.
+# Lisätiedon lajien arvot. Arvotyyppi, yksikkö ja koodisto tulevat Arhon asetuksista
+# (lahtoaineistot/arho/additional_information.yaml, ADR-0021). Tietopohjan rakentaja yhdistää ne
+# ja alla olevat avustajan täydennykset tiedostoksi rules/arvotyypit.yaml, jota avustaja käyttää.
+# Täydennyksen kentät:
+#   kuvaus        arvon selitys käyttäjälle (telakka, R-21); pakollinen muille kuin koodiarvoille
+#   valinnainen   true = arvo saa puuttua; puuttuminen on R-21:n huomio
+#   arvotyyppi    Ryhdin dataType; mittayksikko = unitOfMeasure (null = ei yksikköä); koodisto =
+#                 koodiarvon koodisto. Vain lajille, jota Arhon asetuksissa ei ole, tai poikkeamana
+#                 Arhosta, jolloin peruste on pakollinen.
+#   peruste       miksi täydennys tai poikkeama tehtiin
+# Ryhti quality/req-codelist-additionalinfotype-allowed-datatypes. R-06 tarkistaa lajit, joiden arvo
+# on kaavamääräyslaji, ja R-21 muut. Telakan muokkaus (ADR-0019, ADR-0020) tarjoaa koodiarvot
+# tietopohjan koodistosta ja muille arvoille kentät; lajeja, joiden koodisto ei ole tietopohjassa
+# (rakennusluvan peruste, oikeusvaik_YK), ei tarjota. Muilla lisätiedon lajeilla ei ole arvoa.
+# Syken testiympäristö hyväksyi 29.11.2026 yksiköt k-m2, m3 ja % (ja myös keksityn yksikön:
+# Ryhti ei tarkista yksikön kirjoitusasua), aikavälin, väliaikaisen määräyksen ilman arvoa ja
+# kerroksille vain arvotyypin NumericRange (sama kuin Arhossa).
 lisatietojen_arvot:
-  kayttotarkoituskohdistus: { arvo: koodi, koodisto: RY_Kaavamaarayslaji }
-  poisluettavaKayttotarkoitus: { arvo: koodi, koodisto: RY_Kaavamaarayslaji }
-  rakennusluvanPeruste: { arvo: koodi, koodisto: oikeusvaik_YK }
-  valiaikainenMaarays: { arvo: muu, arvotyyppi: TimePeriodDateOnly, mittayksikko: null, kuvaus: "aikaväli (alkamis- ja loppumispäivä)" }
-  # Syken testiympäristö 29.11.2026: kerroksille sallittu vain NumericRange.
-  kerroksetJotaMaaraysKoskee: { arvo: muu, arvotyyppi: NumericRange, mittayksikko: null, kuvaus: "arvoväli (kerrokset, esim. 1–1)" }
-  kayttotarkoituksenOsuusKerrosalastaK-m2: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "k-m²", kuvaus: "positiivinen kokonaisluku (k-m²)" }
-  kayttotarkoituksenOsuusKerrosalastaPros: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
-  kayttotarkoituksenOsuusRakennustilavuudestaK-m3: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "k-m³", kuvaus: "positiivinen kokonaisluku (k-m³)" }
-  kayttotarkoituksenOsuusRakennustilavuudestaPros: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
-  kayttotarkoituksenOsuusMaapintaAlasta: { arvo: muu, arvotyyppi: PositiveNumeric, mittayksikko: "%", kuvaus: "positiivinen kokonaisluku (%)" }
+  valiaikainenMaarays:
+    arvotyyppi: TimePeriodDateOnly
+    valinnainen: true
+    kuvaus: "aikaväli (alkamis- ja loppumispäivä)"
+    peruste: >
+      Arhossa väliaikaiselle määräykselle ei ole arvokenttää. Koodiston kuvaus ohjaa antamaan
+      alkamis- ja loppumispäivän, ja Ryhti hyväksyy sen arvotyyppinä TimePeriodDateOnly. Syken
+      testiympäristö hyväksyi 29.11.2026 lisätiedon myös ilman arvoa, joten arvo on valinnainen.
+  kerroksetJotaMaaraysKoskee: { kuvaus: "arvoväli (kerrokset, esim. 1–1)" }
+  kayttotarkoituksenOsuusKerrosalastaK-m2: { kuvaus: "positiivinen kokonaisluku (k-m2)" }
+  kayttotarkoituksenOsuusKerrosalastaPros: { kuvaus: "positiivinen kokonaisluku (%)" }
+  kayttotarkoituksenOsuusRakennustilavuudestaK-m3: { kuvaus: "positiivinen kokonaisluku (m3)" }
+  kayttotarkoituksenOsuusRakennustilavuudestaPros: { kuvaus: "positiivinen kokonaisluku (%)" }
+  kayttotarkoituksenOsuusMaapintaAlasta: { kuvaus: "positiivinen kokonaisluku (%)" }
+  autopaikkojenSijoittuminenSallittu: { kuvaus: "positiivinen kokonaisluku (korttelin numero)" }
+
+# Määräaikaiset kaavamääräykset (R-14, R-22): kaavamääräyslajit, joille Ryhti vaatii lisätiedon
+# väliaikainen määräys (Ryhti quality/additionalinfotype-temporaryregulation; koodien kuvaukset:
+# "Määräyksen voimassaoloaika ilmaistaan kohdentamalla kaavamääräyslajille … väliaikainen määräys").
+maaraaikaiset:
+  lisatieto: valiaikainenMaarays
+  kaavamaarayslajit: [maaraAikainenRakentamisrajoitus, maaraAikainenKieltoRakennuksenRakentamiseksi]
 
 saannot:
 
@@ -202,6 +222,9 @@ saannot:
     otsikko: Määräaikaiseen rajoitukseen liittyy väliaikainen määräys
     lahde: "Ryhti additionalinfotype-temporaryregulation"
     vakavuus: virhe
+    kuvaus: >
+      Määräaikaisella kaavamääräyksellä (maaraaikaiset.kaavamaarayslajit) on lisätieto
+      väliaikainen määräys (maaraaikaiset.lisatieto).
     ryhti: [quality/additionalinfotype-temporaryregulation]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: temporary_restriction
@@ -272,13 +295,32 @@ saannot:
 
   - tunnus: R-21
     otsikko: Lisätiedolla on lajin edellyttämä arvo
-    lahde: "Koodin kuvaus; Ryhti req-codelist-additionalinfotype-allowed-datatypes"
+    lahde: "Koodin kuvaus; Arhon asetukset; Ryhti req-codelist-additionalinfotype-allowed-datatypes"
     vakavuus: virhe
+    tapaukset:
+      valinnainen_arvo_puuttuu: huomio
     kuvaus: >
-      Lisätiedon laji, jolle annetaan arvo (lisatietojen_arvot), saa arvon ja oikean tyyppisen
+      Lisätiedon laji, jolle annetaan arvo (rules/arvotyypit.yaml), saa arvon ja oikean tyyppisen
       arvon: luku, arvoväli tai aikaväli (arvotyyppi) tai koodi muusta kuin kaavamääräyslaji-
-      koodistosta (koodisto). Kaavamääräyslaji-arvot tarkistaa R-06.
+      koodistosta (koodisto). Kaavamääräyslaji-arvot tarkistaa R-06. Alatapaus
+      valinnainen_arvo_puuttuu on huomio: arvo on valinnainen (väliaikaisen määräyksen aikaväli),
+      ja Ryhti hyväksyy lisätiedon ilman sitä (Syken testiympäristö 29.11.2026, ADR-0021).
     ryhti: [quality/req-codelist-additionalinfotype-allowed-datatypes]
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: additional_info_values
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-22
+    otsikko: Väliaikainen määräys kuuluu määräaikaiselle kaavamääräykselle
+    lahde: "Koodien kuvaukset; Syken testiympäristö 29.11.2026"
+    vakavuus: huomio
+    kuvaus: >
+      Lisätieto väliaikainen määräys (maaraaikaiset.lisatieto) kertoo, että kaavamääräys, jonka
+      lisätieto se on, on väliaikainen. Koodiston mukaan se kuuluu määräaikaisille
+      kaavamääräyksille (maaraaikaiset.kaavamaarayslajit). Ryhti sallii sen muillekin
+      kaavamääräyksille (esim. aluevaraukselle), joten muualla se on huomio: tarkista, että
+      kaavamääräys itse on väliaikainen (ADR-0021, palaute P3-04).
+    ryhti: []
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: temporary_info_elsewhere
     voimassa: { alkaen: 2024-06-11 }

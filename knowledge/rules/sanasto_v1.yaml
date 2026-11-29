@@ -4,8 +4,10 @@
 # "alku" tarkoittaa sanan alkua (vartalo), "sana" kokonaista sanaa. Koodit ovat koodiarvoja;
 # koodisto selviää kentästä. Ydin hakee URIt ja versiot tietopohjan koodistoindeksistä.
 
-versio: 1
-paivitetty: 2026-11-22
+# Versio 2 (29.11.2026, ADR-0021): suureiden mittayksiköt Arhon kirjoitusasulla (k-m2, k-m2/m2).
+
+versio: 2
+paivitetty: 2026-11-29
 
 # (d) Otsikon määreet → kaavamääräyksen lisätiedon laji (tulkintakysymys K7, jos
 # vahvistettava tai jos määreitä on useita).
@@ -84,11 +86,14 @@ sanallisen_maarayksen_tyypit:
 
 # (e) Numeroarvot ja yksiköt → Suure-hierarkian kaavamääräyslaji (huomio R-18).
 # Laadintatilassa (ADR-0017) yksi numeroarvo ehdotetaan suureena: arvotyyppi (Ryhti dataType) ja
-# mittayksikkö (unitOfMeasure; null = ei yksikköä).
+# mittayksikkö (unitOfMeasure; null = ei yksikköä). "yksikko" on tekstin tunnistus (molemmat
+# kirjoitusasut), "mittayksikko" Ryhtiin ja Arhoon vietävä yksikkö. Arvotyypin ja mittayksikön on
+# oltava samat kuin Arhon asetuksissa (lahtoaineistot/arho/kaavamaaraykset.yaml); tietopohjan
+# rakentaja tarkistaa sen (ADR-0021).
 suureet:
-  - { yksikko: "k-m²", kaavamaarayslaji: sallittuKerrosala, arvotyyppi: PositiveNumeric, mittayksikko: "k-m²" }
-  - { yksikko: "k-m2", kaavamaarayslaji: sallittuKerrosala, arvotyyppi: PositiveNumeric, mittayksikko: "k-m²" }
-  - { yksikko: "e=", kaavamaarayslaji: tehokkuusluku, arvotyyppi: PositiveDecimal, mittayksikko: null }
+  - { yksikko: "k-m²", kaavamaarayslaji: sallittuKerrosala, arvotyyppi: PositiveNumeric, mittayksikko: "k-m2" }
+  - { yksikko: "k-m2", kaavamaarayslaji: sallittuKerrosala, arvotyyppi: PositiveNumeric, mittayksikko: "k-m2" }
+  - { yksikko: "e=", kaavamaarayslaji: tehokkuusluku, arvotyyppi: PositiveDecimal, mittayksikko: "k-m2/m2" }
 
 # (f) Yleismääräyksen kohdistus tiettyihin merkintöihin (R-16, K3) ja linjauksen L-05
 # vaihtoehdon "sailytys_ja_rakenteinen_lisays" rakenteinen lisäys kohdemerkintöihin.

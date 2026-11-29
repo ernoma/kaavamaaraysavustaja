@@ -1,5 +1,6 @@
 """The active knowledge base (tietopohja) as one object: manifest, code lists, annex 4,
-vocabulary, rules metadata, Ryhti validation messages, policies and approved conversions.
+vocabulary, rules metadata, value types and units, Ryhti validation messages, policies and
+approved conversions.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ class KnowledgeBase:
     approved: list[dict[str, Any]]
     ryhti_messages: dict[str, str] = field(default_factory=dict)  # rule_key(rule id) -> plain message
     schema: dict[str, Any] | None = None
+    # rules/arvotyypit.yaml (ADR-0021): {"lisatiedot": {code: spec}, "kaavamaaraykset": {code: spec}}
+    value_types: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def load(cls, directory: Path | None = None) -> KnowledgeBase:
@@ -54,6 +57,7 @@ class KnowledgeBase:
             rules=read_yaml(manifest["saannot"]),
             approved=read_yaml(manifest["hyvaksytyt"])["ryhmat"],
             ryhti_messages=messages,
+            value_types=read_yaml(manifest["arvotyypit"]) if manifest.get("arvotyypit") else {},
         )
 
     @property

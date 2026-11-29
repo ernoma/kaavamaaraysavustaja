@@ -77,13 +77,20 @@ def test_info_choices_of_the_plan_level(kb):
 
 
 def test_value_types_are_data_and_r06_reads_them(kb):
-    infos = kb.rules["lisatietojen_arvot"]
+    """The value types come from rules/arvotyypit.yaml: Arho's configuration and the assistant's
+    additions (ADR-0021), not from code."""
+    infos = kb.value_types["lisatiedot"]
     assert {k for k, v in infos.items() if v.get("koodisto") == "RY_Kaavamaarayslaji"} == {
         "kayttotarkoituskohdistus",
         "poisluettavaKayttotarkoitus",
     }
     for info in infos:
         assert kb.index.get("RY_Kaavamaarayksen_Lisatiedonlaji", info) is not None, info
+    assert edit_log.value_spec(kb, "kayttotarkoituksenOsuusKerrosalastaK-m2")["mittayksikko"] == "k-m2"
+    assert edit_log.value_optional(kb, "valiaikainenMaarays")
+    assert not edit_log.value_optional(kb, "kayttotarkoituksenOsuusKerrosalastaPros")
+    assert edit_log.value_spec(kb, "paakayttotarkoitus") is None  # no value
+    assert "lisatietojen_arvot" in kb.rules  # the additions stay in the rules file (hand-maintained)
 
 
 # -- the example of the feedback: K5 code + an additional information --------------------------

@@ -148,8 +148,9 @@ def test_r21_value_of_the_right_kind(kb):
     )
     request.edits = [no_value]
     p = workflow.rule_based(kb, request).units[0].proposal
-    (finding,) = [r for r in p.results("virhe") if r.rule_id == "R-21"]
-    assert "tarvitaan arvo: aikaväli" in finding.message
+    # the period is optional (ADR-0021): a note, not an error
+    (finding,) = [r for r in p.rule_results if r.rule_id == "R-21"]
+    assert finding.severity == "huomio" and "ei ole annettu arvoa: aikaväli" in finding.message
     wrong = workflow.edit_for(
         unit,
         edit_log.ADD,

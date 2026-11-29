@@ -1,4 +1,4 @@
-"""Rule engine v1: a passing and a failing case for every rule R-01–R-20 (plan 10.1)."""
+"""Rule engine v1: a passing and a failing case for every rule R-01–R-22 (plan 10.1)."""
 
 import pytest
 
@@ -89,7 +89,7 @@ GOOD = unit(reg("keskustatoimintojenAlue", i("paakayttotarkoitus")), verbal())
 
 def test_every_rule_has_a_check(kb):
     assert {r["tarkistus"] for r in kb.rules["saannot"]} <= set(CHECKS)
-    assert [r["tunnus"] for r in kb.rules["saannot"]] == [f"R-{n:02d}" for n in range(1, 22)]
+    assert [r["tunnus"] for r in kb.rules["saannot"]] == [f"R-{n:02d}" for n in range(1, 23)]
 
 
 def test_good_group_has_no_findings(engine):
@@ -229,6 +229,30 @@ def test_r14_temporary(engine):
     assert severities(engine, bad, "R-14") == ["virhe"]
     good = unit(reg("maaraAikainenRakentamisrajoitus", i("osaAlue"), i("valiaikainenMaarays")), verbal())
     assert severities(engine, good, "R-14") == []
+    assert severities(engine, good, "R-22") == []  # where it belongs: no note
+    ban = unit(reg("maaraAikainenKieltoRakennuksenRakentamiseksi", i("osaAlue")), verbal())
+    assert severities(engine, ban, "R-14") == ["virhe"]
+
+
+def test_temporary_regulations_are_data(kb):
+    """R-14 and R-22 read the temporary regulation types from the rules (CLAUDE.md rule 3)."""
+    from kaavamaaraysavustaja.core.rules import checks
+
+    assert not hasattr(checks, "TEMPORARY_TYPES")
+    assert checks.temporary_codes(kb) == (
+        "valiaikainenMaarays",
+        {"maaraAikainenRakentamisrajoitus", "maaraAikainenKieltoRakennuksenRakentamiseksi"},
+    )
+
+
+def test_r22_temporary_information_on_another_regulation(engine):
+    """P3-04: on an area reservation the information makes the reservation itself temporary.
+    Ryhti allows it (Syke test environment 29.11.2026), so it is a note."""
+    group = unit(reg("tyopaikkojenAlue", i("paakayttotarkoitus"), i("valiaikainenMaarays")), verbal())
+    found = [r for r in engine.check(group, plan_level="yleiskaava", mode="vooka") if r.rule_id == "R-22"]
+    assert [(r.severity, r.target) for r in found] == [("huomio", "määräys 1")]
+    assert "tyopaikkojenAlue" in found[0].message and "maaraAikainenRakentamisrajoitus" in found[0].message
+    assert not [r for r in engine.check(GOOD, plan_level="yleiskaava", mode="vooka") if r.rule_id == "R-22"]
 
 
 def test_r15_annex_title(engine):
