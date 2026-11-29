@@ -1,6 +1,8 @@
 # ADR-0015 Otsikkolinjaus L-15 sekä L-04:n ja R-12:n suhde
 
-- Tila: hyväksytty 22.11.2026 (vaihe 2)
+- Tila: hyväksytty 22.11.2026 (vaihe 2). **Muutettu ADR-0024:llä (30.11.2026):** poikkeus
+  ryhmälle ilman sanallista määräystä poistui (L-15 koskee kaikkia ryhmiä), R-15 poistettiin ja
+  R-12:n suunnittelumääräyksen huomio poistui, koska peruste oli vain opas.
 - Lähde: vaiheen 1 raportin havainnot 4 ja 5; opas 3.1.1 ja 3.3.3.1; Katja 2 §; ADR-0008, ADR-0010
 
 ## Tausta

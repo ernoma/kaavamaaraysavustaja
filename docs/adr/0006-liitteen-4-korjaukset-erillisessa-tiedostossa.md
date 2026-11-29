@@ -1,6 +1,8 @@
 # ADR-0006 Liitteen 4 korjaukset erillisessä tiedostossa
 
-- Tila: hyväksytty 22.11.2026
+- Tila: hyväksytty 22.11.2026. **ADR-0024 (30.11.2026):** liite 4 on ehdotusten lähde, ei
+  vaatimus. Korjaukset parantavat ehdotuksia, ja rivin avoimia havaintoja ei näytetä käyttäjälle
+  (laaturaportti jää kehittäjälle).
 - Lähde: toteutussuunnitelma 3.3
 
 ## Päätös

@@ -109,8 +109,8 @@ Monitulkintainen kohta vaihtoehtoineen (tyypit K1–K15), jonka käyttäjä ratk
 
 **Tietopaketti, tietopohja (knowledge package, knowledge base)**:
 Versioitu muuttuva tieto `knowledge/`-kansiossa: koodistot, Katja-liite 4, korjaukset, säännöt,
-kehotteet, Ryhti-skeema ja linjaukset. Tietopohja on niiden yhdistelmä, jolla on tunnus
-(esim. TP-2026.11-3) ja manifesti tarkistussummineen.
+Ryhdin ja koodiston ristiriidat, kehotteet, Ryhti-skeema ja linjaukset. Tietopohja on niiden
+yhdistelmä, jolla on tunnus (esim. TP-2026.11-6) ja manifesti tarkistussummineen.
 
 **Vakiomääräysluettelo (standard regulation list)**:
 Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`). Ehdotusten lähde
@@ -120,6 +120,8 @@ Katja-asetuksen liite 4 koneluettavana (`knowledge/katja/annex4_*.yaml`). Ehdotu
 Tapaus, jossa Ryhdin validointipalvelu hyväksyy muodon, jonka kansallinen koodisto rajaa pois
 (tai päinvastoin), esim. poistunut koodi tai määrityshierarkian ulkopuolinen koodi. Avustaja
 noudattaa Ryhtiä ja ilmoittaa ristiriidasta käyttäjälle selvästi; ei sääntövirhe (ADR-0024).
+Tunnetut ristiriidat: `knowledge/ryhti/ristiriidat.yaml` (RK-01 …). Koodissa vakavuus
+`ristiriita`, `RuleResult.conflict`, `core/conflicts.py`.
 
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
@@ -148,11 +150,13 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
    ADR-0008, ADR-0010), `org/tampere/hyvaksytyt.yaml` (hyväksytyt muunnokset; lisätään työkalulla
    `tools/approve_conversions.py`, ADR-0023; ensimmäinen merkintä muuttaa samankaltaisten
    ryhmien kehotteen esimerkkejä, joten tallenteet tarkistetaan),
-   `prompts/v1/`–`prompts/v4/` (kehotteet, aktiivinen v4: `kehote.yaml`, `jarjestelmaohje.md`,
+   `ryhti/ristiriidat.yaml` (Ryhdin ja koodiston tunnetut ristiriidat testipäivineen, ADR-0024;
+   rakentaja tarkistaa, että jokainen säännön `ristiriita`-alatapaus on luettelossa),
+   `prompts/v1/`–`prompts/v5/` (kehotteet, aktiivinen v5: `kehote.yaml`, `jarjestelmaohje.md`,
    `jarjestelmaohje_laadinta.md`, `konteksti.md`, `laadintaohje.md`, `kayttajan_versio.md`,
-   `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022; VOOKA-pyynnön ja
-   muokkaamattomien ryhmien pyynnön on pysyttävä samana kuin v2:ssa ja v3:ssa, ellei tallenteita
-   äänitetä uudelleen) ja `llm/hinnasto.yaml` (kielimallien hinnat). Muuta lähdettä tai rakentajaa ja aja `python tools/build_knowledge.py`, myös
+   `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022, ADR-0024; pyynnön
+   muutos edellyttää tallenteiden äänittämistä uudelleen, vanhat versiot jäävät
+   jäljitettävyyden vuoksi) ja `llm/hinnasto.yaml` (kielimallien hinnat). Muuta lähdettä tai rakentajaa ja aja `python tools/build_knowledge.py`, myös
    käsin ylläpidettävän tiedoston muutoksen jälkeen (tarkistussummat). Kehotteen muutos
    kasvattaa kehoteversiota, ja tallennetut vastaukset (`tests/recorded_llm/`) äänitetään
    uudelleen. Lähdeaineistoja (`lahtoaineistot/`) ei muokata.
@@ -174,7 +178,8 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
     koodisto tai kansallinen kaavatietomalli; Katja-asetus, liite 4, opas tai muistio ei riitä.
     Ristiriidassa ratkaisee Ryhdin validointipalvelun hyväksymä muoto, todettuna Syken
     testiympäristössä (päivä ja tulos kirjataan). Ryhdin ja koodiston ristiriidat ovat dataa
-    tietopohjassa, ja niistä ilmoitetaan käyttäjälle selvästi erillään sääntövirheistä.
+    tietopohjassa (`knowledge/ryhti/ristiriidat.yaml`), ja niistä ilmoitetaan käyttäjälle
+    selvästi erillään sääntövirheistä (vakavuus `ristiriita`, ei estä vientiä).
 
 ## Komennot
 

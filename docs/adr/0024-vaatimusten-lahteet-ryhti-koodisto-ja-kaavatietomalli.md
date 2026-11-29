@@ -1,11 +1,13 @@
 # ADR-0024 Vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli
 
-- Tila: hyväksytty 30.11.2026 (käyttäjän linjaus). Toteutus odottaa: sääntöjen, kehotteiden,
-  linjausten, kysymystyyppien, käyttöliittymän ja raportin muutokset tehdään erillisenä tehtävänä
-  (luku *Toteutus*). Tämä ADR päivitetään, kun toteutus on valmis.
+- Tila: hyväksytty 30.11.2026 (käyttäjän linjaus); **toteutettu 30.11.2026** (versio 0.5.0,
+  tietopohja TP-2026.11-6, kehote v5). Toteutus on luvussa *Toteutus*, ja Syken testit ovat
+  luvussa *Syken testit 30.11.2026*.
 - Lähde: käyttäjän linjaus 30.11.2026; vaiheen 0 Syke-testi 22.11.2026
   ([vaihe0_kayttajan_tehtavat.md](../vaihe0_kayttajan_tehtavat.md) tehtävä 2); Syken
-  testiympäristö 29.–30.11.2026 (ADR-0021, ADR-0022); ADR-0006, ADR-0015.
+  testiympäristö 29.–30.11.2026 (ADR-0021, ADR-0022 ja tämä ADR); ADR-0006, ADR-0015;
+  kansallinen kaavatietomalli rytj-kaava 1.0.5 (18.12.2025) ja sen käsitteet
+  (rakymp c785, c786).
 - Muuttaa: ADR-0006 (liitteen 4 korjausten asema), ADR-0015 (otsikko ryhmälle ilman sanallista
   määräystä, R-12:n peruste).
 
@@ -19,11 +21,10 @@ koodistoihin sekä Ryhdin validointisääntöihin ja skeemaan. Lähteet ovat osi
   ADR-0006).
 - Opas edellyttää asioita, joita Ryhti ei tarkista, esimerkiksi kehittämisvyöhykkeen sanallista
   suunnittelumääräystä (R-12, ADR-0015) ja liitteen 4 otsikkoa (R-15).
-- Ryhti hyväksyy muotoja, jotka koodisto rajaa pois: poistuneen koodin ja kaavalajin
-  määrityshierarkian ulkopuolisen koodin (22.11.2026) sekä väliaikaisen määräyksen muulle kuin
-  määräaikaiselle kaavamääräykselle (29.11.2026).
+- Ryhti hyväksyy muotoja, jotka koodisto rajaa pois: kaavalajin määrityshierarkian ulkopuolisen
+  koodin (22.11.2026) ja väliaikaisen määräyksen ilman aikaväliä (29.11.2026).
 
-Sääntöjen lähteet on kirjattu, mutta ei sitä, mikä lähde ratkaisee ristiriidan. Ratkaisut on
+Sääntöjen lähteet oli kirjattu, mutta ei sitä, mikä lähde ratkaisee ristiriidan. Ratkaisut oli
 tehty tapauskohtaisesti (esim. R-01:n varoitus, R-12:n ja R-22:n huomio).
 
 ## Päätös
@@ -73,26 +74,128 @@ tehty tapauskohtaisesti (esim. R-01:n varoitus, R-12:n ja R-22:n huomio).
 5. **Lähde näkyy.** Säännön `lahde`- ja `ryhti`-kentät, perustelut ja raportti kertovat, mihin
    kolmesta lähteestä vaatimus perustuu.
 
-## Tunnetut Ryhdin ja koodiston ristiriidat (30.11.2026)
+## Ryhdin ja koodiston ristiriidat (luettelo `knowledge/ryhti/ristiriidat.yaml`)
 
-| # | Ryhti (Syken testiympäristö) | Koodisto | Avustaja nyt | Tämän päätöksen jälkeen |
+Luettelo on käsin ylläpidettävä (CLAUDE.md sääntö 4). Jokainen merkintä on sidottu säännön
+alatapaukseen, jonka vakavuus on `ristiriita`, ja rakentaja tarkistaa sidoksen, testipäivät ja
+koodiston URIt.
+
+| Tunnus | Tapaus | Ryhti (Syken testiympäristö) | Koodisto | Sääntö |
 |---|---|---|---|---|
-| 1 | Ei tunnistanut poistunutta koodia `muuArkeologinenKohde` (22.11.2026; hylkäys tuli muusta syystä, varmistettava ilman muita virheitä) | Koodi poistettu 18.6.2025 | R-01 virhe | ristiriitailmoitus; ehdotuksissa voimassa oleva koodi |
-| 2 | Hyväksyy kaavalajin määrityshierarkian ulkopuolisen koodin (asemakaavan `asuinpientaloalue` yleiskaavassa, 22.11.2026) | Koodi ei kuulu Yleiskaava-määrityshierarkiaan | R-01 varoitus | ristiriitailmoitus |
-| 3 | Hyväksyy väliaikaisen määräyksen muulle kuin määräaikaiselle kaavamääräykselle (29.11.2026) | Kuvaus: kuuluu määräaikaisille kaavamääräyksille | R-22 huomio | ristiriitailmoitus |
-| 4 | Hyväksyy väliaikaisen määräyksen ilman aikaväliä (29.11.2026) | Kuvaus ohjaa antamaan alkamis- ja loppumispäivän | R-21 huomio | ristiriitailmoitus |
-| 5 | Hyväksyy kehittämisvyöhykkeen sanallisen määräyksen yläkoodilla (vaihe 1) | Kuvaus tarkistettava: edellyttääkö se suunnittelumääräystä | R-12 huomio | ristiriitailmoitus, jos kuvaus edellyttää; muuten huomio poistuu (vain opas) |
+| RK-01 | Koodi kaavalajin määrityshierarkian ulkopuolelta | hyväksyy (22.11. ja 30.11.2026: `asuinpientaloalue` ja maakuntakaavan `tie` yleiskaavassa) | määrityshierarkiat Yleiskaava, Asemakaava, Maakuntakaava | R-01 `laajennuksen_ulkopuolella` |
+| RK-02 | Väliaikainen määräys ilman aikaväliä | hyväksyy (29.11. ja 30.11.2026) | `valiaikainenMaarays`: arvo annetaan alkamis- ja loppumispäivänä | R-21 `valinnainen_arvo_puuttuu` |
+| RK-03 | Lisätiedolta puuttuu arvo (esim. osuus kerrosalasta) | hyväksyy (30.11.2026: osuudet kerrosalasta, rakennustilavuudesta ja maapinta-alasta); väärän tyyppisen arvon hylkää | kuvaukset: "annetaan arvoksi positiivinen kokonaisluku" | R-21 `arvo_puuttuu` |
+| RK-04 | Kehittämisvyöhyke ilman sanallista määräystä | hyväksyy (30.11.2026) | `kehittamisvyohyke`: "Kaavakohteeseen tulee liittää täsmentävä sanallinen määräys" | R-12 `ei_sanallista` |
+| RK-05 | Kehittämisvyöhyke viiva- tai pistemäisenä (ilman osa-aluetta) | hyväksyy (30.11.2026); osa-alueen kanssa hylkää (R-08) | `kehittamisvyohyke`: "liittyy kaavakohteeseen, joka on geometrialtaan alue" | R-12 `ei_aluemainen` |
 
-Luettelo täydentyy, kun Syken validointi ja paikallinen tarkistus ovat eri mieltä.
+**Alustavan luettelon tapaukset, jotka eivät olleet ristiriitoja:**
 
-## Säännöt (alustava luokittelu, tarkistetaan toteutuksessa)
+- *Poistunut koodi* (alustava tapaus 1): Syke hylkää nyt poistuneen koodin säännöllä
+  `quality/req-codevalue-is-not-valid` ("Koodiarvo ei ole voimassa", 30.11.2026). Sääntöä ei ole
+  Arhon viestiluettelossa (22.11.2026), joten se ja viesti on kirjattu `rules_v1.yaml`:n kohtaan
+  `ryhti_lisasaannot`. R-01:n alatapaus `poistunut` on virhe, jonka peruste on Ryhti.
+- *Väliaikainen määräys muulla kuin määräaikaisella kaavamääräyksellä* (alustava tapaus 3):
+  koodisto ei rajaa sitä. `valiaikainenMaarays`-koodin kuvaus kertoo, että kaavamääräys on silloin
+  väliaikainen, ja Ryhti vaatii lisätiedon määräaikaisille kaavamääräyksille (R-14). R-22 jää
+  huomioksi, jonka peruste on koodin kuvaus.
+- *Kehittämisvyöhykkeen sanallinen määräys yläkoodilla* (alustava tapaus 5): koodin kuvaus
+  edellyttää sanallista määräystä mutta ei suunnittelumääräystä, joten R-12:n huomio poistui
+  (peruste oli vain opas). Kuvauksen muut vaatimukset ovat ristiriidat RK-04 ja RK-05.
 
-| Peruste | Säännöt | Toteutuksessa |
+Kaavatietomallin ja Ryhdin ristiriitoja ei löytynyt. Kaavatietomalli (rytj-kaava 1.0.5) on
+ladattu vain tarkistusta varten: sen lisenssiä ei ole kerrottu, joten sitä ei lisätty säilöön.
+Viittaukset ovat mallin ja käsitteiden IRI-tunnuksia.
+
+## Säännöt (lopullinen luokittelu)
+
+| Sääntö | Peruste | Vakavuus | Muutos |
+|---|---|---|---|
+| R-01 | Ryhti: enumeraatio ja `req-codevalue-is-not-valid`; koodiston määrityshierarkia | virhe; määrityshierarkian ulkopuolinen koodi ristiriita RK-01; koodisto ei tietopohjassa huomio | varoitus → ristiriita; poistunut koodi pysyy virheenä (Ryhti hylkää) |
+| R-02 | Ryhti `req-codelist-codevalue-headerlevel` | virhe | – |
+| R-03 | Ryhti `verbal-regulation-codevalue`, `verbal-regulation-not-allowed` | virhe | oppaan viite pois |
+| R-04 | Ryhti `quantity-value-*`, `only-one-quantity-planregulation-is-valid` | virhe | oppaan viite pois |
+| R-05 | vain opas 3.3.9 (alaviite 22); Syke hyväksyi suureelle lisätiedon *uusi* | **poistettu** | Muokkaa-välilehden suureen lisätiedot tulevat koodiston Suure-määrityshierarkiasta (`suureen_lisatiedot`, ehdotus, ei sääntö) |
+| R-06 | Ryhti `useclasstarget-not-null`, `codevalue-datatype` (Syke hylkää kohdistuksen ilman arvoa) | virhe | – |
+| R-07 | Ryhti `mainuseclass-areareservation`, `only-one-mainuseclass` | virhe | oppaan viite pois |
+| R-08 | Ryhti `req-geom-areaobject-…-mandatory`, `req-geom-codelist-…-mainuseclass-section-area`; koodien kuvaukset | virhe; geometria tuntematon huomio | rajattu: aluemaisella kohteella vähintään yksi pääkäyttötarkoitus tai osa-alue, piste- ja viivakohteella ei kumpaakaan. Vaatimus samasta lisätiedosta kaikilla poistui (opas, muistio; Syke hyväksyi sekalaisen ja lisätiedottoman) |
+| R-09 | Ryhti `req-spatialplanregulationtype-one-without-quantity-mandatory` | virhe | rajattu: vähintään yksi muu kuin suure. "Muukin kuin sanallinen" poistui (opas; Syke hyväksyi pistekohteen pelkällä sanallisella määräyksellä). Aluemaisella kohteella R-08 vaatii pääkäyttötarkoituksen tai osa-alueen |
+| R-10 | Ryhti `generalregulationgroup`-säännöt | virhe | – |
+| R-11 | Ryhti `req-planregulationgroup-letteridentifier-not-null` | virhe | – |
+| R-12 | koodin kuvaus `kehittamisvyohyke` | ristiriita RK-04, RK-05 | virhe → ristiriita; suunnittelumääräyksen huomio poistui |
+| R-13 | vain opas 3.3.3.2; Syke hyväksyi yhteystarpeen pisteenä | **poistettu** | – |
+| R-14 | Ryhti `additionalinfotype-temporaryregulation` | virhe | – |
+| R-15 | vain opas 3.1.1 ja Katja 2 § | **poistettu** | otsikon ratkaisee L-15 kaikille ryhmille |
+| R-16 | kaavatietomalli: yleismääräysryhmä kokoaa koko kaava-alueeseen liittyvät kaavamääräykset (rakymp c785) | huomio | lähde opas → kaavatietomalli |
+| R-17 | kaavatietomalli: kaavasuositus on ei-velvoittava ohje (`Kaavasuositus`) | varoitus | lähde opas → kaavatietomalli |
+| R-18 | vain opas 3.3.9 | **poistettu** | – |
+| R-19 | avustajan periaate P2 (VOOKA-teksti koskematon) | virhe | ennallaan |
+| R-20 | Ryhti `req-spatialplanregulationgroup-colorcode-form` | virhe | – |
+| R-21 | Ryhti `req-codelist-additionalinfotype-allowed-datatypes`; koodin kuvaus | virhe (väärä tyyppi); puuttuva arvo ristiriita RK-02, RK-03 | huomio → ristiriita; puuttuva arvo virhe → ristiriita |
+| R-22 | koodin kuvaus `valiaikainenMaarays` | huomio | ei ristiriita (koodisto ei rajaa); viesti tarkennettu |
+
+Poistettujen sääntöjen tunnuksia ei käytetä uudelleen.
+
+## Syken testit 30.11.2026
+
+Testiympäristö (`api-test.ymparisto.fi`), kaavalaji 21 (yleiskaava), kunta 837. Jokainen
+tapaus on yksi ryhmä synteettisessä yleiskaavassa (`ryhti_json.synthetic_plan`); kaavatason
+havainnot on suodatettu.
+
+| Tapaus | Tulos | Johtopäätös |
 |---|---|---|
-| Ryhti | R-02, R-03, R-04, R-06, R-07, R-08, R-09, R-10, R-11, R-14, R-20, R-21 | lähteeksi Ryhdin sääntö; oppaan viite pois |
-| Koodisto, Ryhti hyväksyy toisin | R-01 (poistunut koodi, määrityshierarkia), R-12 (osin), R-21 (valinnainen arvo), R-22 | ristiriitailmoitus |
-| Vain Katja-asetus tai opas | R-05, R-13, R-15, R-16, R-17, R-18 | poistetaan, ellei Ryhdistä, koodistosta tai kaavatietomallista löydy perustetta (esim. R-16 ja kaavatietomallin yleismääräys) |
-| Avustajan periaate | R-19 (VOOKA-teksti koskematon, P2) | ennallaan |
+| poistunut `muuArkeologinenKohde` + osa-alue (alue) ja pisteenä | 422 `quality/req-codevalue-is-not-valid` | R-01 virhe (ei ristiriita) |
+| `asuinpientaloalue` + pääkäyttötarkoitus yleiskaavassa | 200 | RK-01 |
+| `sallittuKerrosala` 1000 k-m2 + lisätieto *uusi* | 200 | R-05 poistettu |
+| yhteystarve pisteenä (`tie`, `liikennealue`) | 200 | R-13 poistettu; `tie` myös RK-01 |
+| kehittämisvyöhyke + osa-alue + kohdistus ilman sanallista | 200 | RK-04 |
+| kehittämisvyöhyke + sanallinen määräys yläkoodilla | 200 | R-12:n huomio poistettu |
+| kehittämisvyöhyke viivana ilman osa-aluetta | 200 | RK-05 |
+| kehittämisvyöhyke + osa-alue viivana | 422 `req-geom-codelist-additionalinfotype-mainuseclass-section-area` | R-08 virhe |
+| osuus kerrosalasta (%, k-m2), rakennustilavuudesta (k-m3, %) ja maapinta-alasta ilman arvoa | 200 | RK-03 |
+| osuus kerrosalasta tekstiarvona | 422 `req-codelist-additionalinfotype-allowed-datatypes` | R-21 virhe |
+| rakennuspaikka + rakennusluvan peruste ilman arvoa (piste) | 422 `req-spatialplanregulationtype-reference-spatialplanobject` (muu syy) | puuttuvan koodiarvon vaikutus ei selvinnyt; RK-03:n huomautus |
+| kohdistus ilman arvoa | 422 `useclasstarget-not-null` | R-06 virhe |
+| määräaikainen rakentamisrajoitus + osa-alue + väliaikainen määräys ilman aikaväliä | 200 | RK-02 |
+| työpaikkojen alue + väliaikainen määräys | 200 | R-22 huomio |
+| pääkäyttötarkoitus ja osa-alue samassa ryhmässä; toinen kaavamääräys ilman lisätietoa | 200, 200 | R-08 rajattu |
+| piste, vain sanallinen määräys | 200 | R-09 rajattu |
+| alue, vain sanallinen määräys | 422 `req-geom-areaobject-additionalinfo-mainuseclass-section-area-mandatory` | R-08 virhe |
+| sekoittunut alue: kaksi kaavamääräystä pääkäyttötarkoituksineen (K2:n oletus) | 200 | avustajan oletusmuoto kelpaa |
+
+Syke ei hylännyt yhtään muotoa, jota avustaja tuottaa oletuksena.
+
+## Toteutus
+
+1. **Säännöt** (`knowledge/rules/rules_v1.yaml` v5, `core/rules/checks.py`): yllä oleva taulukko.
+   Uusi vakavuus `ristiriita`, joka ei ole virhe, varoitus eikä huomio. Säännön tulos kertoo
+   alatapauksen (`case`) ja ristiriidan tunnuksen (`conflict`); projektin muoto on 5.
+2. **Ristiriitaluettelo** (`knowledge/ryhti/ristiriidat.yaml`): rakentaja tarkistaa sen, ja se on
+   manifestissa (`ristiriidat`). Logiikka on `core/conflicts.py`:ssä, ja `plugin/` vain näyttää
+   sen:
+   - telakan *2 Ehdotus*: oma kohta *⇄ Ryhdin ja koodiston ristiriidat* ennen sääntötarkistusta
+     (mitä Ryhti hyväksyy, mitä koodisto sanoo, mitä avustaja teki), Ryhti-JSON-näkymän huomautus
+     ja tilarivi;
+   - *Muokkaa*: kortin ja ryhmän rivit *⇄ Ryhdin ja koodiston ristiriita (RK-nn)* ja yhteenveto;
+   - raportti: luku *Ryhdin ja koodiston ristiriidat* ja yksiköittäin oma kohta; CSV-sarake
+     `ristiriidat`; `kma convert` ja `kma validate`.
+   - Ristiriita ei estä vientiä eikä *hyväksyttävissä sellaisenaan* -tilaa, mutta varmuus on
+     enintään keskitaso.
+   - **Syke vs. paikallinen tarkistus** (`core.conflicts.compare_with_syke`): telakan *Validoi
+     Syken testiympäristössä* ja `kma validate --syke` näyttävät, onko tulos sama, tunnettu
+     ristiriita vai tuntematon ero. Tuntemattomasta erosta ja muuttuneesta ristiriidasta tulee
+     luonnos luettelon merkinnäksi.
+3. **Katja-asetus pois vaatimuksena:** L-15 koskee kaikkia ryhmiä; L-04, L-06 ja L-15
+   kirjoitettiin ilman Katja- ja opasperustetta (linjauskirjasto v4). Kysymystyypit: K2:n
+   suositus, K4 ilman R-18:aa, K5 *Koodistosta puuttuu sopiva koodi* (koodiston puute), K12 vain
+   lakiviittaukset, K14 *vakiomääräysluettelon tunnus*. Perustelujen viitteet ovat Ryhti, koodisto
+   tai kaavatietomalli, ja liitteen 4 avoimia havaintoja ei näytetä käyttäjälle.
+4. **Kehote v5:** rooli *Ryhti-tietomallin ja kansallisten kaavoituksen koodistojen
+   asiantuntija*, vaatimusten lähteet, kontekstin sääntötiivistelmä Ryhdin, koodistojen ja
+   kaavatietomallin mukaan, vakiomääräysluettelo ehdotusten lähteeksi ja laadintaohje.
+   Tallenteiden uusinta: luku *Seuraukset*.
+5. **Testit:** säännöt, ristiriidat, telakan näkymät, raportti, CSV ja Syken vertailu
+   (`tests/unit/test_rules.py`, `test_conflicts.py`); QGIS-savutesti tarkistaa
+   ristiriitailmoituksen Muokkaa-välilehdellä.
 
 ## Vaihtoehdot
 
@@ -104,24 +207,22 @@ Luettelo täydentyy, kun Syken validointi ja paikallinen tarkistus ovat eri miel
 - **Liitteen 4 poisto kokonaan**: hylätty. Vakiomääräysluettelo on sääntöpohjaisen täsmäyksen ja
   otsikkoehdotusten tärkein lähde, eikä ehdotus ole vaatimus.
 
-## Toteutus
-
-Tehdään erillisenä tehtävänä:
-
-1. Sääntöjen lähteet ja luokittelu (`knowledge/rules/rules_v1.yaml`, `core/rules/`); epävarmat
-   tapaukset Syken testiympäristössä.
-2. Ristiriitaluettelo tietopohjaan ja ilmoitus telakkaan, raporttiin ja komentoriville; Syken
-   vastauksen ja paikallisen tarkistuksen erot.
-3. Katja-asetuksen ja oppaan viittaukset vaatimuksina pois linjauksista, kysymystyypeistä (esim.
-   K2, K5, K12, K14), perusteluista, käyttöliittymästä, raportista ja käyttöohjeesta.
-4. Kehote v5 (järjestelmäohjeen rooli, kontekstin sääntötiivistelmä, laadintaohje) ja
-   tallenteiden uusinta.
-5. Testit, arviointi ennen ja jälkeen, QGIS-savutesti, tietopohjan rakennus ja dokumentit.
-
 ## Seuraukset
 
-- Muunnoksen tulos voi muuttua: ryhmä ilman sanallista määräystä säilyttää oletuksena lähteen
-  otsikon (L-15), ja oppaaseen perustuvat varoitukset ja huomiot poistuvat.
-- CLAUDE.md:n arkkitehtuurisääntö 11 ja toteutussuunnitelman periaate P12 kirjaavat päätöksen.
-- Käyttäjän tehtävä T-12 (liitteen 4 korjausten vahvistus) arvioidaan uudelleen: korjaukset
-  koskevat ehdotusten lähdettä, eivät vaatimuksia.
+- **Arviointi ennen ja jälkeen** (`tools/evaluate.py`, sääntöpohjainen ja tallennetut
+  vastaukset): mittarit eivät muuttuneet. VOOKA-testiaineisto: rakenteen osuvuus 47/93
+  sääntöpohjaisesti, hyväksyttävissä sellaisenaan 36/107, korkean varmuuden ehdotuksista oikein
+  6/6; laadinta 13/13 ja 7/16. Sääntötulokset muuttuivat (VOOKA, sääntöpohjainen): R-09 virheet
+  41 → 12 (vain tyhjät ryhmät), R-08 huomiot 1 → 30 (geometria tuntematon), R-12 huomiot 12 → 0,
+  R-15 23 → 0 ja R-18 14 → 0. Tallennetuilla vastauksilla yksi ristiriita (RK-04).
+- **Otsikot**: ryhmä ilman sanallista määräystä säilyttää lähteen otsikon (L-15 `lahde`), esim.
+  *Hautausmaa* (ennen *Hautausmaa-alue*) ja *110-400 kv sähkölinja* (ennen *Sähkölinja tai muu
+  voimajohto*); kielimallin rakenteella myös *Erityistoimintojen alue* (ennen *Erityisalue*).
+  Vakiomääräysluettelon otsikko näkyy perusteluissa, ja `--linjaus L-15=katja` palauttaa sen.
+  Testiaineisto ei arvioi otsikoita.
+- Ryhmä, jossa on vain sanallinen määräys ja jonka geometria on auki, saa R-08:n huomion eikä
+  R-09:n virhettä. K5 ja K8 jäävät avoimiksi, joten ryhmä ei ole hyväksyttävissä sellaisenaan.
+- CLAUDE.md:n arkkitehtuurisäännöt 4 ja 11 ja toteutussuunnitelman periaate P12 kirjaavat
+  päätöksen.
+- Käyttäjän tehtävä T-12 (liitteen 4 korjausten vahvistus) koskee nyt vain ehdotusten laatua.
+  Kokeilutehtävä T-23 käy läpi ristiriitailmoitukset ja Syken vertailun yleiskaavaesimerkillä.

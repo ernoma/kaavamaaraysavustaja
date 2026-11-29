@@ -182,21 +182,21 @@ Lisäksi joillakin riveillä koodi on koodistossa olemassa, mutta vastaavuus on 
 
 ### 3.4 Oppaan ja asetuksen säännöt
 
-**ADR-0024 (30.11.2026):** opas ja asetus eivät ole vaatimuksia. Alla olevista jäävät voimaan vain ne, joille on peruste Ryhdin validointisäännöistä tai tietomäärityksistä, kansallisista koodistoista tai kaavatietomallista; muut poistuvat sääntömoottorista toteutuksen yhteydessä. Luettelo kuvaa lähtötilannetta.
+**ADR-0024 (toteutettu 30.11.2026):** opas ja asetus eivät ole vaatimuksia. Voimaan jäivät vain säännöt, joille on peruste Ryhdin validointisäännöistä tai tietomäärityksistä, kansallisista koodistoista tai kaavatietomallista. Luettelo kuvaa lähtötilannetta (oppaan luvut suluissa), ja nuolen jälkeen on toteutettu tilanne. Ajantasainen luettelo on liitteessä B.
 
-Oppaasta saatiin sääntömoottorin ensimmäinen sisältö (kokonaisluettelo liitteessä B). Keskeisimmät:
+Oppaasta saatiin sääntömoottorin ensimmäinen sisältö. Keskeisimmät:
 
-- Jokaisella kaavamääräyksellä on vähintään yksi kaavamääräyslaji (3.1).
-- Sanallisella määräyksellä on aina vähintään yksi sanallisen määräyksen laji (3.2).
-- Yleismääräykset koskevat koko kaava-aluetta. Tiettyjä kaavakohteita koskevat määräykset kohdistetaan niihin kohteisiin (3.2.1).
-- Kaavakohteella on oltava muukin kuin sanallinen tai suureellinen määräys (3.3, 3.3.9).
-- Aluemaisen kohteen ryhmässä kaikilla muilla kuin sanallisilla määräyksillä on sama lisätieto, pääkäyttötarkoitus tai osa-alue. Alueeseen liittyy vain yksi tällainen ryhmä. Piste- ja viivakohteet eivät saa kumpaakaan (3.3.1).
-- Pääkäyttötarkoituksen voi antaa vain Aluevaraus-hierarkian koodille (3.3.1, alaviite 18).
-- Kehittämisvyöhykkeeseen liittyy aina sanallinen suunnittelumääräys, ja se on aina aluemainen (3.3.3.1).
-- Yhteystarve on käytännössä aina viivamainen (3.3.3.2).
-- Suureellinen määräys on yksinkertainen: yksi koodi ja yksi arvo. Lisätiedoista sallitaan vain *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (3.3.9).
-- Jos koodiyhdistelmä löytyy liitteestä 4, käytetään sen otsikkoa. Omassa yhdistelmässä ei saa käyttää mitään liitteen 4 otsikkoa (3.1.1).
-- Kaavasuosituksessa ei käytetä velvoittavia ilmauksia, kuten "tulee" tai "täytyy" (2.3.4).
+- Jokaisella kaavamääräyksellä on vähintään yksi kaavamääräyslaji (3.1). → Ryhdin skeema.
+- Sanallisella määräyksellä on aina vähintään yksi sanallisen määräyksen laji (3.2). → Ryhti (R-03).
+- Yleismääräykset koskevat koko kaava-aluetta. Tiettyjä kaavakohteita koskevat määräykset kohdistetaan niihin kohteisiin (3.2.1). → kaavatietomalli: yleismääräysryhmä kokoaa koko kaava-alueeseen liittyvät määräykset (R-16 huomio).
+- Kaavakohteella on oltava muukin kuin sanallinen tai suureellinen määräys (3.3, 3.3.9). → Ryhti vaatii vain muun kuin suureen (R-09); sanallinen riittää pisteelle.
+- Aluemaisen kohteen ryhmässä kaikilla muilla kuin sanallisilla määräyksillä on sama lisätieto, pääkäyttötarkoitus tai osa-alue. Alueeseen liittyy vain yksi tällainen ryhmä. Piste- ja viivakohteet eivät saa kumpaakaan (3.3.1). → Ryhti vaatii aluemaiselle kohteelle vähintään yhden pääkäyttötarkoituksen tai osa-alueen ja kieltää ne pisteiltä ja viivoilta (R-08); "sama lisätieto kaikilla" poistui.
+- Pääkäyttötarkoituksen voi antaa vain Aluevaraus-hierarkian koodille (3.3.1, alaviite 18). → Ryhti (R-07).
+- Kehittämisvyöhykkeeseen liittyy aina sanallinen suunnittelumääräys, ja se on aina aluemainen (3.3.3.1). → koodin kuvaus vaatii sanallisen määräyksen (ei suunnittelumääräystä) ja aluemaisen kohteen; Ryhti hyväksyy poikkeamat, joten ne ovat ristiriitoja RK-04 ja RK-05 (R-12).
+- Yhteystarve on käytännössä aina viivamainen (3.3.3.2). → poistettu (R-13).
+- Suureellinen määräys on yksinkertainen: yksi koodi ja yksi arvo. Lisätiedoista sallitaan vain *ehdottomasti noudatettava* ja *käyttötarkoituskohdistus* (3.3.9). → Ryhti: yksi suure ryhmää kohden (R-04); lisätietojen rajaus poistettu (R-05).
+- Jos koodiyhdistelmä löytyy liitteestä 4, käytetään sen otsikkoa. Omassa yhdistelmässä ei saa käyttää mitään liitteen 4 otsikkoa (3.1.1). → poistettu (R-15); otsikon ratkaisee linjaus L-15.
+- Kaavasuosituksessa ei käytetä velvoittavia ilmauksia, kuten "tulee" tai "täytyy" (2.3.4). → kaavatietomalli: kaavasuositus on ei-velvoittava ohje (R-17).
 
 ### 3.5 Ryhdin validointi
 
@@ -210,7 +210,7 @@ Oppaasta saatiin sääntömoottorin ensimmäinen sisältö (kokonaisluettelo lii
   Avustaja toteuttaa nämä säännöt paikallisesti ja käyttää samoja selkokielisiä viestejä.
 - **Syken julkinen validointirajapinta** (Ryhti Plan Public Validate API): `POST https://api.ymparisto.fi/ryhti/plan-public/api/Plan/Validate?planType=…&administrativeAreaIdentifiers=…` validoi yksittäisen kaavan ilman kaava-asiaa. API-avain (`Ocp-Apim-Subscription-Key`) saadaan rekisteröitymällä osoitteessa api-developer.ymparisto.fi (testiportaali api-test-developer.ymparisto.fi). → **Validointi onnistuu ilman Arhon taustajärjestelmää** (luku 6.11).
 - Arhon taustajärjestelmä validoi kaavan ja lähettää sen Ryhtiin. Tämä on olemassa oleva toiminto.
-- **Ryhti ja koodisto eivät ole aina yhtä mieltä.** Syken testiympäristö ei tunnistanut poistunutta koodia eikä tarkista kaavalajin määrityshierarkiaa (22.11.2026). Se hyväksyy väliaikaisen määräyksen ilman aikaväliä ja muulle kuin määräaikaiselle kaavamääräykselle (29.11.2026), vaikka koodien kuvaukset ohjaavat toisin. ADR-0024: Ryhdin hyväksymä muoto ratkaisee, ja ristiriidasta ilmoitetaan käyttäjälle. Tunnetut ristiriidat: ADR-0024.
+- **Ryhti ja koodisto eivät ole aina yhtä mieltä.** Syken testiympäristö ei tarkista kaavalajin määrityshierarkiaa (22.11. ja 30.11.2026), ja se hyväksyy väliaikaisen määräyksen ilman aikaväliä, lisätiedon ilman arvoa sekä kehittämisvyöhykkeen ilman sanallista määräystä tai viivana (29.–30.11.2026), vaikka koodien kuvaukset ohjaavat toisin. Poistuneen koodin se hylkää nyt (`req-codevalue-is-not-valid`, 30.11.2026). ADR-0024: Ryhdin hyväksymä muoto ratkaisee, ja ristiriidasta ilmoitetaan käyttäjälle. Tunnetut ristiriidat ovat tietopohjassa (`knowledge/ryhti/ristiriidat.yaml`, RK-01–RK-05).
 
 ### 3.6 Arho-lisäosa
 
@@ -395,7 +395,7 @@ ConversionProject            # muunnosprojekti (*.kma.json)
 └─ provenance[]: run-tiedot    # malli, kehoteversio, tokenit, kustannus, aikaleima
 ```
 
-`Rationale` = { väite, lainaus (tarkistettu osamerkkijono), tietopohjaviite (esim. "Katja liite 4 / Yleiskaava / C", "Koodin kuvaus: keskustatoimintojenAlue", "Opas 3.3.1"), menetelmä (vakioluettelo | linjaus | kielimalli | sääntö), varmuus }.
+`Rationale` = { väite, lainaus (tarkistettu osamerkkijono), tietopohjaviite (esim. "Katja liite 4 / Yleiskaava / C", "Koodin kuvaus: keskustatoimintojenAlue", "Ryhti: pääkäyttötarkoitus"), menetelmä (vakioluettelo | linjaus | kielimalli | sääntö), varmuus }.
 
 ### 6.5 Muunnosputki
 
@@ -469,31 +469,30 @@ Sama malli koskee liitteen 4 uutta versiota (KATJA III), oppaan lopullista versi
 
 ### 6.7 Sääntömoottori
 
-Esimerkki säännön metatiedosta:
+Esimerkki säännön metatiedosta (`knowledge/rules/rules_v1.yaml`):
 
 ```yaml
-- id: OPAS-3.3.1-SAMA-LISATIETO
-  lahde: "Opas (luonnos 16.2.2026) 3.3.1; Ryhti quality/req-geom-areaobject-additionalinfo-mainuseclass-section-area"
-  vakavuus: virhe            # virhe | varoitus | huomio
-  kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
-  kuvaus: >
-    Aluemaisen kohteen kaavamääräysryhmässä kaikilla muilla kuin sanallisilla
-    määräyksillä on oltava sama lisätieto: pääkäyttötarkoitus tai osa-alue.
-  tarkistus: core.rules.checks.same_primary_use_or_subarea
-  korjaukset: [lisaa_puuttuva_lisatieto, jaa_omaksi_ryhmaksi]
+- tunnus: R-12
+  otsikko: Kehittämisvyöhyke on aluemainen ja siihen liittyy sanallinen määräys
+  lahde: "Koodin kuvaus: kehittamisvyohyke; Syken testiympäristö 30.11.2026 (ristiriidat RK-04 ja RK-05)"
+  vakavuus: ristiriita        # virhe | varoitus | huomio | ristiriita
+  tapaukset: { ei_sanallista: ristiriita, ei_aluemainen: ristiriita }
+  ryhti: []                   # Ryhdin sääntötunnisteet, kun peruste on Ryhti
+  kaavatasot: [yleiskaava, maakuntakaava]
+  tarkistus: development_zone
   voimassa: { alkaen: 2024-06-11 }
 ```
 
-Säännöt jaetaan neljään ryhmään:
+Vaatimukset tulevat kolmesta lähteestä (ADR-0024, periaate P12), ja säännöt jaetaan niiden mukaan:
 
-- **rakenne**: Ryhdin skeema ja pakolliset kentät
-- **koodistot**: koodi olemassa ja voimassa, kaavatasolle sallittu, ei otsikkotason koodi, arvotyyppi sallittu
-- **Katja ja opas**: liite B
-- **laatu**: esim. otsikon ja koodien ristiriita, velvoittavat sanat kaavasuosituksessa, numeroarvo sanallisena vaikka sille olisi suure
+- **Ryhti**: skeema ja validointisäännöt, esim. sanallisen määräyksen laji, suureen arvo, pääkäyttötarkoitus vain aluevaraukselle, kirjaintunnus, poistunut koodi (`req-codevalue-is-not-valid`)
+- **kansalliset koodistot**: koodi olemassa, kaavatasolle sallittu (määrityshierarkia), ei otsikkotason koodi, arvotyyppi; koodien kuvaukset (esim. kehittämisvyöhyke, väliaikainen määräys)
+- **kaavatietomalli**: yleismääräysryhmä koskee koko kaava-aluetta, kaavasuositus on ei-velvoittava
+- **avustajan periaate**: VOOKA-tekstin koskemattomuus (P2)
+
+Ryhdin hylkäämä muoto on aina virhe. Kun Ryhti hyväksyy muodon, jonka koodisto rajaa pois, tulos ei ole virhe, varoitus eikä huomio vaan erillinen **ristiriitailmoitus** (vakavuus `ristiriita`). Ilmoitus kertoo, mitä Ryhti hyväksyy (testipäivät), mitä koodisto sanoo ja mitä avustaja teki, eikä se estä vientiä. Tunnetut ristiriidat ovat tietopohjassa dataa (`knowledge/ryhti/ristiriidat.yaml`); rakentaja tarkistaa, että jokainen `ristiriita`-alatapaus on luettelossa. Katja-asetus, opas ja muistio eivät ole sääntöjen perusteita.
 
 Jokainen tulos sisältää selkokielisen viestin ja lähdeviitteen.
-
-**ADR-0024:** ryhmä *Katja ja opas* poistuu. Säännön lähde on Ryhti, kansallinen koodisto tai kaavatietomalli, ja Ryhdin hylkäämä muoto on aina virhe. Kun Ryhti hyväksyy muodon, jonka koodisto rajaa pois, tulos ei ole virhe vaan erillinen **ristiriitailmoitus** (mitä Ryhti hyväksyy, mitä koodisto sanoo, mitä avustaja teki). Tunnetut ristiriidat ovat tietopohjassa dataa.
 
 ### 6.8 Kielimalliadapteri ja kehotteet
 
@@ -531,7 +530,7 @@ class LLMProvider(Protocol):
 **Kehotteiden rakenne** (suomeksi, versioitu `prompts/vN/`):
 
 1. *Järjestelmäohje*:
-   - rooli (Katja- ja Ryhti-asiantuntija-avustaja)
+   - rooli (Ryhti-tietomallin ja kansallisten koodistojen asiantuntija-avustaja; kehote v5, ADR-0024)
    - ehdottomat säännöt: VOOKA-tilassa tekstiä ei muuteta; käytetään vain annettuja koodeja; epävarmuus merkitään kysymykseksi eikä arvata; jokainen väite perustellaan lainauksella
    - tuloksen kuvaus
 2. *Staattinen konteksti*, joka välimuistitetaan:
@@ -581,19 +580,19 @@ Tunnistetut kysymystyypit Tampereen koosteen esimerkein:
 | # | Tyyppi | Esimerkki koosteesta | Vaihtoehdot | Alustava suositus |
 |---|---|---|---|---|
 | K1 | Aluevaraus vai osa-alue | c-1 TÄYDENTYVÄ KESKUSTA, KAUPUNKIVIHREÄN KEHITTÄMISALUE | pääkäyttötarkoitus / osa-alue (esim. kehittämisvyöhyke + käyttötarkoituskohdistus) | ratkaistaan vektoriaineiston päällekkäisyydellä (luku 9); muuten osa-alue, jos kirjaintunnus on pienaakkosin tai merkintä on kehittämisperiaateotsikon alla |
-| K2 | Sekoittunut käyttötarkoitus | ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE | määräysyhdistelmä (useita pääkäyttötarkoituksia) / yksi pääkäyttötarkoitus + kohdistus | yhdistelmä (opas 3.3.2); otsikoksi ei liitteen 4 otsikkoa |
+| K2 | Sekoittunut käyttötarkoitus | ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE | määräysyhdistelmä (useita pääkäyttötarkoituksia) / yksi pääkäyttötarkoitus + kohdistus | yhdistelmä: kukin käyttötarkoitus omana kaavamääräyksenään pääkäyttötarkoituksineen (Ryhti hyväksyy, 30.11.2026) |
 | K3 | Yleismääräys koskee vain osaa alueista | "Yleiskaavan RA ja R -alueilla…" | säilytä yleismääräyksenä / lisää rakenteinen tieto kohteisiin / siirrä kohteisiin | VOOKA: teksti säilyy, rakenteinen tieto lisätään (luku 8.3) |
 | K4 | Paikkasidonnainen numeroarvo | "…Kalevassa on 70 000 k-m²" | sanallisena / erillinen kaavakohde + sallittu kerrosala + käyttötarkoituskohdistus | VOOKA: sanallisena; uusissa kaavoissa rakenteisena |
-| K5 | Ei sopivaa Katja-koodia | VAK-RATAPIHA, KAUPUNKISTRATEGIAN KASVUN JA ELINVOIMAN VYÖHYKE | lähin koodi + sanallinen / kehittämisvyöhyke + kohdistus | lähin perusteltu koodi; tapaus kirjataan Katja-puutelistaan |
+| K5 | Koodistosta puuttuu sopiva koodi | VAK-RATAPIHA, KAUPUNKISTRATEGIAN KASVUN JA ELINVOIMAN VYÖHYKE | lähin koodi + sanallinen / kehittämisvyöhyke + kohdistus / oma valinta koodistosta | lähin perusteltu koodi; tapaus kirjataan koodiston puutteeksi |
 | K6 | Informatiivinen merkintä vai määräys | YLEISKAAVA-ALUEEN RAJA; KANSALLISEN KAUPUNKIPUISTON ALUE, HAKEMUKSEN RAJAUS (KH 7.12.2020) | ei kaavamääräys (kaavan rajaus / lähtötieto) / kaavamääräys | ei kaavamääräys, vahvistetaan |
 | K7 | Otsikon määreet lisätiedoiksi | UUSI, KEHITETTÄVÄ, OHJEELLINEN, TUTKITTAVA, TARVEALUE | `uusi`, `kehitettava`, `ohjeellinenSijainti`, `yhteystarve`, `vaihtoehtoinen` | sanastoon perustuva ehdotus; yhdistelmät ("TUTKITTAVA OHJEELLINEN") kysytään |
 | K8 | Geometriatyyppi | VAIHTOPYSÄKKI, RAITIOTIE | alue / viiva / piste | vektoriaineistosta; muuten käyttäjältä |
 | K9 | Alakohtaiset määräykset | Valuma-aluekohtaiset määräykset, numeroidut osa-alueet 1.–8. | yksi ryhmä / ryhmä alakohtaa kohden (indeksoitu kirjaintunnus) | ryhmä alakohtaa kohden, koska kohdistuvat eri alueisiin |
 | K10 | Useita aiheita yhdessä tekstissä | KESKUSTATOIMINTOJEN ALUE | yksi sanallinen määräys + useita lajeja / pilkkominen | VOOKA: ei pilkota |
-| K11 | Sanallisen määräyksen tyyppi | "Alueen suunnittelussa tulee…" | `sanallinenMaarays` / `suunnittelumaarays` / `rakentamismaarays` / `suojelumaarays` | Tampereen linjaus (opas 3.2: yleiskaavassa harkinnanvarainen) |
-| K12 | Poistunut koodi tai vanhentunut viittaus | liitteen 4 `muuArkeologinenKohde` (poistettu 18.6.2025); "MRL 128 §" | korvaava koodi / ennallaan | korvaava koodi; lakiviittaus säilyy tekstissä |
+| K11 | Sanallisen määräyksen tyyppi | "Alueen suunnittelussa tulee…" | `sanallinenMaarays` / `suunnittelumaarays` / `rakentamismaarays` / `suojelumaarays` | Tampereen linjaus L-04 (koodisto ja Ryhti sallivat kaikki) |
+| K12 | Vanhentunut lakiviittaus | "MRL 128 §" | teksti ennallaan / viittaus päivitetään | VOOKA: lakiviittaus säilyy tekstissä; laadintatilassa laatija päivittää (poistunutta koodia ei käytetä: Ryhti hylkää sen) |
 | K13 | Määräys vai suositus | (uudet kaavat) "suositellaan…" | kaavamääräys / kaavasuositus | lähteen jaottelu ratkaisee; ehdotus vain laadintatilassa |
-| K14 | Kirjaintunnus | puuttuu tekstistä (C), poikkeaa Katjasta (c-1 vs. C-1) | alkuperäinen / Katjan mukainen | VOOKA: alkuperäinen; puuttuva liitteestä 4 vahvistettuna |
+| K14 | Kirjaintunnus | puuttuu tekstistä (C), poikkeaa vakiomääräysluettelosta (c-1 vs. C-1) | alkuperäinen / vakiomääräysluettelon tunnus | VOOKA: alkuperäinen (linjaus L-06); puuttuva vakiomääräysluettelosta (liite 4) vahvistettuna |
 | K15 | Lähdekaava | koosteen merkintä, joka kuuluu johonkin yhdistetyistä kaavoista | valitse kaava(t) | pakollinen ennen Ryhti-vientiä |
 
 ### 6.11 Validointi
@@ -612,10 +611,10 @@ Kohdat 1–3 riittävät itsenäiseen käyttöön. Arhoon liittyvät tarkistukse
 |---|---|---|
 | **Muunnosprojekti** (`*.kma.json`) | kaikki yksiköt, ehdotukset, valinnat, perustelut ja tietopohjan versiot | paikkatietoasiantuntijan työtiedosto; uudelleenajo ja vertailu |
 | **Ryhti-JSON** | `planRegulationGroups[]`, `generalRegulationGroups[]`, avaimet UUID:nä; vaiheesta 4 alkaen koko `Plan` (`planObjects`, `planRegulationGroupRelations`) | validointi Syken rajapinnalla, arkistointi; vaiheesta 6 Arhon *Tuo kaavasuunnitelma* -toiminto; Ryhtiin vasta kaavoittajien validoinnin jälkeen |
-| **Muunnosraportti** (HTML/Markdown + CSV) | yksikkökohtaisesti lähdeteksti, rakenne, perustelut, päätökset, avoimet kysymykset, validointi ja tietopohjan versiot | laadunvarmistus, dokumentointi, kaavoittajien katselmointi (vaihe 5) |
+| **Muunnosraportti** (HTML/Markdown + CSV) | yksikkökohtaisesti lähdeteksti, rakenne, perustelut, päätökset, avoimet kysymykset, validointi ja tietopohjan versiot; Ryhdin ja koodiston ristiriidat omana lukunaan ja CSV-sarakkeena (ADR-0024) | laadunvarmistus, dokumentointi, kaavoittajien katselmointi (vaihe 5) |
 | **Kytketty kaavakohdetaso** (GeoPackage) ja **kytkentätaulukko** (CSV) | vektoriaineiston kohteet ryhmäavaimineen; merkintäarvot ↔ ryhmäavaimet | QGISissa ilman Arhoa (luku 9) |
 | **Arhon kaavamääräysryhmäkirjasto** (YAML, `format_version: 2`, valinnainen) | hyväksytyt ryhmät, kategoria = lähde ja kartta | vaiheesta 6: lisätään Arhoon toiminnolla *Kirjastot*, käytetään piirrettäessä ja *Tuo kaavakohteita* -toiminnossa |
-| **Katja-puutelista** (CSV/Markdown) | tapaukset, joihin ei löytynyt sopivaa koodia | palaute YM:lle (KATJA III) |
+| **Koodiston puutelista** (CSV/Markdown, suunniteltu) | tapaukset, joihin koodistosta ei löytynyt sopivaa koodia (K5) | palaute koodiston ylläpitäjälle |
 
 ### 6.13 Tietoturva ja tietosuoja
 
@@ -999,30 +998,32 @@ kaavamaaraysavustaja/                  # säilö
 
 ## Liite B: Sääntöluettelo v1
 
-Lähtötilanne. ADR-0024 muuttaa lähteitä: säännöt, joiden ainoa lähde on opas tai Katja-asetus, poistuvat, ja koodistoon perustuvat tapaukset, jotka Ryhti hyväksyy, muuttuvat ristiriitailmoituksiksi. Alustava luokittelu on ADR-0024:ssä, ja ajantasainen luettelo on tiedostossa `knowledge/rules/rules_v1.yaml`.
+Tilanne 30.11.2026 (ADR-0024, sääntötiedoston versio 5). Lähde on Ryhti, kansallinen koodisto tai kaavatietomalli; säännöt, joiden ainoa lähde oli opas tai Katja-asetus, on poistettu, ja koodistoon perustuvat tapaukset, jotka Ryhti hyväksyy, ovat ristiriitailmoituksia (`knowledge/ryhti/ristiriidat.yaml`). Ajantasainen luettelo on tiedostossa `knowledge/rules/rules_v1.yaml`, ja perustelut ja Syken testit ovat ADR-0024:ssä.
 
 | Tunniste | Sääntö | Lähde | Vakavuus |
 |---|---|---|---|
-| R-01 | Kaavamääräyslaji on olemassa, voimassa ja kaavatasolle sallittu | Koodisto, laajennukset; Ryhti `rec-codelist-spatialplanregulationtype-plantype-conformity` | virhe |
-| R-02 | Ei otsikkotason koodia | Koodin kuvaus; Ryhti `req-codelist-codevalue-headerlevel` | virhe |
-| R-03 | Sanallisella määräyksellä on ≥ 1 sanallisen määräyksen laji, muilla ei yhtään | Opas 3.2; Ryhti `…verbal-regulation-codevalue`, `…verbal-regulation-not-allowed` | virhe |
-| R-04 | Suure: arvo annettu, oikeaa tyyppiä, > 0; vain yksi suure ryhmässä | Opas 3.3.9; Ryhti `…quantity-value-*`, `…only-one-quantity…` | virhe |
-| R-05 | Suureen lisätiedoiksi vain ehdottomasti noudatettava ja käyttötarkoituskohdistus | Opas 3.3.9 alaviite 22 | virhe |
+| R-01 | Koodi on olemassa, voimassa ja kaavatasolle sallittu | Ryhti: enumeraatio, `req-codevalue-is-not-valid`; koodiston määrityshierarkia | virhe; määrityshierarkian ulkopuolinen koodi ristiriita RK-01; koodisto ei tietopohjassa huomio |
+| R-02 | Ei otsikkotason koodia | Ryhti `req-codelist-codevalue-headerlevel`; koodin kuvaus | virhe |
+| R-03 | Sanallisella määräyksellä on ≥ 1 sanallisen määräyksen laji, muilla ei yhtään | Ryhti `…verbal-regulation-codevalue`, `…verbal-regulation-not-allowed` | virhe |
+| R-04 | Suure: arvo annettu, oikeaa tyyppiä, > 0; vain yksi suure ryhmässä | Ryhti `…quantity-value-*`, `…only-one-quantity…` | virhe |
+| R-05 | ~~Suureen lisätiedoiksi vain ehdottomasti noudatettava ja käyttötarkoituskohdistus~~ | vain opas; Syke hyväksyi muun lisätiedon | poistettu |
 | R-06 | Käyttötarkoituskohdistuksen ja poisluettavan käyttötarkoituksen arvo on kaavamääräyslaji-koodi | Ryhti `…useclasstarget-not-null`, `…codevalue-datatype` | virhe |
-| R-07 | Pääkäyttötarkoitus vain Aluevaraus-laajennuksen koodeille; korkeintaan yksi per koodi | Opas 3.3.1 alaviite 18; Ryhti `…mainuseclass-areareservation`, `…only-one-mainuseclass` | virhe |
-| R-08 | Aluemaisen ryhmän muilla kuin sanallisilla määräyksillä sama pääkäyttötarkoitus tai osa-alue; ei pisteille ja viivoille | Opas 3.3.1; muistion kohdat 13–14 | virhe |
-| R-09 | Kaavakohteella on oltava muukin kuin sanallinen tai suureellinen määräys | Opas 3.3, 3.3.9; Ryhti `…one-without-quantity-mandatory` | virhe |
+| R-07 | Pääkäyttötarkoitus vain Aluevaraus-laajennuksen koodeille; korkeintaan yksi per koodi | Ryhti `…mainuseclass-areareservation`, `…only-one-mainuseclass` | virhe |
+| R-08 | Aluemaisella kohteella pääkäyttötarkoitus tai osa-alue; piste- ja viivakohteella ei kumpaakaan | Ryhti `…areaobject-…-mandatory`, `…mainuseclass-section-area`; koodien kuvaukset | virhe; geometria tuntematon huomio |
+| R-09 | Kaavakohteen ryhmässä on muukin kuin suureellinen määräys | Ryhti `…one-without-quantity-mandatory` | virhe |
 | R-10 | Yleismääräysryhmässä ei pääkäyttötarkoitusta eikä osa-aluetta; ryhmä ei ole tyhjä | Ryhti `…generalregulationgroup-…` | virhe |
 | R-11 | Kirjaintunnus pakollinen, kun ryhmässä on pääkäyttötarkoitus | Ryhti `req-planregulationgroup-letteridentifier-not-null` | virhe |
-| R-12 | Kehittämisvyöhyke: aluemainen ja sanallinen suunnittelumääräys mukana | Opas 3.3.3.1; koodin kuvaus | virhe |
-| R-13 | Yhteystarve viivamaisella kohteella | Opas 3.3.3.2 | varoitus |
+| R-12 | Kehittämisvyöhyke on aluemainen ja siihen liittyy sanallinen määräys | Koodin kuvaus `kehittamisvyohyke` | ristiriita RK-04, RK-05 |
+| R-13 | ~~Yhteystarve viivamaisella kohteella~~ | vain opas; Syke hyväksyi pisteen | poistettu |
 | R-14 | Määräaikaiseen rajoitukseen liittyy väliaikainen määräys | Ryhti `additionalinfotype-temporaryregulation` | virhe |
-| R-15 | Otsikko: liitteen 4 yhdistelmälle liitteen otsikko; omalle yhdistelmälle ei mitään liitteen 4 otsikkoa | Opas 3.1.1 | varoitus |
-| R-16 | Yleismääräys, joka viittaa tiettyihin merkintöihin | Opas 3.2.1 | huomio (→ K3) |
-| R-17 | Kaavasuosituksessa velvoittavia ilmauksia | Opas 2.3.4 | varoitus |
-| R-18 | Numeroarvo sanallisessa tekstissä, vaikka sille on suure | Opas 3.3.9 | huomio |
+| R-15 | ~~Otsikko liitteen 4 mukaan~~ | vain opas ja Katja 2 § | poistettu (linjaus L-15) |
+| R-16 | Yleismääräys, joka viittaa tiettyihin merkintöihin | Kaavatietomalli: yleismääräysryhmä koskee koko kaava-aluetta | huomio (→ K3) |
+| R-17 | Kaavasuosituksessa velvoittavia ilmauksia | Kaavatietomalli: kaavasuositus on ei-velvoittava ohje | varoitus |
+| R-18 | ~~Numeroarvo sanallisessa tekstissä, vaikka sille on suure~~ | vain opas | poistettu |
 | R-19 | VOOKA-tila: sanallinen teksti merkki merkiltä lähteen mukainen | Periaate P2 | virhe |
 | R-20 | Värikoodin muoto `#123456` | Ryhti `req-spatialplanregulationgroup-colorcode-form` | virhe |
+| R-21 | Lisätiedolla on lajin edellyttämä arvo | Ryhti `req-codelist-additionalinfotype-allowed-datatypes`; koodin kuvaus | virhe (väärä tyyppi); puuttuva arvo ristiriita RK-02, RK-03 |
+| R-22 | Väliaikainen määräys tekee kaavamääräyksestä väliaikaisen | Koodin kuvaus `valiaikainenMaarays` | huomio |
 
 ## Liite C: Lähteet
 
