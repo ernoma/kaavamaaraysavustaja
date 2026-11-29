@@ -4,7 +4,9 @@ Run locally (OSGeo4W)::
 
     C:\\OSGeo4W\\bin\\python-qgis.bat tests\\qgis\\qgis_smoke.py
 
-or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m qgis``.
+or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m qgis``. Pytest runs
+it on Qt's offscreen platform, which has no fonts on Windows: the script then uses the system
+fonts and the Windows dialog font, so the narrow dock is measured as on the screen.
 The script loads the plugin with a minimal ``iface``, opens the dock and goes through the
 first-version path: a new regulation (drafting mode) and a regulation in force (VOOKA, pasted
 legend), an interpretation question answered and re-run, export, the model path with a test
@@ -754,13 +756,48 @@ def run() -> None:
     print(f"Savutesti läpi. Viedyt tiedostot: {out}")
 
 
+WINDOWS_FONT, WINDOWS_FONT_SIZE = "Tahoma", 8.25  # the dialog font of Windows (MS Shell Dlg 2)
+
+
+def offscreen() -> bool:
+    return os.environ.get("QT_QPA_PLATFORM", "").startswith("offscreen")
+
+
+def offscreen_fonts_before_app() -> None:
+    """Qt's offscreen platform has no fonts on Windows: it looks in QT_QPA_FONTDIR (by default
+    the Qt installation's lib/fonts, missing in OSGeo4W), every glyph is a wide box and the
+    narrow dock checks fail. Point it at the system fonts (set before the application exists)."""
+    if offscreen() and sys.platform == "win32":
+        os.environ.setdefault(
+            "QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+        )
+
+
+def offscreen_font(app) -> None:
+    """The font of a Windows dialog (MS Shell Dlg 2 8.25 pt is Tahoma): the dock is measured with
+    the same text widths as on the screen."""
+    if not offscreen():
+        return
+    from qgis.PyQt.QtGui import QFont, QFontInfo
+
+    font = QFont(WINDOWS_FONT)
+    font.setPointSizeF(WINDOWS_FONT_SIZE)
+    app.setFont(font)
+    check(
+        QFontInfo(app.font()).family() == WINDOWS_FONT,
+        f"offscreen: fontti {WINDOWS_FONT} löytyy (QT_QPA_FONTDIR={os.environ.get('QT_QPA_FONTDIR')})",
+    )
+
+
 def main() -> int:
     QCoreApplication.setOrganizationName("KMA-savutesti")
     QCoreApplication.setApplicationName("KMA-savutesti")
     os.environ.setdefault("QGIS_AUTH_DB_DIR_PATH", tempfile.mkdtemp(prefix="kma_auth_"))
+    offscreen_fonts_before_app()
     app = QgsApplication([], True)  # GUI-enabled widgets, no main window shown
     app.initQgis()
     try:
+        offscreen_font(app)
         run()
     except Exception:
         import traceback
