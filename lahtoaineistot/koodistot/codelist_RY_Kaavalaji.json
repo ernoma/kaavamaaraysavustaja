@@ -1,0 +1,762 @@
+{
+  "id" : "5c7331c9-be88-406d-aff7-db4e52b44788",
+  "codeValue" : "RY_Kaavalaji",
+  "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji",
+  "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji",
+  "codesUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/",
+  "extensionsUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/extensions/",
+  "codes" : [ {
+    "id" : "9bde0c2b-64b8-45d5-982c-1101469d37e7",
+    "codeValue" : "1",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/1",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1",
+    "status" : "VALID",
+    "order" : 1,
+    "hierarchyLevel" : 1,
+    "created" : "2020-12-11T11:24:39.558Z",
+    "modified" : "2023-12-18T09:52:03.951Z",
+    "statusModified" : "2020-12-11T11:24:39.558Z",
+    "prefLabel" : {
+      "en" : "Regional plan",
+      "fi" : "Maakuntakaava",
+      "sv" : "Landskapsplan"
+    },
+    "description" : {
+      "en" : "A structural header level code that is not used as such.",
+      "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1/members/"
+  }, {
+    "id" : "0b730644-bfa3-463f-a768-82bae01f6dd5",
+    "codeValue" : "11",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/11",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/11",
+    "status" : "VALID",
+    "order" : 2,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.587Z",
+    "modified" : "2023-12-18T09:52:03.971Z",
+    "statusModified" : "2020-12-11T11:24:39.587Z",
+    "prefLabel" : {
+      "en" : "Overall regional plan",
+      "fi" : "Kokonaismaakuntakaava",
+      "sv" : "Helhetslandskapsplan"
+    },
+    "description" : {
+      "en" : "A plan for the entire region or part thereof.",
+      "fi" : "Koko maakunnan aluetta tai sen osa-aluetta koskeva kaava.",
+      "sv" : "Plan som berör hela landskapet eller dess delområde."
+    },
+    "broaderCode" : {
+      "id" : "9bde0c2b-64b8-45d5-982c-1101469d37e7",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.558Z",
+      "modified" : "2023-12-18T09:52:03.951Z",
+      "statusModified" : "2020-12-11T11:24:39.558Z",
+      "prefLabel" : {
+        "en" : "Regional plan",
+        "fi" : "Maakuntakaava",
+        "sv" : "Landskapsplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/11/members/"
+  }, {
+    "id" : "d4f2706c-47e0-4280-8a20-970f394616e3",
+    "codeValue" : "12",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/12",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/12",
+    "status" : "VALID",
+    "order" : 3,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.601Z",
+    "modified" : "2023-12-18T09:52:03.982Z",
+    "statusModified" : "2020-12-11T11:24:39.601Z",
+    "prefLabel" : {
+      "en" : "Phased regional plan",
+      "fi" : "Vaihemaakuntakaava",
+      "sv" : "Etapplandskapsplan"
+    },
+    "description" : {
+      "en" : "A regional plan for the entire region or its subdivision that deals with limited themes.",
+      "fi" : "Koko maakuntaa tai sen osa-aluetta koskeva rajattuja teemoja käsittelevä maakuntakaava.",
+      "sv" : "Landskapsplan som behandlar begränsade teman som berör hela landskapet eller dess delområde."
+    },
+    "broaderCode" : {
+      "id" : "9bde0c2b-64b8-45d5-982c-1101469d37e7",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.558Z",
+      "modified" : "2023-12-18T09:52:03.951Z",
+      "statusModified" : "2020-12-11T11:24:39.558Z",
+      "prefLabel" : {
+        "en" : "Regional plan",
+        "fi" : "Maakuntakaava",
+        "sv" : "Landskapsplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/12/members/"
+  }, {
+    "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+    "codeValue" : "2",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+    "status" : "VALID",
+    "order" : 4,
+    "hierarchyLevel" : 1,
+    "created" : "2020-12-11T11:24:39.616Z",
+    "modified" : "2023-12-18T09:52:03.992Z",
+    "statusModified" : "2020-12-11T11:24:39.616Z",
+    "prefLabel" : {
+      "en" : "Local master plan",
+      "fi" : "Yleiskaava",
+      "sv" : "Generalplan"
+    },
+    "description" : {
+      "en" : "A structural header level code that is not used as such.",
+      "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+  }, {
+    "id" : "a7a010d7-8871-4290-b346-5587dcf393b4",
+    "codeValue" : "21",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/21",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/21",
+    "status" : "VALID",
+    "order" : 5,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.626Z",
+    "modified" : "2023-12-18T09:52:04.004Z",
+    "statusModified" : "2020-12-11T11:24:39.626Z",
+    "prefLabel" : {
+      "en" : "Local master plan",
+      "fi" : "Yleiskaava",
+      "sv" : "Generalplan"
+    },
+    "description" : {
+      "en" : "A local master plan for the entire municipality.",
+      "fi" : "Koko kunnan aluetta koskeva yleiskaava.",
+      "sv" : "Generalplan som berör hela kommunens område."
+    },
+    "definition" : {
+      "fi" : "yleiskaavan määritelmä"
+    },
+    "broaderCode" : {
+      "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+      "codeValue" : "2",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+      "status" : "VALID",
+      "order" : 4,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.616Z",
+      "modified" : "2023-12-18T09:52:03.992Z",
+      "statusModified" : "2020-12-11T11:24:39.616Z",
+      "prefLabel" : {
+        "en" : "Local master plan",
+        "fi" : "Yleiskaava",
+        "sv" : "Generalplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/21/members/",
+    "conceptUriInVocabularies" : "http://uri.suomi.fi/terminology/rak/concept-37"
+  }, {
+    "id" : "be449a56-d34d-4e44-9725-0ac6961d545c",
+    "codeValue" : "22",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/22",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/22",
+    "status" : "VALID",
+    "order" : 6,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.639Z",
+    "modified" : "2023-12-18T09:52:04.025Z",
+    "statusModified" : "2020-12-11T11:24:39.639Z",
+    "prefLabel" : {
+      "en" : "Phased local master plan",
+      "fi" : "Vaiheyleiskaava",
+      "sv" : "Etappgeneralplan"
+    },
+    "description" : {
+      "en" : "A local master plan for the entire municipality or its subdivision that deals with limited themes.",
+      "fi" : "Koko kuntaa tai kunnan osa-aluetta koskeva rajattuja teemoja käsittelevä yleiskaava.",
+      "sv" : "Generalplan som behandlar begränsade teman som berör hela kommunen eller ett delområde av kommunen."
+    },
+    "broaderCode" : {
+      "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+      "codeValue" : "2",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+      "status" : "VALID",
+      "order" : 4,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.616Z",
+      "modified" : "2023-12-18T09:52:03.992Z",
+      "statusModified" : "2020-12-11T11:24:39.616Z",
+      "prefLabel" : {
+        "en" : "Local master plan",
+        "fi" : "Yleiskaava",
+        "sv" : "Generalplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/22/members/"
+  }, {
+    "id" : "4e6b2289-ef1e-4e88-9099-54178f074949",
+    "codeValue" : "23",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/23",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/23",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.654Z",
+    "modified" : "2023-12-18T09:52:04.037Z",
+    "statusModified" : "2020-12-11T11:24:39.654Z",
+    "prefLabel" : {
+      "en" : "Partial local master plan",
+      "fi" : "Osayleiskaava",
+      "sv" : "Delgeneralplan"
+    },
+    "description" : {
+      "en" : "A local master plan for part of the municipality.",
+      "fi" : "Kunnan osa-aluetta koskeva yleiskaava.",
+      "sv" : "Generalplan som berör ett delområde av kommunen."
+    },
+    "broaderCode" : {
+      "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+      "codeValue" : "2",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+      "status" : "VALID",
+      "order" : 4,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.616Z",
+      "modified" : "2023-12-18T09:52:03.992Z",
+      "statusModified" : "2020-12-11T11:24:39.616Z",
+      "prefLabel" : {
+        "en" : "Local master plan",
+        "fi" : "Yleiskaava",
+        "sv" : "Generalplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/23/members/"
+  }, {
+    "id" : "95220fbd-c97a-4117-903a-53b3f0476f2b",
+    "codeValue" : "24",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/24",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/24",
+    "status" : "VALID",
+    "order" : 8,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.664Z",
+    "modified" : "2023-12-18T09:52:04.051Z",
+    "statusModified" : "2020-12-11T11:24:39.664Z",
+    "prefLabel" : {
+      "en" : "Joint municipal master plan / Joint master plan",
+      "fi" : "Kuntien yhteinen yleiskaava",
+      "sv" : "Gemensam generalplan för flera kommuner"
+    },
+    "description" : {
+      "en" : "A local master plan for two or more municipalities or subdivisions (section 46 of the Land Use and Building Act) or a phased local master plan.",
+      "fi" : "Kahden tai useamman kunnan aluetta tai osa-aluetta koskeva yleiskaava (MRL 46 §) tai vaiheyleiskaava.",
+      "sv" : "Generalplan för två eller flera kommuners område eller delområde (MBL 46 §) eller etappgeneralplan."
+    },
+    "broaderCode" : {
+      "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+      "codeValue" : "2",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+      "status" : "VALID",
+      "order" : 4,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.616Z",
+      "modified" : "2023-12-18T09:52:03.992Z",
+      "statusModified" : "2020-12-11T11:24:39.616Z",
+      "prefLabel" : {
+        "en" : "Local master plan",
+        "fi" : "Yleiskaava",
+        "sv" : "Generalplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/24/members/"
+  }, {
+    "id" : "0411ba5c-a687-48a5-83d0-38710cf9bac9",
+    "codeValue" : "25",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/25",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/25",
+    "status" : "VALID",
+    "order" : 9,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.714Z",
+    "modified" : "2024-06-24T09:59:23.133Z",
+    "statusModified" : "2020-12-11T11:24:39.714Z",
+    "prefLabel" : {
+      "en" : "Underground local master plan",
+      "fi" : "Maanalainen yleiskaava",
+      "sv" : "Underjordisk generalplan"
+    },
+    "description" : {
+      "fi" : "Koko kuntaa tai kunnan osa-aluetta koskeva vain maanalaisia alueita käsittelevä yleiskaava.",
+      "sv" : "Generalplan som berör hela kommunen eller ett delområde av kommunen och som endast omfattar underjordiska områden.\n"
+    },
+    "broaderCode" : {
+      "id" : "25497e43-8d83-431c-9c8d-3f2d16a71989",
+      "codeValue" : "2",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2",
+      "status" : "VALID",
+      "order" : 4,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.616Z",
+      "modified" : "2023-12-18T09:52:03.992Z",
+      "statusModified" : "2020-12-11T11:24:39.616Z",
+      "prefLabel" : {
+        "en" : "Local master plan",
+        "fi" : "Yleiskaava",
+        "sv" : "Generalplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/2/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/25/members/"
+  }, {
+    "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+    "codeValue" : "3",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+    "status" : "VALID",
+    "order" : 10,
+    "hierarchyLevel" : 1,
+    "created" : "2020-12-11T11:24:39.675Z",
+    "modified" : "2023-12-18T09:52:04.076Z",
+    "statusModified" : "2020-12-11T11:24:39.675Z",
+    "prefLabel" : {
+      "en" : "Local detailed plan",
+      "fi" : "Asemakaava",
+      "sv" : "Detaljplan"
+    },
+    "description" : {
+      "en" : "A structural header level code that is not used as such.",
+      "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+  }, {
+    "id" : "b71d2571-85c9-43c6-8b7e-f8bd60b1c96a",
+    "codeValue" : "31",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/31",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/31",
+    "status" : "VALID",
+    "order" : 11,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.684Z",
+    "modified" : "2023-12-18T09:52:04.107Z",
+    "statusModified" : "2020-12-11T11:24:39.684Z",
+    "prefLabel" : {
+      "en" : "Local detailed plan",
+      "fi" : "Asemakaava",
+      "sv" : "Detaljplan"
+    },
+    "description" : {
+      "en" : "A local detailed plan or its alteration drawn up in accordance with section 50 of the Land Use and Building Act.",
+      "fi" : "MRL 50 § mukaan laadittu yksityiskohtainen asemakaava, asemakaavan muutos tai näiden yhdistelmä.",
+      "sv" : "En detaljerad detaljplan eller ändring av detaljplan som utarbetats enligt MBL 50 §."
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/31/members/"
+  }, {
+    "id" : "57bee071-0a4e-4dcd-8f52-1a9962d0f200",
+    "codeValue" : "32",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/32",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/32",
+    "status" : "VALID",
+    "order" : 12,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.695Z",
+    "modified" : "2023-12-18T09:52:04.122Z",
+    "statusModified" : "2020-12-11T11:24:39.695Z",
+    "prefLabel" : {
+      "en" : "Phased local detailed plan",
+      "fi" : "Vaiheasemakaava",
+      "sv" : "Etappdetaljplan"
+    },
+    "description" : {
+      "en" : "A local detailed plan that deals with limited themes or its alteration drawn up in accordance with section 50 of the Land Use and Building Act.",
+      "fi" : "MRL 50 § mukaan laadittu rajattuja teemoja käsittelevä asemakaava tai asemakaavan muutos.",
+      "sv" : "En detaljplan eller ändring av detaljplan som behandlar begränsade teman, som utarbetats enligt MBL 50 §."
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/32/members/"
+  }, {
+    "id" : "e878e168-836d-4c7e-9768-763b1c547608",
+    "codeValue" : "33",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/33",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/33",
+    "status" : "VALID",
+    "order" : 13,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.704Z",
+    "modified" : "2023-12-18T09:52:04.134Z",
+    "statusModified" : "2020-12-11T11:24:39.704Z",
+    "prefLabel" : {
+      "en" : "Detailed shore plan",
+      "fi" : "Ranta-asemakaava",
+      "sv" : "Stranddetaljplan"
+    },
+    "description" : {
+      "en" : "A local detailed plan mainly drawn up for the purpose of arranging for holiday homes.",
+      "fi" : "Asemakaava, joka laaditaan pääasiassa loma-asutuksen järjestämiseksi.",
+      "sv" : "Detaljplan som i huvudsak utarbetas för att organisera fritidsboende"
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/33/members/"
+  }, {
+    "id" : "44c10b53-538e-4193-990f-2f4fc420ccab",
+    "codeValue" : "34",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/34",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/34",
+    "status" : "VALID",
+    "order" : 14,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.723Z",
+    "modified" : "2023-12-18T09:52:04.146Z",
+    "statusModified" : "2020-12-11T11:24:39.723Z",
+    "prefLabel" : {
+      "en" : "Phased detailed shore plan",
+      "fi" : "Vaiheranta-asemakaava",
+      "sv" : "Etappsranddetaljplan"
+    },
+    "description" : {
+      "en" : "A local detailed plan that deals with limited themes and is mainly drawn up for the purpose of arranging holiday homes.",
+      "fi" : "Rajattuja teemoja käsittelevä asemakaava, joka laaditaan pääasiassa loma-asutuksen järjestämiseksi.",
+      "sv" : "Detaljplan som behandlar begränsade teman och i huvudsak utarbetas för att organisera fritidsboende."
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/34/members/"
+  }, {
+    "id" : "44fc668f-2a1e-4abf-b27b-e5d7e960683e",
+    "codeValue" : "35",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/35",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/35",
+    "status" : "VALID",
+    "order" : 15,
+    "hierarchyLevel" : 2,
+    "created" : "2020-12-11T11:24:39.734Z",
+    "modified" : "2024-06-24T09:59:47.828Z",
+    "statusModified" : "2020-12-11T11:24:39.734Z",
+    "prefLabel" : {
+      "en" : "Local detailed plan for underground facilities",
+      "fi" : "Maanalaisten tilojen asemakaava",
+      "sv" : "Detaljplan för underjordiska utrymmen"
+    },
+    "description" : {
+      "fi" : "MRL 56 §:n mukainen asemakaava, joka on laadittu maanalaisten tilojen rakentamista tai muuta käyttöä varten.",
+      "sv" : "Detaljplan som i enlighet med 56 § i MBL har utarbetats för byggande eller annan användning av underjordiska utrymmen.\n"
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/35/members/"
+  }, {
+    "id" : "c91a8ed4-3f5e-4000-be62-431031aae257",
+    "codeValue" : "39",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/39",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/39",
+    "status" : "SUPERSEDED",
+    "order" : 16,
+    "hierarchyLevel" : 2,
+    "created" : "2022-02-16T14:06:18.866Z",
+    "modified" : "2023-12-18T09:52:04.168Z",
+    "statusModified" : "2022-02-16T14:06:54.587Z",
+    "prefLabel" : {
+      "en" : "Local detailed plan (indicative plot division)",
+      "fi" : "Asemakaava (ohjeellinen tonttijako)",
+      "sv" : "Detaljplan (riktgivande tomtindelning)"
+    },
+    "description" : {
+      "en" : "This code is only used in old plans. New plans use the code “31 – Local detailed plan” instead of this code.",
+      "fi" : "Tämä koodi on käytössä vain vanhoissa kaavoissa. Uusissa kaavoissa tämän koodin sijaan käytetään koodia \"31 - Asemakaava\".",
+      "sv" : "Denna kod används endast i gamla planer. I nya planer används kod ”31 - Detaljplan” i stället för denna kod."
+    },
+    "broaderCode" : {
+      "id" : "d32164c5-1252-4cae-9ff9-84c32cdbe6e2",
+      "codeValue" : "3",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3",
+      "status" : "VALID",
+      "order" : 10,
+      "hierarchyLevel" : 1,
+      "created" : "2020-12-11T11:24:39.675Z",
+      "modified" : "2023-12-18T09:52:04.076Z",
+      "statusModified" : "2020-12-11T11:24:39.675Z",
+      "prefLabel" : {
+        "en" : "Local detailed plan",
+        "fi" : "Asemakaava",
+        "sv" : "Detaljplan"
+      },
+      "description" : {
+        "en" : "A structural header level code that is not used as such.",
+        "fi" : "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+        "sv" : "Strukturerande kod på rubriknivå som inte används som sådan."
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/3/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_Kaavalaji/codes/39/members/"
+  } ],
+  "prefLabel" : {
+    "en" : "Plan type",
+    "fi" : "Kaavalaji",
+    "sv" : "Slag av plan"
+  },
+  "description" : {
+    "fi" : "Koodiston avulla määritellään kaavan tietoluokalle annettava kaavan laji, joka kertoo minkä tyyppisestä kaavasta on kyse. Valtakunnallisen kaavatietomallin mukaan jokaiselle kaavalle tulee aina antaa Kaavalaji-koodiarvo.",
+    "sv" : "Med hjälp av kodlistan bestäms vilken slags plan som ska utfärdas för den kategori av uppgifter som planen gäller. Slaget visar vilken typ av plan det handlar om. Enligt den nationella plandatamodellen ska varje plan alltid ges kodvärdet Slag av plan.\n"
+  },
+  "changeNote" : {
+    "fi" : "24.6.2024\nLisätty käännöksiä ruotsiksi.\n\n29.2.2024: Koodisto hyväksytty ympäristöministeriössä rakennetun ympäristön tiedon yhteentoimivuuden hallintamallin mukaisesti ja siirretty Voimassa oleva -tilaan.\n\n",
+    "sv" : "24.6.2024\nLade till översättningar till svenska.\n\n29.2.2024: Kodlistan har godkänts av miljöministeriet i enlighet med modellen för hantering av interoperabiliteten för informationen om den byggda miljön och överförts till Gällande-status."
+  },
+  "created" : "2020-12-11T11:19:32.267Z",
+  "modified" : "2024-06-24T09:58:55.293Z",
+  "contentModified" : "2024-06-24T09:59:47.828Z",
+  "statusModified" : "2024-02-29T11:19:29.327Z",
+  "status" : "VALID",
+  "infoDomains" : [ {
+    "id" : "b3e304bd-c4d7-4cbb-a8a8-3ed17265053b",
+    "codeValue" : "P2",
+    "uri" : "http://uri.suomi.fi/codelist/jupo/serviceclassification/code/P2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2018-01-01T00:00:00.000Z",
+    "modified" : "2018-01-01T00:00:00.000Z",
+    "prefLabel" : {
+      "en" : "Built environment",
+      "fi" : "Rakennettu ympäristö",
+      "sv" : "Bebyggd miljö"
+    },
+    "description" : {
+      "fi" : "Tässä palveluluokassa käsitellään julkiseen ja asumiskäyttöön tarkoitettuja rakennuksia sekä yleensä kiinteistöihin ja niiden käyttöön liittyvää kunnallista infrastruktuuria ja sen palveluja."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2/members/"
+  } ],
+  "languageCodes" : [ {
+    "id" : "beda08b1-c3ac-4e82-af4b-cb269d36eaf9",
+    "codeValue" : "fi",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/fi",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi",
+    "status" : "VALID",
+    "order" : 1034,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:02.639Z",
+    "modified" : "2019-09-03T05:07:06.108Z",
+    "prefLabel" : {
+      "en" : "Finnish",
+      "fi" : "suomi",
+      "sv" : "finska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi/members/"
+  }, {
+    "id" : "931ea36d-b2e9-409b-bf86-87ff85708c75",
+    "codeValue" : "sv",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/sv",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv",
+    "status" : "VALID",
+    "order" : 1433,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:13.394Z",
+    "modified" : "2019-09-03T05:07:23.042Z",
+    "prefLabel" : {
+      "en" : "Swedish",
+      "fi" : "ruotsi",
+      "sv" : "svenska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv/members/"
+  }, {
+    "id" : "1cc15c8d-256e-4235-b1cc-071e5b750a08",
+    "codeValue" : "en",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/en",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en",
+    "status" : "VALID",
+    "order" : 883,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:35:59.315Z",
+    "modified" : "2019-09-03T05:06:59.187Z",
+    "prefLabel" : {
+      "en" : "English",
+      "fi" : "englanti",
+      "sv" : "engelska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en/members/"
+  } ],
+  "organizations" : [ {
+    "id" : "85cd3d52-5b61-49be-ab18-c316bb5eb77f"
+  } ],
+  "cumulative" : false,
+  "feedbackChannel" : {
+    "fi" : "yhteentoimivuus.ym@gov.fi"
+  },
+  "codeRegistry" : {
+    "uri" : "http://uri.suomi.fi/codelist/rytj",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj"
+  },
+  "totalNrOfSearchHitsCodes" : 0,
+  "totalNrOfSearchHitsExtensions" : 0
+}

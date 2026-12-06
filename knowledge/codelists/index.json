@@ -1,7 +1,340 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.11-6",
+ "tietopohja": "TP-2026.12-1",
  "codelists": {
+  "RY_Kaavalaji": {
+   "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji",
+   "name": {
+    "fi": "Kaavalaji",
+    "sv": "Slag av plan"
+   },
+   "version": "2024-06-24",
+   "source": "codelists/RY_Kaavalaji/2024-06-24.json",
+   "status": "VALID",
+   "extensions": {},
+   "codes": {
+    "1": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/1",
+     "name": {
+      "fi": "Maakuntakaava",
+      "sv": "Landskapsplan"
+     },
+     "description": {
+      "fi": "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv": "Strukturerande kod på rubriknivå som inte används som sådan."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 1,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": true,
+     "memberships": {}
+    },
+    "11": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/11",
+     "name": {
+      "fi": "Kokonaismaakuntakaava",
+      "sv": "Helhetslandskapsplan"
+     },
+     "description": {
+      "fi": "Koko maakunnan aluetta tai sen osa-aluetta koskeva kaava.",
+      "sv": "Plan som berör hela landskapet eller dess delområde."
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 2,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "12": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/12",
+     "name": {
+      "fi": "Vaihemaakuntakaava",
+      "sv": "Etapplandskapsplan"
+     },
+     "description": {
+      "fi": "Koko maakuntaa tai sen osa-aluetta koskeva rajattuja teemoja käsittelevä maakuntakaava.",
+      "sv": "Landskapsplan som behandlar begränsade teman som berör hela landskapet eller dess delområde."
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 3,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "2": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/2",
+     "name": {
+      "fi": "Yleiskaava",
+      "sv": "Generalplan"
+     },
+     "description": {
+      "fi": "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv": "Strukturerande kod på rubriknivå som inte används som sådan."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 4,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": true,
+     "memberships": {}
+    },
+    "21": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/21",
+     "name": {
+      "fi": "Yleiskaava",
+      "sv": "Generalplan"
+     },
+     "description": {
+      "fi": "Koko kunnan aluetta koskeva yleiskaava.",
+      "sv": "Generalplan som berör hela kommunens område."
+     },
+     "short_name": null,
+     "parent": "2",
+     "level": 2,
+     "order": 5,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "22": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/22",
+     "name": {
+      "fi": "Vaiheyleiskaava",
+      "sv": "Etappgeneralplan"
+     },
+     "description": {
+      "fi": "Koko kuntaa tai kunnan osa-aluetta koskeva rajattuja teemoja käsittelevä yleiskaava.",
+      "sv": "Generalplan som behandlar begränsade teman som berör hela kommunen eller ett delområde av kommunen."
+     },
+     "short_name": null,
+     "parent": "2",
+     "level": 2,
+     "order": 6,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "23": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/23",
+     "name": {
+      "fi": "Osayleiskaava",
+      "sv": "Delgeneralplan"
+     },
+     "description": {
+      "fi": "Kunnan osa-aluetta koskeva yleiskaava.",
+      "sv": "Generalplan som berör ett delområde av kommunen."
+     },
+     "short_name": null,
+     "parent": "2",
+     "level": 2,
+     "order": 7,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "24": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/24",
+     "name": {
+      "fi": "Kuntien yhteinen yleiskaava",
+      "sv": "Gemensam generalplan för flera kommuner"
+     },
+     "description": {
+      "fi": "Kahden tai useamman kunnan aluetta tai osa-aluetta koskeva yleiskaava (MRL 46 §) tai vaiheyleiskaava.",
+      "sv": "Generalplan för två eller flera kommuners område eller delområde (MBL 46 §) eller etappgeneralplan."
+     },
+     "short_name": null,
+     "parent": "2",
+     "level": 2,
+     "order": 8,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "25": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/25",
+     "name": {
+      "fi": "Maanalainen yleiskaava",
+      "sv": "Underjordisk generalplan"
+     },
+     "description": {
+      "fi": "Koko kuntaa tai kunnan osa-aluetta koskeva vain maanalaisia alueita käsittelevä yleiskaava.",
+      "sv": "Generalplan som berör hela kommunen eller ett delområde av kommunen och som endast omfattar underjordiska områden.\n"
+     },
+     "short_name": null,
+     "parent": "2",
+     "level": 2,
+     "order": 9,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "3": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/3",
+     "name": {
+      "fi": "Asemakaava",
+      "sv": "Detaljplan"
+     },
+     "description": {
+      "fi": "Jäsentävä otsikkotason koodi, jota ei sellaisenaan käytetä.",
+      "sv": "Strukturerande kod på rubriknivå som inte används som sådan."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 10,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": true,
+     "memberships": {}
+    },
+    "31": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/31",
+     "name": {
+      "fi": "Asemakaava",
+      "sv": "Detaljplan"
+     },
+     "description": {
+      "fi": "MRL 50 § mukaan laadittu yksityiskohtainen asemakaava, asemakaavan muutos tai näiden yhdistelmä.",
+      "sv": "En detaljerad detaljplan eller ändring av detaljplan som utarbetats enligt MBL 50 §."
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 11,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "32": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/32",
+     "name": {
+      "fi": "Vaiheasemakaava",
+      "sv": "Etappdetaljplan"
+     },
+     "description": {
+      "fi": "MRL 50 § mukaan laadittu rajattuja teemoja käsittelevä asemakaava tai asemakaavan muutos.",
+      "sv": "En detaljplan eller ändring av detaljplan som behandlar begränsade teman, som utarbetats enligt MBL 50 §."
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 12,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "33": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/33",
+     "name": {
+      "fi": "Ranta-asemakaava",
+      "sv": "Stranddetaljplan"
+     },
+     "description": {
+      "fi": "Asemakaava, joka laaditaan pääasiassa loma-asutuksen järjestämiseksi.",
+      "sv": "Detaljplan som i huvudsak utarbetas för att organisera fritidsboende"
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 13,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "34": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/34",
+     "name": {
+      "fi": "Vaiheranta-asemakaava",
+      "sv": "Etappsranddetaljplan"
+     },
+     "description": {
+      "fi": "Rajattuja teemoja käsittelevä asemakaava, joka laaditaan pääasiassa loma-asutuksen järjestämiseksi.",
+      "sv": "Detaljplan som behandlar begränsade teman och i huvudsak utarbetas för att organisera fritidsboende."
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 14,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "35": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/35",
+     "name": {
+      "fi": "Maanalaisten tilojen asemakaava",
+      "sv": "Detaljplan för underjordiska utrymmen"
+     },
+     "description": {
+      "fi": "MRL 56 §:n mukainen asemakaava, joka on laadittu maanalaisten tilojen rakentamista tai muuta käyttöä varten.",
+      "sv": "Detaljplan som i enlighet med 56 § i MBL har utarbetats för byggande eller annan användning av underjordiska utrymmen.\n"
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 15,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "39": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/39",
+     "name": {
+      "fi": "Asemakaava (ohjeellinen tonttijako)",
+      "sv": "Detaljplan (riktgivande tomtindelning)"
+     },
+     "description": {
+      "fi": "Tämä koodi on käytössä vain vanhoissa kaavoissa. Uusissa kaavoissa tämän koodin sijaan käytetään koodia \"31 - Asemakaava\".",
+      "sv": "Denna kod används endast i gamla planer. I nya planer används kod ”31 - Detaljplan” i stället för denna kod."
+     },
+     "short_name": null,
+     "parent": "3",
+     "level": 2,
+     "order": 16,
+     "status": "SUPERSEDED",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    }
+   }
+  },
   "RY_Kaavamaarayksen_Lisatiedonlaji": {
    "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayksen_Lisatiedonlaji",
    "name": {
