@@ -1,0 +1,49 @@
+# Testiaineiston kaava (kma kaava, ADR-0025). Polut ovat suhteessa tähän tiedostoon.
+versio: 1
+aluerajaus:
+  tiedosto: kaavarajaus.gpkg
+  nimikentta: kaavan_nimi
+  numerokentta: kunnan_kaava_nro
+kohdetasot:
+  - tiedosto: kaava_aluevaraukset.gpkg
+    kohdetyyppi: aluevaraus
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: kaava_taydentavat_aluekohteet.gpkg
+    kohdetyyppi: osa-alue
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: kaava_viivakohteet.gpkg
+    kohdetyyppi: viiva
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: kaava_pistekohteet.gpkg
+    kohdetyyppi: piste
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+kaava:
+  kaavalaji: vaiheyleiskaava
+  mittakaava: 8000
+
+# Tekoälyn testivalinnat 6.12.2026 (EIVÄT kaavoittajan ratkaisuja): sääntöpohjainen muunnos ei
+# löydä näille otsikoille koodia (K5) tai kirjaintunnusta, joten testikaava ratkaisee ne tässä,
+# jotta koko kaavan vienti, skeema ja säännöt voidaan testata. Telakassa käyttäjä ratkaisee nämä.
+ratkaisut:
+  - { tyyppi: K5, otsikko: "TYÖPAIKKOJEN JA ELINKEINOJEN ALUE, JOLLA YMPÄRISTÖ ASETTAA TOIMINNAN LAADULLE ERITYISIÄ VAATIMUKSIA", valinta: "koodi:tyopaikkojenAlue" }
+  - { tyyppi: K5, otsikko: KESKUSPUISTOVERKOSTO, valinta: "koodi:virkistysalue" }
+  - { tyyppi: K5, otsikko: LOMA-ASUNTOALUE, valinta: "koodi:vapaaAjanAsumisenAlue" }
+  - { tyyppi: K5, otsikko: YHTEISÖJEN LOMA-ASUNTOALUE, valinta: "koodi:vapaaAjanAsumisenAlue" }
+  - { tyyppi: K5, otsikko: OHJEELLINEN LIIKENNEVERKON KEHITTÄMISEN KOHDEALUE, valinta: "koodi:kehittamisalue" }
+  - { tyyppi: K5, otsikko: VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: KEHITETTÄVÄ VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: UUSI SEUDULLINEN PÄÄVÄYLÄ, valinta: "koodi:seututie" }
+  - { tyyppi: K5, otsikko: UUSI JÄTEVEDENPUHDISTAMO, valinta: "koodi:yhdyskuntateknisenHuollonAlue" }
+  - { tyyppi: K5, otsikko: RAITIOTIEVARIKKO, valinta: "koodi:varikko" }
+kirjaintunnukset:
+  ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE: A/V
+  KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE: C/V
+  PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE: P/TP
+  TYÖPAIKKOJEN JA ELINKEINOJEN ALUE, JOLLA YMPÄRISTÖ ASETTAA TOIMINNAN LAADULLE ERITYISIÄ VAATIMUKSIA: TP
+  KESKUSPUISTOVERKOSTO: V
+  LOMA-ASUNTOALUE: RA
+  YHTEISÖJEN LOMA-ASUNTOALUE: RA

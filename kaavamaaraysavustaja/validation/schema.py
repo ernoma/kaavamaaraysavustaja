@@ -78,6 +78,11 @@ def validate(instance: Any, definition: str, schema: dict[str, Any]) -> list[str
     return [f"{'/'.join(str(p) for p in e.absolute_path) or '(juuri)'}: {e.message}" for e in errors]
 
 
+def validate_plan(plan: dict[str, Any], schema: dict[str, Any]) -> list[str]:
+    """The whole plan against Ryhti's ``Plan`` schema (ADR-0025)."""
+    return validate(plan, "Plan", schema)
+
+
 def validate_fragments(fragments: dict[str, Any], schema: dict[str, Any]) -> dict[str, list[str]]:
     """Errors per group key for ``planRegulationGroups`` and ``generalRegulationGroups``."""
     problems: dict[str, list[str]] = {}

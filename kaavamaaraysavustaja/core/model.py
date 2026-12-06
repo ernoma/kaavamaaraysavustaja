@@ -24,7 +24,9 @@ from typing import Any
 # user versions when the file is opened. Older files load.
 # 5 (0.5.0, ADR-0024): a rule result has its case (``case``) and, for a Ryhti–code list
 # conflict (severity ``ristiriita``), the id of the known conflict (``conflict``).
-FORMAT_VERSION = 5
+# 6 (0.6.0, ADR-0025): a plan from spatial data: the layers (``plan_source``), the plan
+# information (``plan``) and the plan objects (``features``). Older files load without them.
+FORMAT_VERSION = 6
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -47,8 +49,12 @@ METHODS = (
 STATUSES = ("ehdotus", "muokattu", "hyvaksytty", "hylatty")  # muokattu = the user edited the structure
 # ristiriita = Ryhti accepts what the national code list rules out (ADR-0024): not an error, a
 # warning or a note, and it does not block the export.
-SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita")
+# arho = Arho-huomio (ADR-0025): what Arho needs to import the plan (not Ryhti); not an error and
+# does not block the export. Only plan-level rules use it.
+SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita", "arho")
 CONFLICT = "ristiriita"
+ARHO_NOTE = "arho"
+FEATURE_TYPES = ("aluevaraus", "osa-alue", "viiva", "piste")  # Arho: kaavakohteen tyyppi (ADR-0025)
 EDIT_ACTIONS = ("lisaa_lisatieto", "poista_lisatieto", "lisaa_maarays", "poista_maarays")
 GROUP_TYPES = ("aluevaraus", "osa-alue", "viiva", "piste")  # Arho: Kaavamääräysryhmän tyyppi
 SUGGESTION_KINDS = ("lisatieto", "sanallisen_laji", "kaavamaarays", "kysymys", "huomautus")
@@ -402,6 +408,84 @@ class Meta:
     assistant_version: str = ""
 
 
+# --------------------------------------------------------------------------------------
+# A plan from spatial data (ADR-0025)
+
+
+@dataclass
+class BoundarySource:
+    """The layer of the plan boundary (aluerajaus) and its fields."""
+
+    path: str
+    layer: str | None = None
+    name_field: str | None = None
+    number_field: str | None = None
+
+
+@dataclass
+class LayerSource:
+    """A layer of plan objects: its feature type (aluevaraus, osa-alue, viiva, piste) and fields.
+
+    Only the title field is required; without a name field the objects get no name (K-6)."""
+
+    path: str
+    layer: str | None = None
+    feature_type: str = ""
+    title_field: str = ""
+    text_field: str | None = None
+    letter_code_field: str | None = None
+    name_field: str | None = None
+    description_field: str | None = None
+
+
+@dataclass
+class PlanSource:
+    """The layers of a plan, saved in the project (not in the QGIS project) so that the command
+    line can run the same."""
+
+    boundary: BoundarySource | None = None
+    layers: list[LayerSource] = field(default_factory=list)
+
+
+@dataclass
+class PlanInfo:
+    """The plan information (Ryhti ``Plan``). Codes are URIs; the plan type is a code of
+    RY_Kaavalaji with its code list version. ``srid`` is the coordinate system of the export."""
+
+    name: str = ""
+    number: str | None = None
+    key: str = ""
+    plan_type: CodeRef | None = None
+    lifecycle: str = ""
+    legal_effect: str | None = None
+    scale: int | None = None
+    description: str = ""
+    underground: str = ""
+    municipality: str = ""
+    srid: str = ""
+    boundary: dict[str, Any] | None = None  # GeoJSON in ``srid``
+    boundary_srid: str = ""
+
+
+@dataclass
+class PlanFeature:
+    """A plan object (kaavakohde): one source feature, possibly of many parts (K-9).
+
+    ``geometry`` is GeoJSON in ``srid``; ``unit_id`` is the unit whose group the object gets
+    (None = no group, an error). ``key`` is the persistent ``planObjectKey``."""
+
+    layer: str
+    fid: int | str
+    feature_type: str
+    geometry: dict[str, Any]
+    srid: str
+    key: str = ""
+    unit_id: str | None = None
+    title: str | None = None
+    name: str | None = None
+    description: str | None = None
+
+
 @dataclass
 class ConversionProject:
     meta: Meta = field(default_factory=Meta)
@@ -412,6 +496,9 @@ class ConversionProject:
     edits: list[StructureEdit] = field(default_factory=list)  # format 2–3 only (become versions)
     versions: list[UserVersion] = field(default_factory=list)  # the user's versions (ADR-0022)
     provenance: list[Provenance] = field(default_factory=list)
+    plan_source: PlanSource | None = None  # a plan from spatial data (ADR-0025)
+    plan: PlanInfo | None = None
+    features: list[PlanFeature] = field(default_factory=list)
     format_version: int = FORMAT_VERSION
 
     # -- convenience ------------------------------------------------------------------

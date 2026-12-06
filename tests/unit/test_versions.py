@@ -87,7 +87,7 @@ def test_round_trip_of_the_project(kb, tmp_path):
     path = tmp_path / "p.kma.json"
     project.save(path)
     again = ConversionProject.load(path)
-    assert again == project and again.format_version == 5
+    assert again == project and again.format_version == 6
     assert again.units[0].assistant_proposal == unit.assistant_proposal
 
 
