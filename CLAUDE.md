@@ -207,6 +207,7 @@ python -m venv .venv
 | Muunnos (sääntöpohjainen) | `.\.venv\Scripts\kma convert work\kooste.txt --kartta 1 [--linjaus L-03=kappaleittain] [--asetukset valinnat.yaml]` |
 | Hybridimuunnos (arvio / ajo) | `.\.venv\Scripts\kma convert work\kooste.txt --kartta 1 --kielimalli claude --arvio` ja `… --budjetti 3 [--projekti aiempi.kma.json]` |
 | Tarkistus (säännöt, skeema, Syke) | `.\.venv\Scripts\kma validate <projekti>.kma.json [--syke]` |
+| Koko kaava GeoPackage-tasoista (ADR-0025; lähdetason koordinaatisto, ei topologiaa) | `.\.venv\Scripts\kma kaava tests\data\kaava_asetukset.yaml --ulos work\kaava [--syke]` |
 | Muokkauksista oppiminen (mittari, sanastoehdotukset, hyväksyttävät) | `.\.venv\Scripts\kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto work\sanastoehdotukset.yaml]` |
 | Hyväksytyt muunnokset tietopohjaan (sitten rakennus) | `.\.venv\Scripts\python tools\approve_conversions.py <nimi>_hyvaksyttavat.yaml --hyvaksyja <yksikkö> [--valitse 1,3] [--kuiva]` |
 | Arviointi testiaineistolla | `.\.venv\Scripts\python tools\evaluate.py [--yksikot] [--hybridi claude] [--vertailu]` |

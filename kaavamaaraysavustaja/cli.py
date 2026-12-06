@@ -1,4 +1,4 @@
-"""Command line: ``kma convert``, ``kma validate`` and ``kma learn``.
+"""Command line: ``kma convert``, ``kma validate``, ``kma kaava`` and ``kma learn``.
 
 Examples::
 
@@ -9,6 +9,7 @@ Examples::
     kma convert work/kooste.txt --kartta 1 --projekti work/k1/kooste.kma.json --asetukset valinnat.yaml
     kma validate work/k1/kooste.kma.json --syke --yksikot u003,u004
     kma learn work/k1/kooste.kma.json work/k2/kooste.kma.json --sanasto work/sanastoehdotukset.yaml
+    kma kaava tests/data/kaava_asetukset.yaml --ulos work/kaava [--syke]
 
 Without ``--kielimalli`` (default ``ei``) the conversion is rule-based and needs no SDK.
 
@@ -396,6 +397,138 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
 
 
 # --------------------------------------------------------------------------------------
+# kaava (ADR-0025): the whole plan from GeoPackage layers
+
+
+def cmd_kaava(args: argparse.Namespace) -> int:
+    from kaavamaaraysavustaja.core import plan as plan_log
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, blocking
+    from kaavamaaraysavustaja.core.workflow import file_stem
+    from kaavamaaraysavustaja.exporters import report, ryhti_plan
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    if not args.asetukset.exists():
+        _print(f"Asetustiedostoa ei löydy: {args.asetukset}")
+        return EXIT_USAGE
+    kb = KnowledgeBase.load()
+    try:
+        settings = plan_log.load_settings(args.asetukset)
+        data = plan_log.read_sources(settings)
+        result = plan_log.build(kb, settings, data)
+    except plan_log.PlanError as error:
+        _print(f"Virhe: {error}")
+        return EXIT_USAGE
+    project, info = result.project, result.project.plan
+    stem = args.tiedostonimi or file_stem(info.name)
+    out: Path = args.ulos or (Path(settings.out) if settings.out else args.asetukset.parent / f"{stem}_kaava")
+    out.mkdir(parents=True, exist_ok=True)
+    paths = {
+        "projekti": out / f"{stem}.kma.json",
+        "ryhti": out / f"{stem}.ryhti.json",
+        "raportti": out / f"{stem}_raportti.md",
+    }
+    plan = ryhti_plan.plan_json(kb, project)
+    plan_results = PlanRuleEngine(kb).check(project)
+    project.save(paths["projekti"])
+    paths["ryhti"].write_text(json.dumps(plan, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    paths["raportti"].write_text(
+        ryhti_plan.report_markdown(kb, project, plan_results, result.notes) + report.markdown(project, kb),
+        encoding="utf-8",
+    )
+
+    code = kb.index.by_uri(info.plan_type.uri)
+    groups = len(plan["planRegulationGroups"])
+    _print(
+        f"Kaava {info.name} ({info.number or '–'}): {code.name.get('fi')} ({code.value}), mittakaava 1:{info.scale}, "
+        f"tietopohja {kb.version}."
+    )
+    _print(
+        f"Kaavakohteita {len(plan['planObjects'])}, kaavamääräysryhmiä {groups} "
+        f"({len(project.units)} määräysyksiköstä)."
+    )
+    _print(
+        f"Koordinaattijärjestelmä EPSG:{info.srid} (lähdetason). Komentorivi ei muunna koordinaatteja eikä "
+        "tarkista topologiaa: koordinaattijärjestelmän vaihto (esim. 3067 Arhoa varten) sekä aluevarausten "
+        "peittävyys ja leikkaaminen tehdään QGISissa; nyt topologia jää Syken validoinnin tarkistettavaksi."
+    )
+    for note in result.notes:
+        _print(f"  avustaja: {note}")
+    s = report.summary(project)
+    group_errors = [
+        (u, r)
+        for u in project.units
+        if u.proposal and u.duplicates_of is None
+        for r in u.proposal.results("virhe")
+    ]
+    _print(
+        f"Ryhmien sääntötarkistus: virheitä {len(group_errors)}, tekstin poikkeamia (R-19) {s['tekstimuutokset']}."
+    )
+    for unit, finding in group_errors:
+        _print(f"  virhe {finding.rule_id} {unit.id} {unit.heading}: {finding.message}")
+    _print(f"Avoimet tulkintakysymykset: {dict(sorted(s['avoimet'].items())) or 'ei'}")
+    for unit in project.units:
+        for question in unit.proposal.open_questions() if unit.proposal else []:
+            if question.kind == plan_log.MERGE_QUESTION:
+                _print(f"  {question.id}: {question.question}. {question.basis}")
+    _print_conflicts(kb, project, s)
+    errors = blocking(plan_results)
+    _print(f"Kaavan sääntötarkistus: virheitä {len(errors)}.")
+    labels = {"virhe": "virhe", "varoitus": "varoitus", "huomio": "huomio", "arho": "Arho-huomio"}
+    for item in plan_results:
+        _print(f"  {labels.get(item.severity, item.severity)} {item.rule_id} ({item.target}): {item.message}")
+    schema_errors = _plan_schema_check(kb, plan)
+    for label, path in paths.items():
+        _print(f"  {label}: {path}")
+    failed = bool(errors or group_errors or s["tekstimuutokset"] or schema_errors)
+    if args.syke:
+        failed |= _syke_plan(args, plan, info, kb)
+    return EXIT_ERROR if failed else EXIT_OK
+
+
+def _plan_schema_check(kb, plan) -> list[str]:
+    from kaavamaaraysavustaja.validation.schema import SchemaValidatorUnavailable, validate_plan
+
+    try:
+        errors = validate_plan(plan, kb.load_schema())
+    except SchemaValidatorUnavailable as error:
+        _print(f"Skeema (Plan): ohitettu ({error}).")
+        return []
+    if not errors:
+        _print("Skeema (Plan): ei virheitä.")
+    else:
+        _print(f"Skeema (Plan): {len(errors)} virhettä: " + "; ".join(errors[:5]))
+    return errors
+
+
+def _syke_plan(args: argparse.Namespace, plan: dict, info, kb) -> bool:
+    """The whole plan to Syke's validation (no filtering: geometries are real). True = failed."""
+    from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+
+    key = api_key()
+    if not key:
+        _print("Syke: aseta API-avain ympäristömuuttujaan RYHTI_API_KEY.")
+        return True
+    plan_type = info.plan_type.uri.rsplit("/", 1)[-1]
+    try:
+        result = validate_plan(plan, key=key, plan_type=plan_type, area=info.municipality, env=args.ymparisto)
+    except SykeError as error:
+        _print(f"Syke: {error}")
+        return True
+    _print(
+        f"Syke ({args.ymparisto}, kaavalaji {plan_type}): HTTP {result.status}, havaintoja {len(result.findings)}."
+    )
+    for finding in result.findings:
+        _print(f"  {finding.rule}: {kb.ryhti_message(finding.rule) or finding.message}")
+    if args.tallenna:
+        args.tallenna.write_text(
+            json.dumps({"http": result.status, "vastaus": result.body}, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8",
+        )
+        _print(f"Syken vastaus tallennettu: {args.tallenna}")
+    return not result.ok or bool(result.findings)
+
+
+# --------------------------------------------------------------------------------------
 # learn (vaihe C, ADR-0023)
 
 
@@ -507,6 +640,18 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--kunta", default="837", help="kuntakoodi (oletus 837 Tampere)")
     v.add_argument("--tallenna", type=Path, help="tallenna Syken tulokset JSON-tiedostoon")
     v.set_defaults(func=cmd_validate)
+
+    k = sub.add_parser(
+        "kaava",
+        help="koko kaavasuunnitelma GeoPackage-tasoista Ryhti-JSONiksi (aluerajaus, kaavakohteet, ryhmät)",
+    )
+    k.add_argument("asetukset", type=Path, help="asetustiedosto (YAML): aluerajaus, kohdetasot, kaava")
+    k.add_argument("--ulos", type=Path, help="tuloskansio (oletus asetuksista tai <kaavan nimi>_kaava)")
+    k.add_argument("--tiedostonimi", help="tulostiedostojen nimen alku (oletus kaavan nimi)")
+    k.add_argument("--syke", action="store_true", help="validoi kaava Syken julkisella rajapinnalla (avain)")
+    k.add_argument("--ymparisto", choices=["test", "prod"], default="test")
+    k.add_argument("--tallenna", type=Path, help="tallenna Syken vastaus JSON-tiedostoon")
+    k.set_defaults(func=cmd_kaava)
 
     learn = sub.add_parser(
         "learn",
