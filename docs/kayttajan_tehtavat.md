@@ -63,7 +63,9 @@ maakuntakaavan kokeiluja ei pyydetä.
 
 | # | Tehtävä | Milloin | Tila | Ohje / tulos |
 |---|---|---|---|---|
-| T-09 | Toimita tai osoita voimassa olevan yleiskaavan vektoriaineisto (taso ja kenttä, jossa merkintätunnus on). Ratkaisee myös K1:n (osa-alue vai aluevaraus) päällekkäisyydellä. | vaihe 4 | odottaa (vaihe 4) | suunnitelma luku 9 |
+| T-09 | Toimita tai osoita voimassa olevan yleiskaavan vektoriaineisto (taso ja kenttä, jossa merkintätunnus on). Ratkaisee myös K1:n (osa-alue vai aluevaraus) päällekkäisyydellä. | vaihe 4 | tehty 6.12.2026: testiaineisto (aluerajaus ja neljä kohdetasoa) `tests/data/` (K-8) | [suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md) luku 2 |
+| T-26 | Tarvittaessa **Syken toleranssikokeet**: jos testiaineiston kaava ei läpäise Syken peittävyys- tai leikkaussääntöjä (`req-geom-spatialplan-area-reservation-cover`, `…-area-reservation-prohibited-cutting`), validoi kaava, johon on tehty pieni rako ja pieni päällekkäisyys, ja kirjaa tulos. Tarvitset Syken avaimen (`RYHTI_API_KEY`). Tekoäly valmistelee aineistot ja ajon. | vaihe 4 (4A–4C) | avoin | suunnitelma luku 3.2; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
+| T-27 | **Arhon latautumistesti**: luo tai valitse Arhossa kaava-asia ja tuo avustajan viemä `<kaava>.ryhti.json` (koordinaattijärjestelmä 3067) *Tuo kaavasuunnitelma* -toiminnolla. Tarkista, että kohteet ovat oikeilla tasoilla (aluevaraus, osa-alue, viiva, piste) ja ryhmät oikean tyyppisiä. Tampereen Arho-ympäristö. | vaihe 4 (4D) / vaihe 6 | odottaa (QGIS-osa 4B ja 3067-muunnos) | suunnitelma luvut 7.1 ja 9; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
 
 ## Vaihe 5 (kaavoittajien kanssa)
 
