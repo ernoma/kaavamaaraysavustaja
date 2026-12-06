@@ -2,8 +2,8 @@
  "muoto": 1,
  "toimittaja": "claude",
  "malli": "claude-opus-5-5",
- "kehote": "prompts/v3 v3",
- "tietopohja": "TP-2026.11-3",
+ "kehote": "prompts/v5 v5",
+ "tietopohja": "TP-2026.11-6",
  "laatu": "medium",
  "aineisto": [
   "laadinta"
@@ -15,12 +15,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2007,
-    "output_tokens": 1857,
+    "input_tokens": 2004,
+    "output_tokens": 1975,
     "cache_read_input_tokens": 0,
-    "cache_creation_input_tokens": 50618
+    "cache_creation_input_tokens": 51382
    },
-   "kesto_s": 18.5,
+   "kesto_s": 19.7,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -64,54 +64,60 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 vakiomääräystä AK Kerrostalovaltainen asuntoalue: asuinkerrostaloalue + paakayttotarkoitus. Otsikko ja tunnus ovat samat kuin liitteessä.",
+      "vaite": "Otsikko ja tunnus vastaavat vakiomääräysluettelon riviä AK Kerrostalovaltainen asuntoalue: asuinkerrostaloalue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Kerrostalovaltainen asuntoalue",
-      "tietopohjaviite": "Katja liite 4 / AK",
+      "tietopohjaviite": "Liite 4 / AK; Linjaus L-15; Linjaus L-06",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue. Liitteen 4 AK-rivi on aluemainen, ja otsikko kuvaa aluetta.",
-      "lainaus": "asuntoalue",
-      "tietopohjaviite": "Katja liite 4 / AK [alue]",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Sanallinen määräys on yläkoodi sanallinenMaarays.",
+      "vaite": "Pääkäyttötarkoitus on rakenteellisesti pakollinen aluemaisen aluevarauksen ryhmässä, ja ryhmällä on kirjaintunnus AK.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-04",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Geometria on alue, koska liitteen 4 AK-rivi on aluemainen ja kyse on alueesta.",
+      "lainaus": "Alueen täydennysrakentamisessa",
+      "tietopohjaviite": "Liite 4 / AK [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti annetaan yhtenä sanallisena määräyksenä yläkoodilla sanallinenMaarays.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-04; Linjaus L-03",
       "varmuus": "korkea"
      },
      {
       "vaite": "Sanallisen määräyksen pääaihe on täydennysrakentaminen.",
-      "lainaus": "täydennysrakentamisessa",
+      "lainaus": "Alueen täydennysrakentamisessa",
       "tietopohjaviite": "Koodin kuvaus: taydennysrakentaminen",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Toinen sanallisen määräyksen laji on rakentamistapa, koska teksti ohjaa uusien rakennusten sovittamista kaupunkikuvaan.",
-      "lainaus": "tulee sovittaa uudet rakennukset olemassa olevaan kaupunkikuvaan",
+      "vaite": "Toinen aihe on rakentamistapa: uusien rakennusten sovittaminen kaupunkikuvaan.",
+      "lainaus": "sovittaa uudet rakennukset olemassa olevaan kaupunkikuvaan",
       "tietopohjaviite": "Koodin kuvaus: rakentamistapa",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Teksti on velvoittava (\"tulee\"), joten se on kaavamääräys eikä kaavasuositus. K13 ei nouse.",
+      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä kaavasuositus. K13:a ei nosteta.",
       "lainaus": "tulee sovittaa",
-      "tietopohjaviite": "Laadintaohje: K13",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
       "kuvaus": "Lisätieto eheytettavaTaiTiivistettava täydennysrakentamisen perusteella.",
-      "miksi_ei_ensisijainen": "Otsikossa tai liitteen 4 AK-rivillä ei ole vastaavaa ilmausta. Teksti vain sivuaa täydennysrakentamista, joten lisätietoa ei lisätä."
+      "miksi_ei_ensisijainen": "Otsikossa tai liitteen 4 AK-rivillä ei ole vastaavaa määrettä. Teksti vain sivuaa täydentämistä."
      },
      {
-      "kuvaus": "Sanallisen määräyksen laji kulttuuriymparisto kaupunkikuvan perusteella.",
-      "miksi_ei_ensisijainen": "Teksti ei käsittele kulttuuriympäristön arvoja, vaan rakennusten sovittamista kaupunkikuvaan. Siksi rakentamistapa kuvaa aihetta tarkemmin."
+      "kuvaus": "Lisätieto olemassaOleva ilmauksen \"olemassa olevaan kaupunkikuvaan\" perusteella.",
+      "miksi_ei_ensisijainen": "Ilmaus koskee kaupunkikuvaa, ei alueen käyttötarkoitusta. Lisätietoa ei lisätä sivulauseen perusteella."
      },
      {
-      "kuvaus": "Geometria piste (liitteen 4 AK [piste]).",
-      "miksi_ei_ensisijainen": "Otsikko ja teksti puhuvat alueesta (\"Alueen\"), joten aluemainen aluevaraus on luonteva."
+      "kuvaus": "Sanallisen määräyksen lajiksi kulttuuriymparisto tai julkisivut.",
+      "miksi_ei_ensisijainen": "Teksti puhuu kaupunkikuvaan sovittamisesta yleisesti eikä nimeä kulttuuriympäristöarvoja tai julkisivuja. Rakentamistapa kuvaa aihetta osuvammin."
      }
     ],
     "tulkintakysymykset": [],
@@ -125,9 +131,9 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2456,
-    "output_tokens": 2397,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2143,
+    "output_tokens": 2239,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
    "kesto_s": 21.1,
@@ -153,7 +159,8 @@
         ],
         "sanallisen_lajit": [],
         "tekstiviitteet": [
-         "Pientalovaltainen asuntoalue"
+         "Pientalovaltainen asuntoalue",
+         "pientaloja"
         ]
        },
        {
@@ -182,60 +189,60 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko vastaa sellaisenaan liitteen 4 vakiomääräystä AP Pientalovaltainen asuntoalue: asuinpientaloalue + paakayttotarkoitus. Otsikko ei poikkea liitteestä.",
+      "vaite": "Otsikko vastaa vakiomääräysluettelon määräystä AP Pientalovaltainen asuntoalue: asuinpientaloalue + paakayttotarkoitus. Käyttäjän otsikko on sama kuin luettelon otsikko.",
       "lainaus": "Pientalovaltainen asuntoalue",
-      "tietopohjaviite": "Katja liite 4 / AP",
+      "tietopohjaviite": "Liite 4 / AP; Linjaus L-15",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue, koska kyse on aluevarauksesta ja teksti puhuu alueesta.",
-      "lainaus": "Alueelle saa rakentaa",
-      "tietopohjaviite": "Katja liite 4 / AP [alue]",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Kirjaintunnus AP otetaan liitteestä 4, koska käyttäjä ei antanut tunnusta.",
+      "vaite": "Pääkäyttötarkoitus on rakenteen edellyttämä, koska aluemaisella aluevarauksella on oltava pääkäyttötarkoitus. Lisäksi liitteen 4 AP-rivi sisältää sen.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-06",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus; Liite 4 / AP",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Tekstin ainoa numeroarvo on kerrosala, joten se annetaan suureena sallittuKerrosala arvolla 6000.",
+      "vaite": "Kirjaintunnus AP otetaan vakiomääräysluettelosta, koska käyttäjä ei antanut tunnusta. Ryhti vaatii tunnuksen ryhmälle, jossa on pääkäyttötarkoitus.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-06; Ryhti: kirjaintunnus",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Geometria on alue, koska liitteen 4 AP-rivi pääkäyttötarkoituksineen on aluemainen ja kyse on alueesta.",
+      "lainaus": "Alueelle",
+      "tietopohjaviite": "Liite 4 / AP [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Tekstin ainoa numeroarvo annetaan suureena sallittuKerrosala, jonka arvo on 6000.",
       "lainaus": "enintään 6 000 k-m²",
-      "tietopohjaviite": "Koodin kuvaus: sallittuKerrosala",
+      "tietopohjaviite": "Laadintatila: suureet; Koodin kuvaus: sallittuKerrosala",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti säilyy sanallisena määräyksenä sellaisenaan yläkoodilla sanallinenMaarays.",
+      "vaite": "Teksti säilyy sellaisenaan sanallisena määräyksenä yläkoodilla sanallinenMaarays. Näin myös vaiheen 1 sääntövirhe R-03 korjautuu, kun määräykselle annetaan laji.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-04",
+      "tietopohjaviite": "Linjaus L-04; Linjaus L-03; Ryhti R-03",
       "varmuus": "korkea"
      },
      {
       "vaite": "Sanallisen määräyksen laji on rakennusoikeus, koska teksti määrää alueen enimmäisrakennusoikeuden.",
-      "lainaus": "Alueelle saa rakentaa enintään 6 000 k-m² pientaloja.",
+      "lainaus": "saa rakentaa enintään 6 000 k-m²",
       "tietopohjaviite": "Koodin kuvaus: rakennusoikeus",
       "varmuus": "korkea"
-     },
-     {
-      "vaite": "Suureelle sallittuKerrosala ei anneta pääkäyttötarkoitusta, koska sen voi antaa vain aluevarauskoodille. R-08-löydös johtuu suureesta, ja rakenne vastaa esimerkkimuunnosta.",
-      "lainaus": "",
-      "tietopohjaviite": "Opas 3.3.1 ja 3.3.9",
-      "varmuus": "keskitaso"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Numeroarvo jätetään vain sanalliseen tekstiin ilman suuretta sallittuKerrosala.",
-      "miksi_ei_ensisijainen": "Laadintatilassa tekstin yksi numeroarvo annetaan suureena. Arvo koskee koko merkintää eikä ole paikkasidonnainen. Numeroarvon esiintyminen myös tekstissä on R-18:n huomio, ja laatija päättää sen poistamisesta."
+      "kuvaus": "Suureen arvo kirjoitetaan välilyönnin kanssa muodossa \"6 000\".",
+      "miksi_ei_ensisijainen": "Numeroarvo annetaan ilman tuhaterotinta esimerkkimuunnoksen mukaisesti (\"8 000 k-m²\" → \"8000\"). Luku on sama kuin tekstissä."
      },
      {
-      "kuvaus": "Suureelle sallittuKerrosala annetaan lisätieto paakayttotarkoitus R-08:n tyydyttämiseksi.",
-      "miksi_ei_ensisijainen": "Pääkäyttötarkoituksen voi antaa vain aluevarauskoodille, eikä sallittuKerrosala ole aluevaraus."
+      "kuvaus": "Ryhmään ei lisätä sanallista määräystä, vaan sisältö ilmaistaan vain koodeilla ja suureella.",
+      "miksi_ei_ensisijainen": "Sanallinen teksti on oikeusvaikutteista sisältöä, ja tekstiä ei muuteta eikä jätetä pois. Koodit ovat vain sen luokittelua."
      },
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi lisätään myös rakentamistapa.",
-      "miksi_ei_ensisijainen": "Teksti koskee rakennusoikeuden määrää eikä rakentamisen tapaa."
+      "kuvaus": "Pääkäyttötarkoitukselle lisätään lisätieto uusi tai olemassaOleva.",
+      "miksi_ei_ensisijainen": "Otsikko tai teksti ei osoita kumpaakaan, eikä liitteen 4 AP-rivi sisällä niitä."
      }
     ],
     "tulkintakysymykset": [],
@@ -249,12 +256,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2285,
-    "output_tokens": 2816,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 1991,
+    "output_tokens": 2031,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 23.6,
+   "kesto_s": 17.3,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -267,6 +274,15 @@
       ],
       "maaraykset": [
        {
+        "laji": "tehokkuusluku",
+        "arvo": "0,8",
+        "lisatiedot": [],
+        "sanallisen_lajit": [],
+        "tekstiviitteet": [
+         "Alueen rakentamistehokkuus on e=0,8."
+        ]
+       },
+       {
         "laji": "tyopaikkojenAlue",
         "arvo": null,
         "lisatiedot": [
@@ -278,15 +294,6 @@
         "sanallisen_lajit": [],
         "tekstiviitteet": [
          "Työpaikka-alue"
-        ]
-       },
-       {
-        "laji": "tehokkuusluku",
-        "arvo": "0,8",
-        "lisatiedot": [],
-        "sanallisen_lajit": [],
-        "tekstiviitteet": [
-         "Alueen rakentamistehokkuus on e=0,8."
         ]
        },
        {
@@ -306,69 +313,59 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 vakiomääräystä TP Työpaikka-alue: tyopaikkojenAlue + paakayttotarkoitus. Käyttäjän otsikko on sama kuin liitteen otsikko.",
+      "vaite": "Otsikko ja tunnus vastaavat vakiomääräysluettelon määräystä TP Työpaikka-alue: tyopaikkojenAlue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Työpaikka-alue",
-      "tietopohjaviite": "Katja liite 4 / TP",
+      "tietopohjaviite": "Liite 4 / TP",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue. Kyseessä on aluevaraus, ja tehokkuusluku koskee alueen pinta-alaa.",
-      "lainaus": "Alueen rakentamistehokkuus",
-      "tietopohjaviite": "Katja liite 4 / TP [alue]",
+      "vaite": "Aluevaraukselle annetaan pääkäyttötarkoitus. Ryhti edellyttää, että ryhmällä on kirjaintunnus, ja tunnus TP on annettu.",
+      "lainaus": "",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Tekstin ainoa numeroarvo annetaan suureena tehokkuusluku, arvo 0,8 sellaisenaan. Arvo jää myös sanalliseen tekstiin, koska tekstiä ei muuteta (R-18).",
+      "vaite": "Geometria on alue, koska liitteen 4 TP-rivi on aluemainen ja otsikko viittaa alueeseen.",
+      "lainaus": "Työpaikka-alue",
+      "tietopohjaviite": "Liite 4 / TP [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Tekstin ainoa numeroarvo annetaan suureena tehokkuusluku, ja arvo on tekstin mukainen 0,8.",
       "lainaus": "e=0,8",
       "tietopohjaviite": "Koodin kuvaus: tehokkuusluku; laadintatilan suureohje",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Tehokkuusluvulle ei anneta pääkäyttötarkoitusta, koska se ei ole aluevarauskoodi. R-08-virhe johtuu suureesta, ja tarkistaja voi kuitata sen.",
+      "vaite": "Koko teksti on yhtenä sanallisena määräyksenä, ja kaavamääräyslaji on yläkoodi sanallinenMaarays.",
       "lainaus": "",
-      "tietopohjaviite": "Opas 3.3.1 ja 3.3.9",
-      "varmuus": "keskitaso"
-     },
-     {
-      "vaite": "Sanallisen määräyksen tyyppi on yläkoodi sanallinenMaarays.",
-      "lainaus": "",
-      "tietopohjaviite": "Linjaus L-04",
+      "tietopohjaviite": "Linjaus L-03; Linjaus L-04",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen pääaihe on ympäristöhäiriöt.",
-      "lainaus": "ympäristöhäiriöitä aiheuttavaa toimintaa",
-      "tietopohjaviite": "Koodin kuvaus: ymparistohairiot",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä kaavasuositus.",
-      "lainaus": "ei saa sijoittaa",
-      "tietopohjaviite": "Laadintaohje, kohta 9",
+      "vaite": "Sanallisen määräyksen pääaihe on ympäristöhäiriöiden rajoittaminen.",
+      "lainaus": "ei saa sijoittaa ympäristöhäiriöitä aiheuttavaa toimintaa",
+      "tietopohjaviite": "Sanallisen määräyksen laji: ymparistohairiot",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Lisätieto ymparistoAsettaaToiminnanLaadulleErityisiaVaatimuksia ympäristöhäiriökiellon perusteella.",
-      "miksi_ei_ensisijainen": "Liitteen 4 TP-rivi ei sisällä lisätietoa, eikä otsikossa ole sitä vastaavaa ilmausta. Teksti vain sivuaa asiaa."
+      "kuvaus": "Lisätieto ymparistoAsettaaToiminnanLaadulleErityisiaVaatimuksia työpaikka-alueelle.",
+      "miksi_ei_ensisijainen": "Lisätietoa ei ole liitteen 4 TP-rivillä eikä otsikossa. Teksti vain rajoittaa häiritsevää toimintaa, joten lisätietoa ei lisätä tulkinnan perusteella."
      },
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi lisäksi rakennusoikeus tehokkuusluvun vuoksi.",
-      "miksi_ei_ensisijainen": "Tehokkuus on jo ilmaistu suureena, joten rakennusoikeus-laji olisi päällekkäinen."
+      "kuvaus": "Sanallisen määräyksen lisälajiksi rakennusoikeus tehokkuuslukulauseen vuoksi.",
+      "miksi_ei_ensisijainen": "Tehokkuus on jo annettu suureena tehokkuusluku. Lajiksi valitaan tekstin sanallinen pääaihe."
      },
      {
-      "kuvaus": "Pääkäyttötarkoitus myös tehokkuusluvulle R-08:n täyttämiseksi.",
-      "miksi_ei_ensisijainen": "Pääkäyttötarkoituksen voi antaa vain aluevarauskoodille, eikä tehokkuusluku ole aluevaraus."
-     },
-     {
-      "kuvaus": "Piste-geometria (liitteen 4 TP-pisterivi).",
-      "miksi_ei_ensisijainen": "Tehokkuusluku edellyttää pinta-alaa, ja teksti puhuu alueesta."
+      "kuvaus": "Tehokkuuslause jätetään pois sanallisesta määräyksestä.",
+      "miksi_ei_ensisijainen": "Tekstiä ei muuteta eikä jaeta (L-03), joten koko teksti säilyy sanallisen määräyksen arvona."
      }
     ],
     "tulkintakysymykset": [],
     "ratkaistut_kysymykset": [],
-    "kokonaisvarmuus": "keskitaso"
+    "kokonaisvarmuus": "korkea"
    }
   },
   "bccd8acc356b32fa": {
@@ -377,12 +374,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2094,
-    "output_tokens": 1869,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2091,
+    "output_tokens": 2240,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 17.3,
+   "kesto_s": 18.7,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -427,48 +424,58 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 vakiomääräystä VL Lähivirkistysalue: lahivirkistysalue + paakayttotarkoitus.",
+      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 määräystä VL Lähivirkistysalue: lahivirkistysalue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Lähivirkistysalue",
-      "tietopohjaviite": "Katja liite 4 / VL",
+      "tietopohjaviite": "Liite 4 / VL",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue, koska kyseessä on aluevaraus (liitteen 4 VL-alue-rivi); pääkäyttötarkoitus edellyttää aluemaista kohdetta.",
+      "vaite": "Pääkäyttötarkoitus annetaan aluevarauskoodille lahivirkistysalue, ja ryhmällä on kirjaintunnus VL, kuten Ryhti edellyttää.",
       "lainaus": "",
-      "tietopohjaviite": "Katja liite 4 / VL [alue]; Opas 3.3.1",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus ja kirjaintunnus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen tyyppi on yläkoodi sanallinenMaarays.",
-      "lainaus": "",
+      "vaite": "Geometria on alue, koska kyseessä on aluevaraus ja liitteen 4 VL-rivi on aluemainen.",
+      "lainaus": "Lähivirkistysalue",
+      "tietopohjaviite": "Liite 4 / VL [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Velvoittava kappale jää sanalliseksi määräykseksi. Tyyppi on yläkoodi sanallinenMaarays.",
+      "lainaus": "Alueella on säilytettävä yhtenäinen ulkoilureitti.",
       "tietopohjaviite": "Linjaus L-04",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Ensimmäinen kappale on velvoittava ja jää sanalliseksi määräykseksi; lajiksi virkistys, koska se koskee ulkoilureitin säilyttämistä.",
-      "lainaus": "Alueella on säilytettävä yhtenäinen ulkoilureitti.",
+      "vaite": "Sanallisen määräyksen laji on virkistys, koska määräys koskee ulkoilureittiä.",
+      "lainaus": "yhtenäinen ulkoilureitti",
       "tietopohjaviite": "Koodin kuvaus: virkistys",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Toinen kappale on kokonaan velvoittamaton, joten se on kaavasuositus (K13 ratkaistu: suositus).",
+      "vaite": "Toinen kappale on kokonaan velvoittamaton, joten se on kaavasuositus (K13: suositus).",
       "lainaus": "Puustoa suositellaan hoidettavaksi monilajisena.",
-      "tietopohjaviite": "Laadintaohje: Kaavasuositus (K13)",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus; laadintaohje K13",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Koko teksti yhtenä sanallisena määräyksenä (K13: maarays), lajeina virkistys ja luontoarvot/biodiversiteetti.",
-      "miksi_ei_ensisijainen": "Toinen kappale on kokonaan velvoittamaton (suositellaan), joten laadintaohjeen mukaan se on kaavasuositus."
+      "kuvaus": "Koko teksti, myös suosittava kappale, säilytetään yhtenä sanallisena määräyksenä (K13: maarays).",
+      "miksi_ei_ensisijainen": "Kappale ”Puustoa suositellaan…” on kokonaan velvoittamaton. Laadintaohjeen mukaan se on kaavasuositus."
      },
      {
-      "kuvaus": "Lisätään sanallisen määräyksen lajiksi kevytLiikenne tai jalankulku ulkoilureitin vuoksi.",
-      "miksi_ei_ensisijainen": "Reitti on ulkoilureitti, jonka pääaihe on virkistys; liikennelajit eivät kuvaa tekstin pääaihetta."
+      "kuvaus": "Lisätieto sailytettava lähivirkistysalueelle.",
+      "miksi_ei_ensisijainen": "”Säilytettävä” koskee tekstissä ulkoilureittiä, ei aluevarausta. Otsikko tai liitteen 4 VL-rivi ei osoita lisätietoa."
      },
      {
-      "kuvaus": "Lisätieto sailytettava sanan 'säilytettävä' perusteella.",
-      "miksi_ei_ensisijainen": "Ilmaus koskee reittiä eikä aluevarausta, eikä liitteen 4 VL-rivi sisällä lisätietoa; epävarma lisätieto jätetään pois."
+      "kuvaus": "Erillinen kaavamääräys ulkoiluTaiVirkistysReitti.",
+      "miksi_ei_ensisijainen": "Reitti on aluevarauksen sanallista sisältöä eikä erillinen kaavakohde. Reittikohde olisi viivamainen ja oma ryhmänsä."
+     },
+     {
+      "kuvaus": "Sanallisen määräyksen lajiksi lisäksi luontoarvot tai biodiversiteetti.",
+      "miksi_ei_ensisijainen": "Puuston monilajisuus on suosituksessa, ei sanallisessa määräyksessä."
      }
     ],
     "tulkintakysymykset": [],
@@ -476,7 +483,7 @@
      {
       "tunnus": "u004-K13",
       "valinta": "suositus",
-      "peruste": "Toinen kappale on kokonaan velvoittamaton, joten se siirtyy kaavasuositukseksi; velvoittava ensimmäinen kappale jää sanalliseksi määräykseksi.",
+      "peruste": "Toinen kappale on kokonaan velvoittamaton (”suositellaan”), joten siitä tulee kaavasuositus. Ensimmäinen kappale on velvoittava (”on säilytettävä”) ja jää sanalliseksi määräykseksi.",
       "lainaus": "Puustoa suositellaan hoidettavaksi monilajisena."
      }
     ],
@@ -489,12 +496,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2534,
-    "output_tokens": 2238,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2541,
+    "output_tokens": 2221,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 19.2,
+   "kesto_s": 18.3,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -539,15 +546,15 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko vastaa liitteen 4 vakiomääräystä C Keskustatoimintojen alue, joten rakenne on keskustatoimintojenAlue ja lisätieto paakayttotarkoitus. Otsikko ja tunnus ovat samat kuin liitteessä 4.",
+      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 riviä C Keskustatoimintojen alue; rakenne keskustatoimintojenAlue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Keskustatoimintojen alue",
-      "tietopohjaviite": "Katja liite 4 / C",
+      "tietopohjaviite": "Liite 4 / C",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue. Aluevarauksen pääkäyttötarkoitus edellyttää aluemaista kohdetta.",
-      "lainaus": "",
-      "tietopohjaviite": "Katja liite 4 / C [alue]; Opas 3.3.1",
+      "vaite": "Geometria on alue, koska merkintä on aluevaraus pääkäyttötarkoituksineen (Ryhti vaatii aluemaiselle kohteelle pääkäyttötarkoituksen tai osa-alueen).",
+      "lainaus": "Keskustatoimintojen alue",
+      "tietopohjaviite": "Liite 4 / C [alue]; Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
@@ -557,36 +564,42 @@
       "varmuus": "korkea"
      },
      {
-      "vaite": "Tekstin pääaihe on liiketilojen sijoittaminen rakennuksessa, joten sanallisen määräyksen pääaiheeksi valitaan rakentamistapa.",
+      "vaite": "Teksti säilyy yhtenä sanallisena määräyksenä muuttamattomana.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-03",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Sanallisen määräyksen pääaihe on rakentamistapa: liiketilojen sijoittaminen katutasoon.",
       "lainaus": "Kivijalkaliiketilat tulee sijoittaa katutasoon",
       "tietopohjaviite": "Koodin kuvaus: rakentamistapa",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Teksti käsittelee julkisivujen materiaalia, joten lajiksi valitaan myös julkisivut.",
+      "vaite": "Toinen aihe on julkisivujen materiaali.",
       "lainaus": "julkisivuissa suositellaan käytettävän puuta",
       "tietopohjaviite": "Koodin kuvaus: julkisivut",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Kappaleessa on velvoittava ilmaus, joten koko teksti jää kaavamääräykseksi (K13: maarays).",
+      "vaite": "K13 ratkaistaan määräykseksi, koska samassa kappaleessa on velvoittava ilmaus; tekstiä ei jaeta.",
       "lainaus": "tulee sijoittaa",
-      "tietopohjaviite": "Laadintaohje: Kaavasuositus (K13)",
+      "tietopohjaviite": "Laadintaohje: K13; kaavatietomalli: kaavasuositus",
       "varmuus": "keskitaso"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Puun käyttöä koskeva lause kaavasuositukseksi (K13: suositus).",
-      "miksi_ei_ensisijainen": "Samassa kappaleessa on velvoittava ilmaus \"tulee\", eikä tekstiä jaeta. Jos lause on tarkoitettu suositukseksi, laatija voi erottaa sen omaksi kappaleekseen, jolloin sen voi siirtää kaavasuositukseksi."
+      "kuvaus": "Julkisivujen puunkäyttöä koskeva lauseen osa kaavasuositukseksi.",
+      "miksi_ei_ensisijainen": "Lause on samassa kappaleessa velvoittavan ilmauksen kanssa, eikä tekstiä jaeta itse. Jos laatija haluaa suosituksen, hän erottaa sen omaksi kappaleekseen."
      },
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi kaupanOhjaus tai tontinKaytto kivijalkaliiketilojen vuoksi.",
-      "miksi_ei_ensisijainen": "Teksti ei ohjaa vähittäiskaupan määrää eikä sijoittumista alueella. Se ohjaa liiketilojen sijoittamista rakennuksessa, mikä on rakentamistapaa."
+      "kuvaus": "Sanallisen määräyksen lajiksi kaupanOhjaus kivijalkaliiketilojen vuoksi.",
+      "miksi_ei_ensisijainen": "Teksti ohjaa liiketilojen sijaintia rakennuksessa (rakentamistapa) eikä vähittäiskaupan mitoitusta tai sijoittumista alueidenkäytössä."
      },
      {
-      "kuvaus": "Pistemäinen C-merkintä (keskustatoimintojenAlue ilman pääkäyttötarkoitusta).",
-      "miksi_ei_ensisijainen": "Otsikko puhuu alueesta, ja aluevarauksena merkintä on liitteen 4 aluemainen C."
+      "kuvaus": "Geometria piste (liite 4 C [piste]).",
+      "miksi_ei_ensisijainen": "Aluevaraus pääkäyttötarkoituksineen edellyttää aluemaista kohdetta; pisteelle pääkäyttötarkoitusta ei anneta."
      }
     ],
     "tulkintakysymykset": [],
@@ -594,7 +607,7 @@
      {
       "tunnus": "u005-K13",
       "valinta": "maarays",
-      "peruste": "Kappale ei ole kokonaan velvoittamaton, koska siinä on velvoittava ilmaus. Laadintaohjeen mukaan valitaan tällöin kaavamääräys. Tekstiä ei jaeta, joten suositusosa jää osaksi sanallista määräystä.",
+      "peruste": "Kappaleessa on velvoittava ilmaus, joten laadintaohjeen mukaan valitaan kaavamääräys. Tekstiä ei jaeta; laatija voi erottaa suositusosan omaksi kappaleekseen.",
       "lainaus": "Kivijalkaliiketilat tulee sijoittaa katutasoon"
      }
     ],
@@ -608,11 +621,11 @@
    "stop_reason": "end_turn",
    "kaytto": {
     "input_tokens": 1737,
-    "output_tokens": 1006,
-    "cache_read_input_tokens": 50618,
+    "output_tokens": 1104,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 9.3,
+   "kesto_s": 9.7,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -639,9 +652,9 @@
     ],
     "perustelut": [
      {
-      "vaite": "Yksikkö on yleismääräys, joka koskee koko kaava-aluetta; siinä ei ole pääkäyttötarkoitusta eikä osa-aluetta, vaan sanallinen määräys lajeineen.",
+      "vaite": "Yksikkö on yleismääräys, joka koskee koko kaava-aluetta; ryhmässä ei ole pääkäyttötarkoitusta eikä osa-aluetta eikä geometriaa.",
       "lainaus": "",
-      "tietopohjaviite": "Opas 3.2.1",
+      "tietopohjaviite": "Kaavatietomalli: yleismääräysryhmä; Ryhti: yleismääräys ilman pääkäyttötarkoitusta ja osa-aluetta",
       "varmuus": "korkea"
      },
      {
@@ -657,26 +670,26 @@
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti on velvoittava (\"tulee\"), joten se on kaavamääräys eikä kaavasuositus.",
-      "lainaus": "tulee viivyttää",
-      "tietopohjaviite": "Laadintaohje: K13",
+      "vaite": "Teksti on velvoittava ('tulee'), joten se on kaavamääräys eikä kaavasuositus; K13 ei nouse.",
+      "lainaus": "tulee",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus on ei-velvoittava ohje",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Otsikko säilyy käyttäjän antamana; yleismääräykselle ei ole liitteen 4 tunnusta.",
+      "vaite": "Otsikko säilyy käyttäjän antamana; kirjaintunnusta ei tarvita yleismääräysryhmälle.",
       "lainaus": "Hulevedet",
-      "tietopohjaviite": "Linjaus L-15, L-06",
+      "tietopohjaviite": "Linjaukset L-15 ja L-06",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Lisätään sanallisen määräyksen lajiksi myös tontinKaytto (\"tonteilla\").",
-      "miksi_ei_ensisijainen": "Tontti mainitaan vain hulevesien käsittelyn sijaintina; pääaihe on hulevesien hallinta."
+      "kuvaus": "Lisätään sanallisen määräyksen lajiksi myös tontinKaytto, koska teksti mainitsee tontit.",
+      "miksi_ei_ensisijainen": "Tontit mainitaan vain hulevesien käsittelypaikkana; tekstin pääaihe on hulevesien hallinta, ei tontin käyttö."
      },
      {
-      "kuvaus": "Lisätään laji ilmastonmuutos tai vesihuolto.",
-      "miksi_ei_ensisijainen": "Teksti ei käsittele ilmastonmuutosta eikä vesihuoltoa, ainoastaan hulevesiä."
+      "kuvaus": "Lisätään laji vesihuolto tai ilmastonmuutos.",
+      "miksi_ei_ensisijainen": "Teksti ei käsittele vesihuoltoa tai ilmastonmuutosta suoraan; hulevedet on tarkempi ja riittävä luokitus."
      }
     ],
     "tulkintakysymykset": [],
@@ -691,11 +704,11 @@
    "stop_reason": "end_turn",
    "kaytto": {
     "input_tokens": 1298,
-    "output_tokens": 2465,
-    "cache_read_input_tokens": 50618,
+    "output_tokens": 2412,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 21.9,
+   "kesto_s": 20.6,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -722,66 +735,66 @@
     ],
     "perustelut": [
      {
-      "vaite": "Yksikkö on yleismääräys, joka koskee koko kaava-aluetta. Siinä ei ole pääkäyttötarkoitusta, osa-aluetta eikä geometriaa.",
+      "vaite": "Yksikkö on yleismääräys, joten ryhmätyyppi on yleismaarays. Ryhmässä ei ole pääkäyttötarkoitusta, osa-aluetta eikä geometriaa.",
       "lainaus": "",
-      "tietopohjaviite": "Opas 3.2.1; yksikön tyyppi yleismaarays",
+      "tietopohjaviite": "Kaavatietomalli: yleismääräysryhmä; Ryhti: yleismääräysryhmässä ei pääkäyttötarkoitusta eikä osa-aluetta",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Määräyksen tyyppi on yläkoodi sanallinenMaarays, ja koko teksti on yhtenä määräyksenä sellaisenaan.",
+      "vaite": "Koko teksti on yksi sanallinen määräys, jonka kaavamääräyslaji on yläkoodi sanallinenMaarays.",
       "lainaus": "",
       "tietopohjaviite": "Linjaus L-04; Linjaus L-03",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen lajiksi valitaan yhdyskuntarakenteen ohjaus. Teksti ohjaa sitä, millä alueilla yleiskaava toimii suoraan rakentamisen perusteena.",
-      "lainaus": "Yleiskaavaa voidaan käyttää rakennusluvan myöntämisen perusteena ranta-alueilla",
-      "tietopohjaviite": "Koodin kuvaus: yhdyskuntarakenteenOhjaus",
+      "vaite": "Teksti on velvoittava kaavamääräys eikä kaavasuositus, koska se määrittää yleiskaavan käytön rakennusluvan perusteena.",
+      "lainaus": "Yleiskaavaa voidaan käyttää rakennusluvan myöntämisen perusteena",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus on ei-velvoittava ohje",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Viittaus ranta-alueisiin jää tekstiin. Yleismääräys säilyy, ja kohdistus näytetään huomiona.",
-      "lainaus": "ranta-alueilla",
-      "tietopohjaviite": "Linjaus L-05",
+      "vaite": "Sanallisen määräyksen lajiksi valitaan yhdyskuntarakenteenOhjaus, koska määräys ohjaa rantarakentamista suoraan yleiskaavalla. Tämä korjaa vaiheen 1 sääntövirheen R-03.",
+      "lainaus": "rakennusluvan myöntämisen perusteena ranta-alueilla",
+      "tietopohjaviite": "Koodin kuvaus: yhdyskuntarakenteenOhjaus; Ryhti: sanallisella määräyksellä vähintään yksi laji",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Lakiviittaus MRL on vanhentunut. Teksti säilyy muuttamattomana, ja K12 jää avoimeksi laatijalle.",
+      "vaite": "Teksti säilyy ennallaan. MRL-viittaus on vanhentunut, joten K12 jätetään laatijalle avoimeksi.",
       "lainaus": "MRL 72 §:n mukaisesti",
-      "tietopohjaviite": "Laadintaohje: lakiviittaus (K12)",
+      "tietopohjaviite": "Laadintaohje: K12 jätetään avoimeksi",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi rakentamismaarays tai tontinKaytto.",
-      "miksi_ei_ensisijainen": "Teksti ei koske rakentamisen tapaa eikä tontin käyttöä. Se määrittää kaavan oikeusvaikutuksen rakennusluvan perusteena, mikä on lähinnä yhdyskuntarakenteen ohjausta."
+      "kuvaus": "Lisätieto rakennusluvanPeruste sanalliselle määräykselle.",
+      "miksi_ei_ensisijainen": "Lisätieto edellyttää koodiarvoa (esim. 11 tai 12), jota teksti ei osoita. Lisäksi se liittyy kaavakohteeseen eikä yleismääräykseen. Lisätietoja ei anneta tulkinnan perusteella."
      },
      {
-      "kuvaus": "Lisätieto rakennusluvanPeruste.",
-      "miksi_ei_ensisijainen": "Lisätieto liittyy kaavakohteen määräykseen. Yleismääräyksessä on vain sanallinen määräys, jolle lisätietoa ei anneta."
+      "kuvaus": "Sanallisen määräyksen lajiksi rakentamismaarays tai suunnittelumaarays.",
+      "miksi_ei_ensisijainen": "Teksti ei käsittele rakentamisen tapaa eikä tarkempaa suunnittelua. Se määrittää yleiskaavan oikeusvaikutuksen rakentamisen ohjauksessa."
      },
      {
-      "kuvaus": "K3: yleismääräys koskee vain ranta-alueita.",
-      "miksi_ei_ensisijainen": "Teksti ei viittaa tiettyihin kaavamerkintöihin. Lisäksi linjaus L-05 ratkaisee käsittelyn: teksti säilyy yleismääräyksenä."
+      "kuvaus": "K3-huomio, koska teksti koskee vain ranta-alueita.",
+      "miksi_ei_ensisijainen": "Ranta-alueet eivät ole kaavan merkintä. Linjauksen L-05 mukaan teksti säilyy joka tapauksessa yleismääräyksenä; kohdistus näytetään huomiona."
      }
     ],
     "tulkintakysymykset": [
      {
       "tyyppi": "K12",
-      "kysymys": "Vanhentunut lakiviittaus: MRL 72 §. Päivitetäänkö viittaus voimassa olevaan alueidenkäyttölakiin?",
+      "kysymys": "Tekstissä on vanhentunut lakiviittaus (MRL 72 §). Päivitetäänkö viittaus alueidenkäyttölain mukaiseksi?",
       "vaihtoehdot": [
        {
         "kuvaus": "Teksti säilyy ennallaan",
-        "seuraus": "Määräyksessä säilyy viittaus maankäyttö- ja rakennuslakiin."
+        "seuraus": "Määräykseen jää vanhentunut viittaus maankäyttö- ja rakennuslakiin."
        },
        {
         "kuvaus": "Viittaus päivitetään",
-        "seuraus": "Laatija korjaa lakiviittauksen itse tekstiin. Rakenne ei muutu."
+        "seuraus": "Laatija muuttaa tekstin itse vastaamaan voimassa olevaa lakia; ehdotus ei muuta tekstiä."
        }
       ],
       "suositus": "Viittaus päivitetään",
-      "peruste": "Kyseessä on uuden kaavan luonnos (laadintatila). Laatijan tulee itse päivittää vanhentunut MRL-viittaus voimassa olevaan lakiin. Avustaja ei muuta tekstiä."
+      "peruste": "Laadintatilassa laatija päivittää vanhentuneen lakiviittauksen itse; tekstiä ei muuteta automaattisesti."
      }
     ],
     "ratkaistut_kysymykset": [],
@@ -794,12 +807,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 1870,
-    "output_tokens": 2085,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 1877,
+    "output_tokens": 2046,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 18.0,
+   "kesto_s": 16.5,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -834,8 +847,7 @@
         "arvo": "Alueen suunnittelussa on varattava tilaa lähipalveluille.",
         "lisatiedot": [],
         "sanallisen_lajit": [
-         "suunnittelumaarays",
-         "yhdyskuntarakenteenOhjaus"
+         "suunnittelumaarays"
         ],
         "tekstiviitteet": [
          "Alueen suunnittelussa on varattava tilaa lähipalveluille."
@@ -847,60 +859,60 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko vastaa liitteen 4 vakiomääräystä A Uusi asuntovaltainen alue: asumisenAlue + paakayttotarkoitus + uusi. Otsikko ja tunnus A säilyvät sellaisinaan (L-15, L-06).",
+      "vaite": "Otsikko vastaa vakiomääräysluettelon riviä A Uusi asuntovaltainen alue (alue): asumisenAlue + paakayttotarkoitus + uusi. Lähteen otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Uusi asuntovaltainen alue",
-      "tietopohjaviite": "Katja liite 4 / A Uusi asuntovaltainen alue [alue]",
+      "tietopohjaviite": "Liite 4 / A Uusi asuntovaltainen alue; Linjaus L-15",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Lisätieto uusi perustuu otsikon määreeseen UUSI ja liitteen 4 riviin.",
+      "vaite": "Lisätieto uusi otetaan otsikon määreestä UUSI ja liitteen 4 rivistä.",
       "lainaus": "Uusi",
-      "tietopohjaviite": "Katja liite 4 / A Uusi asuntovaltainen alue",
+      "tietopohjaviite": "Liite 4 / A Uusi asuntovaltainen alue",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue: merkintä on aluevaraus ja liitteen 4 aluerivi sisältää pääkäyttötarkoituksen.",
-      "lainaus": "asuntovaltainen alue",
-      "tietopohjaviite": "Katja liite 4 / A [alue]; opas 3.3.1",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Teksti annetaan yhtenä sanallisena määräyksenä yläkoodilla sanallinenMaarays.",
+      "vaite": "Pääkäyttötarkoitus annetaan aluevarauskoodille asumisenAlue. Ryhmällä on kirjaintunnus A, kuten Ryhti edellyttää.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-04, L-03",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus; Linjaus L-06",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen pääaihe on tarkemman suunnittelun ohjaus, joten laji suunnittelumaarays.",
+      "vaite": "Geometria on alue liitteen 4 aluerivin ja otsikon sanan alue perusteella.",
+      "lainaus": "asuntovaltainen alue",
+      "tietopohjaviite": "Liite 4 / A Uusi asuntovaltainen alue [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti annetaan yläkoodilla sanallinenMaarays. Tekstiä ei muuteta.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-04",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Sanallisen määräyksen laji on suunnittelumaarays, koska teksti ohjaa alueen tarkempaa suunnittelua. Laji korjaa vaiheen 1 sääntövirheen R-03.",
       "lainaus": "Alueen suunnittelussa on varattava",
       "tietopohjaviite": "Koodin kuvaus: suunnittelumaarays",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Lähipalvelujen tilavaraus ohjaa palvelujen sijoittumista asuinalueelle, joten toissijainen laji yhdyskuntarakenteenOhjaus.",
-      "lainaus": "tilaa lähipalveluille",
-      "tietopohjaviite": "Koodin kuvaus: yhdyskuntarakenteenOhjaus",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Teksti on velvoittava, joten kyseessä on kaavamääräys eikä suositus; K13 ei nouse.",
+      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä suositus.",
       "lainaus": "on varattava",
-      "tietopohjaviite": "Laadintaohje: velvoittava ilmaus → kaavamääräys",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Lähipalveluille erillinen palvelujenAlue-määräys tai sekoittunut käyttötarkoitus (asumisenAlue + palvelujenAlue).",
-      "miksi_ei_ensisijainen": "Teksti velvoittaa vain varaamaan tilaa suunnittelussa; se ei osoita alueelle toista pääkäyttötarkoitusta, ja alueella on vain yksi aluevaraus."
+      "kuvaus": "Lisätään sanallisen määräyksen lajiksi myös yhdyskuntarakenteenOhjaus, koska teksti koskee lähipalvelujen sijoittumista.",
+      "miksi_ei_ensisijainen": "Teksti käsittelee pääasiassa tarkemman suunnittelun velvoitetta. Palvelujen sijoittuminen on vain sivuaihe, joten yksi pääaihe riittää."
      },
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi tontinKaytto.",
-      "miksi_ei_ensisijainen": "Teksti koskee yleiskaavatason suunnittelua eikä yksittäisen tontin käyttöä."
+      "kuvaus": "Lisätään palvelujenAlue-määräys tai pääkäyttötarkoitus palveluille lähipalvelujen vuoksi.",
+      "miksi_ei_ensisijainen": "Teksti velvoittaa vain varaamaan tilaa lähipalveluille asuntoalueen sisällä. Se ei osoita toista pääkäyttötarkoitusta, joten kyse ei ole sekoittuneesta alueesta (K2)."
      },
      {
       "kuvaus": "Geometriaksi piste (liitteen 4 pisterivi A Uusi asuntovaltainen alue).",
-      "miksi_ei_ensisijainen": "Vaihe 1 ja aluevarausrakenne (pääkäyttötarkoitus) edellyttävät aluetta; pistekohde ei saa pääkäyttötarkoitusta."
+      "miksi_ei_ensisijainen": "Otsikko puhuu alueesta, ja aluerivi on luettelon ensisijainen vastine."
      }
     ],
     "tulkintakysymykset": [],
@@ -914,12 +926,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 1637,
-    "output_tokens": 1728,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 1644,
+    "output_tokens": 2051,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 15.5,
+   "kesto_s": 17.8,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -963,44 +975,54 @@
     ],
     "perustelut": [
      {
-      "vaite": "Merkintä vastaa liitteen 4 vakiomääräystä M Maa- ja metsätalousvaltainen alue: maaJaMetsatalousAlue + paakayttotarkoitus. Otsikko ja tunnus ovat samat kuin liitteessä 4.",
+      "vaite": "Merkintä vastaa liitteen 4 vakiomääräystä M Maa- ja metsätalousvaltainen alue: maaJaMetsatalousAlue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Maa- ja metsätalousvaltainen alue",
-      "tietopohjaviite": "Katja liite 4 / M",
+      "tietopohjaviite": "Liite 4 / M; Linjaus L-15; Linjaus L-06",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti vahvistaa käyttötarkoituksen maa- ja metsätaloudeksi.",
+      "vaite": "Teksti osoittaa alueen pääkäyttötarkoitukseksi maa- ja metsätalouden.",
       "lainaus": "Alue on tarkoitettu pääasiassa maa- ja metsätalouteen.",
       "tietopohjaviite": "Koodin kuvaus: maaJaMetsatalousAlue",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue, koska liitteen 4 M-rivi on aluemainen ja kyse on aluevarauksesta.",
+      "vaite": "Aluevaraus saa lisätiedon pääkäyttötarkoitus. Ryhmällä on kirjaintunnus M, kuten Ryhti edellyttää.",
       "lainaus": "",
-      "tietopohjaviite": "Katja liite 4 / M [alue]",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti säilyy kokonaisena yhtenä sanallisena määräyksenä yläkoodilla sanallinenMaarays.",
+      "vaite": "Teksti annetaan sellaisenaan yhtenä sanallisena määräyksenä. Kaavamääräyslaji on yläkoodi sanallinenMaarays.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-03, Linjaus L-04",
+      "tietopohjaviite": "Linjaus L-03; Linjaus L-04",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen laji yhdyskuntarakenteenOhjaus, koska teksti sallii haja-asutusluonteisen rakentamisen ja ohjaa siten asutuksen sijoittumista. Tämä korjaa vaiheen 1 virheen R-03.",
+      "vaite": "Sanallisen määräyksen laji on yhdyskuntarakenteen ohjaus, koska teksti ohjaa hajarakentamisen sijoittumista. Laji lisätään, koska vaiheen 1 sääntö R-03 edellyttää sanalliselle määräykselle vähintään yhtä lajia.",
       "lainaus": "Haja-asutusluonteinen rakentaminen on sallittua.",
-      "tietopohjaviite": "Koodin kuvaus: yhdyskuntarakenteenOhjaus",
+      "tietopohjaviite": "Ryhti: sanallisen määräyksen laji (R-03)",
       "varmuus": "keskitaso"
+     },
+     {
+      "vaite": "Ryhmän geometria on alue, koska liitteen 4 rivi M on aluemainen ja teksti viittaa alueeseen.",
+      "lainaus": "Alue on tarkoitettu",
+      "tietopohjaviite": "Liite 4 / M [alue]",
+      "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi rakennusoikeus tai tontinKaytto rakentamisen sallimisen perusteella.",
-      "miksi_ei_ensisijainen": "Teksti ei määrää rakennusoikeuden määrää eikä tontin käyttöä. Se ohjaa asutuksen luonnetta (haja-asutus), mikä vastaa paremmin yhdyskuntarakenteen ohjausta."
+      "kuvaus": "Sanallisen määräyksen lajiksi tontinKaytto tai rakennusoikeus.",
+      "miksi_ei_ensisijainen": "Teksti ei käsittele tontin käyttöä eikä rakennusoikeuden määrää. Se ohjaa rakentamisen luonnetta (haja-asutus), joten yhdyskuntarakenteenOhjaus kuvaa aihetta parhaiten."
      },
      {
-      "kuvaus": "Lisätieto olemassaOleva.",
-      "miksi_ei_ensisijainen": "Otsikossa ja liitteen 4 M-rivillä ei ole vastaavaa ilmausta."
+      "kuvaus": "Toisena sanallisen määräyksen lajina maisema tai ymparistoarvot.",
+      "miksi_ei_ensisijainen": "Teksti ei käsittele maisemaa eikä ympäristöarvoja."
+     },
+     {
+      "kuvaus": "Pelkkä aluevaraus ilman sanallista määräystä.",
+      "miksi_ei_ensisijainen": "Tekstissä on velvoittavaa sisältöä (hajarakentamisen salliminen), joka on säilytettävä sanallisena määräyksenä."
      }
     ],
     "tulkintakysymykset": [],
@@ -1014,12 +1036,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2202,
-    "output_tokens": 1826,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2041,
+    "output_tokens": 2189,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 15.3,
+   "kesto_s": 18.5,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1050,7 +1072,8 @@
         "arvo": "Alueella ei saa varastoida pohjavettä pilaavia aineita.",
         "lisatiedot": [],
         "sanallisen_lajit": [
-         "vesihuolto"
+         "vesihuolto",
+         "ymparistoarvot"
         ],
         "tekstiviitteet": [
          "Alueella ei saa varastoida pohjavettä pilaavia aineita."
@@ -1062,50 +1085,66 @@
     ],
     "perustelut": [
      {
-      "vaite": "Merkintä vastaa liitteen 4 vakiomääräystä pv (Tärkeä vedenhankintaan soveltuva pohjavesialue): pohjavesialue + osaAlue. Osa-alue osoitetaan aluevarauksen päälle, joten pääkäyttötarkoitusta ei anneta.",
+      "vaite": "Merkintä on pohjavesialue, joka vastaa koodia pohjavesialue ja liitteen 4 riviä pv (pohjavesialue + osaAlue).",
       "lainaus": "Pohjavesialue",
-      "tietopohjaviite": "Katja liite 4 / pv",
+      "tietopohjaviite": "Liite 4 / pv; Koodin kuvaus: pohjavesialue",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Kirjaintunnus pv on käyttäjän antama ja vastaa liitteen 4 tunnusta.",
+      "vaite": "Pohjavesialue on osa-alue, joten sille annetaan lisätieto osaAlue; aluemainen kohde vaatii pääkäyttötarkoituksen tai osa-alueen.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-06; Katja liite 4 / pv",
+      "tietopohjaviite": "Ryhti: aluemaisen kohteen osa-alue/pääkäyttötarkoitus; Liite 4 / pv",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Otsikoksi säilyy käyttäjän otsikko \"Pohjavesialue\". Liitteen 4 otsikko on \"Tärkeä vedenhankintaan soveltuva pohjavesialue\". R-15 antaa tästä huomion.",
+      "vaite": "Geometria on alue: liitteen 4 pv-rivin ensisijainen geometria on alue, ja teksti viittaa alueeseen.",
+      "lainaus": "Alueella",
+      "tietopohjaviite": "Liite 4 / pv [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Kirjaintunnus pv on käyttäjän antama ja vastaa liitettä 4.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-06; Liite 4 / pv",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Otsikko 'Pohjavesialue' säilyy; liitteen 4 otsikko on 'Tärkeä vedenhankintaan soveltuva pohjavesialue'.",
       "lainaus": "Pohjavesialue",
-      "tietopohjaviite": "Linjaus L-15; Katja 2 §",
+      "tietopohjaviite": "Linjaus L-15",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti annetaan yläkoodilla sanallinenMaarays sellaisenaan yhtenä määräyksenä; teksti on velvoittava ('ei saa'), joten kyse on määräyksestä eikä suosituksesta.",
+      "lainaus": "Alueella ei saa varastoida pohjavettä pilaavia aineita.",
+      "tietopohjaviite": "Linjaus L-04; Linjaus L-03",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Sanallisen määräyksen pääaihe on pohjaveden suojelu vedenhankinnan turvaamiseksi (vesihuolto).",
+      "lainaus": "pohjavettä pilaavia aineita",
+      "tietopohjaviite": "Koodin kuvaus: vesihuolto; vaiheen 1 vihje",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Geometria on alue, koska kyse on aluemaisesta pohjavesialueesta. Liitteen 4 pv-rivi [alue] vastaa tätä.",
-      "lainaus": "Alueella",
-      "tietopohjaviite": "Katja liite 4 / pv [alue]",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Teksti on velvoittava (\"ei saa\"), joten se on kaavamääräys. Sanallisen määräyksen tyyppi on yläkoodi sanallinenMaarays.",
-      "lainaus": "ei saa varastoida",
-      "tietopohjaviite": "Linjaus L-04",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Sanallisen määräyksen laji on vesihuolto, koska määräys suojaa vedenhankintaan soveltuvaa pohjavettä pilaantumiselta.",
-      "lainaus": "pohjavettä pilaavia aineita",
-      "tietopohjaviite": "Koodin kuvaus: vesihuolto; Katja liite 4 / pv",
+      "vaite": "Toissijainen aihe on ympäristöarvojen (pohjaveden laadun) turvaaminen pilaavien aineiden varastointia rajoittamalla.",
+      "lainaus": "ei saa varastoida pohjavettä pilaavia aineita",
+      "tietopohjaviite": "Koodin kuvaus: ymparistoarvot",
       "varmuus": "keskitaso"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi ymparistoarvot (vrt. esimerkkimuunnos) vesihuollon sijaan tai sen lisäksi.",
-      "miksi_ei_ensisijainen": "Määräys kohdistuu pohjaveden laadun turvaamiseen vedenhankintaa varten (liitteen 4 pv). Vesihuolto kuvaa pääaihetta tarkemmin, ja sääntöpohjainen vaihe ehdotti sitä."
+      "kuvaus": "Sanallisen määräyksen lajiksi vain ymparistoarvot (kuten esimerkissä) tai vain vesihuolto.",
+      "miksi_ei_ensisijainen": "Teksti koskee sekä pohjaveden pilaantumisen estämistä että vedenhankintaan soveltuvan pohjaveden turvaamista; vaiheen 1 vihje on vesihuolto, ja ympäristöarvot täydentää."
      },
      {
-      "kuvaus": "Liitteen 4 otsikko \"Tärkeä vedenhankintaan soveltuva pohjavesialue\".",
-      "miksi_ei_ensisijainen": "Linjauksen L-15 mukaan käyttäjän otsikko säilyy. Liitteen otsikko näkyy perusteluissa."
+      "kuvaus": "Geometriaksi piste (liitteen 4 pv-pisterivi).",
+      "miksi_ei_ensisijainen": "Teksti puhuu alueesta, ja pohjavesialue on tyypillisesti aluemainen osa-alue."
+     },
+     {
+      "kuvaus": "Pohjavesialue aluevarauksena pääkäyttötarkoituksella.",
+      "miksi_ei_ensisijainen": "Koodi pohjavesialue ei kuulu Aluevaraus-hierarkiaan, eikä pääkäyttötarkoitusta voi antaa sille; liite 4 osoittaa osa-alueen."
      }
     ],
     "tulkintakysymykset": [],
@@ -1119,12 +1158,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2418,
-    "output_tokens": 2299,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2251,
+    "output_tokens": 1963,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 19.2,
+   "kesto_s": 17.8,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1158,9 +1197,7 @@
          "rakennusoikeus"
         ],
         "tekstiviitteet": [
-         "Kortteliin saa rakentaa",
-         "k-m² asumista",
-         "k-m² liiketilaa"
+         "Kortteliin saa rakentaa 5 000 k-m² asumista ja 800 k-m² liiketilaa."
         ]
        }
       ],
@@ -1169,59 +1206,59 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko vastaa liitteen 4 vakiomääräystä A Asuntoalue, joten rakenne on asumisenAlue ja lisätietona pääkäyttötarkoitus. Käyttäjän otsikko on sama kuin liitteen 4 otsikko.",
+      "vaite": "Otsikko vastaa vakiomääräysluettelon määräystä A Asuntoalue: asumisenAlue + paakayttotarkoitus.",
       "lainaus": "Asuntoalue",
-      "tietopohjaviite": "Katja liite 4 / A Asuntoalue",
+      "tietopohjaviite": "Liite 4 / A",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue, koska liitteen 4 rivi A Asuntoalue on aluemainen ja teksti koskee korttelia.",
-      "lainaus": "Kortteliin",
-      "tietopohjaviite": "Katja liite 4 / A Asuntoalue [alue]",
+      "vaite": "Geometria on alue, koska liitteen 4 A-rivi pääkäyttötarkoituksineen on aluemainen ja Ryhti edellyttää aluemaiselle kohteelle pääkäyttötarkoitusta tai osa-aluetta.",
+      "lainaus": "",
+      "tietopohjaviite": "Liite 4 / A [alue]; Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Kirjaintunnukseksi säilyy käyttäjän antama A-1.",
+      "vaite": "Kirjaintunnus A-1 säilyy käyttäjän antamana (ratkaistu K14).",
       "lainaus": "",
       "tietopohjaviite": "Linjaus L-06",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti on yhtenä sanallisena määräyksenä. Tyyppi on yläkoodi sanallinenMaarays.",
+      "vaite": "Sanallisen määräyksen tyyppi on yläkoodi sanallinenMaarays (ratkaistu K11).",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-03, Linjaus L-04",
+      "tietopohjaviite": "Linjaus L-04",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen laji on rakennusoikeus, koska teksti osoittaa korttelin rakennusoikeuden käyttötarkoituksittain. Laji korjaa vaiheen 1 R-03-virheen.",
-      "lainaus": "Kortteliin saa rakentaa",
-      "tietopohjaviite": "Koodin kuvaus: rakennusoikeus",
+      "vaite": "Teksti säilyy yhtenä sanallisena määräyksenä sellaisenaan; sanallisen määräyksen laji rakennusoikeus, koska teksti osoittaa käyttötarkoituskohtaisen rakennusoikeuden. Tämä korjaa vaiheen 1 sääntövirheen R-03.",
+      "lainaus": "Kortteliin saa rakentaa 5 000 k-m² asumista ja 800 k-m² liiketilaa.",
+      "tietopohjaviite": "Koodin kuvaus: rakennusoikeus; Ryhti: sanallisen määräyksen laji pakollinen",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Suureita ei anneta, koska tekstissä on kaksi numeroarvoa ja ryhmässä voi olla enintään yksi suure. Arvot jäävät sanalliseen tekstiin.",
-      "lainaus": "k-m² liiketilaa",
-      "tietopohjaviite": "Opas 3.3.9; laadintatilan ohje (useita numeroarvoja)",
+      "vaite": "Suureita ei anneta, koska tekstissä on kaksi numeroarvoa ja ryhmässä voi olla vain yksi suure; arvot jäävät sanalliseen tekstiin.",
+      "lainaus": "5 000 k-m² asumista ja 800 k-m² liiketilaa",
+      "tietopohjaviite": "Ryhti: enintään yksi suure ryhmää kohden (R-04)",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Arvo 5 000 k-m² annetaan suureena sallittuKerrosala.",
-      "miksi_ei_ensisijainen": "Tekstissä on useita numeroarvoja (5 000 k-m² asumista ja 800 k-m² liiketilaa), ja ryhmässä saa olla enintään yksi suure. Jos suureet halutaan, ne jaetaan ryhmiin."
+      "kuvaus": "Useita numeroarvoja: jaetaan ryhmiin tai annetaan toinen arvoista suureena sallittuKerrosala (esim. 5000).",
+      "miksi_ei_ensisijainen": "Ryhmässä voi olla vain yksi suure, eikä tekstiä jaeta itse; kumpaakaan arvoa ei voi perustellusti valita yksin."
      },
      {
-      "kuvaus": "Liiketilan osuus ilmaistaan lisätiedolla kayttotarkoituksenOsuusKerrosalastaK-m2 tai sekoittuneena alueena (asumisenAlue + liikerakennustenAlue).",
-      "miksi_ei_ensisijainen": "Otsikko osoittaa yhden pääkäyttötarkoituksen (asuntoalue). Liiketila on tekstissä rakennusoikeuden osa, ei toinen pääkäyttötarkoitus. Numeroarvoja on useita, joten ne jäävät tekstiin."
+      "kuvaus": "Liiketila omana kaavamääräyksenään liikerakennustenAlue tai lisätietona kayttotarkoituksenOsuusKerrosalastaK-m2.",
+      "miksi_ei_ensisijainen": "Otsikko osoittaa vain asuntoalueen; liiketila on alisteinen kerrosalan osuus, ei toinen pääkäyttötarkoitus, eikä otsikko tai liite 4 osoita lisätietoa. Numeroarvoja on lisäksi useita."
      },
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi lisätään kaupanOhjaus.",
-      "miksi_ei_ensisijainen": "Teksti ei ohjaa vähittäiskauppaa. Se osoittaa liiketilan kerrosalan osana rakennusoikeutta."
+      "kuvaus": "Sanallisen määräyksen lisälaji tontinKaytto.",
+      "miksi_ei_ensisijainen": "Tekstin pääaihe on rakennusoikeuden määrä; yksi laji riittää."
      }
     ],
     "tulkintakysymykset": [],
     "ratkaistut_kysymykset": [],
-    "kokonaisvarmuus": "keskitaso"
+    "kokonaisvarmuus": "korkea"
    }
   },
   "8ae5850b36a55bfe": {
@@ -1231,11 +1268,11 @@
    "stop_reason": "end_turn",
    "kaytto": {
     "input_tokens": 1573,
-    "output_tokens": 1556,
-    "cache_read_input_tokens": 50618,
+    "output_tokens": 1469,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 14.0,
+   "kesto_s": 12.9,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1252,40 +1289,34 @@
     ],
     "perustelut": [
      {
-      "vaite": "Yksikkö on yleismääräys, joka koskee koko kaava-aluetta. Siinä ei ole pääkäyttötarkoitusta, osa-aluetta eikä geometriaa.",
+      "vaite": "Yksikkö on yleismääräys, joka koskee koko kaava-aluetta. Ryhmätyyppi on yleismaarays, eikä sillä ole geometriaa, pääkäyttötarkoitusta eikä osa-aluetta.",
       "lainaus": "",
-      "tietopohjaviite": "Opas 3.2.1; vaihe 1: YLEISMÄÄRÄYS-lohko",
+      "tietopohjaviite": "Kaavatietomalli: yleismääräysryhmä; Ryhti: yleismääräysryhmässä ei pääkäyttötarkoitusta eikä osa-aluetta",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Koko teksti on velvoittamaton, eikä siinä ole velvoittavaa ilmausta. Siksi se ehdotetaan kaavasuositukseksi, ja K13 ratkaistaan valinnalla suositus.",
+      "vaite": "Kappale on kokonaan velvoittamaton, joten se on kaavasuositus. K13 ratkaistaan valinnalla suositus, ja teksti siirtyy sellaisenaan kaavasuositukseksi.",
       "lainaus": "suositellaan",
-      "tietopohjaviite": "Laadintatila: Kaavasuositus (K13); ehdoton sääntö 9",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus on ei-velvoittava ohje; laadintaohje K13",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti siirtyy suositukseksi sellaisenaan ja muuttamattomana.",
-      "lainaus": "Rakennuksissa suositellaan uusiutuvan energian käyttöä.",
-      "tietopohjaviite": "Ehdoton sääntö 1",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Kun teksti siirtyy suositukseksi, ryhmään ei jää sanallista määräystä. Vaiheen 1 sääntöhuomio R-03 (puuttuva sanallisen määräyksen laji) ei siksi enää koske ryhmää.",
+      "vaite": "Sanallista määräystä ei jää, joten sääntö R-03 (puuttuva sanallisen määräyksen laji) ei enää koske ryhmää.",
       "lainaus": "",
-      "tietopohjaviite": "Vaihe 1: R-03; Linjaus L-04",
-      "varmuus": "keskitaso"
+      "tietopohjaviite": "Ryhti: sanallisen määräyksen laji vaaditaan vain sanalliselta määräykseltä",
+      "varmuus": "korkea"
      },
      {
-      "vaite": "Otsikko säilyy käyttäjän antamana. Kirjaintunnusta ei anneta, koska kyseessä on yleismääräys eikä liitteen 4 vakiomääräys.",
+      "vaite": "Otsikko ja tunnukseton muoto säilyvät käyttäjän antamina, koska yleismääräyksellä ei ole vastinetta vakiomääräysluettelossa.",
       "lainaus": "Energiaratkaisut",
-      "tietopohjaviite": "Linjaus L-15; Linjaus L-06; laadintatila: Kirjaintunnus",
+      "tietopohjaviite": "Linjaukset L-15 ja L-06",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Teksti säilyisi sanallisena määräyksenä (sanallinenMaarays, linjaus L-04), ja sen lajeiksi tulisivat ilmastonmuutos ja rakentamistapa.",
-      "miksi_ei_ensisijainen": "Teksti on kokonaan velvoittamaton (\"suositellaan\"). Laadintaohjeen mukaan avoin K13 ratkaistaan tällöin valinnalla suositus. Jos laatija haluaa velvoittavan määräyksen, hän voi itse muuttaa tekstiä ja valita määräyksen."
+      "kuvaus": "Teksti säilyy sanallisena määräyksenä (sanallinenMaarays, L-04), ja sen lajeina ovat ilmastonmuutos ja rakentamistapa.",
+      "miksi_ei_ensisijainen": "Tekstissä ei ole velvoittavaa ilmausta, vain \"suositellaan\". Kaavatietomallin mukaan ei-velvoittava ohje on kaavasuositus."
      }
     ],
     "tulkintakysymykset": [],
@@ -1293,8 +1324,8 @@
      {
       "tunnus": "u012-K13",
       "valinta": "suositus",
-      "peruste": "Koko kappale on velvoittamaton, eikä siinä ole velvoittavaa ilmausta (tulee, on, ei saa). Laadintatilan ohjeen mukaan K13 ratkaistaan tällöin valinnalla suositus.",
-      "lainaus": "suositellaan"
+      "peruste": "Kappale on kokonaan velvoittamaton, eikä siinä ole velvoittavaa ilmausta. Laadintaohjeen mukaan K13 ratkaistaan tällöin valinnalla suositus.",
+      "lainaus": "Rakennuksissa suositellaan uusiutuvan energian käyttöä."
      }
     ],
     "kokonaisvarmuus": "korkea"
@@ -1306,12 +1337,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 1917,
-    "output_tokens": 1292,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 1930,
+    "output_tokens": 1254,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 11.5,
+   "kesto_s": 10.4,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1342,8 +1373,7 @@
         "arvo": "Alueelle ei saa sijoittaa virkistyskäyttöä haittaavaa rakentamista.",
         "lisatiedot": [],
         "sanallisen_lajit": [
-         "virkistys",
-         "rakentamismaarays"
+         "virkistys"
         ],
         "tekstiviitteet": [
          "Alueelle ei saa sijoittaa virkistyskäyttöä haittaavaa rakentamista."
@@ -1355,50 +1385,50 @@
     ],
     "perustelut": [
      {
-      "vaite": "Merkintä vastaa liitteen 4 vakiomääräystä V Virkistysalue: virkistysalue + paakayttotarkoitus. Otsikko ja tunnus vastaavat liitettä.",
+      "vaite": "Merkintä vastaa vakiomääräysluettelon määräystä V Virkistysalue: virkistysalue + paakayttotarkoitus. Käyttäjän otsikko ja tunnus vastaavat luetteloa.",
       "lainaus": "Virkistysalue",
-      "tietopohjaviite": "Katja liite 4 / V",
+      "tietopohjaviite": "Liite 4 / V",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue, koska kyseessä on aluevaraus ja otsikko on 'alue'.",
-      "lainaus": "Virkistysalue",
-      "tietopohjaviite": "Katja liite 4 / V [alue]",
+      "vaite": "Pääkäyttötarkoitus annetaan aluevarauskoodille virkistysalue; ryhmällä on kirjaintunnus V, kuten Ryhti edellyttää.",
+      "lainaus": "",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen tyyppi on yläkoodi sanallinenMaarays linjauksen mukaisesti.",
+      "vaite": "Geometria on alue: otsikko ja teksti puhuvat alueesta, ja liitteen 4 V-rivi on aluemainen.",
+      "lainaus": "Alueelle",
+      "tietopohjaviite": "Liite 4 / V [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti on yksi sanallinen määräys yläkoodilla sanallinenMaarays.",
       "lainaus": "",
       "tietopohjaviite": "Linjaus L-04",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen pääaihe on virkistyskäytön turvaaminen.",
-      "lainaus": "virkistyskäyttöä haittaavaa",
+      "vaite": "Sanallisen määräyksen laji on virkistys, koska teksti suojaa alueen virkistyskäyttöä.",
+      "lainaus": "virkistyskäyttöä haittaavaa rakentamista",
       "tietopohjaviite": "Koodin kuvaus: virkistys",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti rajoittaa rakentamista alueella, joten toiseksi lajiksi rakentamismaarays.",
-      "lainaus": "ei saa sijoittaa virkistyskäyttöä haittaavaa rakentamista",
-      "tietopohjaviite": "Koodin kuvaus: rakentamismaarays (sanallisen määräyksen laji)",
-      "varmuus": "keskitaso"
-     },
-     {
-      "vaite": "Teksti on velvoittava ('ei saa'), joten kyseessä on kaavamääräys eikä suositus.",
-      "lainaus": "ei saa",
-      "tietopohjaviite": "Ohje: velvoittava ilmaus → kaavamääräys",
+      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä kaavasuositus.",
+      "lainaus": "ei saa sijoittaa",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Pelkkä sanallisen määräyksen laji virkistys ilman rakentamismaarays-lajia.",
-      "miksi_ei_ensisijainen": "Teksti koskee nimenomaan rakentamisen rajoittamista, joten rakentamismaarays kuvaa toista pääaihetta; laatija voi poistaa sen tarvittaessa."
+      "kuvaus": "Lisäksi sanallisen määräyksen laji rakentamismaarays tai rakentamistapa.",
+      "miksi_ei_ensisijainen": "Teksti ei säädä rakentamisen tapaa, vaan rajoittaa virkistyskäyttöä haittaavaa rakentamista; pääaihe on virkistys."
      },
      {
-      "kuvaus": "Geometria piste (liitteen 4 V-rivi pistemäisenä).",
-      "miksi_ei_ensisijainen": "Otsikko 'alue' ja aluevarauksen rakenne viittaavat aluemaiseen kohteeseen; pistemerkinnässä ei olisi pääkäyttötarkoitusta."
+      "kuvaus": "Pistemäinen V-merkintä (liite 4, piste: virkistysalue ilman pääkäyttötarkoitusta).",
+      "miksi_ei_ensisijainen": "Teksti viittaa alueeseen (\"Alueelle\"), joten aluemainen aluevaraus on luontevampi."
      }
     ],
     "tulkintakysymykset": [],
@@ -1412,12 +1442,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 1993,
-    "output_tokens": 1585,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 1990,
+    "output_tokens": 1570,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 13.4,
+   "kesto_s": 13.0,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1448,8 +1478,9 @@
         "arvo": "Alue on varattu melun ja pölyn torjuntaan. Puusto tulee säilyttää peitteisenä.",
         "lisatiedot": [],
         "sanallisen_lajit": [
+         "ymparistohairiot",
          "melu",
-         "ymparistohairiot"
+         "luontoarvot"
         ],
         "tekstiviitteet": [
          "Alue on varattu melun ja pölyn torjuntaan.",
@@ -1462,50 +1493,66 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 vakiomääräystä EV Suojaviheralue; rakenne suojaviheralue + paakayttotarkoitus.",
+      "vaite": "Merkintä vastaa vakiomääräysluettelon riviä EV Suojaviheralue: suojaviheralue + paakayttotarkoitus. Otsikko ja tunnus vastaavat luetteloa.",
       "lainaus": "Suojaviheralue",
-      "tietopohjaviite": "Katja liite 4 / EV",
+      "tietopohjaviite": "Liite 4 / EV",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue: liitteen 4 EV-alueriviä vastaava aluevaraus, ja teksti puhuu alueesta.",
-      "lainaus": "Alue on varattu",
-      "tietopohjaviite": "Katja liite 4 / EV [alue]",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Sanallinen teksti annetaan yläkoodilla sanallinenMaarays.",
+      "vaite": "Geometria on alue, kuten liitteen 4 EV-rivillä ja aluevarauksella.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-04",
+      "tietopohjaviite": "Liite 4 / EV [alue]",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Pääaihe on melun torjunta: sanallisen määräyksen laji melu.",
+      "vaite": "Pääkäyttötarkoitus annetaan aluevaraukselle; ryhmällä on kirjaintunnus EV.",
+      "lainaus": "",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti on yhtenä sanallisena määräyksenä yläkoodilla sanallinenMaarays.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-03, Linjaus L-04",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Pääaihe on melun ja pölyn torjunta. Pöly on yleinen ympäristöhäiriö, jolle ei ole omaa lajia, joten ensisijainen laji on ymparistohairiot.",
       "lainaus": "melun ja pölyn torjuntaan",
-      "tietopohjaviite": "Koodin kuvaus: melu",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Pölyn torjunta on yleinen ympäristöhäiriö, jolle ei ole omaa alakoodia: laji ymparistohairiot.",
-      "lainaus": "pölyn torjuntaan",
       "tietopohjaviite": "Koodin kuvaus: ymparistohairiot",
       "varmuus": "keskitaso"
      },
      {
-      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä suositus; K13 ei nouse.",
+      "vaite": "Melun torjunta on mainittu tekstissä erikseen, joten lajiksi annetaan melu.",
+      "lainaus": "melun",
+      "tietopohjaviite": "Koodin kuvaus: melu",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Puuston säilyttämistä koskeva velvoite luokitellaan lajiin luontoarvot.",
       "lainaus": "Puusto tulee säilyttää peitteisenä.",
-      "tietopohjaviite": "Laadintaohje: velvoittava ilmaus",
+      "tietopohjaviite": "Koodin kuvaus: luontoarvot",
+      "varmuus": "keskitaso"
+     },
+     {
+      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä suositus; K13:a ei nosteta.",
+      "lainaus": "tulee säilyttää",
+      "tietopohjaviite": "Laadintaohje: K13",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Sanallisen määräyksen lajiksi lisäksi maisema tai luontoarvot puuston säilyttämisen vuoksi.",
-      "miksi_ei_ensisijainen": "Peitteisen puuston säilyttäminen palvelee tekstissä suojavaikutusta (melu ja pöly), ei ensisijaisesti maisema- tai luontoarvoja; lajit pidetään pääaiheissa."
+      "kuvaus": "Pelkkä melu sanallisen määräyksen lajiksi (vaiheen 1 vihje).",
+      "miksi_ei_ensisijainen": "Teksti käsittelee myös pölyä, joka kuuluu yleisiin ympäristöhäiriöihin. Melu on kuitenkin mukana toisena lajina."
      },
      {
-      "kuvaus": "Lisätieto meluntorjuntatarve suojaviheraluemääräykselle.",
-      "miksi_ei_ensisijainen": "Liitteen 4 EV-rivi ei sisällä lisätietoa, eikä otsikossa ole sitä vastaavaa määrettä; tekstin perusteella ei lisätä valinnaisia lisätietoja."
+      "kuvaus": "Laji maisema puuston peitteisyyden perusteella.",
+      "miksi_ei_ensisijainen": "Puuston peitteisyys palvelee tekstin mukaan häiriöiden torjuntaa eikä maisema-arvoja. Suositus on enintään kolme lajia."
+     },
+     {
+      "kuvaus": "Lisätieto meluntorjuntatarve.",
+      "miksi_ei_ensisijainen": "Liitteen 4 EV-rivi tai otsikko ei osoita sitä, eikä lisätietoa lisätä tulkinnan perusteella."
      }
     ],
     "tulkintakysymykset": [],
@@ -1519,12 +1566,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2028,
-    "output_tokens": 1805,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2031,
+    "output_tokens": 1929,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 14.7,
+   "kesto_s": 15.8,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1560,7 +1607,7 @@
          "pyoraily"
         ],
         "tekstiviitteet": [
-         "joukkoliikenteen ja pyöräilyn yhteydet"
+         "Alueen suunnittelussa on otettava huomioon joukkoliikenteen ja pyöräilyn yhteydet."
         ]
        }
       ],
@@ -1569,34 +1616,34 @@
     ],
     "perustelut": [
      {
-      "vaite": "Merkintä vastaa liitteen 4 vakiomääräystä L Liikennealue: liikennealue + paakayttotarkoitus. Otsikko ja kirjaintunnus ovat samat kuin liitteessä 4.",
+      "vaite": "Otsikko vastaa vakiomääräysluettelon riviä L Liikennealue: liikennealue + paakayttotarkoitus; otsikko ja tunnus ovat samat kuin luettelossa.",
       "lainaus": "Liikennealue",
-      "tietopohjaviite": "Katja liite 4 / L",
+      "tietopohjaviite": "Liite 4 / L",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue: liitteen 4 L-rivi on aluemainen, ja määräys koskee aluetta.",
-      "lainaus": "Alueen suunnittelussa",
-      "tietopohjaviite": "Katja liite 4 / L [alue]",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Koko teksti on yksi sanallinen määräys yläkoodilla sanallinenMaarays.",
+      "vaite": "Pääkäyttötarkoitus annetaan aluevarauskoodille liikennealue; ryhmällä on kirjaintunnus L, kuten Ryhti edellyttää.",
       "lainaus": "",
-      "tietopohjaviite": "Linjaus L-03 ja Linjaus L-04",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus ja kirjaintunnus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti on velvoittava (\"on otettava huomioon\"), joten se on kaavamääräys eikä suositus.",
-      "lainaus": "on otettava huomioon",
-      "tietopohjaviite": "Ohje 9: velvoittava ilmaus",
+      "vaite": "Geometria on alue, koska liitteen 4 L-rivi aluevarauksena on aluemainen ja teksti puhuu alueesta.",
+      "lainaus": "Alueen suunnittelussa",
+      "tietopohjaviite": "Liite 4 / L [alue]",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen laji liikenne: teksti käsittelee liikenneyhteyksiä.",
+      "vaite": "Teksti on yksi sanallinen määräys yläkoodilla sanallinenMaarays.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-03 ja L-04",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Sanallisen määräyksen laji liikenne: teksti käsittelee alueen liikenneyhteyksiä.",
       "lainaus": "yhteydet",
       "tietopohjaviite": "Koodin kuvaus: liikenne",
-      "varmuus": "korkea"
+      "varmuus": "keskitaso"
      },
      {
       "vaite": "Sanallisen määräyksen laji joukkoliikenne.",
@@ -1605,20 +1652,26 @@
       "varmuus": "korkea"
      },
      {
-      "vaite": "Sanallisen määräyksen laji pyöräily.",
-      "lainaus": "pyöräilyn yhteydet",
+      "vaite": "Sanallisen määräyksen laji pyoraily.",
+      "lainaus": "pyöräilyn",
       "tietopohjaviite": "Koodin kuvaus: pyoraily",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Teksti on velvoittava, joten se on kaavamääräys eikä suositus.",
+      "lainaus": "on otettava huomioon",
+      "tietopohjaviite": "Kaavatietomalli: kaavasuositus",
       "varmuus": "korkea"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Lisätään sanallisen määräyksen lajiksi suunnittelumaarays, koska teksti koskee alueen suunnittelua.",
-      "miksi_ei_ensisijainen": "Lajeja suositellaan enintään kolme. Tekstin pääaiheet ovat liikenne, joukkoliikenne ja pyöräily."
+      "kuvaus": "Pistemäinen liikennealue (liite 4 L [piste]) ilman pääkäyttötarkoitusta.",
+      "miksi_ei_ensisijainen": "Teksti puhuu alueen suunnittelusta, joten kohde on aluevaraus."
      },
      {
-      "kuvaus": "Käytetään sanallisen määräyksen lajina kevytLiikenne-koodia pyoraily-koodin sijaan.",
-      "miksi_ei_ensisijainen": "Teksti mainitsee nimenomaan pyöräilyn, joten tarkempi koodi pyoraily kuvaa sitä paremmin."
+      "kuvaus": "Sanallisen määräyksen laji suunnittelumaarays tai kevytLiikenne lajin liikenne sijaan.",
+      "miksi_ei_ensisijainen": "Suositus on enintään kolme lajia. Pääaiheet ovat liikenne, joukkoliikenne ja pyöräily. kevytLiikenne on päällekkäinen lajin pyoraily kanssa."
      }
     ],
     "tulkintakysymykset": [],
@@ -1632,12 +1685,12 @@
    "malli": "claude-opus-5-5",
    "stop_reason": "end_turn",
    "kaytto": {
-    "input_tokens": 2443,
-    "output_tokens": 2452,
-    "cache_read_input_tokens": 50618,
+    "input_tokens": 2135,
+    "output_tokens": 1998,
+    "cache_read_input_tokens": 51382,
     "cache_creation_input_tokens": 0
    },
-   "kesto_s": 22.2,
+   "kesto_s": 20.8,
    "varoitukset": [],
    "vastaus": {
     "ryhmat": [
@@ -1703,54 +1756,50 @@
     ],
     "perustelut": [
      {
-      "vaite": "Otsikko vastaa liitteen 4 vakiomääräystä T Teollisuus- ja varastoalue: teollisuusalue + varastoalue, kumpikin pääkäyttötarkoituksena. Käyttäjän otsikko ja tunnus ovat samat kuin liitteessä 4.",
+      "vaite": "Otsikko ja tunnus vastaavat liitteen 4 määräystä T Teollisuus- ja varastoalue: teollisuusalue + varastoalue, kumpikin pääkäyttötarkoituksella.",
       "lainaus": "Teollisuus- ja varastoalue",
-      "tietopohjaviite": "Katja liite 4 / T",
+      "tietopohjaviite": "Liite 4 / T",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Geometria on alue: tekstissä puhutaan alueesta, ja tehokkuusluku koskee aluetta. Liitteen 4 piste-T ei sovellu, koska pistekohde ei voi saada pääkäyttötarkoitusta.",
-      "lainaus": "Alueen tehokkuusluku",
-      "tietopohjaviite": "Katja liite 4 / T [alue]; Opas 3.3.1",
+      "vaite": "Pääkäyttötarkoitus annetaan kummallekin aluevaraukselle omana kaavamääräyksenään, koska Ryhti sallii yhden pääkäyttötarkoituksen kaavamääräystä kohden.",
+      "lainaus": "",
+      "tietopohjaviite": "Ryhti: pääkäyttötarkoitus",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Tekstin ainoa numeroarvo annetaan suureellisena määräyksenä tehokkuusluku, ja arvo on 0,5 sellaisenaan.",
+      "vaite": "Kirjaintunnus T säilyy käyttäjän antamana ja vastaa liitettä 4.",
+      "lainaus": "",
+      "tietopohjaviite": "Linjaus L-06",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Geometria on alue, koska liitteen 4 aluevarausrivi T on aluemainen ja ryhmällä on pääkäyttötarkoitus.",
+      "lainaus": "Alueen",
+      "tietopohjaviite": "Liite 4 / T [alue]",
+      "varmuus": "korkea"
+     },
+     {
+      "vaite": "Tekstin ainoa numeroarvo annetaan suureena tehokkuusluku arvolla 0,5.",
       "lainaus": "e=0,5",
-      "tietopohjaviite": "Koodin kuvaus: tehokkuusluku; Opas 3.3.9",
+      "tietopohjaviite": "Koodin kuvaus: tehokkuusluku",
       "varmuus": "korkea"
      },
      {
-      "vaite": "Teksti säilyy sanallisena määräyksenä sellaisenaan. Linjauksen L-04 mukaan tyyppi on yläkoodi sanallinenMaarays, ja laji on rakennusoikeus, koska teksti määrää alueen rakentamistehokkuuden.",
+      "vaite": "Teksti säilyy sellaisenaan sanallisena määräyksenä (yläkoodi L-04 mukaan), lajina rakennusoikeus, mikä korjaa vaiheen 1 sääntövirheen R-03.",
       "lainaus": "Alueen tehokkuusluku on e=0,5.",
-      "tietopohjaviite": "Linjaus L-04; Koodin kuvaus: rakennusoikeus",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "Kirjaintunnus T on käyttäjän antama ja sama kuin liitteessä 4.",
-      "lainaus": "",
-      "tietopohjaviite": "Linjaus L-06; Katja liite 4 / T",
-      "varmuus": "korkea"
-     },
-     {
-      "vaite": "R-15-varoitus ei sovellu. Koodiyhdistelmä on liitteen 4 T-rivin mukainen, joten liitteen otsikkoa saa käyttää. Suure laajentaa tietosisältöä, ja Katja 2 § sallii sen.",
-      "lainaus": "",
-      "tietopohjaviite": "Opas 3.1.1; Katja 2 §; Linjaus L-15",
+      "tietopohjaviite": "Linjaus L-04; Ryhti: sanallisen määräyksen laji",
       "varmuus": "keskitaso"
      }
     ],
     "vaihtoehdot": [
      {
-      "kuvaus": "Tehokkuusluvulle lisätieto paakayttotarkoitus, jotta R-08-sääntö täyttyisi.",
-      "miksi_ei_ensisijainen": "Pääkäyttötarkoituksen voi antaa vain aluevarauskoodille. Suureellinen määräys on yksinkertainen (opas 3.3.9), ja vastaavassa esimerkissä suure on ilman lisätietoa. R-08 kannattaa tarkistaa käsin."
+      "kuvaus": "Pelkkä suure ilman sanallista määräystä.",
+      "miksi_ei_ensisijainen": "Käyttäjän teksti on oikeusvaikutteista sisältöä ja säilytetään sellaisenaan; suure luokittelee sen rakenteisesti."
      },
      {
-      "kuvaus": "Numeroarvo jätetään vain sanalliseen tekstiin eikä suuretta anneta.",
-      "miksi_ei_ensisijainen": "Laadintatilassa tekstin yksi numeroarvo annetaan suureena. R-18 huomauttaa päällekkäisyydestä, mutta tekstiä ei muuteta, joten laatija päättää, poistetaanko arvo tekstistä."
-     },
-     {
-      "kuvaus": "Sanallisen määräyksen lajiksi rakentamismaarays tai tontinKaytto.",
-      "miksi_ei_ensisijainen": "Teksti koskee rakentamisen tehokkuutta eli rakennusoikeutta, ei rakentamistapaa eikä tontin käyttöä."
+      "kuvaus": "Sanallisen määräyksen lajiksi suunnittelumaarays tai rakentamismaarays.",
+      "miksi_ei_ensisijainen": "Teksti koskee vain rakennustehokkuutta, joten rakennusoikeus kuvaa aihetta parhaiten."
      }
     ],
     "tulkintakysymykset": [],

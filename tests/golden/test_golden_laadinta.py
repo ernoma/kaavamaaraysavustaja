@@ -2,7 +2,10 @@
 
 The expected results are developer drafts (``tila: vahvistamaton``) and the texts are
 synthetic; the user's real examples (docs/kayttajan_tehtavat.md T-02) replace or complement
-them. The hybrid gate replays ``tests/recorded_llm/laadinta_claude.json`` (no network, no SDK).
+them. The hybrid test replays ``tests/recorded_llm/laadinta_claude.json`` (no network, no SDK)
+and checks only that the texts are the user's, every unit has a response and the Ryhti JSON
+passes the schema: the language model's results have no thresholds (the user's decision
+6.12.2026; tools/evaluate.py --laadinta reports them).
 """
 
 import sys
@@ -83,20 +86,9 @@ def hybrid(kb):
     return ev.hybrid(kb, provider, model, Budget(None), ev.DRAFTING_SETS)
 
 
-def test_hybrid_drafting_gate(kb, hybrid, rule_based):
+def test_hybrid_drafting_replay(kb, hybrid):
     projects, evaluations = hybrid
-    e, r = combine(evaluations), combine(rule_based[1])
-    m = e.metrics()
-    assert e.unmatched == []
-    assert m["rakenteen osuvuus"] == (13, 13)
-    # Phase 3a results (docs/vaihe3a_raportti.md): 15/16 accepted as such, all high ones correct.
-    assert m["hyväksytään sellaisenaan (ehdokas ja oikein)"][0] >= 15
-    hit, total = m["korkean varmuuden ehdotuksista oikein"]
-    assert hit == total and total >= 15
-    assert e.f1_scores()["sanallisen määräyksen lajit"][2] >= r.f1_scores()["sanallisen määräyksen lajit"][2]
-    lines = "\n".join(ev.drafting_lines(projects))
-    assert "K13: suositus oikein (maarays / suositus) | 3/3" in lines
-    assert "suure tunnistettu arvoineen | 3/3" in lines
+    assert combine(evaluations).unmatched == []
     _texts_are_the_users(projects)
     for project in projects:
         step = next(s for s in project.provenance if s.step == "kielimalli")

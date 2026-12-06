@@ -1,9 +1,11 @@
-"""Golden test data v2 (107 units): quality gates for the rule-based and the hybrid conversion.
+"""Golden test data v2 (107 units): the rule-based quality gate and the hybrid replay.
 
-The hybrid gate replays the responses recorded from a live Claude run
-(``tests/recorded_llm/golden_v2_claude.json``), so CI needs no network and no SDK. The
-expected results are drafts (``tila: vahvistamaton``); the thresholds are the phase 2 results,
-and a change that lowers them must be justified (plan 10.4).
+The hybrid tests replay the responses recorded from a live Claude run
+(``tests/recorded_llm/golden_v2_claude.json``), so CI needs no network and no SDK. They check
+only what does not depend on the model's judgement: every unit has a recorded response, the
+text of the plan in force is unchanged (R-19) and the Ryhti JSON passes the schema. The
+language model's results have no thresholds (the user's decision 6.12.2026); tools/evaluate.py
+reports them. The expected results are drafts (``tila: vahvistamaton``).
 """
 
 import sys
@@ -112,32 +114,14 @@ def test_hybrid_uses_recorded_responses_for_every_unit(hybrid):
     for project in projects:
         step = next(s for s in project.provenance if s.step == "kielimalli")
         assert step.details["virheita"] == 0
-        # Prompts v3 (ADR-0017): the VOOKA request is identical to v2 (tests/unit/test_prompts.py),
-        # so the responses recorded with v2 replay as such.
+        # The responses were recorded with the active prompt (v5, ADR-0024).
         assert step.details["kehote"] == "prompts/v5 v5"
 
 
-def test_hybrid_quality_gate(hybrid, rule_based):
+def test_hybrid_replay_covers_the_test_data(hybrid):
+    """No thresholds on the model's results (the user's decision 6.12.2026): every expected unit
+    is found and the text is untouched."""
     _, evaluations = hybrid
     e = combine(evaluations)
-    r = combine(rule_based[1])
-    m, rm = e.metrics(), r.metrics()
     assert e.unmatched == []
     assert e.text_changes == 0
-    assert m["ryhmätyyppi oikein"] == (107, 107)
-    # The hybrid must not be worse than the rule-based conversion.
-    assert m["rakenteen osuvuus"][0] >= rm["rakenteen osuvuus"][0]
-    assert (
-        m["hyväksytään sellaisenaan (ehdokas ja oikein)"][0]
-        > rm["hyväksytään sellaisenaan (ehdokas ja oikein)"][0]
-    )
-    assert e.f1_scores()["sanallisen määräyksen lajit"][2] >= r.f1_scores()["sanallisen määräyksen lajit"][2]
-    assert m["tunnetuista kysymyksistä tunnistettu"][0] >= rm["tunnetuista kysymyksistä tunnistettu"][0]
-    # Phase 2 results with kehote v2 (docs/vaihe2_raportti.md); plan 2.3 targets in comments.
-    assert m["hyväksytään sellaisenaan (ehdokas ja oikein)"][0] >= 84  # ≥ 70 % of 107 = 75
-    hit, total = m["korkean varmuuden ehdotuksista oikein"]
-    assert hit == total and total >= 46  # ≥ 98 %
-    assert m["tunnetuista kysymyksistä tunnistettu"][0] >= 81  # ≥ 90 % of 86 = 78
-    assert m["rakenteen osuvuus"][0] >= 88
-    assert e.f1_scores()["lisätiedot"][2] >= 0.94
-    assert e.f1_scores()["sanallisen määräyksen lajit"][2] >= 0.84
