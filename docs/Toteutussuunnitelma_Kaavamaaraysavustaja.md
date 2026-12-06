@@ -865,6 +865,8 @@ Vaihe 4 hyödyntää Tampereen voimassa olevien yleiskaavojen vektoriaineistoa.
 
 Arviointi ajetaan aina, kun tietopaketti, säännöt, kehotteet, malli tai toimittaja muuttuu. Tulokset tallennetaan versioittain. **Uusi malli tai toimittaja otetaan käyttöön vain, jos mittarit eivät heikkene sovittuja rajoja enempää.** Tämä on myös Claude–Mistral-vaihdon hyväksymiskriteeri.
 
+**Käyttäjän linjaus 6.12.2026:** CI:n testit eivät aseta kielimallin tuloksille raja-arvoja. Ne tarkistavat tallenteiden toistosta vain tekstin koskemattomuuden (R-19), Ryhti-skeeman ja sen, että jokaiselle yksikölle on vastaus. Mittarit raportoidaan (`tools/evaluate.py`), ja niistä päättää käyttäjä. Kaavamääräysryhmien kelpoisuus varmistetaan mekaanisilla, Ryhdin validointisääntöihin perustuvilla säännöillä (ADR-0024). Sääntöpohjaisen muunnoksen raja-arvot jäävät, koska ne ovat deterministisiä.
+
 ---
 
 ## 11 Muutoksiin varautuminen

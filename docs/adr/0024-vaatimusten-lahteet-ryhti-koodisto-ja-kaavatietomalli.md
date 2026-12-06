@@ -192,7 +192,7 @@ Syke ei hylännyt yhtään muotoa, jota avustaja tuottaa oletuksena.
 4. **Kehote v5:** rooli *Ryhti-tietomallin ja kansallisten kaavoituksen koodistojen
    asiantuntija*, vaatimusten lähteet, kontekstin sääntötiivistelmä Ryhdin, koodistojen ja
    kaavatietomallin mukaan, vakiomääräysluettelo ehdotusten lähteeksi ja laadintaohje.
-   Tallenteiden uusinta: luku *Seuraukset*.
+   Tallenteet äänitettiin uudelleen 6.12.2026 (luku *Seuraukset*).
 5. **Testit:** säännöt, ristiriidat, telakan näkymät, raportti, CSV ja Syken vertailu
    (`tests/unit/test_rules.py`, `test_conflicts.py`); QGIS-savutesti tarkistaa
    ristiriitailmoituksen Muokkaa-välilehdellä.
@@ -209,12 +209,22 @@ Syke ei hylännyt yhtään muotoa, jota avustaja tuottaa oletuksena.
 
 ## Seuraukset
 
-- **Arviointi ennen ja jälkeen** (`tools/evaluate.py`, sääntöpohjainen ja tallennetut
+- **Arviointi ennen ja jälkeen** (`tools/evaluate.py`, sääntöpohjainen ja v4:n tallennetut
   vastaukset): mittarit eivät muuttuneet. VOOKA-testiaineisto: rakenteen osuvuus 47/93
   sääntöpohjaisesti, hyväksyttävissä sellaisenaan 36/107, korkean varmuuden ehdotuksista oikein
   6/6; laadinta 13/13 ja 7/16. Sääntötulokset muuttuivat (VOOKA, sääntöpohjainen): R-09 virheet
   41 → 12 (vain tyhjät ryhmät), R-08 huomiot 1 → 30 (geometria tuntematon), R-12 huomiot 12 → 0,
   R-15 23 → 0 ja R-18 14 → 0. Tallennetuilla vastauksilla yksi ristiriita (RK-04).
+- **Kehotteen v5 tallenteet** (äänitetty 6.12.2026 käyttäjän hyväksynnällä, 9,24 $: VOOKA 98
+  kutsua 8,09 $, laadinta 16 kutsua 1,15 $). Laadinta: mittarit ennallaan, sanallisen
+  määräyksen lajien F1 0,90 → 0,92. VOOKA (v4 → v5): rakenne oikein 88 → 85/93, hyväksytään
+  sellaisenaan 84 → 78/107, korkean varmuuden ehdotukset oikein 46/46, lisätietojen F1
+  0,95 → 0,93 ja sanallisen määräyksen lajien F1 0,85 → 0,88. Osa eroista on kielimallin
+  vaihtelua. Neljässä yksikössä malli jätti geometrian auki (K8), kun pyynnössä oli uusi
+  R-08:n huomio tuntemattomasta geometriasta. Käyttäjän linjaus 6.12.2026: CI ei aseta
+  kielimallin tuloksille raja-arvoja, eikä kielimallityötä jatketa ilman käyttäjän pyyntöä.
+  Hybridin testit tarkistavat vain tekstin koskemattomuuden, skeeman ja sen, että jokaiselle
+  yksikölle on vastaus.
 - **Otsikot**: ryhmä ilman sanallista määräystä säilyttää lähteen otsikon (L-15 `lahde`), esim.
   *Hautausmaa* (ennen *Hautausmaa-alue*) ja *110-400 kv sähkölinja* (ennen *Sähkölinja tai muu
   voimajohto*); kielimallin rakenteella myös *Erityistoimintojen alue* (ennen *Erityisalue*).
