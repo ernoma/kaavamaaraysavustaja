@@ -84,6 +84,7 @@ HAND_MAINTAINED = [
     PRICING_FILE,
 ]
 SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita")
+ARHO_NOTE = "arho"  # Arho-huomio: only plan-level rules (kaavan_saannot, ADR-0025)
 CONFLICT = "ristiriita"
 CONFLICT_KEYS = {"tunnus", "otsikko", "kuvaus", "saanto", "tapaus", "ryhti", "koodisto", "avustaja", "viesti"}
 PROMPT_PLACEHOLDERS = [
@@ -141,6 +142,7 @@ HEADER_MARKER = "otsikkotason koodi"
 SHEETS = {"Asemakaava": "asemakaava", "Yleiskaava": "yleiskaava", "Maakuntakaava": "maakuntakaava"}
 
 SCHEMA_ROOTS = [
+    "Plan",  # the whole plan from spatial data (ADR-0025)
     "PlanRegulationGroup",
     "PlanRegulation",
     "AdditionalInformation",
@@ -927,6 +929,20 @@ def check_hand_maintained(relative: str, data: Any) -> None:
             for case, severity in (rule.get("tapaukset") or {}).items():
                 if severity not in SEVERITIES:
                     fail(f"{rule.get('tunnus')}: alatapauksen {case} vakavuus {severity!r}")
+        plan_ids = [rule.get("tunnus") for rule in data.get("kaavan_saannot") or []]
+        if len(plan_ids) != len(set(plan_ids)) or set(plan_ids) & set(ids) or None in plan_ids:
+            fail("kaavan_saannot: tunnisteet puuttuvat tai toistuvat")
+        for rule in data.get("kaavan_saannot") or []:
+            if rule.get("vakavuus") not in (*SEVERITIES, ARHO_NOTE) or not rule.get("tarkistus"):
+                fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus puuttuu")
+        plan = data.get("kaava")
+        if plan is not None and (
+            not isinstance(plan, dict)
+            or not isinstance(plan.get("sallitut_srid"), list)
+            or not isinstance(plan.get("oletukset"), dict)
+            or plan.get("viennin_oletus_srid") not in plan.get("viennin_srid", [])
+        ):
+            fail("kaava: sallitut_srid, viennin_srid, viennin_oletus_srid (listassa) ja oletukset")
         for extra in data.get("ryhti_lisasaannot") or []:
             if not extra.get("tunnus") or not extra.get("viesti") or not extra.get("lahde"):
                 fail("ryhti_lisasaannot: tunnus, viesti ja lahde ovat pakollisia")

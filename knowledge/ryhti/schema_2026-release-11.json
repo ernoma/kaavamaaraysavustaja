@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/ernoma/kaavamaaraysavustaja/knowledge/ryhti/schema_2026-release-11.json",
  "title": "Ryhti planService: kaavamääräyksiin liittyvät skeemat",
- "$comment": "Generoitu tiedostosta lahtoaineistot/ryhti-openapi/planService_openapi.json (sha256 2069dc5981309f488c1f6ad550b1076013773aab773f76f396d628af23bd506f, OpenAPI 3.0.4, info.version 1) työkalulla tools/build_knowledge.py. Juuriskeemat: PlanRegulationGroup, PlanRegulation, AdditionalInformation, GeneralRegulationGroup, PlanRecommendation, CodeValue, NumericValue, NumericRange, PositiveNumericValue, PositiveNumericRange, DecimalValue, DecimalRange, PositiveDecimalValue, PositiveDecimalRange, LocalizedTextValue, TextValue, IdentifierValue, SpotElevation, TimePeriodValue, TimePeriodDateOnlyValue. Viittaa muotoon #/$defs/<Nimi>.",
+ "$comment": "Generoitu tiedostosta lahtoaineistot/ryhti-openapi/planService_openapi.json (sha256 2069dc5981309f488c1f6ad550b1076013773aab773f76f396d628af23bd506f, OpenAPI 3.0.4, info.version 1) työkalulla tools/build_knowledge.py. Juuriskeemat: Plan, PlanRegulationGroup, PlanRegulation, AdditionalInformation, GeneralRegulationGroup, PlanRecommendation, CodeValue, NumericValue, NumericRange, PositiveNumericValue, PositiveNumericRange, DecimalValue, DecimalRange, PositiveDecimalValue, PositiveDecimalRange, LocalizedTextValue, TextValue, IdentifierValue, SpotElevation, TimePeriodValue, TimePeriodDateOnlyValue. Viittaa muotoon #/$defs/<Nimi>.",
  "$defs": {
   "AdditionalInformation": {
    "additionalProperties": false,
@@ -153,6 +153,63 @@
       "TimePeriod",
       "TimePeriodDateOnly"
      ]
+    }
+   }
+  },
+  "BindingPlotDivisionCancellationInfo": {
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "bindingPlotDivisionCancellationInfoKey",
+    "cancelledBindingPlotDivisionUri",
+    "cancelsEntireBindingPlotDivision"
+   ],
+   "properties": {
+    "bindingPlotDivisionCancellationInfoKey": {
+     "minLength": 1,
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kumoutumistiedon versioriippumaton tunnus",
+     "type": "string"
+    },
+    "cancelledPlotDivisionPlotUris": {
+     "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot/{plotdivisionplotkey}) kumoutuviin tonttijakotontteihin.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "cancelledBindingPlotDivisionUri": {
+     "minLength": 1,
+     "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/bindingplotdivision/{bindingplotdivisionkey}) kumoutuvaan sitovaan tonttijakoon.",
+     "type": "string"
+    },
+    "cancelsEntireBindingPlotDivision": {
+     "description": "Kumoaa sitovan tonttijaon kokonaan",
+     "type": "boolean"
+    }
+   }
+  },
+  "CancelledGroupRelations": {
+   "description": "KumottavanRyhmänKohdistus",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "planObjectUri",
+    "planRegulationGroupUri"
+   ],
+   "properties": {
+    "planRegulationGroupUri": {
+     "minLength": 1,
+     "description": "Kaavamääräysryhmän kohdistamiseen käytettävä tunnus URI-muodossa (https://uri.rakennetunymparistontietojarjestelma.fi/planregulationgroup/{planRegulationGroupKey})",
+     "type": "string"
+    },
+    "planObjectUri": {
+     "minLength": 1,
+     "description": "Kaavakohteen kohdistamiseen käytettävä tunnus URI-muodossa (https://uri.rakennetunymparistontietojarjestelma.fi/planobject/{planObjectKey})",
+     "type": "string"
     }
    }
   },
@@ -366,6 +423,177 @@
      "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/generalregulationgroup/{guid})",
      "readOnly": true,
      "type": "string"
+    }
+   }
+  },
+  "GeoJsonLineStringGeometry": {
+   "description": "GeoJSON LineString",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "format": "double",
+       "type": "number"
+      }
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "LineString"
+     ]
+    }
+   }
+  },
+  "GeoJsonMultiLineStringGeometry": {
+   "description": "GeoJSON MultiLineString",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "format": "double",
+        "type": "number"
+       }
+      }
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "MultiLineString"
+     ]
+    }
+   }
+  },
+  "GeoJsonMultiPointGeometry": {
+   "description": "GeoJSON MultiPoint",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "format": "double",
+       "type": "number"
+      }
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "MultiPoint"
+     ]
+    }
+   }
+  },
+  "GeoJsonMultiPolygonGeometry": {
+   "description": "GeoJSON MultiPolygon",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "format": "double",
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "MultiPolygon"
+     ]
+    }
+   }
+  },
+  "GeoJsonPointGeometry": {
+   "description": "GeoJSON Point",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "format": "double",
+      "type": "number"
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Point"
+     ]
+    }
+   }
+  },
+  "GeoJsonPolygonGeometry": {
+   "description": "GeoJSON Polygon",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinates",
+    "type"
+   ],
+   "properties": {
+    "coordinates": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "format": "double",
+        "type": "number"
+       }
+      }
+     }
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "Polygon"
+     ]
     }
    }
   },
@@ -593,6 +821,323 @@
     }
    }
   },
+  "OtherPlanMaterial": {
+   "description": "MuuKaavaAineisto",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "categoryOfPublicity",
+    "name",
+    "otherPlanMaterialKey",
+    "personalDataContent"
+   ],
+   "properties": {
+    "otherPlanMaterialUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/otherplanmaterial/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "otherPlanMaterialKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "otherPlanMaterialLink": {
+     "description": "MuuKaavaAineistoLinkki",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "name": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/LanguageString"
+      }
+     ],
+     "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli."
+    },
+    "categoryOfPublicity": {
+     "minLength": 1,
+     "description": "Kuvaa muun kaava-aineiston julkisuusluokan. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/julkisuus\">http://uri.suomi.fi/codelist/rytj/julkisuus</a>",
+     "type": "string"
+    },
+    "fileKey": {
+     "format": "uuid",
+     "description": "Tiedosto",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "personalDataContent": {
+     "minLength": 1,
+     "description": "Kuvaa muun kaava-aineiston henkilötietosisällön. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/henkilotietosisalto\">http://uri.suomi.fi/codelist/rytj/henkilotietosisalto</a>",
+     "type": "string"
+    }
+   }
+  },
+  "Plan": {
+   "description": "Kaava",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "geographicalArea",
+    "lifeCycleStatus",
+    "planKey"
+   ],
+   "properties": {
+    "generalRegulationGroups": {
+     "description": "Kaavamääräysryhmät",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/GeneralRegulationGroup"
+     }
+    },
+    "approvalDate": {
+     "format": "date",
+     "description": "Hyväksymispäivämäärä",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "legalEffectOfLocalMasterPlans": {
+     "description": "Yleiskaavan oikeusvaikutteisuuden määritykset. Käytössä ainoastaan yleiskaavan yhteydessä. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK\">http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK</a>",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string",
+      "enum": [
+       "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+       "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/11",
+       "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/12",
+       "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/13",
+       "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/2"
+      ]
+     }
+    },
+    "otherPlanMaterials": {
+     "description": "Muu kaava-aineisto",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/OtherPlanMaterial"
+     }
+    },
+    "planRegulationGroups": {
+     "description": "Kaavakohteen määräysryhmät",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanRegulationGroup"
+     }
+    },
+    "scale": {
+     "format": "int32",
+     "description": "Mittakaava",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "planUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/plan/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "planReport": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/PlanReport"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Kaavaselostus"
+    },
+    "bindingPlotDivisionCancellationInfos": {
+     "description": "Sitovan tonttijaon kumoutumistieto.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/BindingPlotDivisionCancellationInfo"
+     }
+    },
+    "planners": {
+     "description": "Laatija",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanOperator"
+     }
+    },
+    "planObjects": {
+     "description": "Kaavakohteet",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanObject"
+     }
+    },
+    "planCancellationInfos": {
+     "description": "Kumoamistieto",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanCancellationInfo"
+     }
+    },
+    "presentationAlignments": {
+     "description": "Esitystavankohdistus",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PresentationAlignment"
+     }
+    },
+    "relatedPlanObjectRegulationGroupRelations": {
+     "description": "Ulkoisten kaavakohteiden ja sisäisten määräysryhmien relaatiot",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/RelatedPlanObjectRegulationGroupRelation"
+     }
+    },
+    "planAnnexes": {
+     "description": "Kaavan liittet",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanAttachmentDocument"
+     }
+    },
+    "planKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "planDescription": {
+     "description": "Kaavan kuvaus",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "planRegulationGroupRelations": {
+     "description": "Kaavakohteen ja määräysryhmän väliset suhteet",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanRegulationGroupRelations"
+     }
+    },
+    "periodOfValidity": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/TimePeriodDateOnly"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Voimassaoloaika"
+    },
+    "relatedRegulationGroupPlanObjectRelations": {
+     "description": "Ulkoisten määräysryhmien ja sisäisten kaavakohteiden relaatiot (vain get kutsuissa)",
+     "readOnly": true,
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/RelatedRegulationGroupPlanObjectRelation"
+     }
+    },
+    "officialUseOnly": {
+     "description": "Vain viranomaiskäyttöön",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "planMaps": {
+     "description": "Kaavakartat",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanMap"
+     }
+    },
+    "lifeCycleStatus": {
+     "description": "Kaavan elinkaaren tila. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/kaavaelinkaari\">http://uri.suomi.fi/codelist/rytj/kaavaelinkaari</a>",
+     "type": "string",
+     "enum": [
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/01",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/02",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/04",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/05",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/06",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/07",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/08",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/09",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/10",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/11",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/12",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/14",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/15",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/16",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/17"
+     ]
+    },
+    "geographicalArea": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/RyhtiGeometry"
+      }
+     ],
+     "description": "Aluerajaus"
+    }
+   }
+  },
   "PlanAttachmentDocument": {
    "description": "Liiteasiakirja",
    "additionalProperties": false,
@@ -732,6 +1277,318 @@
      "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/planattachmentdocument/{guid})",
      "readOnly": true,
      "type": "string"
+    }
+   }
+  },
+  "PlanCancellationInfo": {
+   "description": "Kumoamistieto. Kuvaa kaavan kumoamista. Kumoamistieto voi kumota kaavan kokonaan tai osittain.\r\nOn joko Plan- tai PlanDecision-luokan lapsi.\r\n            \r\nJos kumotaan kaavalla niin:\r\n1) Kaava kumotaan kokonaan.\r\nTällöin ei saa olla kumoamistietoja kaavakohteista, määräyksistä tai suosituksista.\r\nKumoaa aina koko kaavan. Jos se on Plan-luokalla niin kumotaan se plan, millä sijaitsee.\r\nJos se on PlanDecision-luokalla niin kumotaan se plan, mihin päätös liittyy.",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "cancelledPlanUri",
+    "cancelsEntirePlan",
+    "planCancellationInfoKey"
+   ],
+   "properties": {
+    "planCancellationInfoKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "cancelledGeneralRegulationGroupUris": {
+     "description": "Kumottavat yleismääräysryhmät",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "planCancellationInfoUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/plancancellationinfo/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "cancelledGroupRelations": {
+     "description": "Kumottavan ryhmän kohdistus. Kuvaa kaavakohteesta kumoutuvat kaavamääräysryhmät.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/CancelledGroupRelations"
+     }
+    },
+    "cancelsEntirePlan": {
+     "description": "Kumoaa kaavan kokonaan",
+     "type": "boolean"
+    },
+    "cancelledPlanUri": {
+     "minLength": 1,
+     "description": "Kumottavan hyväkstytyn kaavan tunnus URI-muodossa (https://uri.rakennetunymparistontietojarjestelma.fi/plan/{planKey})",
+     "type": "string"
+    },
+    "planObjectCancellationInfos": {
+     "description": "Kumottavat kaavakohteet",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "$ref": "#/$defs/PlanObjectCancellationInfo"
+     }
+    }
+   }
+  },
+  "PlanMap": {
+   "description": "Kaavakartta",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "coordinateSystem",
+    "fileKey",
+    "name",
+    "planMapKey"
+   ],
+   "properties": {
+    "planMapKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "name": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/LanguageString"
+      }
+     ],
+     "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli."
+    },
+    "planMapUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/planmap/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "fileKey": {
+     "minLength": 1,
+     "format": "uuid",
+     "type": "string"
+    },
+    "coordinateSystem": {
+     "minLength": 1,
+     "type": "string",
+     "enum": [
+      "http://uri.suomi.fi/codelist/rakrek/ETRS89/code/EPSG3067"
+     ]
+    }
+   }
+  },
+  "PlanObject": {
+   "description": "Kaavakohde",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "geometry",
+    "lifeCycleStatus",
+    "planObjectKey",
+    "undergroundStatus"
+   ],
+   "properties": {
+    "undergroundStatus": {
+     "minLength": 1,
+     "description": "Luokittelu maanalaista ja maanpäällistä maankäyttöä koskeviin kaavakohteisiin. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji\">http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji</a>",
+     "type": "string"
+    },
+    "relatedPlanSourceDataUris": {
+     "description": "Viittaus (URI) kaava-asian mukana toimitettavaan, aiemmin tallennettuun, lähtötietoaineistoon sisältyvään tietokohteeseen, joka liittyy tallennettuun kaavakohteeseen. Esim. Pohjavesialue.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "planObjectUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/planobject/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "objectNumber": {
+     "format": "int32",
+     "description": "Kohdenumero",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "description": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/LanguageString"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli."
+    },
+    "verticalLimit": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/DecimalRange"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "PystysuuntainenRajaus"
+    },
+    "relatedPlanObjectKeys": {
+     "description": "LiittyväKohde UUID/localID",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "relatedPlanSourceDataKeys": {
+     "description": "Viittaus (GUID) kaavan mukana toimitettavaan lähtötietoaineistoon sisältyvään tietokohteeseen, joka liittyy kaavakohteeseen. Esim. Pohjavesialue.\r\nPäivitysvaiheessa tämän listan kuuluu olla tyhjä.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "planObjectKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "relatedPlanObjectUris": {
+     "description": "Liittyvä jo tallennetun kaavakohten Uri",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "name": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/LanguageString"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli."
+    },
+    "geometry": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/RyhtiGeometry"
+      }
+     ],
+     "description": "Geometria"
+    },
+    "periodOfValidity": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/TimePeriodDateOnly"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "VoimassaoloAika"
+    },
+    "lifeCycleStatus": {
+     "description": "Kaavakohteen elinkaaren tila. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/kaavaelinkaari\">http://uri.suomi.fi/codelist/rytj/kaavaelinkaari</a>",
+     "type": "string",
+     "enum": [
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/01",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/02",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/04",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/05",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/06",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/07",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/08",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/09",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/10",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/11",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/12",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/14",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/15",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/16",
+      "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/17"
+     ]
+    }
+   }
+  },
+  "PlanObjectCancellationInfo": {
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "cancelledPlanObjectUri",
+    "cancelsEntirePlanObject",
+    "planObjectCancellationInfoKey"
+   ],
+   "properties": {
+    "cancelledPlanObjectUri": {
+     "description": "Kumottavan kaavakohteen tunnus URI-muodossa (https://uri.rakennetunymparistontietojarjestelma.fi/planobject/{planObjectKey})",
+     "type": "string"
+    },
+    "validityGeometry": {
+     "anyOf": [
+      {
+       "allOf": [
+        {
+         "$ref": "#/$defs/RyhtiGeometry"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Osittain kumottaessa kohteen voimaan jäävä geometria"
+    },
+    "planObjectCancellationInfoKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    },
+    "cancelsEntirePlanObject": {
+     "description": "Kumoaa kohteen kokonaan",
+     "type": "boolean"
     }
    }
   },
@@ -1439,6 +2296,48 @@
     }
    }
   },
+  "PlanRegulationGroupRelations": {
+   "additionalProperties": false,
+   "type": "object",
+   "properties": {
+    "planRegulationGroupKey": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "planObjectKey": {
+     "format": "uuid",
+     "type": "string"
+    }
+   }
+  },
+  "PlanReport": {
+   "description": "Kaavaselostus",
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "attachmentDocuments",
+    "planReportKey"
+   ],
+   "properties": {
+    "planReportUri": {
+     "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/planreport/{guid})",
+     "readOnly": true,
+     "type": "string"
+    },
+    "attachmentDocuments": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PlanAttachmentDocument"
+     }
+    },
+    "planReportKey": {
+     "format": "uuid",
+     "description": "Tiedon tuottajatahon tietojärjestelmän generoima kohteen versioriippumaton tunnus",
+     "type": "string"
+    }
+   }
+  },
   "PositiveDecimalRange": {
    "description": "Positiivinen desimaaliarvoväli",
    "additionalProperties": false,
@@ -1605,6 +2504,140 @@
       "SpotElevation",
       "TimePeriod",
       "TimePeriodDateOnly"
+     ]
+    }
+   }
+  },
+  "PresentationAlignment": {
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "geometry",
+    "planObjectKey",
+    "planRegulationGroupKey"
+   ],
+   "properties": {
+    "planRegulationGroupKey": {
+     "format": "uuid",
+     "description": "Key of the plan regulation group this presentation alignment is associated with.",
+     "type": "string"
+    },
+    "planObjectKey": {
+     "format": "uuid",
+     "description": "Key of the plan object this presentation alignment is associated with.",
+     "type": "string"
+    },
+    "rotation": {
+     "format": "int32",
+     "description": "Rotation of the presentation alignment in degrees. Allowed range: -360 to 360.",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "geometry": {
+     "allOf": [
+      {
+       "$ref": "#/$defs/RyhtiGeometry"
+      }
+     ],
+     "description": "Geometry of the presentation alignment. Allowed types: Point, LineString."
+    },
+    "language": {
+     "description": "Language of the presentation alignment.\r\nCode value from: http://uri.suomi.fi/codelist/rytj/ryhtikielet\r\n\r\nAllowed values:\r\n<list type=\"bullet\"><item><description>fi - suomi</description></item><item><description>sv - ruotsi</description></item><item><description>en - englanti</description></item><item><description>smn - inarinsaame</description></item><item><description>sms - koltansaame</description></item><item><description>se - pohjoissaame</description></item></list>",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "RelatedPlanObjectRegulationGroupRelation": {
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "regulationGroupKey",
+    "relatedPlanObjectUri"
+   ],
+   "properties": {
+    "regulationGroupKey": {
+     "format": "uuid",
+     "description": "Sisäinen määräysryhmän avain",
+     "type": "string"
+    },
+    "relatedPlanObjectUri": {
+     "description": "Liittyvän kaavakohteen uri",
+     "type": "string"
+    }
+   }
+  },
+  "RelatedRegulationGroupPlanObjectRelation": {
+   "additionalProperties": false,
+   "type": "object",
+   "properties": {
+    "relatedRegulationGroupUri": {
+     "description": "Liittyvän määräysryhmän uri",
+     "readOnly": true,
+     "type": "string"
+    },
+    "planObjectKey": {
+     "format": "uuid",
+     "description": "Sisäisen kaavakohteen avain",
+     "readOnly": true,
+     "type": "string"
+    }
+   }
+  },
+  "RyhtiGeometry": {
+   "additionalProperties": false,
+   "type": "object",
+   "required": [
+    "geometry",
+    "srid"
+   ],
+   "properties": {
+    "geometry": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/GeoJsonPointGeometry"
+      },
+      {
+       "$ref": "#/$defs/GeoJsonMultiPointGeometry"
+      },
+      {
+       "$ref": "#/$defs/GeoJsonLineStringGeometry"
+      },
+      {
+       "$ref": "#/$defs/GeoJsonMultiLineStringGeometry"
+      },
+      {
+       "$ref": "#/$defs/GeoJsonPolygonGeometry"
+      },
+      {
+       "$ref": "#/$defs/GeoJsonMultiPolygonGeometry"
+      }
+     ],
+     "description": "Geometria GeoJSON rakenteella: https://geojson.org/"
+    },
+    "srid": {
+     "description": "Gauss Krüger projektio; SRID koodi; SRID nimi\r\n\r\n   19;3873;ETRS89 / GK19FIN EPSG:3873\r\n\r\n   20;3874;ETRS89 / GK20FIN EPSG:3874\r\n\r\n   21;3875;ETRS89 / GK21FIN EPSG:3875\r\n\r\n   22;3876;ETRS89 / GK22FIN EPSG:3876\r\n\r\n   23;3877;ETRS89 / GK23FIN EPSG:3877\r\n\r\n   24;3878;ETRS89 / GK24FIN EPSG:3878\r\n\r\n   25;3879;ETRS89 / GK25FIN EPSG:3879\r\n\r\n   26;3880;ETRS89 / GK26FIN EPSG:3880\r\n\r\n   27;3881;ETRS89 / GK27FIN EPSG:3881\r\n\r\n   28;3882;ETRS89 / GK28FIN EPSG:3882\r\n\r\n   29;3883;ETRS89 / GK29FIN EPSG:3883\r\n\r\n   30;3884;ETRS89 / GK30FIN EPSG:3884\r\n\r\n   31;3885;ETRS89 / GK31FIN EPSG:3885\r\n\r\n   3067 TM35FIN\r\n",
+     "type": "string",
+     "enum": [
+      "3067",
+      "3873",
+      "3874",
+      "3875",
+      "3876",
+      "3877",
+      "3878",
+      "3879",
+      "3880",
+      "3881",
+      "3882",
+      "3883",
+      "3884",
+      "3885",
+      "4326"
      ]
     }
    }

@@ -108,8 +108,8 @@ tiedostot:
   prompts/v5/kysymystyypit.yaml: 9d87bd58be2b5bf40ba97ea5dc9fa59f984f34b59e64191783364f21c802ddd3
   prompts/v5/laadintaohje.md: cc3b57dffbb425e973874dda0afcac1b3fcecfbbebfd88e334f76caa3acec2e6
   rules/arvotyypit.yaml: a749f94793134e65b6fb2c68c6a827f41a32a01c2ae04b0a39c1557b1f052891
-  rules/rules_v1.yaml: 7b41a391f94ba03c7ad405f0876fa834bcb6439165bc30d9ad0061f1de4cb1d6
+  rules/rules_v1.yaml: 79d19e3abadea0a6061592c69ec391042984dcb4a8d3909385fb5b9adb6111cc
   rules/sanasto_v1.yaml: 6c95b722126d50cfd71d4dec1e98756eb2da16c83059fe2a5441b8d95d58f096
   ryhti/ristiriidat.yaml: 8e334bc4356c7456b38ae3d79bc7b8cfe8edf22111f9af5b6f50854d16a3ce88
-  ryhti/schema_2026-release-11.json: f248f923465916b08190b53b57512ecdc5d3dfe6d69cc230d86c0b0694c3589d
+  ryhti/schema_2026-release-11.json: 458e4c36a60652318dc088dfa4144c6a2e0ba41333646d67efc2e6533ea70742
   ryhti/validation_messages.csv: 65a2c282ab237ef1183505776e6229a547882f297d15b0d10506d8cf8abec237

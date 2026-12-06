@@ -32,9 +32,115 @@
 #   määrityshierarkia, R-12 ja R-21:n puuttuva arvo ovat Ryhdin ja koodiston ristiriitoja.
 #   Poistunut koodi on virhe, koska Ryhti hylkää sen (30.11.2026). Uusi: ryhti_lisasaannot,
 #   suureen_lisatiedot.
+# Versio 6 (6.12.2026, ADR-0025): kaavasuunnitelma paikkatietoaineistosta. Uudet osat kaava
+#   (sallitut koordinaattijärjestelmät ja kaavan tietojen oletukset) ja kaavan_saannot
+#   (koko kaavaa koskevat säännöt R-23–R-29). Vakavuus 'arho' (Arho-huomio) on vain kaavan
+#   säännöissä: se perustuu Arhon koodiin, ei ole Ryhdin virhe eikä estä vientiä.
 
-versio: 5
-paivitetty: 2026-11-30
+versio: 6
+paivitetty: 2026-12-06
+
+# Kaavasuunnitelman vienti (ADR-0025). Koodit ovat URI-tunnuksia; kaavalaji luetaan koodistosta
+# RY_Kaavalaji (tietopohja), ei täältä.
+kaava:
+  # Ryhti RyhtiGeometry.srid (OpenAPI 2026-release-11): ETRS-TM35FIN, ETRS-GK19–31 ja WGS84.
+  sallitut_srid: ["3067", "3873", "3874", "3875", "3876", "3877", "3878", "3879", "3880", "3881", "3882", "3883", "3884", "3885", "4326"]
+  # Viennin valinnat QGISissa (K-2): ETRS-TM35FIN ja ETRS-GK19–31; oletus 3067.
+  viennin_srid: ["3067", "3873", "3874", "3875", "3876", "3877", "3878", "3879", "3880", "3881", "3882", "3883", "3884", "3885"]
+  viennin_oletus_srid: "3067"
+  # Arhon taustapalvelu hylkää tuonnin, jos SRID ei ole sen PROJECT_SRID (oletus 3067;
+  # GispoCoding/arho-qgis-plugin cd05b8c, deserializer.py, luettu 6.12.2026).
+  arho_srid: "3067"
+  oletukset:
+    # Synteettinen testikaava läpäisi Syken validoinnin näillä (vaihe 1); K-3 6.12.2026.
+    elinkaari: http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03
+    oikeusvaikutteisuus: http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1
+    maanalaisuus: http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/01
+    mittakaava: 8000
+    kunta: "837"
+
+# Koko kaavaa koskevat säännöt (kaavasuunnitelma paikkatietoaineistosta, ADR-0025). Tarkistukset:
+# kaavamaaraysavustaja/core/rules/plan_checks.py. Topologia (aluevarausten peittävyys ja
+# leikkaaminen, kohteet kaava-alueen sisällä) tarkistetaan QGISissa (vaihe 4C).
+kaavan_saannot:
+  - tunnus: R-23
+    otsikko: Kaavakohteella on kaavamääräysryhmä, ja ryhmällä on kaavakohde
+    lahde: "Ryhti req-spatialplanobject-spatialplanregulationgroup-not-empty ja req-spatialplanregulationgroup-spatialplanobject-not-empty"
+    vakavuus: virhe
+    ryhti:
+      - quality/req-spatialplanobject-spatialplanregulationgroup-not-empty
+      - quality/req-spatialplanregulationgroup-spatialplanobject-not-empty
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: objects_have_groups
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-24
+    otsikko: Aluemaisen kohteen ryhmissä pääkäyttötarkoitus tai osa-alue; viivalla ja pisteellä ei
+    lahde: >
+      Ryhti req-geom-areaobject-additionalinfo-mainuseclass-section-area-mandatory ja
+      req-geom-codelist-additionalinfotype-mainuseclass-section-area (kohteittain, R-08 ryhmittäin)
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-areaobject-additionalinfo-mainuseclass-section-area -mandatory
+      - quality/req-geom-codelist-additionalinfotype-mainuseclass-section-area
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: object_main_use_or_sub_area
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-25
+    otsikko: Sallittu ja yhtenäinen koordinaattijärjestelmä ja kelvolliset geometriat
+    lahde: >
+      Ryhti req-geom-coord-system-not-allowed, req-geom-plansrid-mismatch, req-geom-is-valid-detail;
+      RyhtiGeometry (OpenAPI 2026-release-11). Itseleikkaukset ja muut kelvollisuustarkistukset
+      tehdään QGISissa.
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-coord-system-not-allowed
+      - quality/req-geom-plansrid-mismatch
+      - quality/req-geom-is-valid-detail
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: coordinate_systems_and_geometries
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-26
+    otsikko: Aluevarauksen ryhmällä on pääkäyttötarkoitus; osa-alueen ryhmällä ei
+    lahde: >
+      Ryhti req-geom-spatialplanobject-spatialplanregulationtype-area-reservation-prohibited-cutting
+      (aluevaraukset eivät leikkaa toisiaan: osa-alue pääkäyttötarkoituksineen olisi päällekkäinen
+      aluevaraus) ja aineiston johdonmukaisuus (tason kohdetyyppi)
+    vakavuus: varoitus
+    ryhti:
+      - quality/req-geom-spatialplanobject-spatialplanregulationtype-area-reservation-prohibited-cutting
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: feature_type_consistent
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-27
+    otsikko: Ryhmä vain yhdelle kohdetyypille
+    lahde: "Arho (cd05b8c, deserializer.py): ryhmän tyyppi päätellään sen kohteiden enemmistöstä"
+    vakavuus: arho
+    ryhti: []
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: group_single_feature_type
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-28
+    otsikko: Viennin koordinaattijärjestelmä on Arhon (oletus 3067)
+    lahde: "Arho (cd05b8c, deserializer.py): tuonti keskeytyy, jos SRID ei ole PROJECT_SRID (kaava.arho_srid)"
+    vakavuus: arho
+    ryhti: []
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: arho_coordinate_system
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-29
+    otsikko: Värikoodi ja aikaväliarvot eivät siirry Arhoon
+    lahde: "Arho (cd05b8c, deserializer.py): colorNumber ei tuonnissa; TimePeriodDateOnly ja tunnistearvot ohitetaan"
+    vakavuus: arho
+    ryhti: []
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: arho_not_imported_values
+    voimassa: { alkaen: 2024-06-11 }
 
 # Ryhdin sääntötunnisteet, jotka Syken validointipalvelu palauttaa mutta joita ei ole Arhon
 # viestiluettelossa (knowledge/ryhti/validation_messages.csv, haettu 22.11.2026). Viesti on Syken
