@@ -24,6 +24,11 @@ Päävastuullinen käyttäjä on paikkatietoasiantuntija. Lisäosan on toimittav
 Arhoa ja ilman kaavoittajia. Arho-integraatio (vaihe 6) ja kaavoittajia edellyttävät
 tehtävät (vaihe 5) tehdään vasta, kun työkalu toimii itsenäisesti (ADR-0012).
 
+**Painopiste toistaiseksi: käyttöliittymä (päätös 6.12.2026).** Kehitystyö keskittyy QGISissa
+kokeiltavaan käyttöliittymään ja käyttäjän palautteeseen. Kielimallityötä (kehotteiden
+muutoksia, tallenteiden äänitystä, laatuportteja tai raja-arvoja) ei tehdä ilman erillistä
+pyyntöä. Ainoa laatuportti on Ryhti-validointi mekaanisin säännöin.
+
 ## Sanasto
 
 **Kaavamääräysryhmä (plan regulation group)**:
