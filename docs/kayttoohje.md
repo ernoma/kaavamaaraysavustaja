@@ -58,8 +58,14 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
    Lisäosa lisää `kma_deps`-kansion Pythonin hakupolun loppuun. Tarkista *Lisäosat →
    Kaavamääräysavustaja → Tietoja*: rivillä "Kielimallien SDK:t" pitäisi lukea "claude ✓".
 4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai lisäosan oman
-   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon kolme toimintoa:
-   telakka, *API-avaimet…* ja *Tietoja*. Palkin saa piiloon ja takaisin valikosta
+   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon neljä toimintoa:
+   telakka, *Resetoi lomake*, *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
+   alkutilaan: syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja syötteen tyyppi,
+   linjausvalinnat ja vientivalinnat palaavat oletuksiin. Tila, kaavataso, kielimalli, budjetti
+   ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
+   tekstiä tai muunnos, avustaja kysyy ensin; vie muunnos ensin, jos haluat säilyttää sen.
+   Erona *Uusi muunnos* -painikkeeseen se tyhjentää syötteen ja tuloksen mutta jättää valinnat
+   ennalleen. Palkin saa piiloon ja takaisin valikosta
    *Lisäosat → Kaavamääräysavustaja → Näytä työkalupalkki* (tai *Näytä → Työkalupalkit*), ja
    QGIS muistaa valinnan. Palkin voi vetää muiden työkalupalkkien joukkoon. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
    sääntöjä avustaja käyttää (esim. *Koodistot ja säännöt: marraskuu 2026*). Kun viet hiiren

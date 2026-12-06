@@ -192,15 +192,21 @@ def run() -> None:
     plugin.initGui()
     check(
         iface.menu
-        == ["Kaavamääräysavustaja", "API-avaimet…", "Tietoja Kaavamääräysavustajasta", "Näytä työkalupalkki"],
+        == [
+            "Kaavamääräysavustaja",
+            "Resetoi lomake",
+            "API-avaimet…",
+            "Tietoja Kaavamääräysavustajasta",
+            "Näytä työkalupalkki",
+        ],
         "valikko",
     )
     toolbar = plugin.toolbar
     check(
-        [a.text() for a in toolbar.actions()] == iface.menu[:3]
+        [a.text() for a in toolbar.actions()] == iface.menu[:4]
         and all(not a.icon().isNull() for a in toolbar.actions())
         and toolbar.objectName() == "KaavamaaraysavustajaToolbar",
-        "oma työkalupalkki: valikon kolme toimintoa kuvakkeineen",
+        "oma työkalupalkki: valikon neljä toimintoa kuvakkeineen",
     )
     toggle = toolbar.toggleViewAction()
     toggle.setChecked(True)
@@ -782,6 +788,56 @@ def run() -> None:
         QCoreApplication.processEvents()
         time.sleep(0.05)
     check(not dock.tasks and dock.project.units[0].proposal.model_check is None, "QgsTask-ajo valmistuu")
+
+    # -- 5. Toolbar Resetoi lomake: the dock as when it was opened ----------------------------
+    reset_action = next(a for a in toolbar.actions() if a.text() == "Resetoi lomake")
+    dock.input_kind.setCurrentIndex(dock.input_kind.findData("selite"))
+    dock.text.setPlainText(LEGEND)
+    dock.policy_toggle.setChecked(True)
+    dock.policy_boxes["L-06"].setCurrentIndex(dock.policy_boxes["L-06"].findData("katja"))
+    dock.export_checks["arho"].setChecked(True)
+    dock.overwrite.setChecked(True)
+    dock.tabs.setCurrentIndex(2)
+    dock.export_stem.setText("oma_nimi")
+    asked = []
+    dock.confirm_reset = lambda: asked.append(1) and False
+    reset_action.trigger()
+    check(
+        asked and dock.project is not None and dock.text.toPlainText() == LEGEND,
+        "resetointi kysyy ensin; Ei peruu",
+    )
+    dock.confirm_reset = lambda: True
+    plugin.dock_action.setChecked(False)
+    reset_action.trigger()
+    check(
+        dock.project is None
+        and dock.previous is None
+        and not dock.decisions
+        and dock.text.toPlainText() == ""
+        and dock.input_kind.currentData() == "yksi"
+        and not dock.heading.text()
+        and dock.policy_boxes["L-06"].currentData() == "alkuperaiset"
+        and dock.policy_body.isHidden()
+        and "kaikki suositellussa oletuksessa" in dock.policy_toggle.text(),
+        "Resetoi lomake: syöte, ratkaisut ja linjaukset alkutilaan",
+    )
+    check(
+        all(b.isChecked() == b.property("default") for b in dock.export_checks.values())
+        and not dock.overwrite.isChecked()
+        and dock.export_stem.text() == ""
+        and dock.export_dir.text() == str(out)
+        and dock.units.count() == 0
+        and dock.group_box.isHidden(),
+        "Resetoi lomake: vientivalinnat oletuksiin, vientikansio muistetaan",
+    )
+    check(
+        dock.tabs.currentIndex() == 0 and plugin.dock_action.isChecked(),
+        "Resetoi lomake: Syöte-välilehti ja telakka näkyviin",
+    )
+    asked.clear()
+    dock.confirm_reset = lambda: asked.append(1) or True
+    reset_action.trigger()
+    check(not asked, "tyhjä lomake: resetointi ei kysy")
 
     plugin.unload()
     from qgis.PyQt import sip

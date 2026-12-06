@@ -705,6 +705,60 @@ class AvustajaDock(QDockWidget):
         self._stem_suggestion = None
         self.status.setText("")
 
+    def has_work(self) -> bool:
+        """Something a reset would discard: a text, a heading or a conversion."""
+        texts = [self.text.toPlainText(), self.heading.text(), self.letter_code.text(), *self._texts.values()]
+        return self.project is not None or self.previous is not None or any(t.strip() for t in texts)
+
+    def confirm_reset(self) -> bool:
+        answer = QMessageBox.question(
+            self,
+            "Resetoi lomake",
+            "Syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja valinnat palautuvat oletuksiin. "
+            "Vientiä tekemättömät muutokset menetetään. Jatketaanko?",
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def reset_form(self) -> bool:
+        """The dock as when it was opened (toolbar *Resetoi lomake*): Uusi muunnos, and the input
+        type, group type, policy choices, export choices and tabs back to their defaults. The
+        saved preferences (mode, plan level, language model, budget, export folder) are read
+        again. Not while a task runs; asks first when there is something to lose."""
+        if self.kb is None:
+            return False
+        if self.tasks:
+            self.notify("Muunnos on käynnissä. Keskeytä tai odota se ensin.", warning=True)
+            return False
+        if self.has_work() and not self.confirm_reset():
+            return False
+        self._map_timer.stop()
+        self.new_conversion()
+        self.export_stem.clear()
+        self.input_kind.setCurrentIndex(0)
+        self._texts = {}
+        self.text.clear()
+        self.group_kind.setCurrentIndex(0)
+        for option in self.policy_opts:
+            box = self.policy_boxes[option.id]
+            box.setCurrentIndex(max(0, box.findData(option.default)))
+        self.policy_toggle.setChecked(False)
+        self._update_policy_summary()
+        self._restore_settings()
+        for box in self.export_checks.values():
+            box.setChecked(bool(box.property("default")))
+        self.include_incomplete.setChecked(False)
+        self.overwrite.setChecked(False)
+        self.export_result.clear()
+        self.last_export = None
+        self.filter.setCurrentIndex(0)
+        self.json_scope.setCurrentIndex(0)
+        self.detail_tabs.setCurrentIndex(0)
+        self.tabs.setCurrentIndex(0)
+        self._update_input_fields()
+        self._update_header()
+        self.notify("Lomake palautettu alkutilaan.")
+        return True
+
     # ==================================================================================
     # Conversion (QgsTask)
 
@@ -1973,6 +2027,7 @@ class AvustajaDock(QDockWidget):
             ),
         ]:
             row = _CheckRow(text, checked)
+            row.box.setProperty("default", checked)
             self.export_checks[key] = row.box
             layout.addWidget(row)
         row = _CheckRow("Vie Arho-kirjastoon myös ryhmät, joissa on sääntövirheitä")
