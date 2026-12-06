@@ -57,8 +57,11 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
 
    Lisäosa lisää `kma_deps`-kansion Pythonin hakupolun loppuun. Tarkista *Lisäosat →
    Kaavamääräysavustaja → Tietoja*: rivillä "Kielimallien SDK:t" pitäisi lukea "claude ✓".
-4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai työkalurivin
-   painike. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
+4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai lisäosan oman
+   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon kolme toimintoa:
+   telakka, *API-avaimet…* ja *Tietoja*. Palkin saa piiloon ja takaisin valikosta
+   *Lisäosat → Kaavamääräysavustaja → Näytä työkalupalkki* (tai *Näytä → Työkalupalkit*), ja
+   QGIS muistaa valinnan. Palkin voi vetää muiden työkalupalkkien joukkoon. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
    sääntöjä avustaja käyttää (esim. *Koodistot ja säännöt: marraskuu 2026*). Kun viet hiiren
    rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-6) on avustajan
    käyttämä kokonaisuus: kansalliset koodistot, Ryhdin säännöt ja tunnetut Ryhdin ja koodiston
@@ -69,7 +72,8 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
 
 Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
 
-- *Lisäosat → Kaavamääräysavustaja → API-avaimet…* (tai telakan *Avaimet…*). Kirjoita avain
+- *Lisäosat → Kaavamääräysavustaja → API-avaimet…* (tai työkalupalkin lukkopainike tai telakan
+  *Avaimet…*). Kirjoita avain
   ja paina *Tallenna*. QGIS kysyy pääsalasanan kerran istunnossa.
 - Avain tallentuu QGISin salattuun tunnistetietovarastoon. Sitä ei kirjoiteta projektiin,
   muunnokseen, raporttiin eikä lokiin, eikä dialogi näytä sitä.

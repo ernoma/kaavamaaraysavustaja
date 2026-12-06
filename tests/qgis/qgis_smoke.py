@@ -99,11 +99,8 @@ class Iface:
     def removePluginMenu(self, menu, action):  # noqa: N802
         self.menu.remove(action.text())
 
-    def addToolBarIcon(self, action):  # noqa: N802
-        pass
-
-    def removeToolBarIcon(self, action):  # noqa: N802
-        pass
+    def addToolBar(self, name):  # noqa: N802
+        return self.window.addToolBar(name)
 
     def addDockWidget(self, area, dock):  # noqa: N802
         self.docks.append(dock)
@@ -194,7 +191,25 @@ def run() -> None:
     plugin = classFactory(iface)
     plugin.initGui()
     check(
-        iface.menu == ["Kaavamääräysavustaja", "API-avaimet…", "Tietoja Kaavamääräysavustajasta"], "valikko"
+        iface.menu
+        == ["Kaavamääräysavustaja", "API-avaimet…", "Tietoja Kaavamääräysavustajasta", "Näytä työkalupalkki"],
+        "valikko",
+    )
+    toolbar = plugin.toolbar
+    check(
+        [a.text() for a in toolbar.actions()] == iface.menu[:3]
+        and all(not a.icon().isNull() for a in toolbar.actions())
+        and toolbar.objectName() == "KaavamaaraysavustajaToolbar",
+        "oma työkalupalkki: valikon kolme toimintoa kuvakkeineen",
+    )
+    toggle = toolbar.toggleViewAction()
+    toggle.setChecked(True)
+    toggle.trigger()
+    hidden = toolbar.isHidden()
+    toggle.trigger()
+    check(
+        toggle.isCheckable() and hidden and not toolbar.isHidden(),
+        "työkalupalkin voi piilottaa ja näyttää valikosta",
     )
     plugin.dock_action.setChecked(True)
     dock = plugin.dock
@@ -769,7 +784,14 @@ def run() -> None:
     check(not dock.tasks and dock.project.units[0].proposal.model_check is None, "QgsTask-ajo valmistuu")
 
     plugin.unload()
-    check(not iface.docks and not iface.menu, "lisäosa poistuu siististi")
+    from qgis.PyQt import sip
+    from qgis.PyQt.QtCore import QEvent
+
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    check(
+        not iface.docks and not iface.menu and plugin.toolbar is None and sip.isdeleted(toolbar),
+        "lisäosa poistuu siististi (myös työkalupalkki)",
+    )
     print(f"Savutesti läpi. Viedyt tiedostot: {out}")
 
 

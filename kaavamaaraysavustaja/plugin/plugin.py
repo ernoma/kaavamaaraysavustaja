@@ -16,6 +16,8 @@ from qgis.PyQt.QtWidgets import QAction, QMessageBox
 from kaavamaaraysavustaja import __version__
 
 MENU = "&Kaavamääräysavustaja"
+TOOLBAR = "Kaavamääräysavustaja"
+TOOLBAR_NAME = "KaavamaaraysavustajaToolbar"
 
 
 def add_dependency_path() -> Path | None:
@@ -32,6 +34,7 @@ class KaavamaaraysavustajaPlugin:
         self.actions: list[QAction] = []
         self.dock = None
         self.dock_action: QAction | None = None
+        self.toolbar = None
         add_dependency_path()
 
     def initGui(self) -> None:  # noqa: N802 (QGIS API name)
@@ -41,14 +44,24 @@ class KaavamaaraysavustajaPlugin:
         )
         self.dock_action.setCheckable(True)
         self.dock_action.toggled.connect(self.toggle_dock)
-        keys = QAction("API-avaimet…", main)
+        keys = QAction(QgsApplication.getThemeIcon("/locked.svg"), "API-avaimet…", main)
         keys.triggered.connect(self.show_keys)
-        about = QAction("Tietoja Kaavamääräysavustajasta", main)
+        about = QAction(
+            QgsApplication.getThemeIcon("/mActionHelpAbout.svg"), "Tietoja Kaavamääräysavustajasta", main
+        )
         about.triggered.connect(self.show_about)
+        # Own toolbar with the three menu actions; QGIS remembers its visibility by objectName
+        # (Näytä → Työkalupalkit, or the checkable menu item below).
+        self.toolbar = self.iface.addToolBar(TOOLBAR)
+        self.toolbar.setObjectName(TOOLBAR_NAME)
+        self.toolbar.setToolTip(TOOLBAR)
+        toolbar_toggle = self.toolbar.toggleViewAction()
+        toolbar_toggle.setText("Näytä työkalupalkki")
         for action in (self.dock_action, keys, about):
+            self.toolbar.addAction(action)
+        for action in (self.dock_action, keys, about, toolbar_toggle):
             self.iface.addPluginToMenu(MENU, action)
             self.actions.append(action)
-        self.iface.addToolBarIcon(self.dock_action)
 
     def unload(self) -> None:
         if self.dock is not None:
@@ -56,10 +69,13 @@ class KaavamaaraysavustajaPlugin:
             self.iface.removeDockWidget(self.dock)
             self.dock.deleteLater()
             self.dock = None
-        if self.dock_action is not None:
-            self.iface.removeToolBarIcon(self.dock_action)
         for action in self.actions:
             self.iface.removePluginMenu(MENU, action)
+        if self.toolbar is not None:
+            self.iface.mainWindow().removeToolBar(self.toolbar)
+            self.toolbar.deleteLater()  # also deletes its toggleViewAction
+            self.toolbar = None
+        for action in self.actions[:3]:
             action.deleteLater()
         self.actions = []
         self.dock_action = None
