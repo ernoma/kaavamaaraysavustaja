@@ -44,6 +44,7 @@ from kaavamaaraysavustaja.core.model import (
     Rationale,
     SourceDocument,
     SourceUnit,
+    UserVersion,
 )
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code
@@ -91,6 +92,7 @@ PLAN_FIELDS = {
     "kuvaus",
     "kunta",
     "srid",
+    "oikeusvaikutteisuus",
 }
 SETTINGS_FIELDS = {
     "versio",
@@ -244,7 +246,8 @@ def load_settings(path: Path) -> PlanSettings:
 
 
 def guess_fields(columns: list[str]) -> dict[str, str]:
-    """Default fields: the title has *otsikko* in its name, the text *teksti* or *maarays*."""
+    """Default fields: the title has *otsikko* in its name, the text *teksti* or *maarays*, the
+    letter code *kirjaintunnus*. The name and the description are never guessed (K-6)."""
     found: dict[str, str] = {}
     folded = [(c, match.fold(c)) for c in columns]
     title = next((c for c, f in folded if "otsikko" in f), None)
@@ -254,16 +257,136 @@ def guess_fields(columns: list[str]) -> dict[str, str]:
     text = text or next((c for c, f in folded if "maarays" in f and c != title), None)
     if text:
         found["text"] = text
+    code = next((c for c, f in folded if "kirjaintunnus" in f and c not in (title, text)), None)
+    if code:
+        found["letter_code"] = code
     return found
 
 
-def _layer_geometry(kind: str) -> str | None:
+# Layer names that suggest sub-areas (osa-alue) on an area layer; otherwise area reservation.
+SUB_AREA_NAMES = ("osa-alue", "osa_alue", "osaalue", "taydentav", "osa-alueet")
+
+
+def guess_feature_type(geometry: str | None, layer_name: str = "") -> str:
+    """The default feature type of a layer: from its geometry; an area layer is an area
+    reservation unless its name suggests sub-areas (*täydentävät aluekohteet*, *osa-alueet*)."""
+    if geometry == "alue":
+        folded = match.fold(layer_name)
+        return "osa-alue" if any(name in folded for name in SUB_AREA_NAMES) else "aluevaraus"
+    return {"viiva": "viiva", "piste": "piste"}.get(geometry or "", "")
+
+
+def feature_types_for(geometry: str | None) -> list[str]:
+    """The feature types a layer of this geometry can have (aluevaraus and osa-alue for areas)."""
+    return [t for t in FEATURE_TYPES if GEOMETRY_OF_TYPE[t] == geometry]
+
+
+def layer_geometry(kind: str) -> str | None:
+    """``MULTIPOLYGON`` → ``alue`` (the geometry kinds of GeoPackage and QGIS)."""
     kind = kind.upper().removeprefix("MULTI")
     return LAYER_GEOMETRY.get(kind)
 
 
+_layer_geometry = layer_geometry
+
+
+def check_boundary(
+    source: BoundarySource, name: str, geometry: str | None, columns: list[str], count: int
+) -> None:
+    """The boundary layer: an area with one feature (or one chosen) and its fields."""
+    if count != 1:
+        raise PlanError(
+            f"Aluerajaustasolla {name} on oltava yksi kohde; nyt {count}. Valitse kartalta yksi kohde, jos "
+            "tasolla on useita."
+        )
+    for wanted in (source.name_field, source.number_field):
+        if wanted and wanted not in columns:
+            raise PlanError(f"Aluerajaustasolla {name} ei ole kenttää {wanted}.")
+    if geometry != "alue":
+        raise PlanError(f"Aluerajaustason {name} geometrian on oltava alue; nyt {geometry or 'tuntematon'}.")
+
+
+def boundary_of(
+    source: BoundarySource,
+    attributes: dict[str, Any],
+    geometry: dict[str, Any] | None,
+    srid: str,
+    had_z: bool,
+) -> Boundary:
+    return Boundary(
+        name=_text(attributes.get(source.name_field)) if source.name_field else None,
+        number=_text(attributes.get(source.number_field)) if source.number_field else None,
+        geometry=geometry,
+        srid=srid,
+        had_z=had_z,
+    )
+
+
+def prepare_layer(
+    layer_source: LayerSource, name: str, geometry: str | None, columns: list[str], warnings: list[str]
+) -> None:
+    """Check a layer of plan objects and fill its defaults (feature type, title and text field)."""
+    if not layer_source.feature_type:
+        layer_source.feature_type = guess_feature_type(geometry, name)
+        if geometry == "alue":
+            warnings.append(
+                f"Tasolle {name} ei annettu kohdetyyppiä: oletuksena {layer_source.feature_type} (aluevaraus "
+                "tai osa-alue; osa-alue, jos kohteet ovat aluevarausten päällä)."
+            )
+    if geometry != GEOMETRY_OF_TYPE.get(layer_source.feature_type):
+        raise PlanError(
+            f"Tason {name} geometria on {geometry or 'tuntematon'}, mutta kohdetyyppi on "
+            f"{layer_source.feature_type or '–'}."
+        )
+    guessed = guess_fields(columns)
+    layer_source.title_field = layer_source.title_field or guessed.get("title", "")
+    if not layer_source.title_field:
+        raise PlanError(f"Tasolta {name} puuttuu kaavamääräyksen otsikon kenttä (otsikkokentta).")
+    if layer_source.text_field is None and "text" in guessed:
+        layer_source.text_field = guessed["text"]
+        warnings.append(f"Tason {name} tekstikenttä: {guessed['text']} (päätelty nimestä).")
+    for wanted in (
+        layer_source.title_field,
+        layer_source.text_field,
+        layer_source.letter_code_field,
+        layer_source.name_field,
+        layer_source.description_field,
+    ):
+        if wanted and wanted not in columns:
+            raise PlanError(f"Tasolla {name} ei ole kenttää {wanted}.")
+    layer_source.layer = layer_source.layer or name
+
+
+def source_feature(
+    layer_source: LayerSource,
+    name: str,
+    fid: int | str,
+    attributes: dict[str, Any],
+    geometry: dict[str, Any],
+    srid: str,
+    had_z: bool,
+) -> SourceFeature:
+    def value(field_name: str | None) -> str | None:
+        return _text(attributes.get(field_name)) if field_name else None
+
+    return SourceFeature(
+        layer=name,
+        fid=fid,
+        feature_type=layer_source.feature_type,
+        geometry=geometry,
+        srid=srid,
+        title=value(layer_source.title_field),
+        text=value(layer_source.text_field),
+        letter_code=value(layer_source.letter_code_field),
+        name=value(layer_source.name_field),
+        description=value(layer_source.description_field),
+        had_z=had_z,
+    )
+
+
 def read_sources(settings: PlanSettings) -> SourceData:
-    """Read the boundary and the layers from GeoPackages (command line, no QGIS)."""
+    """Read the boundary and the layers from GeoPackages (command line, no QGIS). The dock
+    reads QGIS layers into the same structures (``linking.layers``)."""
     warnings: list[str] = []
     digest = hashlib.sha256()
     source = settings.source
@@ -275,27 +398,11 @@ def read_sources(settings: PlanSettings) -> SourceData:
             raise PlanError(f"Aluerajaus: {error}") from error
         digest.update(Path(source.boundary.path).read_bytes())
         rows = [row for row in rows if row.geometry]
-        if len(rows) != 1:
-            raise PlanError(f"Aluerajaustasolla {layer.name} on oltava yksi kohde; nyt {len(rows)}.")
-        row = rows[0]
-        for wanted in (source.boundary.name_field, source.boundary.number_field):
-            if wanted and wanted not in layer.columns:
-                raise PlanError(f"Aluerajaustasolla {layer.name} ei ole kenttää {wanted}.")
-        boundary = Boundary(
-            name=_text(row.attributes.get(source.boundary.name_field))
-            if source.boundary.name_field
-            else None,
-            number=_text(row.attributes.get(source.boundary.number_field))
-            if source.boundary.number_field
-            else None,
-            geometry=row.geometry,
-            srid=str(layer.srid),
-            had_z=row.had_z,
+        check_boundary(
+            source.boundary, layer.name, layer_geometry(layer.geometry_type), layer.columns, len(rows)
         )
-        if _layer_geometry(layer.geometry_type) != "alue":
-            raise PlanError(
-                f"Aluerajaustason {layer.name} geometrian on oltava alue; nyt {layer.geometry_type}."
-            )
+        row = rows[0]
+        boundary = boundary_of(source.boundary, row.attributes, row.geometry, str(layer.srid), row.had_z)
     features: list[SourceFeature] = []
     for layer_source in source.layers:
         try:
@@ -303,61 +410,23 @@ def read_sources(settings: PlanSettings) -> SourceData:
         except gpkg.GpkgError as error:
             raise PlanError(str(error)) from error
         digest.update(Path(layer_source.path).read_bytes())
-        geometry = _layer_geometry(layer.geometry_type)
-        if not layer_source.feature_type:
-            layer_source.feature_type = {"alue": "aluevaraus", "viiva": "viiva", "piste": "piste"}.get(
-                geometry or "", ""
-            )
-            if geometry == "alue":
-                warnings.append(
-                    f"Tasolle {layer.name} ei annettu kohdetyyppiä: oletuksena aluevaraus (valitse osa-alue, jos "
-                    "kohteet ovat aluevarausten päällä)."
-                )
-        if geometry != GEOMETRY_OF_TYPE.get(layer_source.feature_type):
-            raise PlanError(
-                f"Tason {layer.name} geometria on {layer.geometry_type}, mutta kohdetyyppi on "
-                f"{layer_source.feature_type or '–'}."
-            )
-        guessed = guess_fields(layer.columns)
-        layer_source.title_field = layer_source.title_field or guessed.get("title", "")
-        if not layer_source.title_field:
-            raise PlanError(f"Tasolta {layer.name} puuttuu kaavamääräyksen otsikon kenttä (otsikkokentta).")
-        if layer_source.text_field is None and "text" in guessed:
-            layer_source.text_field = guessed["text"]
-            warnings.append(f"Tason {layer.name} tekstikenttä: {guessed['text']} (päätelty nimestä).")
-        for wanted in (
-            layer_source.title_field,
-            layer_source.text_field,
-            layer_source.letter_code_field,
-            layer_source.name_field,
-            layer_source.description_field,
-        ):
-            if wanted and wanted not in layer.columns:
-                raise PlanError(f"Tasolla {layer.name} ei ole kenttää {wanted}.")
         layer_source.layer = layer.name
+        prepare_layer(layer_source, layer.name, layer_geometry(layer.geometry_type), layer.columns, warnings)
         z_count = 0
         for row in rows:
             if row.geometry is None:
                 warnings.append(f"Kohteella {layer.name}/{row.fid} ei ole geometriaa: se jätetään pois.")
                 continue
             z_count += row.had_z
-
-            def value(name: str | None, row=row) -> str | None:
-                return _text(row.attributes.get(name)) if name else None
-
             features.append(
-                SourceFeature(
-                    layer=layer.name,
-                    fid=row.fid,
-                    feature_type=layer_source.feature_type,
-                    geometry=row.geometry,
-                    srid=str(layer.srid),
-                    title=value(layer_source.title_field),
-                    text=value(layer_source.text_field),
-                    letter_code=value(layer_source.letter_code_field),
-                    name=value(layer_source.name_field),
-                    description=value(layer_source.description_field),
-                    had_z=row.had_z,
+                source_feature(
+                    layer_source,
+                    layer.name,
+                    row.fid,
+                    row.attributes,
+                    row.geometry,
+                    str(layer.srid),
+                    row.had_z,
                 )
             )
         if z_count:
@@ -446,17 +515,26 @@ def group_features(features: list[SourceFeature]) -> Grouping:
             grouping.types[unit.id] = f.feature_type
             by_key[key] = existing = unit
         item.unit_id = existing.id
-    for n, a in enumerate(grouping.units):
-        for b in grouping.units[n + 1 :]:
-            if fold_key(a.heading) != fold_key(b.heading):
+    grouping.near, grouping.same_title_other_type = similar_pairs(grouping.units, grouping.types)
+    return grouping
+
+
+def similar_pairs(
+    units: list[SourceUnit], types: dict[str, str]
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """(near-same pairs of one feature type, the same regulation on two feature types)."""
+    near, other_type = [], []
+    for n, a in enumerate(units):
+        for b in units[n + 1 :]:
+            if a.id not in types or b.id not in types or fold_key(a.heading) != fold_key(b.heading):
                 continue
-            if grouping.types[a.id] != grouping.types[b.id]:
+            if types[a.id] != types[b.id]:
                 if fold_key(a.normalized_text) == fold_key(b.normalized_text):
-                    grouping.same_title_other_type.append((a.id, b.id))
+                    other_type.append((a.id, b.id))
                 continue
             if near_same(a.normalized_text, b.normalized_text):
-                grouping.near.append((a.id, b.id))
-    return grouping
+                near.append((a.id, b.id))
+    return near, other_type
 
 
 # --------------------------------------------------------------------------------------
@@ -668,7 +746,14 @@ def plan_info(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
         number=number,
         plan_type=CodeRef(code.uri, kb.codelist_version(PLAN_TYPE)),
         lifecycle=_code_uri(section.get("elinkaari") or defaults["elinkaari"], defaults["elinkaari"]),
-        legal_effect=defaults.get("oikeusvaikutteisuus") if level == "yleiskaava" else None,
+        legal_effect=(
+            _code_uri(
+                section.get("oikeusvaikutteisuus") or defaults["oikeusvaikutteisuus"],
+                defaults["oikeusvaikutteisuus"],
+            )
+            if level == "yleiskaava"
+            else None
+        ),
         scale=int(section.get("mittakaava") or defaults.get("mittakaava") or 0) or None,
         description=_text(section.get("kuvaus")) or (f"{name} ({number})" if number else name),
         underground=defaults.get("maanalaisuus", ""),
@@ -696,8 +781,13 @@ def build(
     data: SourceData,
     *,
     decisions: list[Decision] | None = None,
+    versions: list[UserVersion] | None = None,
 ) -> PlanResult:
-    """The conversion project of a plan: the groups converted and checked, objects linked."""
+    """The conversion project of a plan: the groups converted and checked, objects linked.
+
+    ``versions`` are the user's versions of groups (Muokkaa tab, ADR-0022); the settings (the
+    plan form and the letter codes) are saved with the layers so that the project reopens in
+    the same state (4B)."""
     from kaavamaaraysavustaja.core.convert import convert_units, overall_confidence
     from kaavamaaraysavustaja.core.policy import PolicyLibrary
     from kaavamaaraysavustaja.core.rules import RuleEngine
@@ -726,7 +816,10 @@ def build(
         name=info.name,
         source=document,
         decisions=others,
+        versions=versions,
     )
+    settings.source.plan = dict(settings.plan)
+    settings.source.letter_codes = dict(settings.letter_codes)
     project.plan_source, project.plan, project.features = settings.source, info, grouping.features
     notes = list(data.warnings) + list(grouping.problems)
     for unit in project.units:
@@ -768,3 +861,674 @@ def build(
     if notes:
         project.provenance[0].details["kaavan_huomautukset"] = notes
     return PlanResult(project, notes, grouping)
+
+
+# --------------------------------------------------------------------------------------
+# The dock view *Kaava aineistosta* (4B, plan chapters 4.1–4.4, 4.6–4.7 and 8)
+#
+# All logic of the view is here so that it is tested without QGIS (ADR-0017); the widgets are
+# in ``plugin/plan_page.py`` and the QGIS layers are read in ``linking/layers.py`` into the
+# same ``SourceData`` as :func:`read_sources`.
+
+TYPE_LABELS = {"aluevaraus": "Aluevaraus", "osa-alue": "Osa-alue", "viiva": "Viiva", "piste": "Piste"}
+SEVERITY_ORDER = ("virhe", "varoitus", "huomio", "ristiriita", "arho")
+SEVERITY_HEADINGS = {
+    "virhe": "Virheet: Ryhti hylkää kaavan, kunnes ne on korjattu",
+    "varoitus": "Varoitukset: kannattaa tarkistaa",
+    "huomio": "Huomiot: tiedoksi, ei korjattavaa",
+    "ristiriita": "Ryhdin ja koodiston ristiriidat: Ryhti hyväksyy muodon, eivät estä vientiä",
+    "arho": "Arho-huomiot: Arhoon tuontia varten; eivät ole Ryhdin virheitä eivätkä estä vientiä",
+}
+PLAN_EXPORTS = ("projekti", "ryhti", "markdown")
+MERGE_OPTIONS = ("erilliset", "teksti_a", "teksti_b")
+
+
+def export_srids(kb: KnowledgeBase) -> tuple[list[tuple[str, str]], str]:
+    """The coordinate systems of the export as (EPSG code, label) and the default (K-2)."""
+    data = plan_data(kb)
+    names = {str(k): str(v) for k, v in (data.get("srid_nimet") or {}).items()}
+    choices = [(str(s), f"EPSG:{s} {names.get(str(s), '')}".strip()) for s in data.get("viennin_srid") or []]
+    return choices, str(data.get("viennin_oletus_srid") or (choices[0][0] if choices else ""))
+
+
+def default_plan_settings(kb: KnowledgeBase) -> dict[str, Any]:
+    """The plan form before the user changes it: level, scale and export system from the data."""
+    defaults = plan_data(kb).get("oletukset") or {}
+    return {
+        "kaavataso": "yleiskaava",
+        "mittakaava": int(defaults.get("mittakaava") or 0) or None,
+        "srid": export_srids(kb)[1],
+    }
+
+
+def settings_from_project(project: ConversionProject) -> PlanSettings:
+    """The settings of a saved plan project (layers, plan form, letter codes, policy choices)."""
+    import copy
+
+    if project.plan_source is None:
+        raise PlanError("Muunnosprojektissa ei ole kaavaa aineistosta (tasoja ja kaavan tietoja).")
+    source = copy.deepcopy(project.plan_source)
+    overrides = {c.id: c.option for c in project.policy_choices if c.source == "kayttaja"}
+    plan = dict(source.plan)
+    if project.plan is not None:
+        plan.setdefault("srid", project.plan.srid)
+        plan.setdefault("kaavataso", project.meta.plan_level)
+    return PlanSettings(source, plan, [], overrides, None, None, dict(source.letter_codes))
+
+
+def project_for_saving(
+    project: ConversionProject, settings: PlanSettings, decisions: list[Decision]
+) -> ConversionProject:
+    """A copy to save: the present settings and all the user's answers (also those not applied
+    yet), so that the project reopens in the same state."""
+    import copy
+
+    saved = copy.deepcopy(project)
+    if saved.plan_source is not None:
+        saved.plan_source.plan = dict(settings.plan)
+        saved.plan_source.letter_codes = dict(settings.letter_codes)
+    saved.decisions = list(decisions)
+    return saved
+
+
+def _types_and_counts(
+    units: list[SourceUnit], features: list[PlanFeature]
+) -> tuple[dict[str, str], dict[str, int], dict[str, dict[str, list]]]:
+    types: dict[str, str] = {}
+    counts: dict[str, int] = {}
+    where: dict[str, dict[str, list]] = {}
+    for feature in features:
+        if feature.unit_id:
+            types.setdefault(feature.unit_id, feature.feature_type)
+            counts[feature.unit_id] = counts.get(feature.unit_id, 0) + 1
+            where.setdefault(feature.unit_id, {}).setdefault(feature.layer, []).append(feature.fid)
+    for unit in units:  # a group merged into another has the other's feature type (same type only)
+        if unit.id not in types and unit.duplicates_of in types:
+            types[unit.id] = types[unit.duplicates_of]
+    return types, counts, where
+
+
+def features_of(features: list[PlanFeature], unit_id: str) -> dict[str, list]:
+    """The features of a group by layer (for selecting them on the map)."""
+    return _types_and_counts([], features)[2].get(unit_id, {})
+
+
+@dataclass(frozen=True)
+class GroupRow:
+    """A line of the table *Kaavamääräykset koottuna* (plan 4.2)."""
+
+    unit_id: str
+    title: str
+    feature_type: str
+    count: int
+    text: str  # the beginning of the regulation text
+    status: str
+    letter_code: str = ""
+
+
+def _start(text: str, limit: int = 90) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
+
+
+def group_rows(units: list[SourceUnit], features: list[PlanFeature]) -> list[GroupRow]:
+    """The groups with their feature counts by feature type and what the user should know."""
+    from kaavamaaraysavustaja.core import workflow
+
+    types, counts, _ = _types_and_counts(units, features)
+    near, other_type = similar_pairs([u for u in units if u.id in types], types)
+    notes: dict[str, list[str]] = {u.id: [] for u in units}
+    for a, b in near:
+        notes[a].append(f"lähes sama teksti kuin ryhmällä {b}: päätä yhdistämisestä")
+        notes[b].append(f"lähes sama teksti kuin ryhmällä {a}: päätä yhdistämisestä")
+    for a, b in other_type:
+        notes[a].append(f"sama määräys myös kohdetyypillä {types[b]} (ryhmä {b})")
+        notes[b].append(f"sama määräys myös kohdetyypillä {types[a]} (ryhmä {a})")
+    titles: dict[tuple[str, str], list[str]] = {}
+    for unit in units:
+        if unit.id in types and not unit.duplicates_of:
+            titles.setdefault((types[unit.id], fold_key(unit.heading)), []).append(unit.id)
+    rows = []
+    for unit in units:
+        if unit.id not in types:
+            continue
+        parts = list(notes[unit.id])
+        same = titles.get((types[unit.id], fold_key(unit.heading)), [])
+        if len(same) > 1 and not any("lähes sama" in p for p in parts):
+            parts.append(f"samalla otsikolla {len(same)} ryhmää, tekstit eroavat")
+        if unit.duplicates_of:
+            parts = [f"yhdistetty ryhmään {unit.duplicates_of} (valintasi)"]
+        if not unit.normalized_text.strip():
+            parts.append("ei määräystekstiä: muunnetaan otsikon perusteella")
+        if unit.proposal is not None and not unit.duplicates_of:
+            parts.insert(0, workflow.STATUS_TEXT[workflow.unit_status(unit)])
+        code = (unit.proposal.letter_code if unit.proposal else None) or unit.letter_code or ""
+        rows.append(
+            GroupRow(
+                unit.id,
+                unit.heading or "",
+                types[unit.id],
+                counts.get(unit.id, 0),
+                _start(unit.normalized_text),
+                "; ".join(parts) or "uusi ryhmä",
+                code,
+            )
+        )
+    return rows
+
+
+def missing_titles(features: list[PlanFeature]) -> list[str]:
+    """Features without a regulation title: they would get no group (shown as errors)."""
+    return [f"{f.layer}/{f.fid}" for f in features if not (f.title or "").strip()]
+
+
+@dataclass
+class MergeView:
+    """The question K16 of a near-same pair with the difference shown (plan 4.2, K-4)."""
+
+    question: InterpretationQuestion
+    a: SourceUnit
+    b: SourceUnit
+    feature_type: str
+    count_a: int
+    count_b: int
+    difference: str
+    chosen: str | None  # the user's answer (None = not answered: separate groups by default)
+
+    @property
+    def heading(self) -> str:
+        return self.b.heading or ""
+
+
+def merge_views(
+    units: list[SourceUnit], features: list[PlanFeature], decisions: list[Decision]
+) -> list[MergeView]:
+    types, counts, _ = _types_and_counts(units, features)
+    near, _ = similar_pairs([u for u in units if u.id in types], types)
+    by_id = {u.id: u for u in units}
+    views = []
+    for a_id, b_id in near:
+        a, b = by_id[a_id], by_id[b_id]
+        question = merge_question(a, b, counts.get(a_id, 0), counts.get(b_id, 0))
+        chosen = next(
+            (
+                d.option
+                for d in reversed(decisions)
+                if d.kind == MERGE_QUESTION and (d.unit_id == b_id or d.question_id == question.id)
+            ),
+            None,
+        )
+        views.append(
+            MergeView(
+                question,
+                a,
+                b,
+                types[a_id],
+                counts.get(a_id, 0),
+                counts.get(b_id, 0),
+                difference_text(a.normalized_text, b.normalized_text),
+                chosen,
+            )
+        )
+    return views
+
+
+def merge_decision(view: MergeView, option: str, basis: str = "") -> Decision:
+    """The user's answer to K16 (decision log); takes effect when the plan is converted."""
+    from kaavamaaraysavustaja.core import workflow
+
+    if option not in MERGE_OPTIONS:
+        raise PlanError(f"Tuntematon vaihtoehto {option!r}.")
+    return workflow.decision_for(view.b, view.question, option, basis=basis)
+
+
+def add_merge_decision(decisions: list[Decision], decision: Decision) -> list[Decision]:
+    """A new answer to the same pair replaces the older one."""
+    kept = [
+        d
+        for d in decisions
+        if not (
+            d.kind == MERGE_QUESTION
+            and (d.unit_id == decision.unit_id or d.question_id == decision.question_id)
+        )
+    ]
+    return [*kept, decision]
+
+
+# -- rule results by severity (plan 4.3, chapter 6) ------------------------------------------
+
+
+@dataclass(frozen=True)
+class CheckLine:
+    severity: str
+    rule_id: str
+    title: str  # what the rule checks
+    target: str
+    message: str
+
+
+def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine]:
+    """The rule results of the groups and of the whole plan, in plain language, by severity.
+
+    Arho notes (severity ``arho``) are their own class: they rest on Arho's code, not on Ryhti,
+    and do not block the export (ADR-0025)."""
+    from kaavamaaraysavustaja.core import workflow
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, is_exported
+
+    g = workflow.glossary(kb)
+    titles = dict(g.rules)
+    titles.update(
+        {str(r["tunnus"]): str(r.get("otsikko", "")) for r in (kb.rules or {}).get("kaavan_saannot", [])}
+    )
+    lines = []
+    for unit in project.units:
+        if not is_exported(unit):
+            continue
+        for result in unit.proposal.rule_results:
+            lines.append(
+                CheckLine(
+                    result.severity,
+                    result.rule_id,
+                    titles.get(result.rule_id, ""),
+                    f"ryhmä {unit.id} {unit.heading or ''}".strip(),
+                    workflow.plain_text(result.message, g),
+                )
+            )
+    for result in PlanRuleEngine(kb).check(project):
+        lines.append(
+            CheckLine(
+                result.severity,
+                result.rule_id,
+                titles.get(result.rule_id, ""),
+                result.target,
+                workflow.plain_text(result.message, g),
+            )
+        )
+    order = {s: n for n, s in enumerate(SEVERITY_ORDER)}
+    return sorted(lines, key=lambda line: order.get(line.severity, len(order)))
+
+
+def check_counts(lines: list[CheckLine]) -> dict[str, int]:
+    counts = {s: 0 for s in SEVERITY_ORDER}
+    for line in lines:
+        counts[line.severity] = counts.get(line.severity, 0) + 1
+    return counts
+
+
+def check_summary(lines: list[CheckLine]) -> str:
+    c = check_counts(lines)
+    text = (
+        f"Virheitä {c['virhe']}, varoituksia {c['varoitus']}, huomioita {c['huomio']}, Ryhdin ja koodiston "
+        f"ristiriitoja {c['ristiriita']}, Arho-huomioita {c['arho']}."
+    )
+    if c["virhe"]:
+        return text + " Vienti on mahdollinen, mutta Ryhti hylkää kaavan, kunnes virheet on korjattu."
+    return text + " Mikään ei estä vientiä."
+
+
+def checks_html(lines: list[CheckLine]) -> str:
+    import html
+
+    def e(text: Any) -> str:
+        return html.escape(str(text if text is not None else ""))
+
+    out = [f"<p><b>{e(check_summary(lines))}</b></p>"]
+    for severity in SEVERITY_ORDER:
+        found = [line for line in lines if line.severity == severity]
+        if not found:
+            continue
+        out.append(f"<h4>{e(SEVERITY_HEADINGS[severity])} ({len(found)})</h4><ul>")
+        for line in found:
+            rule = (
+                f"{line.title} (tarkistussääntö {line.rule_id})"
+                if line.title
+                else f"tarkistussääntö {line.rule_id}"
+            )
+            out.append(f"<li><b>{e(line.target)}</b>: {e(line.message)}<br><small>{e(rule)}</small></li>")
+        out.append("</ul>")
+    out.append(
+        "<p><small>Aluevarausten peittävyyttä ja leikkaamista sekä kohteiden sijaintia kaava-alueen sisällä ei "
+        "vielä tarkisteta tässä: ne tarkistaa Syken validointi viennin yhteydessä.</small></p>"
+    )
+    return "".join(out)
+
+
+# -- letter codes (plan 4.3) ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LetterCodeRow:
+    heading: str
+    unit_ids: tuple[str, ...]
+    feature_types: tuple[str, ...]
+    code: str  # given in the settings ("" = none yet)
+
+
+def letter_code_rows(project: ConversionProject, settings: PlanSettings) -> list[LetterCodeRow]:
+    """Groups without a letter code from the data, by title: the code is given here."""
+    from kaavamaaraysavustaja.core.rules.plan_checks import is_exported
+
+    types, _, _ = _types_and_counts(project.units, project.features)
+    rows: dict[str, dict[str, Any]] = {}
+    for unit in project.units:
+        if not is_exported(unit) or unit.id not in types:
+            continue
+        key = fold_key(unit.heading)
+        given = settings.letter_codes.get(key, "")
+        if unit.proposal.letter_code and not given:
+            continue
+        row = rows.setdefault(key, {"heading": unit.heading or "", "ids": [], "types": [], "code": given})
+        row["ids"].append(unit.id)
+        if types[unit.id] not in row["types"]:
+            row["types"].append(types[unit.id])
+    return [LetterCodeRow(r["heading"], tuple(r["ids"]), tuple(r["types"]), r["code"]) for r in rows.values()]
+
+
+def set_letter_codes(settings: PlanSettings, codes: dict[str, str]) -> None:
+    """Title → letter code; an empty code removes it. Takes effect when converted again."""
+    for heading, code in codes.items():
+        key = fold_key(heading)
+        if code.strip():
+            settings.letter_codes[key] = code.strip()
+        else:
+            settings.letter_codes.pop(key, None)
+
+
+# -- the plan information (plan 4.4) ---------------------------------------------------------------
+
+
+@dataclass
+class PlanForm:
+    name: str
+    number: str
+    level: str
+    levels: list[tuple[str, str]]
+    plan_types: list[tuple[str, str]]  # (code value, name) of RY_Kaavalaji under the level
+    plan_type: str  # chosen or suggested ("" = none)
+    suggested: str  # suggested from the name ("" = none)
+    lifecycles: list[tuple[str, str]]  # (URI, label) allowed by Ryhti's schema
+    lifecycle: str
+    legal_effects: list[tuple[str, str]]
+    legal_effect: str
+    scale: int
+    description: str
+    description_default: str
+    municipality: str
+    srids: list[tuple[str, str]]
+    srid: str
+
+
+def _schema_enum(kb: KnowledgeBase, name: str) -> list[str]:
+    try:
+        node = kb.load_schema()["$defs"]["Plan"]["properties"][name]
+    except (KeyError, OSError, ValueError):
+        return []
+    return list(node.get("enum") or (node.get("items") or {}).get("enum") or [])
+
+
+def _code_label(names: dict[str, str], uri: str) -> str:
+    value = uri.rsplit("/", 1)[-1]
+    return f"{value} {names[uri]}" if uri in names else f"koodi {value}"
+
+
+def plan_levels(kb: KnowledgeBase) -> list[tuple[str, str]]:
+    """The plan levels the conversion supports that RY_Kaavalaji has as top codes."""
+    supported = ("yleiskaava", "asemakaava", "maakuntakaava")
+    tops = {
+        fold_key(c.name.get("fi")): c.name.get("fi", "") for c in kb.index.codes(PLAN_TYPE) if not c.parent
+    }
+    return [(level, tops[level]) for level in supported if level in tops]
+
+
+def plan_form(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | None) -> PlanForm:
+    """The form *Kaavan tiedot*: the data, the user's choices and the defaults of ``kaava``."""
+    data = plan_data(kb)
+    defaults = data.get("oletukset") or {}
+    names = {str(k): str(v) for k, v in (data.get("koodien_nimet") or {}).items()}
+    section = settings.plan
+    level = str(section.get("kaavataso") or "yleiskaava")
+    name = _text(section.get("nimi")) or (boundary.name if boundary else None) or ""
+    number = _text(section.get("numero")) or (boundary.number if boundary else None) or ""
+    types = plan_types(kb, level)
+    suggested = suggest_plan_type(kb, name, level) if name else None
+    chosen = ""
+    if section.get("kaavalaji"):
+        try:
+            chosen = resolve_plan_type(kb, section["kaavalaji"], level).value
+        except PlanError:
+            chosen = ""
+    lifecycles = [(u, _code_label(names, u)) for u in _schema_enum(kb, "lifeCycleStatus")]
+    legal = [(u, _code_label(names, u)) for u in _schema_enum(kb, "legalEffectOfLocalMasterPlans")]
+    lifecycle = _code_uri(
+        section.get("elinkaari") or defaults.get("elinkaari", ""), defaults.get("elinkaari", "")
+    )
+    legal_effect = _code_uri(
+        section.get("oikeusvaikutteisuus") or defaults.get("oikeusvaikutteisuus", ""),
+        defaults.get("oikeusvaikutteisuus", ""),
+    )
+    srids, default_srid = export_srids(kb)
+    return PlanForm(
+        name=name,
+        number=number,
+        level=level,
+        levels=plan_levels(kb),
+        plan_types=[(c.value, c.name.get("fi", c.value)) for c in types],
+        plan_type=chosen or (suggested.value if suggested else ""),
+        suggested=suggested.value if suggested else "",
+        lifecycles=lifecycles,
+        lifecycle=lifecycle,
+        legal_effects=legal if level == "yleiskaava" else [],
+        legal_effect=legal_effect if level == "yleiskaava" else "",
+        scale=int(section.get("mittakaava") or defaults.get("mittakaava") or 0),
+        description=_text(section.get("kuvaus")) or "",
+        description_default=f"{name} ({number})" if number else name,
+        municipality=str(section.get("kunta") or defaults.get("kunta") or ""),
+        srids=srids,
+        srid=str(section.get("srid") or default_srid),
+    )
+
+
+def update_plan_info(kb: KnowledgeBase, project: ConversionProject, settings: PlanSettings) -> bool:
+    """The plan information changed on the form: updated without converting again. Returns
+    True when the plan level changed, so that the groups must be converted again."""
+    old = project.plan
+    if old is None:
+        raise PlanError("Muunna ensin kaava (Kaavamääräykset koottuna → Muunna).")
+    boundary = Boundary(None, None, old.boundary, old.boundary_srid)
+    info = plan_info(kb, settings, boundary)
+    info.srid, info.boundary_srid = old.srid, old.boundary_srid  # the geometries are not read again
+    ns = namespace(info.number or info.name)
+    info.key = str(uuid.uuid5(ns, "plan"))
+    for feature in project.features:
+        feature.key = feature_key(ns, feature.layer, feature.fid)
+    project.plan = info
+    project.meta.title = info.name
+    if project.plan_source is not None:
+        project.plan_source.plan = dict(settings.plan)
+    return str(settings.plan.get("kaavataso") or "yleiskaava") != project.meta.plan_level
+
+
+# -- coordinate system of the export (plan 4.6, K-2) ---------------------------------------------
+
+
+def replace_geometries(project: ConversionProject, data: SourceData, srid: str) -> None:
+    """The same features read again in another coordinate system (QGIS transforms them)."""
+    info = project.plan
+    if info is None:
+        raise PlanError("Muunna ensin kaava.")
+    read = {(f.layer, str(f.fid)): f for f in data.features}
+    ours = {(f.layer, str(f.fid)) for f in project.features}
+    if set(read) != ours:
+        raise PlanError(
+            "Tasojen kohteet ovat muuttuneet muunnoksen jälkeen (kohteita lisätty tai poistettu). Aja muunnos "
+            "uudelleen ennen vientiä."
+        )
+    for feature in project.features:
+        source = read[(feature.layer, str(feature.fid))]
+        feature.geometry, feature.srid = source.geometry, source.srid
+    if data.boundary is not None:
+        info.boundary, info.boundary_srid = data.boundary.geometry, data.boundary.srid
+    info.srid = srid
+    if project.plan_source is not None:
+        project.plan_source.plan["srid"] = srid
+
+
+# -- export and validation (plan 4.6–4.7) ----------------------------------------------------------
+
+
+def plan_notes(project: ConversionProject) -> list[str]:
+    if not project.provenance:
+        return []
+    return list(project.provenance[0].details.get("kaavan_huomautukset") or [])
+
+
+def plan_report(kb: KnowledgeBase, project: ConversionProject) -> str:
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine
+    from kaavamaaraysavustaja.exporters import report, ryhti_plan
+
+    results = PlanRuleEngine(kb).check(project)
+    return ryhti_plan.report_markdown(kb, project, results, plan_notes(project)) + report.markdown(
+        project, kb
+    )
+
+
+def suggested_plan_stem(project: ConversionProject) -> str:
+    from kaavamaaraysavustaja.core.workflow import file_stem
+
+    info = project.plan
+    return file_stem(info.name if info else "kaava")
+
+
+def existing_plan_exports(directory: Path, stem: str) -> list[Path]:
+    from kaavamaaraysavustaja.core.workflow import existing_exports, file_stem
+
+    return existing_exports(Path(directory), file_stem(stem), PLAN_EXPORTS)
+
+
+def export_plan(
+    kb: KnowledgeBase, project: ConversionProject, directory: Path, stem: str, *, overwrite: bool = False
+):
+    """``<kaava>.kma.json``, ``<kaava>.ryhti.json`` and ``<kaava>_raportti.md``. Existing files are
+    kept unless ``overwrite``: a running number is added (``_2``). Returns a
+    ``workflow.ExportResult``."""
+    import json
+
+    from kaavamaaraysavustaja.core import workflow
+    from kaavamaaraysavustaja.exporters import ryhti_plan
+
+    requested = workflow.file_stem(stem)
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    used = requested if overwrite else workflow.free_stem(directory, requested, PLAN_EXPORTS)
+    paths = workflow.export_paths(directory, used, PLAN_EXPORTS)
+    replaced = [p for p in paths.values() if p.exists()]
+    plan = ryhti_plan.plan_json(kb, project)
+    project.save(paths["projekti"])
+    paths["ryhti"].write_text(json.dumps(plan, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    paths["markdown"].write_text(plan_report(kb, project), encoding="utf-8")
+    return workflow.ExportResult(paths, used, requested, replaced)
+
+
+@dataclass
+class PlanValidation:
+    schema_errors: list[str]
+    schema_skipped: str  # why the schema was not checked ("" = it was)
+    lines: list[CheckLine]
+    text_changes: int
+
+    @property
+    def errors(self) -> int:
+        return len(self.schema_errors) + check_counts(self.lines)["virhe"] + self.text_changes
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def validate_local(kb: KnowledgeBase, project: ConversionProject) -> PlanValidation:
+    """The Plan schema of Ryhti and the local rules (groups and the whole plan)."""
+    from kaavamaaraysavustaja.exporters import report, ryhti_plan
+    from kaavamaaraysavustaja.validation.schema import SchemaValidatorUnavailable, validate_plan
+
+    plan = ryhti_plan.plan_json(kb, project)
+    try:
+        errors, skipped = validate_plan(plan, kb.load_schema()), ""
+    except SchemaValidatorUnavailable as error:
+        errors, skipped = [], str(error)
+    return PlanValidation(
+        errors, skipped, check_lines(kb, project), report.summary(project)["tekstimuutokset"]
+    )
+
+
+def validation_html(validation: PlanValidation) -> str:
+    import html
+
+    def e(text: Any) -> str:
+        return html.escape(str(text if text is not None else ""))
+
+    out = []
+    if validation.schema_skipped:
+        out.append(
+            "<p>Ryhdin skeema (Plan): paikallista tarkistusta ei tehty, koska QGISista puuttuu jsonschema-paketti. "
+            "Tämä ei ole virhe; Syken validointi tarkistaa saman.</p>"
+        )
+    elif validation.schema_errors:
+        out.append(f"<p>✖ Ryhdin skeema (Plan): {len(validation.schema_errors)} virhettä.</p><ul>")
+        out += [f"<li>{e(x)}</li>" for x in validation.schema_errors[:10]]
+        out.append("</ul>")
+    else:
+        out.append("<p>✔ Ryhdin skeema (Plan): kaava on skeeman mukainen.</p>")
+    if validation.text_changes:
+        out.append(
+            f"<p>✖ Määräystekstissä on {validation.text_changes} poikkeamaa lähteestä: voimassa olevan määräyksen "
+            "teksti siirtyy merkki merkiltä.</p>"
+        )
+    counts = check_counts(validation.lines)
+    out.append(
+        ("<p>✔ " if not counts["virhe"] else "<p>✖ ")
+        + f"Avustajan tarkistussäännöt: {e(check_summary(validation.lines))}</p>"
+    )
+    return "".join(out)
+
+
+@dataclass
+class SykePlanResult:
+    status: int
+    findings: list[str]
+    plan_type: str
+    env: str
+
+    @property
+    def accepted(self) -> bool:
+        return self.status == 200 and not self.findings
+
+
+def syke_plan(
+    kb: KnowledgeBase, project: ConversionProject, key: str, *, env: str = "test"
+) -> SykePlanResult:
+    """The whole plan with its real geometries to Syke's public validation (no filtering)."""
+    from kaavamaaraysavustaja.exporters import ryhti_plan
+    from kaavamaaraysavustaja.validation.syke_public_api import validate_plan
+
+    info = project.plan
+    if info is None or info.plan_type is None:
+        raise PlanError("Muunna ensin kaava.")
+    plan = ryhti_plan.plan_json(kb, project)
+    plan_type = info.plan_type.uri.rsplit("/", 1)[-1]
+    result = validate_plan(plan, key=key, plan_type=plan_type, area=info.municipality or "837", env=env)
+    findings = [f"{kb.ryhti_message(f.rule) or f.message} (Ryhdin sääntö {f.rule})" for f in result.findings]
+    return SykePlanResult(result.status, findings, plan_type, env)
+
+
+def syke_plan_html(result: SykePlanResult) -> str:
+    import html
+
+    where = "testiympäristö" if result.env == "test" else "tuotanto"
+    if result.accepted:
+        return f"<p>✔ <b>Syke ({where}) hyväksyi kaavan:</b> ei havaintoja (HTTP 200).</p>"
+    head = (
+        f"<p>✖ <b>Syke ({where}) ei hyväksynyt kaavaa</b> (HTTP {result.status}, havaintoja "
+        f"{len(result.findings)}).</p>"
+    )
+    items = "".join(f"<li>{html.escape(f)}</li>" for f in result.findings)
+    return head + (f"<ul>{items}</ul>" if items else "")

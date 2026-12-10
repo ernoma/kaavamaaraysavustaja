@@ -26,7 +26,9 @@ from typing import Any
 # conflict (severity ``ristiriita``), the id of the known conflict (``conflict``).
 # 6 (0.6.0, ADR-0025): a plan from spatial data: the layers (``plan_source``), the plan
 # information (``plan``) and the plan objects (``features``). Older files load without them.
-FORMAT_VERSION = 6
+# 7 (0.7.0, ADR-0025 4B): the dock's plan settings are saved with the layers (``plan_source``:
+# ``plan`` = the plan information form and the export coordinate system, ``letter_codes``).
+FORMAT_VERSION = 7
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -445,6 +447,10 @@ class PlanSource:
 
     boundary: BoundarySource | None = None
     layers: list[LayerSource] = field(default_factory=list)
+    # The plan information as given (``kaava`` of the settings: name, plan type, scale, export
+    # coordinate system …) and the letter codes by folded title for groups without one (4B).
+    plan: dict[str, Any] = field(default_factory=dict)
+    letter_codes: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

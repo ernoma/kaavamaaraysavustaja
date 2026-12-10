@@ -48,6 +48,28 @@ kaava:
   # Viennin valinnat QGISissa (K-2): ETRS-TM35FIN ja ETRS-GK19–31; oletus 3067.
   viennin_srid: ["3067", "3873", "3874", "3875", "3876", "3877", "3878", "3879", "3880", "3881", "3882", "3883", "3884", "3885"]
   viennin_oletus_srid: "3067"
+  # Telakan valintalistan nimet (EPSG-rekisterin nimet; 4B).
+  srid_nimet:
+    "3067": ETRS-TM35FIN
+    "3873": ETRS-GK19
+    "3874": ETRS-GK20
+    "3875": ETRS-GK21
+    "3876": ETRS-GK22
+    "3877": ETRS-GK23
+    "3878": ETRS-GK24
+    "3879": ETRS-GK25
+    "3880": ETRS-GK26
+    "3881": ETRS-GK27
+    "3882": ETRS-GK28
+    "3883": ETRS-GK29
+    "3884": ETRS-GK30
+    "3885": ETRS-GK31
+  # Elinkaaren tilan ja oikeusvaikutteisuuden sallitut arvot luetaan Ryhdin skeemasta (Plan);
+  # tietopohjassa ei ole koodistoja kaavaelinkaari ja oikeusvaik_YK, joten nimet vain käyttäjän
+  # vahvistamille arvoille (K-3, 6.12.2026). Muut näytetään koodiarvona.
+  koodien_nimet:
+    http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03: Valmistelu
+    http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1: Oikeusvaikutteinen
   # Arhon taustapalvelu hylkää tuonnin, jos SRID ei ole sen PROJECT_SRID (oletus 3067;
   # GispoCoding/arho-qgis-plugin cd05b8c, deserializer.py, luettu 6.12.2026).
   arho_srid: "3067"
