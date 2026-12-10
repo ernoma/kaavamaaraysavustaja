@@ -61,6 +61,36 @@ ja jonka voi tuoda Arhoon *Tuo kaavasuunnitelma* -toiminnolla ilman muutoksia Ar
   kirjaintunnuksille) läpäisi Plan-skeeman ja paikalliset säännöt, ja **Syken testiympäristö
   hyväksyi sen 6.12.2026** (HTTP 200, ei havaintoja, kaavalaji 22, EPSG:3878).
 
+## Toteutus 4B (10.12.2026, versio 0.7.0)
+
+- Telakkaan välilehti **Kaava aineistosta** (`plugin/plan_page.py`) viidellä vaiheella:
+  1 Tasot (rajaus ja kohdetasot projektista, kohdetyyppi ja kentät arvataan; nimikenttää ei
+  valita, K-6), 2 Määräykset (ryhmät kohdemäärineen kohdetyypeittäin, K16 erot näkyvissä,
+  oletus erilliset; rivin valinta valitsee ja kohdistaa kohteet kartalla), 3 Muunnos
+  (kysymykset nykyisillä korteilla ja Muokkaa-välilehdellä, kirjaintunnukset tunnuksettomille
+  ryhmille, säännöt vakavuuksittain, Arho-huomiot omana luokkanaan), 4 Kaava (nimi, numero,
+  kaavalaji RY_Kaavalajista ehdotettuna, elinkaari ja oikeusvaikutteisuus Ryhti-skeeman
+  arvoista, mittakaava, kuvaus, kunta; oletukset `rules_v1.yaml`:n osasta `kaava`) ja
+  5 Vienti (koordinaatisto `viennin_srid`-luettelosta, oletus 3067, K-2; `.ryhti.json`,
+  `.kma.json` ja raportti; olemassa olevia tiedostoja ei korvata kysymättä; tarkistus
+  skeemalla, säännöillä ja valinnaisesti Sykellä).
+- Logiikka on ytimessä (`core/plan.py`, osa *telakka*) ja testattu ilman QGISia
+  (`tests/unit/test_plan_dock.py`); `plugin/` vain kokoaa widgetit ja ajaa työn `QgsTask`issa
+  (ADR-0017).
+- `linking/layers.py` lukee QGIS-tasot samaan `SourceData`/`SourceFeature`-muotoon kuin
+  GeoPackage-lukija ja muuntaa geometriat `QgsCoordinateTransform`illa. Jos viennin
+  koordinaatisto eroaa projektin koordinaatistosta, geometriat luetaan uudelleen ja vaihdetaan
+  ilman uutta muunnosta; avaimet pysyvät.
+- Kaavan tiedot, kirjaintunnukset ja tasovalinnat tallentuvat projektiin (`PlanSource.plan`,
+  `letter_codes`; muoto 7). Avattu projekti palauttaa saman tilan.
+- Koodien nimet näytetään vain käyttäjän vahvistamille koodeille (`kaava.koodien_nimet`),
+  muuten "koodi NN"; koordinaatistojen nimet `kaava.srid_nimet`.
+- QGIS-savutesti `tests/qgis/qgis_plan_smoke.py` käy vaiheet läpi testiaineistolla. Viety
+  kaava (EPSG:3067) läpäisi Plan-skeeman ja säännöt, ja **Syken testiympäristö hyväksyi sen
+  10.12.2026** (HTTP 200, ei havaintoja, kaavalaji 22).
+- Rajattu pois (4C/4D): topologia, karttataso, linkitetty GeoPackage, Syken havaintojen
+  kohdistus kohteisiin, Arho-kirjasto, ohje, yleismääräykset ja kaavateemat (K-7).
+
 ## Seuraukset
 
 - Malliin tulevat `PlanSource`, `PlanInfo` ja `PlanFeature` (muotoversio 6); vanhat

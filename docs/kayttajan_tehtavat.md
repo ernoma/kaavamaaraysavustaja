@@ -65,7 +65,38 @@ maakuntakaavan kokeiluja ei pyydetä.
 |---|---|---|---|---|
 | T-09 | Toimita tai osoita voimassa olevan yleiskaavan vektoriaineisto (taso ja kenttä, jossa merkintätunnus on). Ratkaisee myös K1:n (osa-alue vai aluevaraus) päällekkäisyydellä. | vaihe 4 | tehty 6.12.2026: testiaineisto (aluerajaus ja neljä kohdetasoa) `tests/data/` (K-8) | [suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md) luku 2 |
 | T-26 | Tarvittaessa **Syken toleranssikokeet**: jos testiaineiston kaava ei läpäise Syken peittävyys- tai leikkaussääntöjä (`req-geom-spatialplan-area-reservation-cover`, `…-area-reservation-prohibited-cutting`), validoi kaava, johon on tehty pieni rako ja pieni päällekkäisyys, ja kirjaa tulos. Tarvitset Syken avaimen (`RYHTI_API_KEY`). Tekoäly valmistelee aineistot ja ajon. | vaihe 4 (4A–4C) | avoin | suunnitelma luku 3.2; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
-| T-27 | **Arhon latautumistesti**: luo tai valitse Arhossa kaava-asia ja tuo avustajan viemä `<kaava>.ryhti.json` (koordinaattijärjestelmä 3067) *Tuo kaavasuunnitelma* -toiminnolla. Tarkista, että kohteet ovat oikeilla tasoilla (aluevaraus, osa-alue, viiva, piste) ja ryhmät oikean tyyppisiä. Tampereen Arho-ympäristö. | vaihe 4 (4D) / vaihe 6 | odottaa (QGIS-osa 4B ja 3067-muunnos) | suunnitelma luvut 7.1 ja 9; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
+| T-27 | **Arhon latautumistesti**: luo tai valitse Arhossa kaava-asia ja tuo avustajan viemä `<kaava>.ryhti.json` (koordinaattijärjestelmä 3067) *Tuo kaavasuunnitelma* -toiminnolla. Tarkista, että kohteet ovat oikeilla tasoilla (aluevaraus, osa-alue, viiva, piste) ja ryhmät oikean tyyppisiä. Tampereen Arho-ympäristö. | vaihe 4 (4D) / vaihe 6 | avoin: voi aloittaa 10.12.2026 (4B valmis, vienti 3067:ssä; tiedosto syntyy T-28:ssa) | suunnitelma luvut 7.1 ja 9; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
+| T-28 | **Kokeilu: kaava testiaineistosta QGISissa** ilman kehittäjää (ohje alla). Kirjaa, mikä vaihe oli epäselvä tai hidas, ja palauta viety `.ryhti.json`, raportti ja havainnot. | vaihe 4 (4B) | avoin | ohje alla; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
+
+### T-28: kaava testiaineistosta QGISissa
+
+1. Päivitä lisäosa versioon 0.7.0 ja käynnistä QGIS uudelleen.
+2. Lisää projektiin säilön `tests/data/`-kansion viisi GeoPackagea (vedä ne QGISiin).
+   Projektin koordinaatisto voi olla mikä tahansa.
+3. Avaa telakka ja välilehti **Kaava aineistosta**.
+4. **1 Tasot**: valitse *Kaavan aluerajaus → Taso* -kohtaan rajaustaso; kaavan nimi- ja
+   numerokenttä arvataan. Paina **Lisää kaikki**. Tarkista jokaisen tason kohdetyyppi
+   (aluevaraus, osa-alue, viiva, piste) sekä otsikko- ja tekstikentät. Kohteen nimi jää
+   valitsematta. Paina **Kokoa kaavamääräykset →**.
+5. **2 Määräykset**: valitse taulukosta rivi, niin ryhmän kohteet valitaan ja näytetään
+   kartalla. Jos näkyy lähes samojen ryhmien kysymys, lue ero, valitse vaihtoehto ja paina
+   **Tallenna valinta**. Paina **Muunna ja tarkista →**.
+6. **3 Muunnos**: jos on kysymyksiä, paina **Ratkaise kysymykset ja muokkaa ryhmiä →** ja
+   ratkaise ne korteilla. Palaa ja paina **Aja muunnos uudelleen**. Anna kirjaintunnukset
+   ryhmille, joilla sitä ei ole (esimerkiksi `tests/data/kaava_asetukset.yaml`:n tunnuksilla),
+   ja paina **Tallenna kirjaintunnukset ja aja uudelleen**. Virheitä ei saa jäädä.
+   Arho-huomiot eivät estä vientiä.
+7. **4 Kaava**: tarkista kaavan nimi, numero, kaavalaji (ehdotus Vaiheyleiskaava), elinkaaren
+   tila, oikeusvaikutteisuus, mittakaava 8000 ja kunta 837. Paina **Tallenna kaavan tiedot**.
+8. **5 Vienti**: pidä koordinaattijärjestelmä 3067 ja valitse kansio **Valitse…**-painikkeella.
+   Rastita halutessasi *Validoi myös Syken testiympäristössä* (Syken avain API-avaimissa).
+   Paina **Vie** ja sitten **Tarkista**. Tuloksena on kolme tiedostoa: `.ryhti.json`,
+   `.kma.json` ja raportti.
+9. Paina **Tallenna projekti…** ja sulje telakka. Avaa telakka uudelleen ja paina
+   **Avaa projekti…**: tasot, ratkaisut ja kaavan tiedot palautuvat. Vie uudelleen samaan
+   kansioon, jolloin avustaja kysyy ennen kuin se korvaa tiedostoja; avaimet pysyvät samoina.
+10. Kirjaa havainnot. Vietyä `.ryhti.json`-tiedostoa voi käyttää Arhon latautumistestissä
+    T-27.
 
 ## Vaihe 5 (kaavoittajien kanssa)
 
