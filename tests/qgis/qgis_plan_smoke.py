@@ -1,0 +1,288 @@
+"""Smoke test of the dock view *Kaava aineistosta* (ADR-0025, 4B) with QGIS's own Python.
+
+Run locally (OSGeo4W, not in CI)::
+
+    C:\\OSGeo4W\\bin\\python-qgis.bat tests\\qgis\\qgis_plan_smoke.py [output folder]
+
+or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m qgis``.
+
+The test data (``tests/data/*.gpkg``, EPSG:3878) is copied to a temporary folder and added to
+the QGIS project as layers. The script opens the dock, chooses the boundary and the layers
+(fields guessed, no name field), gathers the regulations, answers the near-same question
+(K16) and the regulation types (K5, the test choices of ``kaava_asetukset.yaml``) and gives
+the letter codes, converts the plan into EPSG:3067, selects a group's features, fills the plan
+information, exports (files not replaced, the same keys) and saves and reopens the project.
+The exported ``.ryhti.json`` is checked against the Plan schema by the pytest wrapper.
+No network, no API key.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(HERE))
+
+import qgis_smoke  # noqa: E402
+from qgis.core import QgsApplication, QgsProject, QgsVectorLayer  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
+from qgis_smoke import Iface, check  # noqa: E402
+
+LAYERS = [
+    "kaavarajaus",
+    "kaava_aluevaraukset",
+    "kaava_taydentavat_aluekohteet",
+    "kaava_viivakohteet",
+    "kaava_pistekohteet",
+]
+MIXED = "KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
+
+
+class Canvas:
+    """The part of the map canvas the view uses (zoom to the selected features)."""
+
+    def __init__(self):
+        from qgis.core import QgsCoordinateReferenceSystem, QgsMapSettings
+
+        self.settings = QgsMapSettings()
+        self.settings.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:3067"))
+        self.extent = None
+
+    def mapSettings(self):  # noqa: N802
+        return self.settings
+
+    def setExtent(self, extent):  # noqa: N802
+        self.extent = extent
+
+    def refresh(self):
+        pass
+
+
+class PlanIface(Iface):
+    def __init__(self):
+        super().__init__()
+        self.canvas = Canvas()
+
+    def mapCanvas(self):  # noqa: N802
+        return self.canvas
+
+
+def first_x(geometry) -> float:
+    coords = geometry["coordinates"]
+    while isinstance(coords[0], list):
+        coords = coords[0]
+    return coords[0]
+
+
+def run(out: Path) -> None:
+    from qgis.core import Qgis
+
+    from kaavamaaraysavustaja import classFactory
+    from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.core.model import ConversionProject
+
+    print(f"QGIS {Qgis.QGIS_VERSION}")
+    data = out / "aineisto"
+    data.mkdir(parents=True, exist_ok=True)
+    project = QgsProject.instance()
+    for name in LAYERS:
+        shutil.copy(ROOT / "tests" / "data" / f"{name}.gpkg", data / f"{name}.gpkg")
+        layer = QgsVectorLayer(f"{data / f'{name}.gpkg'}|layername={name}", name, "ogr")
+        check(layer.isValid(), f"taso {name} latautuu")
+        project.addMapLayer(layer)
+    yaml_settings = plan.load_settings(ROOT / "tests" / "data" / "kaava_asetukset.yaml")
+
+    iface = PlanIface()
+    plugin = classFactory(iface)
+    plugin.initGui()
+    plugin.toggle_dock(True)
+    dock = plugin.dock
+    dock.run_synchronously = True
+    page = dock.plan_page
+    check(dock.tabs.tabText(3) == "Kaava aineistosta", "telakassa on välilehti Kaava aineistosta")
+    dock.tabs.setCurrentWidget(page)
+
+    # 1 Tasot
+    page.refresh_layers()
+    check(page.boundary.currentText() == "kaavarajaus", "aluerajaustaso arvataan (kaavarajaus)")
+    check(
+        (page.boundary_name.currentData(), page.boundary_number.currentData())
+        == ("kaavan_nimi", "kunnan_kaava_nro"),
+        "aluerajauksen nimi- ja numerokenttä arvataan",
+    )
+    page.add_all_layers()
+    check(
+        sorted(r.layer.name() for r in page.rows) == sorted(LAYERS[1:]), "Lisää kaikki lisää neljä kohdetasoa"
+    )
+    types = {r.layer.name(): r.feature_type.currentData() for r in page.rows}
+    check(
+        [types[name] for name in LAYERS[1:]] == ["aluevaraus", "osa-alue", "viiva", "piste"],
+        f"kohdetyypit arvataan ({types})",
+    )
+    first = next(r for r in page.rows if r.layer.name() == "kaava_aluevaraukset")
+    check(
+        (first.title.currentData(), first.text.currentData(), first.name.currentData())
+        == ("kaavamaarays_otsikko", "kaavamaarays_teksti", None),
+        "otsikko- ja tekstikenttä arvataan, nimikenttää ei valita (K-6)",
+    )
+
+    # 2 Määräykset
+    page.gather()
+    check(page.data is not None and len(page.data.features) == 38, "38 kohdetta luettu QGIS-tasoilta")
+    check(page.data.features[0].srid == "3067", "kohteet muunnettu EPSG:3067:ään")
+    check(page.table.rowCount() > 30, f"ryhmätaulukossa {page.table.rowCount()} ryhmää")
+    check(
+        len(page.merge_groups) == 1 and page.merge_groups[0][0].heading == MIXED, "lähes samat: kysymys K16"
+    )
+    view, group = page.merge_groups[0]
+    check(group.checkedButton().property("option_id") == "erilliset", "K16 oletuksena erilliset ryhmät")
+    page.save_merge(view, group)
+    check(
+        any(d.kind == "K16" and d.option == "erilliset" for d in dock.decisions), "K16-valinta päätöslokiin"
+    )
+    dock.decisions = [*dock.decisions, *yaml_settings.decisions]  # K5: the test choices as if answered
+
+    # 3 Muunnos
+    page.convert()
+    project = dock.project
+    check(project is not None and project.plan is not None, "kaava muunnettu")
+    check(
+        project.plan.srid == "3067" and first_x(project.features[0].geometry) < 1_000_000,
+        "geometriat 3067:ssä",
+    )
+    check(dock.units.count() == len(project.units), "ryhmät näkyvät välilehdellä 2 Ehdotus")
+    check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
+    for n in range(page.codes.rowCount()):
+        code = yaml_settings.letter_codes.get(plan.fold_key(page.codes.item(n, 0).text()), "")
+        page.codes.item(n, 2).setText(code)
+    page.save_letter_codes()
+    project = dock.project
+    lines = plan.check_lines(dock.kb, project)
+    errors = [x for x in lines if x.severity == "virhe"]
+    check(not errors, f"ei sääntövirheitä ({[x.message for x in errors][:2]})")
+    check("Virheitä 0" in page.checks.toPlainText(), "säännöt vakavuuksittain kohdassa 3 Muunnos")
+    row = next(n for n in range(page.table.rowCount()) if MIXED in page.table.item(n, 0).text())
+    page.table.selectRow(row)
+    layer = next(r.layer for r in page.rows if r.layer.name() == "kaava_aluevaraukset")
+    check(
+        layer.selectedFeatureCount() == 1 and iface.canvas.extent is not None,
+        "rivin kohteet valitaan kartalla",
+    )
+    dock.rerun_current()
+    check(
+        dock.project is not project and dock.project.plan is not None,
+        "Aja uudelleen ratkaisuin muuntaa kaavan",
+    )
+    project = dock.project
+
+    # 4 Kaava
+    page.steps.setCurrentIndex(3)
+    check(page.plan_type.currentText() == "Vaiheyleiskaava", "kaavalaji ehdotetaan nimestä (Vaiheyleiskaava)")
+    check(
+        page.scale.value() == 8000 and page.lifecycle.currentText() == "03 Valmistelu",
+        "oletukset tietopohjasta",
+    )
+    page.description.setText("Savutestin kaava")
+    page.save_form()
+    check(dock.project.plan.description == "Savutestin kaava", "kaavan tiedot päivittyvät")
+
+    # 5 Vienti
+    exports = out / "vienti"
+    page.folder.setText(str(exports))
+    check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")
+    page.export()
+    files = sorted(p.name for p in exports.iterdir())
+    check(len(files) == 3, f"viety kolme tiedostoa ({files})")
+    stem = plan.suggested_plan_stem(dock.project)
+    plan_json = json.loads((exports / f"{stem}.ryhti.json").read_text(encoding="utf-8"))
+    check(plan_json["geographicalArea"]["srid"] == "3067", "Ryhti-JSON EPSG:3067:ssä")
+    page.export()
+    again = json.loads((exports / f"{stem}_2.ryhti.json").read_text(encoding="utf-8"))
+    check(again["planKey"] == plan_json["planKey"], "uusi vienti ei korvaa tiedostoja, avaimet pysyvät")
+    check(
+        [o["planObjectKey"] for o in again["planObjects"]]
+        == [o["planObjectKey"] for o in plan_json["planObjects"]],
+        "kohteiden avaimet pysyvät",
+    )
+    check("ei virheitä" in dock.status.text(), f"tarkistus: {dock.status.text()}")
+    page.srid.setCurrentIndex(page.srid.findData("3878"))
+    page.validate()
+    check(
+        dock.project.plan.srid == "3878" and first_x(dock.project.features[0].geometry) > 1e7,
+        "vaihto 3878:aan",
+    )
+    check(
+        any(x.rule_id == "R-28" for x in plan.check_lines(dock.kb, dock.project)),
+        "Arho-huomio R-28 (ei 3067)",
+    )
+    page.srid.setCurrentIndex(page.srid.findData("3067"))
+    page.validate()
+    check(dock.project.plan.srid == "3067", "takaisin 3067:ään")
+
+    # Saving and opening
+    saved = out / "kaava.kma.json"
+    decisions = list(dock.decisions)
+    page.save_project(saved)
+    rows_before = page.table.rowCount()
+    page.reset()
+    check(not page.rows and page.table.rowCount() == 0, "näkymä tyhjennetty")
+    page.open_project(ConversionProject.load(saved))
+    check(
+        len(page.rows) == 4 and page.boundary.currentText() == "kaavarajaus",
+        "avaus: tasot ja kentät palautuvat",
+    )
+    check(
+        page.table.rowCount() == rows_before and dock.decisions == decisions,
+        "avaus: ryhmät ja ratkaisut samat",
+    )
+    check(page.description.text() == "Savutestin kaava", "avaus: kaavan tiedot samat")
+    check(page.srid.currentData() == "3067", "avaus: koordinaattijärjestelmä sama")
+    page.convert()
+    final = plan.validate_local(dock.kb, dock.project)
+    check(final.ok, "avattu projekti muunnetaan uudelleen ilman virheitä")
+    final_stem = "kaava_3067"
+    page.stem.setText(final_stem)
+    page.export()
+    print(f"Kaavan Ryhti-JSON: {exports / f'{final_stem}.ryhti.json'}")
+
+    qgis_smoke.show_offscreen(dock)
+    for index in range(page.steps.count()):
+        page.steps.setCurrentIndex(index)
+        QCoreApplication.processEvents()
+        dock.grab().save(str(out / f"kaava_{index + 1}.png"))
+    check(dock.width() <= 370, f"kapea telakka ({dock.width()} px)")
+    qgis_smoke.hide_offscreen(dock)
+    plugin.unload()
+    print(f"Kaavan savutesti läpi. Tiedostot: {out}")
+
+
+def main() -> int:
+    QCoreApplication.setOrganizationName("KMA-savutesti")
+    QCoreApplication.setApplicationName("KMA-savutesti")
+    os.environ.setdefault("QGIS_AUTH_DB_DIR_PATH", tempfile.mkdtemp(prefix="kma_auth_"))
+    qgis_smoke.offscreen_fonts_before_app()
+    app = QgsApplication([], True)
+    app.initQgis()
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="kma_kaava_"))
+    try:
+        qgis_smoke.offscreen_font(app)
+        run(out)
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+        return 1
+    finally:
+        app.exitQgis()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -381,6 +381,15 @@ class AvustajaDock(QDockWidget):
         self.tabs.addTab(self._input_tab(), "1 Syöte")
         self.tabs.addTab(self._review_tab(), "2 Ehdotus")
         self.tabs.addTab(self._export_tab(), "3 Vienti")
+        from kaavamaaraysavustaja.plugin.plan_page import PlanPage  # ADR-0025, 4B
+
+        self.plan_page = PlanPage(self)
+        self.tabs.addTab(self.plan_page, "Kaava aineistosta")
+        self.tabs.setTabToolTip(
+            3,
+            "Koko kaava paikkatietoaineistosta: aluerajaus ja kaavakohteiden tasot → kaavamääräysryhmät → "
+            "Ryhti-JSON.",
+        )
         self._restore_settings()
         self._update_header()
 
@@ -659,18 +668,35 @@ class AvustajaDock(QDockWidget):
         if path:
             self.load_project(ConversionProject.load(Path(path)))
 
-    def load_project(self, project: ConversionProject) -> None:
-        """An earlier conversion: its decisions and model answers are kept on re-runs."""
-        self.previous = project
-        self.decisions = list(project.decisions)
-        self.drafts = {}
-        self.mode.setCurrentIndex(max(0, self.mode.findData(project.meta.mode)))
-        self.level.setCurrentIndex(max(0, self.level.findData(project.meta.plan_level)))
+    def is_plan(self) -> bool:
+        """The shown conversion is a plan from spatial data (tab *Kaava aineistosta*)."""
+        return self.project is not None and self.project.plan is not None
+
+    def restore_policies(self, project: ConversionProject) -> None:
         changeable = {o.id for o in self.policy_opts if o.changeable}
         for choice in project.policy_choices:
             box = self.policy_boxes.get(choice.id)
             if box is not None and choice.id in changeable:
                 box.setCurrentIndex(max(0, box.findData(choice.option)))
+
+    def rerun_current(self) -> None:
+        """*Aja uudelleen ratkaisuin*: a plan is read from its layers and converted again."""
+        if self.is_plan():
+            self.plan_page.convert()
+        else:
+            self.convert()
+
+    def load_project(self, project: ConversionProject) -> None:
+        """An earlier conversion: its decisions and model answers are kept on re-runs."""
+        if project.plan is not None:  # a plan from spatial data opens in its own view
+            self.plan_page.open_project(project)
+            return
+        self.previous = project
+        self.decisions = list(project.decisions)
+        self.drafts = {}
+        self.mode.setCurrentIndex(max(0, self.mode.findData(project.meta.mode)))
+        self.level.setCurrentIndex(max(0, self.level.findData(project.meta.plan_level)))
+        self.restore_policies(project)
         if len(project.units) == 1:
             unit = project.units[0]
             self.input_kind.setCurrentIndex(self.input_kind.findData("yksi"))
@@ -708,7 +734,12 @@ class AvustajaDock(QDockWidget):
     def has_work(self) -> bool:
         """Something a reset would discard: a text, a heading or a conversion."""
         texts = [self.text.toPlainText(), self.heading.text(), self.letter_code.text(), *self._texts.values()]
-        return self.project is not None or self.previous is not None or any(t.strip() for t in texts)
+        return (
+            self.project is not None
+            or self.previous is not None
+            or any(t.strip() for t in texts)
+            or bool(self.plan_page.rows)
+        )
 
     def confirm_reset(self) -> bool:
         answer = QMessageBox.question(
@@ -753,6 +784,7 @@ class AvustajaDock(QDockWidget):
         self.filter.setCurrentIndex(0)
         self.json_scope.setCurrentIndex(0)
         self.detail_tabs.setCurrentIndex(0)
+        self.plan_page.reset()
         self.tabs.setCurrentIndex(0)
         self._update_input_fields()
         self._update_header()
@@ -911,6 +943,8 @@ class AvustajaDock(QDockWidget):
         self.progress.setVisible(True)
         self.cancel_button.setEnabled(True)
         self.convert_button.setEnabled(False)
+        self.rerun.setEnabled(False)
+        self.plan_page.set_busy(True)
         self.status.setText(description + " …")
         if self.run_synchronously:
             ok = task.run()
@@ -925,6 +959,8 @@ class AvustajaDock(QDockWidget):
             self.progress.setVisible(False)
             self.cancel_button.setEnabled(False)
             self.convert_button.setEnabled(True)
+            self.rerun.setEnabled(True)
+            self.plan_page.set_busy(False)
         on_done(task)
 
     def cancel_tasks(self) -> None:
@@ -1069,7 +1105,7 @@ class AvustajaDock(QDockWidget):
             "Sääntöpohjainen muunnos uudelleen ratkaisujen ja käyttäjän versioiden kanssa; aiemmat "
             "kielimallin vastaukset käytetään uudelleen ilman kustannusta."
         )
-        self.rerun.clicked.connect(self.convert)
+        self.rerun.clicked.connect(lambda: self.rerun_current())
         buttons.addWidget(self.rerun, 1, 0, 1, 2)
         qlayout.addLayout(buttons)
         self.decision_count = _wrapped()
@@ -1965,7 +2001,7 @@ class AvustajaDock(QDockWidget):
             return
         box = self.policy_boxes[view.policy_id]
         box.setCurrentIndex(max(0, box.findData(value)))
-        self.convert()
+        self.rerun_current()
 
     def _show_json(self, *_args) -> None:
         if self.project is None:
@@ -2076,9 +2112,22 @@ class AvustajaDock(QDockWidget):
         )
         return answer == QMessageBox.StandardButton.Yes
 
+    def _plan_elsewhere(self) -> bool:
+        """A plan is exported and validated as a whole on the tab *Kaava aineistosta*."""
+        if not self.is_plan():
+            return False
+        self.notify(
+            "Tämä on kaava aineistosta: vie ja validoi se välilehden Kaava aineistosta kohdassa 5 Vienti."
+        )
+        self.tabs.setCurrentWidget(self.plan_page)
+        self.plan_page.steps.setCurrentIndex(4)
+        return True
+
     def export(self) -> None:
         if self.project is None:
             self.notify("Muunna ensin määräys.", warning=True)
+            return
+        if self._plan_elsewhere():
             return
         directory = self.export_dir.text().strip()
         if not directory:
@@ -2149,6 +2198,8 @@ class AvustajaDock(QDockWidget):
     def validate_syke(self) -> None:
         if self.project is None:
             self.notify("Muunna ensin määräys.", warning=True)
+            return
+        if self._plan_elsewhere():
             return
         from kaavamaaraysavustaja.plugin import auth
         from kaavamaaraysavustaja.validation.syke_public_api import api_key
