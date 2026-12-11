@@ -70,9 +70,12 @@ maakuntakaavan kokeiluja ei pyydetä.
 
 ### T-28: kaava testiaineistosta QGISissa
 
-1. Päivitä lisäosa versioon 0.7.0 ja käynnistä QGIS uudelleen.
-2. Lisää projektiin säilön `tests/data/`-kansion viisi GeoPackagea (vedä ne QGISiin).
-   Projektin koordinaatisto voi olla mikä tahansa.
+1. Päivitä lisäosa versioon 0.7.0 ja käynnistä QGIS uudelleen. Kehityskoneella liitos
+   osoittaa säilöön, joten päivitys tulee sellaisenaan. Toisella koneella asenna zip-paketti
+   (`tools\package_plugin.py`, [kayttoohje.md](kayttoohje.md) luku 1).
+2. Lisää projektiin säilön testiaineiston viisi GeoPackagea (vedä ne QGISiin). Kehityskoneella
+   ne ovat kansiossa `F:\tyo\Arho_ja_tekoaly\kaavamaaraysavustaja\tests\data`; toiselle koneelle
+   kopioi kansio `tests\data`. Projektin koordinaatisto voi olla mikä tahansa.
 3. Avaa telakka ja välilehti **Kaava aineistosta**.
 4. **1 Tasot**: valitse *Kaavan aluerajaus → Taso* -kohtaan rajaustaso; kaavan nimi- ja
    numerokenttä arvataan. Paina **Lisää kaikki**. Tarkista jokaisen tason kohdetyyppi

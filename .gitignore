@@ -29,3 +29,6 @@ lahtoaineistot/*.pdf
 # Paikallinen työkansio (PDF:stä poimitut tekstit, muunnostulokset)
 work/
 
+# Lisäosan zipin tietopohja (tools/package_plugin.py tekee sen pakettiin, ei säilöön)
+kaavamaaraysavustaja/tietopohja/
+

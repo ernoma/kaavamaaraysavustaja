@@ -46,6 +46,18 @@ Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
    (`git pull` tarvitaan vain, jos koodia on muutettu toisessa kloonissa tai koneella).
    Jos QGIS oli auki muutosten aikana, käynnistä se uudelleen (tai käytä Plugin Reloader
    -lisäosaa), jotta uusi koodi latautuu.
+   **Toiselle koneelle** (ilman säilöä) lisäosa asennetaan zip-paketista, jossa tietopohja on
+   mukana. Pelkkä `kaavamaaraysavustaja`-kansion kopio ei riitä, koska tietopohja
+   (`knowledge/`) on säilön juuressa. Tee paketti säilön juuresta:
+
+   ```powershell
+   .\.venv\Scripts\python tools\package_plugin.py
+   ```
+
+   Paketti syntyy kansioon `work\` (esim. `kaavamaaraysavustaja-0.7.0.zip`). Asenna se toisella
+   koneella: *Lisäosat → Hallitse ja asenna lisäosia → Asenna ZIP-tiedostosta*. Poista ensin
+   aiempi kopio profiilin `python\plugins\kaavamaaraysavustaja`-kansiosta. Kokeiluihin tarvittava
+   testiaineisto on säilön `tests\data`-kansiossa; kopioi se erikseen.
 2. **Ota käyttöön**: *Lisäosat → Hallitse ja asenna lisäosia → Asennetut* → rasti
    *Kaavamääräysavustaja* (kokeelliset lisäosat on sallittava *Asetukset*-välilehdellä).
 3. **Kielimallin SDK** (valinnainen; ilman sitä muunnos on sääntöpohjainen). Asennettu tälle
