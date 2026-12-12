@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **luonnos, ei toteutettu** (12.12.2026). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty, ei toteutettu** (12.12.2026; päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -8,12 +8,12 @@ kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 
 | # | Havainto | Ehdotettu ratkaisu lyhyesti | Koko |
 |---|---|---|---|
-| H1 | Kaavamääräyslajin haku koodistosta on hankalaa ("loma" ei löydä vapaa-ajan asumisen aluetta) | Ytimeen haku, joka käyttää nimiä, kuvauksia, hakusanastoa ja YSOn synonyymejä ja näyttää osuman syyn; otsikon perusteella valmiit ehdotukset | suuri |
+| H1 | Kaavamääräyslajin haku koodistosta on hankalaa ("loma" ei löydä vapaa-ajan asumisen aluetta) | Ytimeen haku, joka käyttää nimiä, kuvauksia, hakusanastoa sekä YSOn ja Rakennetun ympäristön pääsanaston synonyymejä ja näyttää osuman syyn; otsikon perusteella valmiit ehdotukset | suuri |
 | H2 | Ero painikkeiden *Tallenna koodi ratkaisuksi* ja *Tallenna ratkaisu* välillä on epäselvä | Yksi *Tallenna ratkaisu* -painike: oma koodi on yksi vaihtoehdoista. Tallennus ajaa muunnoksen uudelleen. | pieni |
 | H3 | Ei ole selvää, missä puuttuva kirjaintunnus annetaan | Kirjaintunnuksen kenttä suoraan Ehdotus-välilehdelle, ehdotus liitteestä 4. Yksi tallennuspaikka. | keski |
 | H4 | Valmiita kirjaintunnuksia (esim. `kaava_asetukset.yaml`) ei voi käyttää eikä tallentaa | Kaavan asetusten tuonti ja vienti YAML-tiedostona (sama muoto kuin `kma kaava`) | keski |
 | H5 | Elinkaaren tilalla on nimi vain koodille 03 | Koodistot kaavaelinkaari ja oikeusvaik_YK tietopohjaan; nimet koodistosta | pieni |
-| H6 | Keskeneräinen työ voi kadota, jos projektia ei muista tallentaa | Automaattinen palautustiedosto, tallentamattoman työn merkintä QGIS-projektiin ja kysymys suljettaessa | keski |
+| H6 | Keskeneräinen työ voi kadota, jos projektia ei muista tallentaa | Automaattinen palautustiedosto, kytkentä QGIS-projektiin ja lisäosan oma tallennuskysymys | keski |
 
 Ehdotettu järjestys: **H5 → H2 → H3 → H4 → H6 → H1**. Pienet ja varmat ensin. H1 on suurin,
 ja siihen tarvitaan päätöksiä (luku 7).
@@ -52,10 +52,27 @@ Tarkistettu 12.12.2026:
    - Lisenssi on tarkistettava ennen käyttöä. Finton aineistot julkaistaan yleensä CC BY 4.0
      -lisenssillä, mutta rajapinnan vastaus ei kertonut sitä. Lisenssi ja lähde kirjataan
      `LAHDE.md`:hen, kuten Arhon aineistoista.
-2. **sanastot.suomi.fi** (Suomi.fi-sanastot). Siellä voi olla alueidenkäytön ja rakentamisen
-   termistöjä synonyymeineen. Tekoälyn haku sai 403-vastauksen, joten sisältöä ei voitu
-   tarkistaa. Käyttäjä voi katsoa selaimella, onko siellä sopiva sanasto ja sen vienti
-   (JSON tai RDF). Jos on, se tuodaan samalla tavalla kuin YSO.
+2. **Rakennetun ympäristön pääsanasto** (sanastot.suomi.fi, `https://iri.suomi.fi/terminology/rakymp/`).
+   - Käyttäjä vei sanaston JSON-LD-muodossa 12.12.2026, ja tekoäly tarkisti tiedoston. Sanaston
+     sisältö:
+     - 826 käsitettä, joista 219:llä on suomenkielinen synonyymi;
+     - 3 723 termiä suomeksi, ruotsiksi ja englanniksi;
+     - SKOS-XL-rakenne, muokattu 15.12.2025;
+     - yhteyshenkilö ympäristöministeriössä.
+   - Aihealueisiin kuuluu alueidenkäytön suunnittelu. Sanastossa ovat esim. *aluevaraus*,
+     *kaavamääräys*, *virkistysalue*, *keskusta-alue* ja 42 kaava-alkuista käsitettä.
+   - Käsitteellä *vapaa-ajan asunto* (`rakymp:c799`) on ei-suositeltava synonyymi
+     *loma-asunto*. Juuri tätä yhteyttä haussa tarvitaan.
+   - Sanasto on YSOa suppeampi, mutta kaavoituksen ja rakentamisen termit ovat siinä
+     virallisessa muodossa.
+   - Haussa käytetään sekä suositeltuja että ei-suositeltuja synonyymejä (`altLabel`,
+     `notRecommendedSynonym`, `hiddenLabel`), koska käyttäjä kirjoittaa usein juuri
+     ei-suositeltavan sanan.
+   - Tiedostossa ei ole lisenssikenttää. Lisenssi tarkistetaan sanastot.suomi.fi:stä ennen
+     kuin tiedosto lisätään julkiseen säilöön (käyttäjän tehtävä).
+     - Jos lisenssi sallii, tiedosto kopioidaan sellaisenaan kansioon `lahtoaineistot/sanastot/`
+       (5,9 Mt), ja lähde kirjataan `LAHDE.md`:hen.
+     - Muuten säilöön tallennetaan vain rakentajan poimimat suomenkieliset termit lähdeviitteineen.
 3. **Oma hakusanasto** (käsin ylläpidettävä, `knowledge/rules/sanasto_v1.yaml`, uusi osa
    `hakusanat`). Kaavoituksen omat sanat, joita yleisontologiassa ei ole. Esim. "TP" →
    työpaikka-alue, "keskuspuisto" → virkistysalue.
@@ -85,8 +102,15 @@ Rajaus:
    - **Käyttäjä tarkistaa kytkennän kerran** ja poistaa väärät, esim. *lomautus*, joka on väärä
      osuma sanalle "loma". Tarkistettu tiedosto on lähdeaineisto, jota ei muokata
      rakennuksessa.
-   - Rakentaja yhdistää kolme lähdettä: YSO-nimet, oman hakusanaston ja liitteen 4 otsikot ja
-     kirjaintunnukset. Tulos on `hakusanat.yaml`, muotoa `koodi → [hakusana, lähde]`.
+   - Rakennetun ympäristön pääsanasto kytketään koodeihin samalla tavalla: ehdotus kansioon
+     `lahtoaineistot/sanastot/koodit_rakymp.yaml`, ja käyttäjä tarkistaa sen.
+   - Rakentaja yhdistää neljä lähdettä:
+     - YSO-nimet;
+     - pääsanaston termit;
+     - oman hakusanaston;
+     - liitteen 4 otsikot ja kirjaintunnukset.
+
+     Tulos on `hakusanat.yaml`, muotoa `koodi → [hakusana, lähde]`.
 2. **Haku ytimeen** (`core/search.py`, testattava): `search_codes(kb, plan_level, query, heading)`
    palauttaa järjestetyn listan, jossa jokaisella osumalla on koodi, pisteet ja syy.
    - Syy on yksi näistä:
@@ -94,7 +118,8 @@ Rajaus:
      - "nimen sana" (sanan alku, väliviiva jakaa sanan, joten "loma" osuu sanaan
        "loma-asunto");
      - "taivutusmuoto" (`same_stem`);
-     - "synonyymi: loma-asunnot (YSO)";
+     - "synonyymi: loma-asunnot (YSO)" tai "synonyymi: loma-asunto (Rakennetun ympäristön
+       pääsanasto)";
      - "kuvaus";
      - "liite 4: RA";
      - "ruotsiksi".
@@ -134,10 +159,16 @@ Rajaus:
 
 - Oma koodi on kortissa yksi vaihtoehto: viimeinen radiopainike **"Valitsen kaavamääräyslajin
   itse"**. Sen valinta avaa haun (H1). Muuten haku on piilossa.
-- Painikkeita on yksi: **Tallenna ratkaisu**. Se tallentaa valitun vaihtoehdon tai koodin ja
-  ajaa muunnoksen uudelleen, sillä sääntöpohjainen muunnos on nopea.
-  - Jos käyttäjä haluaa ratkaista useita kysymyksiä ennen uutta ajoa, valinta *Aja muunnos
-    heti* (oletus päällä) muistetaan.
+- Painikkeita on yksi: **Tallenna ratkaisu**. Se tallentaa valitun vaihtoehdon tai koodin.
+- **Päätös 12.12.2026:** uudelleenajo riippuu kielimallista.
+  - Sääntöpohjaisessa muunnoksessa ja kaavan näkymässä *Tallenna ratkaisu* ajaa muunnoksen heti
+    uudelleen.
+  - Jos muunnoksessa on käytössä maksullinen kielimallirajapinta, muunnosta ei ajeta
+    automaattisesti. Tilarivillä lukee "Ratkaisu tallennettu. Paina Aja uudelleen ratkaisuin,
+    kun olet valmis (kielimalli on maksullinen)", ja painike *Aja uudelleen ratkaisuin* on
+    korostettu.
+  - Sääntö on ytimessä (`workflow.rerun_after_decision(settings)`) ja testataan molemmilla
+    asetuksilla.
 - Tallennuksen jälkeen näkyy selkokielinen tila, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE
   → Vapaa-ajan asumisen alue. Muunnos ajettu, avoimia kysymyksiä 3." Seuraava avoin kysymys
   valitaan automaattisesti.
@@ -249,7 +280,10 @@ Rajaus:
 - Automaattista tallennusta ei ole. Telakan *Resetoi lomake* kysyy ennen tyhjennystä, mutta
   QGISin sulkeminen ei kysy mitään.
 
-### Ratkaisu (kolme kerrosta)
+### Ratkaisu (neljä kerrosta)
+
+**Päätös 12.12.2026:** lisäosalla on oma tallennuskysymys (kerros 4). QGIS-projektin
+tallennus ei yksin riitä, koska käyttäjä ei välttämättä tallenna QGIS-projektia lainkaan.
 
 1. **Automaattinen palautustiedosto.**
    - Jokainen muutos tallentaa projektin hiljaa profiilin kansioon
@@ -275,9 +309,19 @@ Rajaus:
    - Tallennettu tiedosto muistetaan: toinen tallennus ei kysy nimeä (*Tallenna* ja
      *Tallenna nimellä…*).
 
-Vaihtoehto, jota ei suositella: lisäosan oma kysymys QGIS-ikkunan sulkemisen yhteydessä
-(tapahtumasuodatin pääikkunaan). Se on hauraampi ja kysyisi QGISin oman kysymyksen lisäksi.
-Kerrokset 1 ja 2 kattavat saman.
+4. **Lisäosan oma tallennuskysymys.**
+   - Kun QGIS suljetaan ja muunnosprojektissa on tallentamattomia muutoksia, lisäosa kysyy:
+     "Kaavan muunnoksessa on tallentamattomia muutoksia (12 ratkaisua, 5 kirjaintunnusta).
+     Tallennetaanko?" Vaihtoehdot ovat *Tallenna…*, *Älä tallenna* ja *Peruuta*.
+     - *Peruuta* jättää QGISin auki.
+     - Toteutus on tapahtumasuodatin QGISin pääikkunan sulkemiselle.
+   - Sama kysymys tulee, kun käyttäjä avaa toisen muunnosprojektin, valitsee *Resetoi lomake*
+     tai avaa tai aloittaa toisen QGIS-projektin.
+     - QGIS-projektin vaihtoa ei voi perua, joten silloin muutokset tallennetaan
+       palautustiedostoon ja käyttäjälle kerrotaan siitä.
+   - Jos QGIS kysyy myös omaa kysymystään, ne tulevat peräkkäin. Kerroksen 2 vuoksi QGISin
+     kysymykseen vastaaminen *Tallenna* tallentaa myös muunnosprojektin, jolloin lisäosan
+     kysymystä ei enää tule.
 
 Logiikka ytimessä:
 - tallentamattomien muutosten seuranta;
@@ -305,12 +349,13 @@ QGIS-savutestiin lisätään palautuksen ja `writeProject`-kytkennän tarkistus.
   - koodistojen vienti, jos tekoälyn haku estetään (H5);
   - sanastot.suomi.fi-tarkistus (H1, valinnainen).
 
-## Päätettävät asiat ennen toteutusta
+## Päätökset (12.12.2026, paikkatietoasiantuntija)
 
-1. **H1, synonyymilähde:**
-   - YSO tietopohjaan rakennusvaiheessa, kytkentä käyttäjän tarkistamana (suositus);
-   - vai pelkkä oma hakusanasto ja liite 4 ilman YSOa? Se on kevyempi, mutta synonyymit
-     pitää kirjoittaa itse.
-2. **H2:** ajaako *Tallenna ratkaisu* muunnoksen heti uudelleen oletuksena (suositus: kyllä)?
-3. **H6:** riittääkö palautustiedosto ja QGIS-projektin "muuttunut"-merkintä (suositus), vai
-   halutaanko lisäksi lisäosan oma kysymys QGISia suljettaessa?
+1. **H1:** synonyymilähteiksi otetaan YSO ja Rakennetun ympäristön pääsanasto, molemmat
+   käyttäjän tarkistamin kytkennöin. Lisäksi oma hakusanasto ja liite 4.
+2. **H2:** *Tallenna ratkaisu* ajaa muunnoksen heti uudelleen. Poikkeus: jos käytössä on
+   maksullinen kielimallirajapinta, muunnosta ei ajeta automaattisesti.
+3. **H6:** lisäosalle oma tallennuskysymys. Lisäksi palautustiedosto ja kytkentä
+   QGIS-projektiin.
+
+Avoinna: pääsanaston lisenssi ennen kuin tiedosto lisätään säilöön (käyttäjän tehtävä).
