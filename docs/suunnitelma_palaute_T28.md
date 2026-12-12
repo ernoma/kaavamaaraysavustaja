@@ -1,0 +1,316 @@
+# Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
+
+Tila: **luonnos, ei toteutettu** (12.12.2026). Palautteen antoi paikkatietoasiantuntija
+kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
+- logiikka on ytimessä ja testataan ilman QGISia;
+- muuttuva tieto on tietopohjassa;
+- uusia riippuvuuksia ei tule eikä kielimallityötä tehdä.
+
+| # | Havainto | Ehdotettu ratkaisu lyhyesti | Koko |
+|---|---|---|---|
+| H1 | Kaavamääräyslajin haku koodistosta on hankalaa ("loma" ei löydä vapaa-ajan asumisen aluetta) | Ytimeen haku, joka käyttää nimiä, kuvauksia, hakusanastoa ja YSOn synonyymejä ja näyttää osuman syyn; otsikon perusteella valmiit ehdotukset | suuri |
+| H2 | Ero painikkeiden *Tallenna koodi ratkaisuksi* ja *Tallenna ratkaisu* välillä on epäselvä | Yksi *Tallenna ratkaisu* -painike: oma koodi on yksi vaihtoehdoista. Tallennus ajaa muunnoksen uudelleen. | pieni |
+| H3 | Ei ole selvää, missä puuttuva kirjaintunnus annetaan | Kirjaintunnuksen kenttä suoraan Ehdotus-välilehdelle, ehdotus liitteestä 4. Yksi tallennuspaikka. | keski |
+| H4 | Valmiita kirjaintunnuksia (esim. `kaava_asetukset.yaml`) ei voi käyttää eikä tallentaa | Kaavan asetusten tuonti ja vienti YAML-tiedostona (sama muoto kuin `kma kaava`) | keski |
+| H5 | Elinkaaren tilalla on nimi vain koodille 03 | Koodistot kaavaelinkaari ja oikeusvaik_YK tietopohjaan; nimet koodistosta | pieni |
+| H6 | Keskeneräinen työ voi kadota, jos projektia ei muista tallentaa | Automaattinen palautustiedosto, tallentamattoman työn merkintä QGIS-projektiin ja kysymys suljettaessa | keski |
+
+Ehdotettu järjestys: **H5 → H2 → H3 → H4 → H6 → H1**. Pienet ja varmat ensin. H1 on suurin,
+ja siihen tarvitaan päätöksiä (luku 7).
+
+---
+
+## H1 Kaavamääräyslajin haku
+
+### Nykytila
+
+- Ehdotus-välilehden kysymyskortin (K5) haku on Qt:n yhdistelmäruutu.
+  - Se vertaa kirjoitettua tekstiä vain koodin suomenkieliseen nimeen ("sisältää"-haku,
+    `plugin/dock.py` `_search_combo`).
+  - Kuvausta, ruotsinkielistä nimeä, synonyymejä ja taivutusmuotoja se ei katso.
+- Sääntöpohjainen täsmäys (`core/match.py` `find_codes_by_name`) osaa vartalot. Haku ei
+  käytä sitä.
+- Esimerkki: "loma" ei löydä koodia `vapaaAjanAsumisenAlue`.
+  - Koodin nimi on "Vapaa-ajan asumisen alue", eikä sen kuvauksessa ole sanaa "loma".
+  - Ihminen tietää, että loma-asunto on vapaa-ajan asunto.
+
+### Mistä synonyymit saadaan
+
+Tarkistettu 12.12.2026:
+
+1. **YSO – Yleinen suomalainen ontologia** (Finto, `api.finto.fi`). Avoin rajapinta, joka sopii
+   tähän parhaiten.
+   - Käsite *vapaa-ajan asunnot* (`http://www.yso.fi/onto/yso/p21784`):
+     - vaihtoehtoiset nimet: *loma-asunnot*, *kesäasunnot*, *vapaa-ajanasunnot*;
+     - piilonimet: *loma-asunto*, *kesäasunto*;
+     - kapeammat käsitteet: *kesämökit*, *kesähuvilat*;
+     - liittyvä käsite: *vapaa-ajan asuminen* (p39872).
+   - Haku "loma*" löytää myös käsitteen *loma-alueet* (p6210).
+   - YSOssa ovat myös ruotsin- ja englanninkieliset nimet.
+   - Finto tarjoaa myös muita ontologioita, esim. PTO (paikkatieto), LIIKO (liikenne) ja AFO
+     (luonnonvarat ja ympäristö).
+   - Lisenssi on tarkistettava ennen käyttöä. Finton aineistot julkaistaan yleensä CC BY 4.0
+     -lisenssillä, mutta rajapinnan vastaus ei kertonut sitä. Lisenssi ja lähde kirjataan
+     `LAHDE.md`:hen, kuten Arhon aineistoista.
+2. **sanastot.suomi.fi** (Suomi.fi-sanastot). Siellä voi olla alueidenkäytön ja rakentamisen
+   termistöjä synonyymeineen. Tekoälyn haku sai 403-vastauksen, joten sisältöä ei voitu
+   tarkistaa. Käyttäjä voi katsoa selaimella, onko siellä sopiva sanasto ja sen vienti
+   (JSON tai RDF). Jos on, se tuodaan samalla tavalla kuin YSO.
+3. **Oma hakusanasto** (käsin ylläpidettävä, `knowledge/rules/sanasto_v1.yaml`, uusi osa
+   `hakusanat`). Kaavoituksen omat sanat, joita yleisontologiassa ei ole. Esim. "TP" →
+   työpaikka-alue, "keskuspuisto" → virkistysalue.
+4. **Käyttäjän omat ratkaisut.**
+   - Kun käyttäjä valitsee otsikolle "LOMA-ASUNTOALUE" koodin `vapaaAjanAsumisenAlue`, otsikon
+     sanoista tulee hakusanaehdotus.
+   - `kma learn` tekee jo sanastoehdotuksia. Niitä laajennetaan hakusanoihin, ja hyväksytyt
+     lisätään hakusanastoon.
+5. **Liitteen 4 otsikot ja kirjaintunnukset** (ehdotusten lähde, ADR-0024). Esim. rivin 25
+   otsikko "Vapaa-ajan asumisen alue" ja tunnus RA. Hakusana "RA" löytää koodin.
+
+Rajaus:
+- Haku toimii QGISissa ilman verkkoa.
+- YSO haetaan vain tietopohjan rakennusvaiheessa. Lisäosa ei kutsu Fintoa, joten
+  taustapalvelua tai verkkoriippuvuutta ei tule.
+
+### Ratkaisu
+
+1. **Hakusanojen aineisto tietopohjaan** (uusi `knowledge/rules/hakusanat.yaml`, rakentajan
+   tekemä):
+   - Uusi työkalu `tools/fetch_yso_terms.py` hakee Fintosta YSO-käsitteet, jotka liittyvät
+     koodien nimiin.
+   - Hakuperuste on koodin nimen sanat ja vartalot, esim. "vapaa-ajan asumisen alue" →
+     *vapaa-ajan asuminen* ja *vapaa-ajan asunnot*.
+   - Työkalu kirjoittaa ehdotuksen tiedostoon `lahtoaineistot/yso/koodit_yso.yaml`. Siinä on
+     koodi, YSO-käsitteet ja niiden nimet sellaisinaan.
+   - **Käyttäjä tarkistaa kytkennän kerran** ja poistaa väärät, esim. *lomautus*, joka on väärä
+     osuma sanalle "loma". Tarkistettu tiedosto on lähdeaineisto, jota ei muokata
+     rakennuksessa.
+   - Rakentaja yhdistää kolme lähdettä: YSO-nimet, oman hakusanaston ja liitteen 4 otsikot ja
+     kirjaintunnukset. Tulos on `hakusanat.yaml`, muotoa `koodi → [hakusana, lähde]`.
+2. **Haku ytimeen** (`core/search.py`, testattava): `search_codes(kb, plan_level, query, heading)`
+   palauttaa järjestetyn listan, jossa jokaisella osumalla on koodi, pisteet ja syy.
+   - Syy on yksi näistä:
+     - "nimi";
+     - "nimen sana" (sanan alku, väliviiva jakaa sanan, joten "loma" osuu sanaan
+       "loma-asunto");
+     - "taivutusmuoto" (`same_stem`);
+     - "synonyymi: loma-asunnot (YSO)";
+     - "kuvaus";
+     - "liite 4: RA";
+     - "ruotsiksi".
+   - Kaavataso rajaa koodit kuten nyt (`choosable_codes`). Määrityshierarkian ulkopuoliset
+     koodit eivät tule mukaan.
+3. **Ehdotukset ennen kirjoittamista.** Kortti näyttää heti enintään 5 ehdotusta ryhmän otsikon
+   perusteella. Esim. otsikolle LOMA-ASUNTOALUE ensimmäisenä "Vapaa-ajan asumisen alue —
+   synonyymi: loma-asunnot (YSO)".
+4. **Käyttöliittymä:** yhdistelmäruutu vaihtuu hakukenttään ja tuloslistaan.
+   - Jokaisesta tuloksesta näkyy nimi, osuman syy pienellä ja kuvauksen alku. Koko kuvaus on
+     vihjeenä.
+   - Rivin valinta näyttää koodin tiedot kuten nyt.
+   - Samaa hakua käytetään Muokkaa-välilehden koodivalinnoissa.
+
+### Hyväksymiskriteerit
+
+- Haut "loma", "loma-asunto" ja "kesämökki" löytävät koodin `vapaaAjanAsumisenAlue`
+  ensimmäisten kolmen tuloksen joukosta.
+- Haku "RA" löytää saman koodin liitteen 4 kautta.
+- Testiaineiston kymmenen K5-otsikkoa (`tests/data/kaava_asetukset.yaml`): oikea koodi on
+  ehdotusten viiden ensimmäisen joukossa ainakin seitsemällä. Tavoite tarkistetaan
+  aineistosta, ja se on mittari, ei laatuportti.
+- Haku toimii ilman verkkoa, ja ydin ei tuo QGISia (`test_architecture`).
+
+---
+
+## H2 Kaksi tallennuspainiketta
+
+### Nykytila
+
+- *Tallenna ratkaisu* tallentaa kortin valitun vaihtoehdon (radiopainike) päätöslokiin.
+- *Tallenna koodi ratkaisuksi* tallentaa hakulistasta valitun oman koodin (K5, "koodi:…").
+- Kumpikin vaikuttaa vasta, kun käyttäjä painaa *Aja uudelleen ratkaisuin*. Siksi painikkeita
+  on käytännössä kolme.
+
+### Ratkaisu
+
+- Oma koodi on kortissa yksi vaihtoehto: viimeinen radiopainike **"Valitsen kaavamääräyslajin
+  itse"**. Sen valinta avaa haun (H1). Muuten haku on piilossa.
+- Painikkeita on yksi: **Tallenna ratkaisu**. Se tallentaa valitun vaihtoehdon tai koodin ja
+  ajaa muunnoksen uudelleen, sillä sääntöpohjainen muunnos on nopea.
+  - Jos käyttäjä haluaa ratkaista useita kysymyksiä ennen uutta ajoa, valinta *Aja muunnos
+    heti* (oletus päällä) muistetaan.
+- Tallennuksen jälkeen näkyy selkokielinen tila, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE
+  → Vapaa-ajan asumisen alue. Muunnos ajettu, avoimia kysymyksiä 3." Seuraava avoin kysymys
+  valitaan automaattisesti.
+- Logiikka on `core/workflow.py`:ssä (testit): mikä vaihtoehto on valittu ja mikä päätös
+  syntyy.
+
+---
+
+## H3 Puuttuva kirjaintunnus Ehdotus-välilehdellä
+
+### Nykytila
+
+- Kaavan näkymässä kirjaintunnukset annetaan vaiheen *3 Muunnos* taulukossa.
+- Ehdotus-välilehdellä ei kerrota, että tunnus puuttuu tai missä se annetaan.
+- Muokkaa-välilehdellä on oma kirjaintunnuskenttä. Kaavaprojektissa se ei välttämättä tallennu
+  samaan paikkaan (`PlanSource.letter_codes`), joten tämä tarkistetaan toteutuksessa.
+
+### Ratkaisu
+
+- **Yksi tallennuspaikka.** Kaavaprojektissa jokainen kirjaintunnuksen muutos tallentuu
+  `letter_codes`-kenttään:
+  - *3 Muunnos* -taulukossa;
+  - Ehdotus-välilehdellä;
+  - Muokkaa-välilehdellä.
+
+  Tekstimuunnoksessa käyttäytyminen säilyy ennallaan.
+- **Ehdotus-välilehdelle rivi "Kirjaintunnus".** Rivillä on kenttä ja painike *Tallenna*.
+  - Kun tunnus puuttuu, rivi on korostettu: "Kirjaintunnus puuttuu (Ryhti vaatii sen). Anna se
+    tähän."
+  - Ehdotus on valmiina kentässä.
+- **Ehdotus kirjaintunnukseksi** (ydin, järjestyksessä):
+  1. aiemmin tässä projektissa samalle otsikolle annettu tunnus;
+  2. tuodut asetukset (H4);
+  3. hyväksytyt muunnokset;
+  4. liitteen 4 rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
+     `vapaaAjanAsumisenAlue` → RA).
+
+  Ehdotus näkyy perusteluineen ("liite 4, rivi 25"), eikä sitä tallenneta ilman käyttäjän
+  hyväksyntää. Taulukossa *3 Muunnos* on painike **Käytä ehdotuksia**, joka täyttää tyhjät
+  kentät ehdotuksilla.
+- Vaiheen *3 Muunnos* yhteenvedossa on linkki "Anna puuttuvat kirjaintunnukset (5)", joka vie
+  taulukkoon.
+
+---
+
+## H4 Kirjaintunnukset ja muut valinnat tiedostosta
+
+### Nykytila
+
+- `tests/data/kaava_asetukset.yaml` on `kma kaava` -komennon asetustiedosto. Siinä ovat
+  tasot, kentät, kaavan tiedot, ratkaisut (`ratkaisut`) ja kirjaintunnukset
+  (`kirjaintunnukset`).
+- QGIS-näkymä ei osaa lukea eikä kirjoittaa sitä. Sama tieto tallentuu `.kma.json`-projektiin,
+  mutta sitä ei voi käyttää toisessa kaavassa.
+
+### Ratkaisu
+
+- Kaavan näkymään kaksi toimintoa: **Tuo asetukset…** ja **Vie asetukset…**, esim. vaiheiden
+  yläpuolelle yhteiseen työkaluriviin, ks. H6.
+  - **Vie asetukset** kirjoittaa nykyiset valinnat samaan YAML-muotoon kuin `kma kaava`
+    lukee: tasot ja kentät, kaavan tiedot, ratkaisut ja kirjaintunnukset.
+    - Tasojen polut ovat suhteessa tiedostoon, kuten nyt.
+    - Tiedostoa ei korvata kysymättä.
+  - **Tuo asetukset** lukee tiedoston ja näyttää yhteenvedon ennen käyttöä, esim. "7
+    kirjaintunnusta, 10 ratkaisua, kaavan tiedot".
+    - Käyttäjä valitsee rasteilla, mitkä otetaan käyttöön.
+    - Tuonti ei korvaa käyttäjän jo tekemiä valintoja kysymättä.
+    - Tunnukset, joiden otsikkoa kaavassa ei ole, luetellaan tiedoksi.
+  - Kirjaintunnukset ja ratkaisut voi tuoda myös pelkkinä, ilman tasoja. Näin toisen kaavan
+    tunnuksia voi käyttää uudelleen.
+- Logiikka on ytimessä (`core/plan.py`: `settings_to_yaml`, `settings_from_yaml`, `merge_settings`)
+  ja testataan edestakaisin: QGISissa viety tiedosto toimii `kma kaava` -komennossa ja
+  päinvastoin.
+- Vastaus kysymykseen "pystyykö kirjaintunnukset tallentamaan `kaava_asetukset.yaml`:iin
+  helposti": **nyt ei QGISista**, vain käsin tekstieditorilla. Tämän muutoksen jälkeen se
+  onnistuu painikkeella *Vie asetukset…*.
+
+---
+
+## H5 Elinkaaren tilan ja oikeusvaikutteisuuden nimet
+
+### Nykytila
+
+- Sallitut arvot tulevat Ryhti-skeemasta, ja niissä on pelkät koodit.
+- Nimiä on vain käyttäjän vahvistamille koodeille (`rules_v1.yaml`: `kaava.koodien_nimet`):
+  03 Valmistelu ja 1 Oikeusvaikutteinen.
+- Koodistoja ei ole tietopohjassa, koska koodistot.suomi.fi esti tekoälyn haun (403).
+
+### Ratkaisu
+
+1. Koodistot **kaavaelinkaari** ja **oikeusvaik_YK** tuodaan JSON-vientinä kansioon
+   `lahtoaineistot/koodistot/`, samaan muotoon kuin nykyiset neljä koodistoa.
+   - Tekoäly yrittää ensin hakea ne koodistopalvelun rajapinnasta.
+   - Jos haku estetään, ne vie käyttäjä selaimella: koodistot.suomi.fi → koodisto → Lataa →
+     JSON. Tästä tulee uusi käyttäjän tehtävä.
+2. Rakentaja lisää koodistot koodistoindeksiin. `plan_form` hakee nimet indeksistä, ja
+   `koodien_nimet` jää vain varalle.
+3. Valinnoissa näkyy koodi ja nimi (esim. "04 Ehdotus"), ja vihjeenä koodin kuvaus. Ryhti-skeeman
+   arvot pysyvät sallittujen arvojen lähteenä. Jos skeema ja koodisto eroavat, se on Ryhdin ja
+   koodiston ristiriita, joka näytetään käyttäjälle (ADR-0024).
+
+---
+
+## H6 Keskeneräisen työn säilyminen
+
+### Nykytila
+
+- *Tallenna projekti…* ja *Avaa projekti…* ovat vain vaiheessa *1 Tasot*.
+- Automaattista tallennusta ei ole. Telakan *Resetoi lomake* kysyy ennen tyhjennystä, mutta
+  QGISin sulkeminen ei kysy mitään.
+
+### Ratkaisu (kolme kerrosta)
+
+1. **Automaattinen palautustiedosto.**
+   - Jokainen muutos tallentaa projektin hiljaa profiilin kansioon
+     (`…\profiles\default\kaavamaaraysavustaja\palautus\<kaava>.kma.json`). Muutoksia ovat
+     tasovalinnat, K16-valinnat, ratkaisut, kirjaintunnukset ja kaavan tiedot.
+   - Tallennus tehdään pienellä viiveellä, jottei jokainen näppäily kirjoita levylle.
+   - Kun telakka avataan ja palautustiedosto on tallennettua projektia uudempi, käyttäjältä
+     kysytään: "Edellinen kaava jäi kesken (12.12. klo 14.05, 12 ratkaisua). Jatketaanko?"
+     Vaihtoehdot ovat *Jatka*, *Aloita alusta* ja *Näytä tiedosto*.
+   - Palautustiedosto säilyy myös QGISin kaatuessa.
+2. **Tallentamaton työ näkyy ja kytkeytyy QGIS-projektiin.**
+   - Telakan otsikkoon ja tilariville tulee merkintä "• tallentamattomia muutoksia".
+   - Muutos merkitsee QGIS-projektin muuttuneeksi (`QgsProject.setDirty`). Silloin QGIS kysyy
+     suljettaessa tavalliseen tapaan, tallennetaanko projekti.
+   - Kun QGIS-projekti tallennetaan (`QgsProject.writeProject`), muunnosprojekti tallennetaan
+     sen viereen (`<qgis-projekti>.kma.json`). Polku tallentuu QGIS-projektin omaksi
+     tiedoksi, mutta ei avaimia eikä muuta salaista (CLAUDE.md sääntö 7).
+   - Kun QGIS-projekti avataan uudelleen, kaavan näkymä tarjoaa sen viereen tallennetun
+     muunnosprojektin.
+3. **Tallennus näkyvämmäksi.**
+   - *Tallenna projekti* ja *Avaa projekti* siirtyvät kaavan näkymän yhteiseen työkaluriviin
+     kaikkien vaiheiden yläpuolelle, yhdessä H4:n tuonnin ja viennin kanssa.
+   - Tallennettu tiedosto muistetaan: toinen tallennus ei kysy nimeä (*Tallenna* ja
+     *Tallenna nimellä…*).
+
+Vaihtoehto, jota ei suositella: lisäosan oma kysymys QGIS-ikkunan sulkemisen yhteydessä
+(tapahtumasuodatin pääikkunaan). Se on hauraampi ja kysyisi QGISin oman kysymyksen lisäksi.
+Kerrokset 1 ja 2 kattavat saman.
+
+Logiikka ytimessä:
+- tallentamattomien muutosten seuranta;
+- palautustiedoston nimi ja vertailu ("onko palautus uudempi");
+- projektin yhteenveto kysymykseen.
+
+QGIS-savutestiin lisätään palautuksen ja `writeProject`-kytkennän tarkistus.
+
+---
+
+## Testaus ja dokumentointi
+
+- Jokaisen kohdan logiikka testataan ensin ytimessä, CI:ssä ilman QGISia.
+- QGIS-savutesti (`tests/qgis/qgis_plan_smoke.py`) laajennetaan:
+  - haku "loma" (H1);
+  - yhden painikkeen ratkaisu (H2);
+  - kirjaintunnuksen ehdotus Ehdotus-välilehdellä (H3);
+  - asetusten vienti ja tuonti edestakaisin (H4);
+  - elinkaaren nimet (H5);
+  - palautustiedosto ja QGIS-projektin tallennus (H6).
+- Tietopohjan rakennus ja `--check`, kun lähteitä tai sääntöjä muutetaan (H1 ja H5).
+- Kokeiluohje T-28 päivitetään, ja uusi kokeilu kirjataan omana tehtävänään.
+- Käyttäjän tehtäviin tulevat:
+  - YSO-kytkennän tarkistus (H1);
+  - koodistojen vienti, jos tekoälyn haku estetään (H5);
+  - sanastot.suomi.fi-tarkistus (H1, valinnainen).
+
+## Päätettävät asiat ennen toteutusta
+
+1. **H1, synonyymilähde:**
+   - YSO tietopohjaan rakennusvaiheessa, kytkentä käyttäjän tarkistamana (suositus);
+   - vai pelkkä oma hakusanasto ja liite 4 ilman YSOa? Se on kevyempi, mutta synonyymit
+     pitää kirjoittaa itse.
+2. **H2:** ajaako *Tallenna ratkaisu* muunnoksen heti uudelleen oletuksena (suositus: kyllä)?
+3. **H6:** riittääkö palautustiedosto ja QGIS-projektin "muuttunut"-merkintä (suositus), vai
+   halutaanko lisäksi lisäosan oma kysymys QGISia suljettaessa?
