@@ -4,7 +4,7 @@
 
 - Lähde: `lahtoaineistot/katja/LIITE 3_Esitystavan tekniset yksityiskohdat.xlsx`
 - Lähteen sha256: `9ca90db678275aa7043c77bed933088c2b8f5ce519c385d448518ddaccfa538b`
-- Tietopohja: TP-2026.12-1 (koodistot ks. `knowledge/manifest.yaml`)
+- Tietopohja: TP-2026.12-2 (koodistot ks. `knowledge/manifest.yaml`)
 - Korjaukset: `knowledge/katja/annex4_corrections.yaml` (alkuperäistä taulukkoa ei muokata)
 - Määrityshierarkioiden voimassaolo tarkistettu päivälle 2026-11-22
 
@@ -28,7 +28,7 @@ suositus `rec-codelist-spatialplanregulationtype-plantype-conformity`) ja
 | Välilehti | Rivejä | Ristiriitaiset koodiarvot | Korjattu | Avoinna | Huomioita |
 |---|---:|---:|---:|---:|---:|
 | Asemakaava | 256 | 5 | 5 | 0 | 6 |
-| Yleiskaava | 360 | 13 | 9 | 4 | 12 |
+| Yleiskaava | 360 | 9 | 9 | 0 | 12 |
 | Maakuntakaava | 226 | 6 | 6 | 0 | 35 |
 
 ## Asemakaava
@@ -56,7 +56,7 @@ Ristiriitaiset koodiarvot: 5 (väärä sarake 1, poistunut koodi 4).
 
 ## Yleiskaava
 
-Ristiriitaiset koodiarvot: 13 (väärä sarake 4, poistunut koodi 4, jäsentymätön arvo 1, koodisto ei tietopohjassa 4).
+Ristiriitaiset koodiarvot: 9 (väärä sarake 4, poistunut koodi 4, jäsentymätön arvo 1).
 
 | Rivi | Sarake | Arvo | Luokka | Selitys | Korjaus |
 |---:|---|---|---|---|---|
@@ -69,10 +69,6 @@ Ristiriitaiset koodiarvot: 13 (väärä sarake 4, poistunut koodi 4, jäsentymä
 | 215 | kaavamaarayslaji_koodi | `muuArkeologinenKohde` | poistunut koodi | Koodin tila RETIRED, päättynyt 2025-06-18. | YK-215 (korjattu) |
 | 216 | kaavamaarayslaji_koodi | `valtakunnallisestiMerkittavaArkeologinenKohde` | poistunut koodi | Koodin tila RETIRED, päättynyt 2025-06-18. | YK-216 (korjattu) |
 | 335 | kaavamaarayslaji_koodi | `https://koodistot.suomi.fi/code;registryCode=rytj;schemeCode=RY_Kaavamaarayslaji;codeCode=liikennealue` | jäsentymätön arvo | Arvo ei ole koodiston URI-tunnus. | YK-335 (korjattu) |
-| 358 | lisatiedonlajin_koodiarvo | `11` (oikeusvaik_YK) | koodisto ei tietopohjassa | Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa. | – (**avoinna**) |
-| 359 | lisatiedonlajin_koodiarvo | `11` (oikeusvaik_YK) | koodisto ei tietopohjassa | Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa. | – (**avoinna**) |
-| 360 | lisatiedonlajin_koodiarvo | `12` (oikeusvaik_YK) | koodisto ei tietopohjassa | Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa. | – (**avoinna**) |
-| 361 | lisatiedonlajin_koodiarvo | `12` (oikeusvaik_YK) | koodisto ei tietopohjassa | Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa. | – (**avoinna**) |
 
 ### Huomiot (Yleiskaava)
 

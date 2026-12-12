@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty, ei toteutettu** (12.12.2026; päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -256,7 +256,13 @@ Rajaus:
 
 ## H5 Elinkaaren tilan ja oikeusvaikutteisuuden nimet
 
-### Nykytila
+**Tila: toteutettu 12.12.2026 (versio 0.7.1, tietopohja TP-2026.12-2).**
+- Koodistot haettiin koodistopalvelun rajapinnasta (`…/codeschemes/<koodisto>/?embedCodes=true&expand=code&pretty`, sama muoto kuin nykyisissä tiedostoissa); käyttäjän tehtävää vientiin ei tarvittu.
+- `plan_form` hakee nimet ja kuvaukset koodistoindeksistä (`schema_code_choices`); `koodien_nimet` on vain varalla. Vihjeessä näkyy koodisto ja sen versio.
+- Skeema ja koodistot vastaavat toisiaan, joten uutta ristiriitaa ei kirjattu. Ainoa ero: oikeusvaik_YK-koodi 14 (aurinkovoimala) on koodistossa luonnos (DRAFT) eikä skeemassa, eli kumpikaan ei vielä hyväksy sitä.
+- Sivuvaikutus: liitteen 4 neljä avointa havaintoa (yleiskaavan rivit 358–361, oikeusvaik_YK 11 ja 12, "koodisto ei tietopohjassa") ratkesivat.
+
+### Nykytila (ennen toteutusta)
 
 - Sallitut arvot tulevat Ryhti-skeemasta, ja niissä on pelkät koodit.
 - Nimiä on vain käyttäjän vahvistamille koodeille (`rules_v1.yaml`: `kaava.koodien_nimet`):

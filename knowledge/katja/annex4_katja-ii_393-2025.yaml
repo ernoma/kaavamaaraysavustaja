@@ -1,7 +1,7 @@
 # Katja-asetuksen liitteen 4 vakiomääräysluettelo (generoitu, älä muokkaa käsin).
 # Rakentaja: tools/build_knowledge.py; korjaukset: knowledge/katja/annex4_corrections.yaml
 # Koodit ovat koodiarvoja (codeValue); muun koodiston arvo on muodossa {koodisto, koodi}.
-tietopohja: TP-2026.12-1
+tietopohja: TP-2026.12-2
 katja:
   asetus: 311/2024
   muutokset:
@@ -5650,8 +5650,6 @@ kaavalajit:
       arvo:
         koodisto: oikeusvaik_YK
         koodi: '11'
-    avoimet_havainnot:
-    - 'lisatiedonlajin_koodiarvo: koodisto ei tietopohjassa – Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa.'
   - rivi: 359
     luokka: Yleiskaavan rakennuspaikkaa koskevat määräykset
     geometria: piste
@@ -5665,8 +5663,6 @@ kaavalajit:
         koodisto: oikeusvaik_YK
         koodi: '11'
     - laji: uusi
-    avoimet_havainnot:
-    - 'lisatiedonlajin_koodiarvo: koodisto ei tietopohjassa – Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa.'
   - rivi: 360
     luokka: Yleiskaavan rakennuspaikkaa koskevat määräykset
     geometria: piste
@@ -5679,8 +5675,6 @@ kaavalajit:
       arvo:
         koodisto: oikeusvaik_YK
         koodi: '12'
-    avoimet_havainnot:
-    - 'lisatiedonlajin_koodiarvo: koodisto ei tietopohjassa – Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa.'
   - rivi: 361
     luokka: Yleiskaavan rakennuspaikkaa koskevat määräykset
     geometria: piste
@@ -5694,8 +5688,6 @@ kaavalajit:
         koodisto: oikeusvaik_YK
         koodi: '12'
     - laji: uusi
-    avoimet_havainnot:
-    - 'lisatiedonlajin_koodiarvo: koodisto ei tietopohjassa – Koodistoa oikeusvaik_YK ei ole tietopohjassa. Koodi on Ryhdin OpenAPI:n enumeraatiossa.'
   maakuntakaava:
   - rivi: 2
     luokka: Maakuntakaavassa osoitettavien aluevarausten esitystapa

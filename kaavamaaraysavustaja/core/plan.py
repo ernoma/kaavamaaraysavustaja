@@ -47,7 +47,7 @@ from kaavamaaraysavustaja.core.model import (
     UserVersion,
 )
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
-from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code
+from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code, CodelistIndex
 
 PLAN_TYPE = "RY_Kaavalaji"
 MERGE_QUESTION = "K16"  # Yhdistetäänkö lähes samat? (K-4)
@@ -1256,6 +1256,13 @@ class PlanForm:
     municipality: str
     srids: list[tuple[str, str]]
     srid: str
+    hints: dict[str, str] = field(default_factory=dict)  # URI → description from the code list
+    code_sources: dict[str, str] = field(default_factory=dict)  # code list → "kaavaelinkaari, versio …"
+    code_conflicts: list[str] = field(default_factory=list)  # Ryhti's schema against the code lists
+
+
+LIFECYCLE_CODES = "kaavaelinkaari"
+LEGAL_EFFECT_CODES = "oikeusvaik_YK"
 
 
 def _schema_enum(kb: KnowledgeBase, name: str) -> list[str]:
@@ -1269,6 +1276,46 @@ def _schema_enum(kb: KnowledgeBase, name: str) -> list[str]:
 def _code_label(names: dict[str, str], uri: str) -> str:
     value = uri.rsplit("/", 1)[-1]
     return f"{value} {names[uri]}" if uri in names else f"koodi {value}"
+
+
+def schema_code_choices(
+    index: CodelistIndex, codelist: str, allowed: list[str], fallback: dict[str, str]
+) -> tuple[list[tuple[str, str]], dict[str, str], list[str]]:
+    """The choices Ryhti's schema allows, named from the code list: (URI, "04 Kaavaehdotus"),
+    URI → description, and the Ryhti–code list conflicts (ADR-0024) in plain language.
+
+    The schema decides what is allowed. A schema code that the code list lacks or does not
+    have as valid, or a valid code that the schema lacks, is a conflict: told to the user apart
+    from the rule results; it does not block the export. A draft code outside the schema is not
+    one. Without the code list (an older knowledge base) ``fallback`` names are used.
+    """
+    codes = {c.uri: c for c in index.codes(codelist)}
+    if not codes:
+        return [(u, _code_label(fallback, u)) for u in allowed], {}, []
+    choices: list[tuple[str, str]] = []
+    hints: dict[str, str] = {}
+    conflicts: list[str] = []
+    title = "Ryhdin ja koodiston ristiriita"
+    for uri in allowed:
+        code = codes.get(uri)
+        if code is None:
+            choices.append((uri, _code_label(fallback, uri)))
+            conflicts.append(f"{title}: Ryhti sallii koodin {uri}, mutta koodistossa {codelist} sitä ei ole.")
+            continue
+        choices.append((uri, f"{code.value} {code.name.get('fi') or fallback.get(uri, '')}".strip()))
+        if code.description.get("fi"):
+            hints[uri] = code.description["fi"]
+        if not code.is_valid:
+            conflicts.append(
+                f"{title}: Ryhti sallii koodin {uri}, mutta koodistossa {codelist} sen tila on {code.status}."
+            )
+    for uri, code in codes.items():
+        if code.is_valid and not code.header_level and uri not in allowed:
+            conflicts.append(
+                f"{title}: koodiston {codelist} voimassa oleva koodi {uri} ({code.name.get('fi', '')}) "
+                "puuttuu Ryhdin sallimista arvoista."
+            )
+    return choices, hints, conflicts
 
 
 def plan_levels(kb: KnowledgeBase) -> list[tuple[str, str]]:
@@ -1297,8 +1344,18 @@ def plan_form(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
             chosen = resolve_plan_type(kb, section["kaavalaji"], level).value
         except PlanError:
             chosen = ""
-    lifecycles = [(u, _code_label(names, u)) for u in _schema_enum(kb, "lifeCycleStatus")]
-    legal = [(u, _code_label(names, u)) for u in _schema_enum(kb, "legalEffectOfLocalMasterPlans")]
+    lifecycles, hints, conflicts = schema_code_choices(
+        kb.index, LIFECYCLE_CODES, _schema_enum(kb, "lifeCycleStatus"), names
+    )
+    legal, legal_hints, legal_conflicts = schema_code_choices(
+        kb.index, LEGAL_EFFECT_CODES, _schema_enum(kb, "legalEffectOfLocalMasterPlans"), names
+    )
+    hints.update(legal_hints)
+    sources = {
+        c: f"{c}, versio {kb.codelist_version(c)}"
+        for c in (LIFECYCLE_CODES, LEGAL_EFFECT_CODES)
+        if kb.codelist_version(c)
+    }
     lifecycle = _code_uri(
         section.get("elinkaari") or defaults.get("elinkaari", ""), defaults.get("elinkaari", "")
     )
@@ -1325,6 +1382,9 @@ def plan_form(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
         municipality=str(section.get("kunta") or defaults.get("kunta") or ""),
         srids=srids,
         srid=str(section.get("srid") or default_srid),
+        hints=hints,
+        code_sources=sources,
+        code_conflicts=conflicts + (legal_conflicts if level == "yleiskaava" else []),
     )
 
 

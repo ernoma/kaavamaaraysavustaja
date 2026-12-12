@@ -19,16 +19,16 @@ def test_row_counts(build_result):
     assert build_result.row_counts == {"Asemakaava": 256, "Yleiskaava": 360, "Maakuntakaava": 226}
 
 
-def test_yleiskaava_has_13_conflicting_values(build_result):
+def test_yleiskaava_has_9_conflicting_values(build_result):
     findings = sheet_findings(build_result, "Yleiskaava")
-    assert len(findings) == 13
+    assert len(findings) == 9
     values = {(f.row, f.category) for f in findings}
     assert (162, bk.RETIRED) in values  # muuArkeologinenKohde
     assert (46, bk.WRONG_COLUMN) in values  # tuulivoimalaAlue as lisätiedon laji
     assert (335, bk.PARSE) in values  # code;registryCode=...
-    assert {(r, bk.UNKNOWN_CODELIST) for r in (358, 359, 360, 361)} <= values  # oikeusvaik_YK 11 / 12
-    open_rows = {f.row for f in findings if not f.resolved}
-    assert open_rows == {358, 359, 360, 361}
+    # oikeusvaik_YK 11 / 12 (rows 358-361) are known since TP-2026.12-2: nothing open
+    assert all(f.category != bk.UNKNOWN_CODELIST for f in findings)
+    assert all(f.resolved for f in findings)
 
 
 def test_other_sheets(build_result):
@@ -64,7 +64,7 @@ def test_annex_corrections_applied(build_result):
     ]
     assert rows[46]["korjaukset"] == ["YK-046-a", "YK-046-b", "YK-046-c"]
     assert rows[162]["kaavamaarayslajit"] == ["arkeologinenKohde"]
-    assert "avoimet_havainnot" in rows[358]
+    assert "avoimet_havainnot" not in rows[358]  # oikeusvaik_YK in the knowledge base
 
 
 def test_annex_has_no_retired_or_unknown_types(build_result, index):
@@ -91,7 +91,7 @@ def test_correction_with_wrong_original_fails(root, index):
 
 def test_quality_report(build_result):
     report = build_result.files[bk.QUALITY_REPORT].decode("utf-8")
-    assert "| Yleiskaava | 360 | 13 | 9 | 4 |" in report
+    assert "| Yleiskaava | 360 | 9 | 9 | 0 |" in report
     assert "muuArkeologinenKohde" in report
 
 

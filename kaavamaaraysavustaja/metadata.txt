@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja Arho-yhteensopivaksi kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Kokeiluversio (vaihe 3a): uuden ja voimassa olevan määräyksen muunnos telakasta, tulkintakysymysten ratkaisu ja vienti ilman Arhoa. Ei vielä tuotantokäyttöön.
-version=0.7.0
+version=0.7.1
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.7.0 Vaihe 4B (ADR-0025): telakkaan välilehti Kaava aineistosta. Kaava tehdään projektin tasoista viidessä vaiheessa: tasot ja kentät, määräykset kohdemäärineen (lähes samojen kysymys, kohteet valitaan kartalla), muunnos ja tarkistukset (kysymykset, kirjaintunnukset, säännöt vakavuuksittain, Arho-huomiot omana luokkanaan), kaavan tiedot ja vienti valittuun koordinaatistoon (oletus 3067) tarkistuksineen (skeema, säännöt, valinnaisesti Syke). Projekti tallentuu ja avautuu samaan tilaan; projektin muoto 7
+changelog=0.7.1 Kokeilun T-28 palaute H5: kaavan näkymän vaiheessa 4 Kaava elinkaaren tilalla ja oikeusvaikutteisuudella on nimi koodistosta (esim. 04 Kaavaehdotus) ja koodin kuvaus vihjeenä. Koodistot kaavaelinkaari ja oikeusvaik_YK tietopohjaan (TP-2026.12-2); sallitut arvot edelleen Ryhdin skeemasta, ja skeeman ja koodiston ero näytetään Ryhdin ja koodiston ristiriitana (ADR-0024). Liitteen 4 neljä avointa havaintoa (oikeusvaik_YK 11 ja 12) ratkesivat
+     0.7.0 Vaihe 4B (ADR-0025): telakkaan välilehti Kaava aineistosta. Kaava tehdään projektin tasoista viidessä vaiheessa: tasot ja kentät, määräykset kohdemäärineen (lähes samojen kysymys, kohteet valitaan kartalla), muunnos ja tarkistukset (kysymykset, kirjaintunnukset, säännöt vakavuuksittain, Arho-huomiot omana luokkanaan), kaavan tiedot ja vienti valittuun koordinaatistoon (oletus 3067) tarkistuksineen (skeema, säännöt, valinnaisesti Syke). Projekti tallentuu ja avautuu samaan tilaan; projektin muoto 7
      0.6.0 Vaihe 4A (ADR-0025): koko kaavasuunnitelma paikkatietoaineistosta komentoriviltä (kma kaava): GeoPackage-tasot, kohdetyypit aluevaraus, osa-alue, viiva ja piste, ryhmittely ja lähes samojen kysymys K16, kohdetyypin vaatimukset, pysyvät avaimet, kaavan säännöt R-23–R-29 (Arho-huomiot omana luokkanaan), Plan-skeema ja Syken validointi; projektin muoto 6; tietopohja TP-2026.12-1 (RY_Kaavalaji). QGIS-näkymä tulee osassa 4B
      0.5.2 Työkalupalkkiin Resetoi lomake: palauttaa telakan alkutilaan (syöte, ratkaisut, muokkaukset, tulos, linjaus- ja vientivalinnat), kysyy ensin, jos jotain menetetään
      0.5.1 Lisäosan oma työkalupalkki: telakka, API-avaimet ja Tietoja painikkeina; palkin voi piilottaa valikosta (Näytä työkalupalkki), ja QGIS muistaa valinnan

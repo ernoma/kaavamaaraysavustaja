@@ -176,12 +176,92 @@ def test_plan_form_from_data_and_defaults(kb, yaml_settings, data):
     assert "Osayleiskaava" in names.values()
     assert ("yleiskaava", "Yleiskaava") in form.levels
     assert dict(form.lifecycles)[form.lifecycle] == "03 Valmistelu"
-    assert dict(form.legal_effects)[form.legal_effect] == "1 Oikeusvaikutteinen"
+    assert dict(form.legal_effects)[form.legal_effect] == "1 Oikeusvaikutteinen yleiskaava"
     assert form.scale == 8000 and form.municipality == "837"
     assert form.srid == "3067" and ("3878", "EPSG:3878 ETRS-GK24") in form.srids
     assert form.description_default == "Eteläinen vaiheyleiskaava 2025-2029 (yk053)"
     asema = plan.plan_form(kb, plan.PlanSettings(settings.source, {"kaavataso": "asemakaava"}), data.boundary)
     assert asema.legal_effects == [] and asema.plan_types  # legal effect only for a master plan
+
+
+def _schema_codes(kb, name):
+    node = kb.load_schema()["$defs"]["Plan"]["properties"][name]
+    return node.get("enum") or node["items"]["enum"]
+
+
+@pytest.mark.parametrize(
+    ("prop", "codelist"),
+    [("lifeCycleStatus", "kaavaelinkaari"), ("legalEffectOfLocalMasterPlans", "oikeusvaik_YK")],
+)
+def test_every_schema_code_has_a_name_from_the_code_list(kb, yaml_settings, data, prop, codelist):
+    """H5 (T-28): names and descriptions from the code list, not only for the confirmed codes."""
+    settings = plan.PlanSettings(copy.deepcopy(yaml_settings.source), plan.default_plan_settings(kb))
+    form = plan.plan_form(kb, settings, data.boundary)
+    choices = form.lifecycles if codelist == "kaavaelinkaari" else form.legal_effects
+    assert [uri for uri, _ in choices] == _schema_codes(kb, prop)  # Ryhti's schema decides what is allowed
+    for uri, label in choices:
+        code = kb.index.by_uri(uri)
+        assert code is not None and code.codelist == codelist
+        assert label == f"{code.value} {code.name['fi']}" and not label.startswith("koodi")
+        assert form.hints[uri] == code.description["fi"]
+    assert dict(form.lifecycles)[plan_uri("kaavaelinkaari", "04")] == "04 Kaavaehdotus"
+    assert kb.codelist_version(codelist)  # the names come with the URI and the code list version
+    assert codelist in form.code_sources and kb.codelist_version(codelist) in form.code_sources[codelist]
+    assert form.code_conflicts == []  # draft oikeusvaik_YK/14 is not in the schema either: no conflict
+
+
+def plan_uri(codelist, value):
+    return f"http://uri.suomi.fi/codelist/rytj/{codelist}/code/{value}"
+
+
+def test_schema_and_code_list_differences_are_conflicts():
+    """A code the schema allows but the code list lacks or has retired, or a valid code the
+    schema lacks, is a Ryhti–code list conflict (ADR-0024); a draft code outside the schema is not."""
+    from kaavamaaraysavustaja.knowledge.codelists import CodelistIndex
+
+    def code(value, status="VALID"):
+        return {"uri": plan_uri("x", value), "name": {"fi": f"N{value}"}, "status": status}
+
+    index = CodelistIndex(
+        {
+            "codelists": {
+                "x": {
+                    "version": "2024-01-01",
+                    "codes": {
+                        "1": code("1"),
+                        "2": code("2", "RETIRED"),
+                        "3": code("3"),
+                        "4": code("4", "DRAFT"),
+                    },
+                }
+            }
+        }
+    )
+    schema = [plan_uri("x", v) for v in ("1", "2", "5")]
+    choices, hints, conflicts = plan.schema_code_choices(index, "x", schema, {plan_uri("x", "5"): "Varalla"})
+    assert choices == [(schema[0], "1 N1"), (schema[1], "2 N2"), (schema[2], "5 Varalla")]
+    text = " ".join(conflicts)
+    assert all(c.startswith("Ryhdin ja koodiston ristiriita") for c in conflicts) and len(conflicts) == 3
+    assert "x/code/2" in text and "RETIRED" in text  # allowed by Ryhti, retired in the code list
+    assert "x/code/5" in text  # allowed by Ryhti, missing from the code list
+    assert "x/code/3" in text  # valid in the code list, not accepted by Ryhti
+    assert "x/code/4" not in text  # a draft: neither accepts it yet
+    # no code list in the knowledge base (an old one): the fallback names, no conflicts
+    choices, _, conflicts = plan.schema_code_choices(index, "y", [plan_uri("y", "1")], {})
+    assert choices == [(plan_uri("y", "1"), "koodi 1")] and conflicts == []
+
+
+def test_old_project_opens_with_names(kb, yaml_settings, data, decisions, tmp_path):
+    """A project saved before the code lists (codes only) opens and shows the names."""
+    settings, result = build(kb, yaml_settings, data, decisions, elinkaari=plan_uri("kaavaelinkaari", "04"))
+    raw = plan.project_for_saving(result.project, settings, list(decisions)).to_dict()
+    path = tmp_path / "vanha.kma.json"
+    path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    again = plan.settings_from_project(ConversionProject.load(path))
+    form = plan.plan_form(kb, again, data.boundary)
+    assert form.lifecycle == plan_uri("kaavaelinkaari", "04")
+    assert dict(form.lifecycles)[form.lifecycle] == "04 Kaavaehdotus"
+    assert dict(form.legal_effects)[form.legal_effect] == "1 Oikeusvaikutteinen yleiskaava"
 
 
 def test_update_plan_info_keeps_keys_unless_number_changes(kb, yaml_settings, data, decisions):

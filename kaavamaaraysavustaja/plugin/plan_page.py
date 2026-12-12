@@ -677,12 +677,21 @@ class PlanPage(QWidget):
         form.addRow("Kaavalaji", self.plan_type)
         self.plan_type_hint = _wrapped()
         form.addRow(self.plan_type_hint)
+        self._hints: dict[str, str] = {}
+        self._sources: dict[str, str] = {}
         self.lifecycle = _combo()
-        self.lifecycle.setToolTip("Kaavan ja kaavakohteiden elinkaaren tila (koodisto kaavaelinkaari).")
+        self.lifecycle.setProperty("perusvihje", "Kaavan ja kaavakohteiden elinkaaren tila.")
+        self.lifecycle.setProperty("koodisto", plan.LIFECYCLE_CODES)
+        self.lifecycle.currentIndexChanged.connect(lambda *_: self._code_tooltip(self.lifecycle))
         form.addRow("Elinkaaren tila", self.lifecycle)
         self.legal = _combo()
-        self.legal.setToolTip("Yleiskaavan oikeusvaikutteisuus (koodisto oikeusvaik_YK).")
+        self.legal.setProperty("perusvihje", "Yleiskaavan oikeusvaikutteisuus.")
+        self.legal.setProperty("koodisto", plan.LEGAL_EFFECT_CODES)
+        self.legal.currentIndexChanged.connect(lambda *_: self._code_tooltip(self.legal))
         form.addRow("Oikeusvaikutteisuus", self.legal)
+        self.code_conflicts = _wrapped()
+        self.code_conflicts.setVisible(False)
+        form.addRow(self.code_conflicts)
         self.scale = QSpinBox()
         self.scale.setRange(0, 1_000_000)
         self.scale.setSingleStep(1000)
@@ -705,13 +714,40 @@ class PlanPage(QWidget):
         layout.addStretch(1)
         return page
 
-    def _set_items(self, combo: QComboBox, items: list[tuple[str, str]], value: str) -> None:
+    def _set_items(
+        self, combo: QComboBox, items: list[tuple[str, str]], value: str, hints: dict[str, str] | None = None
+    ) -> None:
         combo.blockSignals(True)
         combo.clear()
         for data, label in items:
             combo.addItem(label, data)
+            if hints and hints.get(data):
+                combo.setItemData(combo.count() - 1, hints[data], Qt.ItemDataRole.ToolTipRole)
         combo.setCurrentIndex(max(0, combo.findData(value)) if items else -1)
         combo.blockSignals(False)
+
+    def _set_codes(self, combo: QComboBox, items: list[tuple[str, str]], value: str) -> None:
+        """Elinkaari or oikeusvaikutteisuus: the code list's description as the hint (H5)."""
+        self._set_items(combo, items, value, self._hints)
+        self._code_tooltip(combo)
+
+    def _code_tooltip(self, combo: QComboBox) -> None:
+        source = self._sources.get(str(combo.property("koodisto")), f"koodisto {combo.property('koodisto')}")
+        parts = [f"{combo.property('perusvihje')} Sallitut arvot Ryhdin skeemasta, nimet: {source}."]
+        description = self._hints.get(combo.currentData() or "")
+        if description:
+            parts.insert(0, f"<b>{_e(combo.currentText())}</b>: {_e(description)}")
+        combo.setToolTip("<br>".join(parts))
+
+    def _show_code_conflicts(self, form: plan.PlanForm) -> None:
+        """Ryhti–code list conflicts (ADR-0024): apart from the checks, do not block the export."""
+        self.code_conflicts.setText(
+            "<br>".join(
+                f"<small>⚠ {_e(c)} Avustaja noudattaa Ryhtiä; ei estä vientiä.</small>"
+                for c in form.code_conflicts
+            )
+        )
+        self.code_conflicts.setVisible(bool(form.code_conflicts))
 
     def fill_form(self) -> None:
         boundary = self.data.boundary if self.data is not None else None
@@ -720,9 +756,11 @@ class PlanPage(QWidget):
         self.number.setText(form.number)
         self._set_items(self.level, form.levels, form.level)
         self._fill_plan_types(form)
-        self._set_items(self.lifecycle, form.lifecycles, form.lifecycle)
-        self._set_items(self.legal, form.legal_effects, form.legal_effect)
+        self._hints, self._sources = form.hints, form.code_sources
+        self._set_codes(self.lifecycle, form.lifecycles, form.lifecycle)
+        self._set_codes(self.legal, form.legal_effects, form.legal_effect)
         self.legal.setEnabled(bool(form.legal_effects))
+        self._show_code_conflicts(form)
         self.scale.setValue(form.scale)
         self.description.setText(form.description)
         self.description.setPlaceholderText(form.description_default)
@@ -744,8 +782,9 @@ class PlanPage(QWidget):
         boundary = self.data.boundary if self.data is not None else None
         form = plan.plan_form(self.kb, plan.PlanSettings(self.settings.source, values), boundary)
         self._fill_plan_types(form)
-        self._set_items(self.legal, form.legal_effects, form.legal_effect)
+        self._set_codes(self.legal, form.legal_effects, form.legal_effect)
         self.legal.setEnabled(bool(form.legal_effects))
+        self._show_code_conflicts(form)
 
     def store_form(self) -> None:
         """The form into the settings (``kaava`` of the settings file)."""

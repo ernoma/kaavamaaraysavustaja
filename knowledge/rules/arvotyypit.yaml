@@ -5,7 +5,7 @@
 # lisatiedot: arvo koodi | muu; arvotyyppi = Ryhdin dataType; mittayksikko = unitOfMeasure;
 #   valinnainen = arvo saa puuttua (R-21 huomio); lahde = arho | avustaja.
 # kaavamaaraykset: kaavamääräyslajin arvotyyppi ja yksikkö (otsikkotason koodit pois).
-tietopohja: TP-2026.12-1
+tietopohja: TP-2026.12-2
 lahteet:
   arho:
     sailo: https://github.com/GispoCoding/arho-qgis-plugin

@@ -1,7 +1,487 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.12-1",
+ "tietopohja": "TP-2026.12-2",
  "codelists": {
+  "kaavaelinkaari": {
+   "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari",
+   "name": {
+    "fi": "Elinkaaren tila (kaava)",
+    "sv": "Livscykelstatus (plan)"
+   },
+   "version": "2024-02-29",
+   "source": "codelists/kaavaelinkaari/2024-02-29.json",
+   "status": "VALID",
+   "extensions": {},
+   "codes": {
+    "01": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/01",
+     "name": {
+      "fi": "Kaavoitusaloite",
+      "sv": "Planläggningsinitiativ"
+     },
+     "description": {
+      "fi": "Kuntaan tai maakuntaan saapunut kaavoitusaloite.",
+      "sv": "Ett initiativ om planläggning som inkommit till kommunen eller landskapet."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 1,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "02": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/02",
+     "name": {
+      "fi": "Vireilletullut",
+      "sv": "Blivit anhängigt"
+     },
+     "description": {
+      "fi": "Kaava on kuulutettu vireille tai vireille tulosta on ilmoitettu kaavoituskatsauksen yhteydessä.",
+      "sv": "Planen har kungjorts anhängig eller anhängiggörandet har meddelats i samband med planläggningsöversikten."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 2,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "03": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03",
+     "name": {
+      "fi": "Valmistelu",
+      "sv": "Beredning"
+     },
+     "description": {
+      "fi": "Kaavan laatimisen vaihe, jossa laaditaan osallistumis- ja arviointisuunnitelma ja osallisille annetaan mahdollisuus esittää mielipiteensä kaavan valmisteluaineistosta.",
+      "sv": "Skede av utarbetandet av en plan där en plan för deltagande och bedömning utarbetas och parterna ges möjlighet att uttrycka sina åsikter om beredningsmaterialet rörande planen."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 3,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "04": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/04",
+     "name": {
+      "fi": "Kaavaehdotus",
+      "sv": "Planförslag"
+     },
+     "description": {
+      "fi": "Kaavan laatimisen vaihe, jonka aikana kaavaehdotus asetetaan julkisesti nähtäville ja siitä voi tehdä kirjallisen muistutuksen ja siitä pyydetään lausuntoja.",
+      "sv": "Skede av utarbetandet av en plan under vilken planförslaget läggs fram offentligt och skriftliga anmärkningar kan inlämnas samt utlåtanden begärs om det."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 4,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "05": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/05",
+     "name": {
+      "fi": "Muutettu kaavaehdotus",
+      "sv": "Ändrat planförslag"
+     },
+     "description": {
+      "fi": "Jos kaavaehdotusta on muutettu olennaisesti, kaavaehdotus asetetaan julkisesti uudelleen nähtäville.",
+      "sv": "Om planförslaget ändras väsentligt läggs planförslaget fram offentligt på nytt."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 5,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "06": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/06",
+     "name": {
+      "fi": "Hyväksytty kaava",
+      "sv": "Godkänd plan"
+     },
+     "description": {
+      "fi": "Toimivaltainen viranomainen on hyväksynyt kaavaehdotuksen.",
+      "sv": "Den behöriga myndigheten har godkänt planförslaget."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 6,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "07": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/07",
+     "name": {
+      "fi": "Oikaisukehotuksen alainen",
+      "sv": "Belagd med en rättelseuppmaning"
+     },
+     "description": {
+      "fi": "ELY-keskus on jättänyt kaavasta oikaisukehotuksen.",
+      "sv": "NTM-centralen har gett en rättelseuppmaning angående planen."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 7,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "08": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/08",
+     "name": {
+      "fi": "Valituksen alainen",
+      "sv": "Överklagad"
+     },
+     "description": {
+      "fi": "Kaavasta on tehty valitus.",
+      "sv": "Besvär har anförts om planen."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 8,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "09": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/09",
+     "name": {
+      "fi": "Oikaisukehotuksen alainen ja valituksen alainen",
+      "sv": "Omfattas av rättelseuppmaning och överklagad"
+     },
+     "description": {
+      "fi": "Kaavasta on jätetty oikaisukehotus ja siitä on tehty valitus.",
+      "sv": "Planen har belagts med en rättelseuppmaning och besvär har anförts om den."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 9,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "10": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/10",
+     "name": {
+      "fi": "Osittain voimassa",
+      "sv": "Delvis i kraft"
+     },
+     "description": {
+      "fi": "Kaava, kaavakohde tai kaavamääräys on osittain voimassa.",
+      "sv": "Planen, planobjektet eller planbestämmelsen är delvis i kraft."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 10,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "11": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/11",
+     "name": {
+      "fi": "Voimassa ennen kaavan lainvoimaisuutta",
+      "sv": "Gäller innan planen vunnit laga kraft"
+     },
+     "description": {
+      "fi": "Kaava on kuulutettu kokonaan voimaan ennen kuin kaavan valitukset on käsitelty (Huom! Koskee vain maakuntakaavaa).",
+      "sv": "Planen har börjat gälla genom kungörelse innan besvären rörande planen har behandlats (Obs! Gäller endast landskapsplaner)."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 11,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "12": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/12",
+     "name": {
+      "fi": "Lainvoimainen",
+      "sv": "Lagakraftvunnen"
+     },
+     "description": {
+      "fi": "Kaava on saanut lainvoiman.",
+      "sv": "Planen har vunnit laga kraft."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 12,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "13": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+     "name": {
+      "fi": "Voimassa",
+      "sv": "Giltig"
+     },
+     "description": {
+      "fi": "Kaava on kuulutettu voimaan.",
+      "sv": "Planen har börjat gälla genom kungörelse."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 13,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "14": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/14",
+     "name": {
+      "fi": "Kumoutunut",
+      "sv": "Upphävd"
+     },
+     "description": {
+      "fi": "Kaava on kumoutunut kaavamuutoksen tai kumoamispäätöksen myötä.",
+      "sv": "Planen har upphävts genom en planändring eller ett beslut om upphävning."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 14,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "15": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/15",
+     "name": {
+      "fi": "Rauennut",
+      "sv": "Förfallit"
+     },
+     "description": {
+      "fi": "Kaava on rauennut, kun kunta ei ole tehnyt oikaisukehotuksen johdosta uutta hyväksymispäätöstä.",
+      "sv": "Planen har förfallit då kommunen inte har fattat ett nytt beslut om godkännande med anledning av rättelseuppmaning."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 15,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "16": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/16",
+     "name": {
+      "fi": "Hylätty",
+      "sv": "Förkastad"
+     },
+     "description": {
+      "fi": "Kaava on hylätty, kun kaava viety hyväksymiseen ja valtuusto päättänyt olla hyväksymättä ja keskeyttää kaavoituksen.",
+      "sv": "Planen har förkastats då planen har förts vidare för godkännande och fullmäktige har beslutat att inte godkänna den och att avbryta planläggningen."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 16,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "17": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/17",
+     "name": {
+      "fi": "Keskeytetty",
+      "sv": "Avbruten"
+     },
+     "description": {
+      "fi": "Kaavan valmistelu on päätetty keskeyttää ennen kaavan viemistä hyväksymiskäsittelyyn.",
+      "sv": "Beslut har fattats om att avbryta beredningen av planen innan planen behandlas vidare för godkännande."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 17,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    }
+   }
+  },
+  "oikeusvaik_YK": {
+   "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK",
+   "name": {
+    "fi": "Yleiskaavan oikeusvaikutukset",
+    "sv": "Generalplanens rättsverkningar"
+   },
+   "version": "2025-09-23",
+   "source": "codelists/oikeusvaik_YK/2025-09-23.json",
+   "status": "VALID",
+   "extensions": {},
+   "codes": {
+    "1": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+     "name": {
+      "fi": "Oikeusvaikutteinen yleiskaava",
+      "sv": "Generalplan med rättsverkan"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 1,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "11": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/11",
+     "name": {
+      "fi": "Yleiskaavan käyttö rakentamisluvan perusteena",
+      "sv": "Användning av generalplanen som grund för bygglov"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kyseessä on alueidenkäyttölain 44 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 44 §:ssä tarkoitettuja oikeusvaikutuksia. "
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 2,
+     "status": "VALID",
+     "start_date": "2024-06-17",
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "12": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/12",
+     "name": {
+      "fi": "Yleiskaavan käyttö rakentamisluvan myöntämisen perusteena rantavyöhykkeellä",
+      "sv": "Användning av generalplanen som grund för beviljande av bygglov på strandzonen"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kyseessä on alueidenkäyttölain 72 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 72 §:ssä tarkoitettuja oikeusvaikutuksia. "
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 3,
+     "status": "VALID",
+     "start_date": "2024-06-17",
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "13": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/13",
+     "name": {
+      "fi": "Yleiskaavan käyttö tuulivoimalan rakentamisluvan perusteena",
+      "sv": "Användning av generalplanen som grund för bygglov för vindkraftverk"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kyseessä on alueidenkäyttölain 77 a §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 77 a §:ssä tarkoitettuja oikeusvaikutuksia. "
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 4,
+     "status": "VALID",
+     "start_date": "2024-06-17",
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "2": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/2",
+     "name": {
+      "fi": "Oikeusvaikutukseton yleiskaava",
+      "sv": "Generalplan utan rättsverkningar"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 45 §:ssä tarkoitettu oikeusvaikutukseton yleiskaava tai yleiskaavan osa, joka on laadittu maankäyttö- ja rakennuslain 45 §:n mukaisesti oikeusvaikutuksettomana. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 5,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "14": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/14",
+     "name": {
+      "fi": "Yleiskaavan käyttö aurinkovoimalan rakentamisluvan perusteena",
+      "sv": "Användning av generalplanen som grund för bygglov för solkraftverk"
+     },
+     "description": {
+      "fi": "Koodi ei ole vielä voimassa ennen kuin sitä koskeva pykälä vahvistetaan alueidenkäyttölakiin. "
+     },
+     "short_name": null,
+     "parent": "1",
+     "level": 2,
+     "order": 6,
+     "status": "DRAFT",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    }
+   }
+  },
   "RY_Kaavalaji": {
    "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji",
    "name": {

@@ -84,7 +84,8 @@ ja jonka voi tuoda Arhoon *Tuo kaavasuunnitelma* -toiminnolla ilman muutoksia Ar
 - Kaavan tiedot, kirjaintunnukset ja tasovalinnat tallentuvat projektiin (`PlanSource.plan`,
   `letter_codes`; muoto 7). Avattu projekti palauttaa saman tilan.
 - Koodien nimet näytetään vain käyttäjän vahvistamille koodeille (`kaava.koodien_nimet`),
-  muuten "koodi NN"; koordinaatistojen nimet `kaava.srid_nimet`.
+  muuten "koodi NN" (12.12.2026, versio 0.7.1: nimet ja kuvaukset koodistoista kaavaelinkaari ja
+  oikeusvaik_YK, TP-2026.12-2; `koodien_nimet` jää varalle); koordinaatistojen nimet `kaava.srid_nimet`.
 - QGIS-savutesti `tests/qgis/qgis_plan_smoke.py` käy vaiheet läpi testiaineistolla. Viety
   kaava (EPSG:3067) läpäisi Plan-skeeman ja säännöt, ja **Syken testiympäristö hyväksyi sen
   10.12.2026** (HTTP 200, ei havaintoja, kaavalaji 22).

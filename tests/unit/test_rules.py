@@ -138,7 +138,17 @@ def test_r01_codes(engine):
             ),
         )
     )
-    assert "huomio" in severities(engine, other, "R-01")
+    assert severities(engine, other, "R-01") == []  # oikeusvaik_YK in the knowledge base (TP-2026.12-2)
+    unknown = unit(
+        reg(
+            "rakennuspaikka",
+            AdditionalInfo(
+                CodeRef(U + "RY_Kaavamaarayksen_Lisatiedonlaji/code/rakennusluvanPeruste"),
+                Value("Code", code=CodeRef(U + "eiTietopohjassa/code/12")),
+            ),
+        )
+    )
+    assert "huomio" in severities(engine, unknown, "R-01")  # a code list not in the knowledge base
     assert severities(engine, GOOD, "R-01") == []
 
 

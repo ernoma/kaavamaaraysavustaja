@@ -1,0 +1,328 @@
+{
+  "id" : "fa11d8e3-f937-45bc-bc1b-c5cd398c433e",
+  "codeValue" : "oikeusvaik_YK",
+  "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK",
+  "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK",
+  "codesUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/",
+  "extensionsUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/extensions/",
+  "codes" : [ {
+    "id" : "22f66686-370e-403a-9eb4-b5f412d64aef",
+    "codeValue" : "1",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1",
+    "status" : "VALID",
+    "order" : 1,
+    "hierarchyLevel" : 1,
+    "created" : "2023-02-03T12:48:06.787Z",
+    "modified" : "2023-11-30T11:33:39.092Z",
+    "statusModified" : "2023-02-03T12:48:06.787Z",
+    "prefLabel" : {
+      "en" : "Local master plan with legal effects",
+      "fi" : "Oikeusvaikutteinen yleiskaava",
+      "sv" : "Generalplan med rättsverkan"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1/members/"
+  }, {
+    "id" : "f5e01191-b69c-43ab-bb09-cfb6c1c2f7af",
+    "codeValue" : "11",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/11",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/11",
+    "status" : "VALID",
+    "order" : 2,
+    "hierarchyLevel" : 2,
+    "startDate" : "2024-06-17",
+    "created" : "2023-02-03T12:48:06.805Z",
+    "modified" : "2025-09-23T13:15:20.090Z",
+    "statusModified" : "2023-02-03T12:48:06.805Z",
+    "prefLabel" : {
+      "en" : "Use of the local master plan as the basis for a building permit",
+      "fi" : "Yleiskaavan käyttö rakentamisluvan perusteena",
+      "sv" : "Användning av generalplanen som grund för bygglov"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kyseessä on alueidenkäyttölain 44 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 44 §:ssä tarkoitettuja oikeusvaikutuksia. "
+    },
+    "broaderCode" : {
+      "id" : "22f66686-370e-403a-9eb4-b5f412d64aef",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2023-02-03T12:48:06.787Z",
+      "modified" : "2023-11-30T11:33:39.092Z",
+      "statusModified" : "2023-02-03T12:48:06.787Z",
+      "prefLabel" : {
+        "en" : "Local master plan with legal effects",
+        "fi" : "Oikeusvaikutteinen yleiskaava",
+        "sv" : "Generalplan med rättsverkan"
+      },
+      "description" : {
+        "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/11/members/"
+  }, {
+    "id" : "9cc8cada-2f62-40c6-9d90-6972ffbffcf7",
+    "codeValue" : "12",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/12",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/12",
+    "status" : "VALID",
+    "order" : 3,
+    "hierarchyLevel" : 2,
+    "startDate" : "2024-06-17",
+    "created" : "2023-02-03T12:48:06.812Z",
+    "modified" : "2025-09-23T13:15:35.473Z",
+    "statusModified" : "2023-02-03T12:48:06.812Z",
+    "prefLabel" : {
+      "en" : "Use of the local master plan as the basis for granting a building permit for the shore zone",
+      "fi" : "Yleiskaavan käyttö rakentamisluvan myöntämisen perusteena rantavyöhykkeellä",
+      "sv" : "Användning av generalplanen som grund för beviljande av bygglov på strandzonen"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kyseessä on alueidenkäyttölain 72 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 72 §:ssä tarkoitettuja oikeusvaikutuksia. "
+    },
+    "broaderCode" : {
+      "id" : "22f66686-370e-403a-9eb4-b5f412d64aef",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2023-02-03T12:48:06.787Z",
+      "modified" : "2023-11-30T11:33:39.092Z",
+      "statusModified" : "2023-02-03T12:48:06.787Z",
+      "prefLabel" : {
+        "en" : "Local master plan with legal effects",
+        "fi" : "Oikeusvaikutteinen yleiskaava",
+        "sv" : "Generalplan med rättsverkan"
+      },
+      "description" : {
+        "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/12/members/"
+  }, {
+    "id" : "a55c794b-fb2d-4f00-b9fe-0501c4c7190e",
+    "codeValue" : "13",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/13",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/13",
+    "status" : "VALID",
+    "order" : 4,
+    "hierarchyLevel" : 2,
+    "startDate" : "2024-06-17",
+    "created" : "2023-02-03T12:48:06.819Z",
+    "modified" : "2025-09-23T13:15:48.249Z",
+    "statusModified" : "2023-02-03T12:48:06.819Z",
+    "prefLabel" : {
+      "en" : "Use of the local master plan as the basis for the building permit for a wind turbine",
+      "fi" : "Yleiskaavan käyttö tuulivoimalan rakentamisluvan perusteena",
+      "sv" : "Användning av generalplanen som grund för bygglov för vindkraftverk"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kyseessä on alueidenkäyttölain 77 a §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on alueidenkäyttölain 77 a §:ssä tarkoitettuja oikeusvaikutuksia. "
+    },
+    "broaderCode" : {
+      "id" : "22f66686-370e-403a-9eb4-b5f412d64aef",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2023-02-03T12:48:06.787Z",
+      "modified" : "2023-11-30T11:33:39.092Z",
+      "statusModified" : "2023-02-03T12:48:06.787Z",
+      "prefLabel" : {
+        "en" : "Local master plan with legal effects",
+        "fi" : "Oikeusvaikutteinen yleiskaava",
+        "sv" : "Generalplan med rättsverkan"
+      },
+      "description" : {
+        "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/13/members/"
+  }, {
+    "id" : "cba969c2-56e3-4d4f-ba31-c9ffd313f9ce",
+    "codeValue" : "2",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/2",
+    "status" : "VALID",
+    "order" : 5,
+    "hierarchyLevel" : 1,
+    "created" : "2023-02-03T12:48:06.825Z",
+    "modified" : "2023-11-30T11:33:39.133Z",
+    "statusModified" : "2023-02-03T12:48:06.825Z",
+    "prefLabel" : {
+      "en" : "Local master plan without legal effects",
+      "fi" : "Oikeusvaikutukseton yleiskaava",
+      "sv" : "Generalplan utan rättsverkningar"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 45 §:ssä tarkoitettu oikeusvaikutukseton yleiskaava tai yleiskaavan osa, joka on laadittu maankäyttö- ja rakennuslain 45 §:n mukaisesti oikeusvaikutuksettomana. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/2/members/"
+  }, {
+    "id" : "9efd0967-8622-422a-8c83-d20fb749a52b",
+    "codeValue" : "14",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/14",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/14",
+    "status" : "DRAFT",
+    "order" : 6,
+    "hierarchyLevel" : 2,
+    "created" : "2025-09-23T13:08:17.180Z",
+    "modified" : "2025-09-23T13:08:17.180Z",
+    "statusModified" : "2025-09-23T13:08:17.180Z",
+    "prefLabel" : {
+      "en" : "Use of the local master plan as the basis for the building permit for a solar power plant",
+      "fi" : "Yleiskaavan käyttö aurinkovoimalan rakentamisluvan perusteena",
+      "sv" : "Användning av generalplanen som grund för bygglov för solkraftverk"
+    },
+    "description" : {
+      "fi" : "Koodi ei ole vielä voimassa ennen kuin sitä koskeva pykälä vahvistetaan alueidenkäyttölakiin. "
+    },
+    "broaderCode" : {
+      "id" : "22f66686-370e-403a-9eb4-b5f412d64aef",
+      "codeValue" : "1",
+      "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1",
+      "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1",
+      "status" : "VALID",
+      "order" : 1,
+      "hierarchyLevel" : 1,
+      "created" : "2023-02-03T12:48:06.787Z",
+      "modified" : "2023-11-30T11:33:39.092Z",
+      "statusModified" : "2023-02-03T12:48:06.787Z",
+      "prefLabel" : {
+        "en" : "Local master plan with legal effects",
+        "fi" : "Oikeusvaikutteinen yleiskaava",
+        "sv" : "Generalplan med rättsverkan"
+      },
+      "description" : {
+        "fi" : "Ilmaisee, että kyseessä on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettu oikeusvaikutteinen yleiskaava tai yleiskaavan osa, jolla on maankäyttö- ja rakennuslain 42 §:ssä tarkoitettuja oikeusvaikutuksia. "
+      },
+      "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/1/members/"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/oikeusvaik_YK/codes/14/members/"
+  } ],
+  "prefLabel" : {
+    "en" : "Legal effects of local master plan",
+    "fi" : "Yleiskaavan oikeusvaikutukset",
+    "sv" : "Generalplanens rättsverkningar"
+  },
+  "description" : {
+    "fi" : "Koodiston avulla määritellään yleiskaavan, yleiskaavan osan tai siihen yleiskaavaan kuuluvaan kohteeseen liittyvän kaavamääräyksen osalta koneluettavassa muodossa tieto siitä, mikä on yleiskaavan oikeusvaikutus."
+  },
+  "changeNote" : {
+    "fi" : "23.9.2025\nMuutoshallintapäätöksen 18.6.2025 mukaiset muutokset:\n- Koodien 11, 12 ja 13 nimistä otettu pois lakiviittaukset ja muutettu termi \"rakennuslupa\" -> \"rakentamislupa\"\n- Lisätty koodi 14 Luonnos-tilassa\n\n17.6.2024\nKoodisto laitettu \"Voimassa oleva\" tilaan hallintomallin mukaisesti. Päätös VN/6712/2024-YM-4. Hyväksymispäivämäärä 14.6.2024."
+  },
+  "startDate" : "2024-06-17",
+  "created" : "2023-02-03T12:44:24.592Z",
+  "modified" : "2025-09-23T13:16:17.312Z",
+  "contentModified" : "2025-09-23T13:15:48.249Z",
+  "statusModified" : "2025-09-23T13:10:10.830Z",
+  "status" : "VALID",
+  "infoDomains" : [ {
+    "id" : "b3e304bd-c4d7-4cbb-a8a8-3ed17265053b",
+    "codeValue" : "P2",
+    "uri" : "http://uri.suomi.fi/codelist/jupo/serviceclassification/code/P2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2018-01-01T00:00:00.000Z",
+    "modified" : "2018-01-01T00:00:00.000Z",
+    "prefLabel" : {
+      "en" : "Built environment",
+      "fi" : "Rakennettu ympäristö",
+      "sv" : "Bebyggd miljö"
+    },
+    "description" : {
+      "fi" : "Tässä palveluluokassa käsitellään julkiseen ja asumiskäyttöön tarkoitettuja rakennuksia sekä yleensä kiinteistöihin ja niiden käyttöön liittyvää kunnallista infrastruktuuria ja sen palveluja."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2/members/"
+  } ],
+  "languageCodes" : [ {
+    "id" : "1cc15c8d-256e-4235-b1cc-071e5b750a08",
+    "codeValue" : "en",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/en",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en",
+    "status" : "VALID",
+    "order" : 883,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:35:59.315Z",
+    "modified" : "2019-09-03T05:06:59.187Z",
+    "prefLabel" : {
+      "en" : "English",
+      "fi" : "englanti",
+      "sv" : "engelska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en/members/"
+  }, {
+    "id" : "beda08b1-c3ac-4e82-af4b-cb269d36eaf9",
+    "codeValue" : "fi",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/fi",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi",
+    "status" : "VALID",
+    "order" : 1034,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:02.639Z",
+    "modified" : "2019-09-03T05:07:06.108Z",
+    "prefLabel" : {
+      "en" : "Finnish",
+      "fi" : "suomi",
+      "sv" : "finska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi/members/"
+  }, {
+    "id" : "931ea36d-b2e9-409b-bf86-87ff85708c75",
+    "codeValue" : "sv",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/sv",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv",
+    "status" : "VALID",
+    "order" : 1433,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:13.394Z",
+    "modified" : "2019-09-03T05:07:23.042Z",
+    "prefLabel" : {
+      "en" : "Swedish",
+      "fi" : "ruotsi",
+      "sv" : "svenska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv/members/"
+  } ],
+  "lastCodeschemeId" : "fa11d8e3-f937-45bc-bc1b-c5cd398c433e",
+  "allVersions" : [ {
+    "id" : "fa11d8e3-f937-45bc-bc1b-c5cd398c433e",
+    "prefLabel" : {
+      "en" : "Legal effects of local master plan",
+      "fi" : "Yleiskaavan oikeusvaikutukset",
+      "sv" : "Generalplanens rättsverkningar"
+    },
+    "codeValue" : "oikeusvaik_YK",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK",
+    "startDate" : "2024-06-17",
+    "status" : "VALID"
+  } ],
+  "organizations" : [ {
+    "id" : "85cd3d52-5b61-49be-ab18-c316bb5eb77f"
+  } ],
+  "cumulative" : true,
+  "feedbackChannel" : {
+    "fi" : "yhteentoimivuus.ym@gov.fi"
+  },
+  "codeRegistry" : {
+    "uri" : "http://uri.suomi.fi/codelist/rytj",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj"
+  },
+  "totalNrOfSearchHitsCodes" : 0,
+  "totalNrOfSearchHitsExtensions" : 0
+}

@@ -4,7 +4,7 @@
 # saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, kehotteet ja hinnasto ovat käsin
 # ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =
 # vakiomääräysluettelo (liite 4) ehdotusten lähteenä.
-tietopohja: TP-2026.12-1
+tietopohja: TP-2026.12-2
 voimassa_alkaen: '2026-11-22'
 rakentaja: tools/build_knowledge.py
 katja:
@@ -15,6 +15,14 @@ katja:
   korjaukset: katja/annex4_corrections.yaml
   laaturaportti: docs/laaturaportti_liite3.md
 koodistot:
+  kaavaelinkaari:
+    versio: '2024-02-29'
+    tiedosto: codelists/kaavaelinkaari/2024-02-29.json
+    uri: http://uri.suomi.fi/codelist/rytj/kaavaelinkaari
+  oikeusvaik_YK:
+    versio: '2025-09-23'
+    tiedosto: codelists/oikeusvaik_YK/2025-09-23.json
+    uri: http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK
   RY_Kaavalaji:
     versio: '2024-06-24'
     tiedosto: codelists/RY_Kaavalaji/2024-06-24.json
@@ -62,15 +70,19 @@ lahteet:
   lahtoaineistot/koodistot/codelist_RY_Kaavamaarayksen_Lisatiedonlaji.json: 3664d8145a76e39542ade939eb4df05245ecc04f907176b2746875e6fe5eb8c1
   lahtoaineistot/koodistot/codelist_RY_Kaavamaarayslaji.json: b6bf880867500f0ee720270a72388b490ad5e7b886c80e09361f0da5c6db86e8
   lahtoaineistot/koodistot/codelist_RY_Sanallisen_Kaavamaarayksen_Laji.json: 5e8628e7b089c73d82a3cef76e461f1207cf7ace6b34d2023199c7b56e76a37c
+  lahtoaineistot/koodistot/codelist_kaavaelinkaari.json: 5578d33e9b00e3119979647561b5c0ae5282acea4590bcd5a15d60c10de4993e
+  lahtoaineistot/koodistot/codelist_oikeusvaik_YK.json: acc6aaab1db53db86f80dac9a3ec79482e70c7bfd4383eb197aca3d7698dd303
   lahtoaineistot/ryhti-openapi/planService_openapi.json: 2069dc5981309f488c1f6ad550b1076013773aab773f76f396d628af23bd506f
 tiedostot:
   codelists/RY_Kaavalaji/2024-06-24.json: 312ed5ea902999e453ec720c7cfe2b98f2aa726075107be76c49ee2703bf220f
   codelists/RY_Kaavamaarayksen_Lisatiedonlaji/2026-01-12.json: 3664d8145a76e39542ade939eb4df05245ecc04f907176b2746875e6fe5eb8c1
   codelists/RY_Kaavamaarayslaji/2025-10-07.json: b6bf880867500f0ee720270a72388b490ad5e7b886c80e09361f0da5c6db86e8
   codelists/RY_Sanallisen_Kaavamaarayksen_Laji/2024-06-25.json: 5e8628e7b089c73d82a3cef76e461f1207cf7ace6b34d2023199c7b56e76a37c
-  codelists/index.json: 75e3a9ca60146a9a98cc979707affb91397d2673965756ad31405893f7a865ed
+  codelists/index.json: 513c31726bba3bee72b507522c12c523a0e94c65f78c1ec871888d9e406756c0
+  codelists/kaavaelinkaari/2024-02-29.json: 5578d33e9b00e3119979647561b5c0ae5282acea4590bcd5a15d60c10de4993e
+  codelists/oikeusvaik_YK/2025-09-23.json: acc6aaab1db53db86f80dac9a3ec79482e70c7bfd4383eb197aca3d7698dd303
   katja/annex4_corrections.yaml: 12cd9ecc81f00c77734d6511ca7c16dc9aa24741432c91d00d94299ded954ead
-  katja/annex4_katja-ii_393-2025.yaml: 2e09b249b6cb000e416fc434abe2c7a8bf87b2ac1ed6c40e21a0385b0c184d82
+  katja/annex4_katja-ii_393-2025.yaml: 937d613b50c9801524533a5551714aeffb10921655f5f46f1418e26834fa696c
   llm/hinnasto.yaml: 7c0866c7c9098e063429bbfb7c551c75e1b6b2265d6cd735643f5d7439cf55f2
   org/tampere/hyvaksytyt.yaml: 72717b94f8bbbcdbc015ce1ff683f6f10a15bd91906f9cb3071ea8835270fe58
   org/tampere/linjaukset.yaml: 48c299b44c5fe77db945192745eb27f8d6165d26f76a295672996dca6db7d3e0
@@ -107,8 +119,8 @@ tiedostot:
   prompts/v5/konteksti.md: fbfa535c707d450e8fe7dc20b6c639b90492a756219bf88e91d111275a18b5d0
   prompts/v5/kysymystyypit.yaml: 9d87bd58be2b5bf40ba97ea5dc9fa59f984f34b59e64191783364f21c802ddd3
   prompts/v5/laadintaohje.md: cc3b57dffbb425e973874dda0afcac1b3fcecfbbebfd88e334f76caa3acec2e6
-  rules/arvotyypit.yaml: a749f94793134e65b6fb2c68c6a827f41a32a01c2ae04b0a39c1557b1f052891
-  rules/rules_v1.yaml: 1b84d69edd908523ef2a29123d508ebe4a04543ea5ea5a9a41dc8d38dc7e1abf
+  rules/arvotyypit.yaml: a9dc44dc8b27f4749209ed3139b162d952deb8b24f56a0c006353aa44210ac9e
+  rules/rules_v1.yaml: 82c9d289cc87b2ce3388fb71b2d8fdf8bc2b0fad87ec486332c6270d8c9a999c
   rules/sanasto_v1.yaml: 6c95b722126d50cfd71d4dec1e98756eb2da16c83059fe2a5441b8d95d58f096
   ryhti/ristiriidat.yaml: 8e334bc4356c7456b38ae3d79bc7b8cfe8edf22111f9af5b6f50854d16a3ce88
   ryhti/schema_2026-release-11.json: 458e4c36a60652318dc088dfa4144c6a2e0ba41333646d67efc2e6533ea70742

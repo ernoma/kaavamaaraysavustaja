@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE))
 
 import qgis_smoke  # noqa: E402
 from qgis.core import QgsApplication, QgsProject, QgsVectorLayer  # noqa: E402
-from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication, Qt  # noqa: E402
 from qgis_smoke import Iface, check  # noqa: E402
 
 LAYERS = [
@@ -189,6 +189,29 @@ def run(out: Path) -> None:
         page.scale.value() == 8000 and page.lifecycle.currentText() == "03 Valmistelu",
         "oletukset tietopohjasta",
     )
+    # H5 (T-28): every lifecycle and legal effect has its name from the code list, the description as a hint
+    lifecycles = [page.lifecycle.itemText(n) for n in range(page.lifecycle.count())]
+    legal = [page.legal.itemText(n) for n in range(page.legal.count())]
+    check(
+        len(lifecycles) == 17
+        and "04 Kaavaehdotus" in lifecycles
+        and not any("koodi" in t for t in lifecycles),
+        f"elinkaaren tiloilla nimet koodistosta ({lifecycles[3:5]})",
+    )
+    check(
+        "1 Oikeusvaikutteinen yleiskaava" in legal and not any("koodi" in t for t in legal),
+        f"oikeusvaikutteisuudella nimet koodistosta ({legal[:2]})",
+    )
+    tip = page.lifecycle.itemData(3, Qt.ItemDataRole.ToolTipRole) or ""
+    check("ehdotus" in tip.lower(), f"kuvaus vihjeenä ({tip[:40]}…)")
+    check("kaavaelinkaari, versio 2024-02-29" in page.lifecycle.toolTip(), "vihjeessä koodisto ja versio")
+    check(
+        page.code_conflicts.isHidden() and not page.code_conflicts.text(),
+        "ei Ryhdin ja koodiston ristiriitaa",
+    )
+    page.lifecycle.setCurrentIndex(3)
+    check("Kaavaehdotus" in page.lifecycle.toolTip(), "valitun tilan kuvaus vihjeessä")
+    page.lifecycle.setCurrentIndex(2)
     page.description.setText("Savutestin kaava")
     page.save_form()
     check(dock.project.plan.description == "Savutestin kaava", "kaavan tiedot päivittyvät")

@@ -1,0 +1,483 @@
+{
+  "id" : "45784cc9-84f2-49a0-86a6-51b3a297b8ac",
+  "codeValue" : "kaavaelinkaari",
+  "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari",
+  "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari",
+  "codesUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/",
+  "extensionsUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/extensions/",
+  "codes" : [ {
+    "id" : "18d6ba57-ac81-4e51-9efe-f5edaa60d1cd",
+    "codeValue" : "01",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/01",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/01",
+    "status" : "VALID",
+    "order" : 1,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.500Z",
+    "modified" : "2023-11-29T14:12:44.614Z",
+    "statusModified" : "2023-03-28T13:48:49.500Z",
+    "prefLabel" : {
+      "en" : "Planning initiative",
+      "fi" : "Kaavoitusaloite",
+      "sv" : "Planläggningsinitiativ"
+    },
+    "description" : {
+      "en" : "A planning initiative newly pending in a municipality or region.",
+      "fi" : "Kuntaan tai maakuntaan saapunut kaavoitusaloite.",
+      "sv" : "Ett initiativ om planläggning som inkommit till kommunen eller landskapet."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/01/members/"
+  }, {
+    "id" : "476c165b-373d-46fb-b81d-e1d8fbd198bd",
+    "codeValue" : "02",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/02",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/02",
+    "status" : "VALID",
+    "order" : 2,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.519Z",
+    "modified" : "2023-11-29T14:12:44.634Z",
+    "statusModified" : "2023-03-28T13:48:49.519Z",
+    "prefLabel" : {
+      "en" : "Pending",
+      "fi" : "Vireilletullut",
+      "sv" : "Blivit anhängigt"
+    },
+    "description" : {
+      "en" : "The plan has become pending through public notice or its status as pending has been announced in connection with a planning review.",
+      "fi" : "Kaava on kuulutettu vireille tai vireille tulosta on ilmoitettu kaavoituskatsauksen yhteydessä.",
+      "sv" : "Planen har kungjorts anhängig eller anhängiggörandet har meddelats i samband med planläggningsöversikten."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/02/members/"
+  }, {
+    "id" : "5c3c5719-2c09-43f2-b0fb-1d6b36812419",
+    "codeValue" : "03",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/03",
+    "status" : "VALID",
+    "order" : 3,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.526Z",
+    "modified" : "2023-11-29T14:12:44.644Z",
+    "statusModified" : "2023-03-28T13:48:49.526Z",
+    "prefLabel" : {
+      "en" : "Preparation",
+      "fi" : "Valmistelu",
+      "sv" : "Beredning"
+    },
+    "description" : {
+      "en" : "A phase of plan preparation, during which the participation and assessment scheme are drawn up and interested parties are given the opportunity to express their opinion on the preparation material of the plan.",
+      "fi" : "Kaavan laatimisen vaihe, jossa laaditaan osallistumis- ja arviointisuunnitelma ja osallisille annetaan mahdollisuus esittää mielipiteensä kaavan valmisteluaineistosta.",
+      "sv" : "Skede av utarbetandet av en plan där en plan för deltagande och bedömning utarbetas och parterna ges möjlighet att uttrycka sina åsikter om beredningsmaterialet rörande planen."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/03/members/"
+  }, {
+    "id" : "9d0f3cf3-9653-4eea-8289-cc09b9ffa6e5",
+    "codeValue" : "04",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/04",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/04",
+    "status" : "VALID",
+    "order" : 4,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.532Z",
+    "modified" : "2023-11-29T14:12:44.653Z",
+    "statusModified" : "2023-03-28T13:48:49.532Z",
+    "prefLabel" : {
+      "en" : "Plan proposal",
+      "fi" : "Kaavaehdotus",
+      "sv" : "Planförslag"
+    },
+    "description" : {
+      "en" : "A phase of plan preparation, during which the plan proposal is presented to the public, people can submit written complaints and opinions are requested.",
+      "fi" : "Kaavan laatimisen vaihe, jonka aikana kaavaehdotus asetetaan julkisesti nähtäville ja siitä voi tehdä kirjallisen muistutuksen ja siitä pyydetään lausuntoja.",
+      "sv" : "Skede av utarbetandet av en plan under vilken planförslaget läggs fram offentligt och skriftliga anmärkningar kan inlämnas samt utlåtanden begärs om det."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/04/members/"
+  }, {
+    "id" : "0b438369-93d8-451c-b994-b32915a422cd",
+    "codeValue" : "05",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/05",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/05",
+    "status" : "VALID",
+    "order" : 5,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.538Z",
+    "modified" : "2023-11-29T14:12:44.670Z",
+    "statusModified" : "2023-03-28T13:48:49.538Z",
+    "prefLabel" : {
+      "en" : "Amended plan proposal",
+      "fi" : "Muutettu kaavaehdotus",
+      "sv" : "Ändrat planförslag"
+    },
+    "description" : {
+      "en" : "If the plan proposal has been substantially altered, it will be presented to the public again.",
+      "fi" : "Jos kaavaehdotusta on muutettu olennaisesti, kaavaehdotus asetetaan julkisesti uudelleen nähtäville.",
+      "sv" : "Om planförslaget ändras väsentligt läggs planförslaget fram offentligt på nytt."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/05/members/"
+  }, {
+    "id" : "7bed61d8-6bb4-4709-b762-bdfe175747a9",
+    "codeValue" : "06",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/06",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/06",
+    "status" : "VALID",
+    "order" : 6,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.544Z",
+    "modified" : "2023-11-29T14:12:44.679Z",
+    "statusModified" : "2023-03-28T13:48:49.544Z",
+    "prefLabel" : {
+      "en" : "Approved plan",
+      "fi" : "Hyväksytty kaava",
+      "sv" : "Godkänd plan"
+    },
+    "description" : {
+      "en" : "The plan proposal has been approved by the competent authority.",
+      "fi" : "Toimivaltainen viranomainen on hyväksynyt kaavaehdotuksen.",
+      "sv" : "Den behöriga myndigheten har godkänt planförslaget."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/06/members/"
+  }, {
+    "id" : "cf32dbb8-e47c-40ea-b1dc-995976a77454",
+    "codeValue" : "07",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/07",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/07",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.550Z",
+    "modified" : "2023-11-29T14:12:44.688Z",
+    "statusModified" : "2023-03-28T13:48:49.550Z",
+    "prefLabel" : {
+      "en" : "Under rectification reminder",
+      "fi" : "Oikaisukehotuksen alainen",
+      "sv" : "Belagd med en rättelseuppmaning"
+    },
+    "description" : {
+      "en" : "The Centre for Economic Development, Transport and the Environment has issued a rectification reminder concerning the plan.",
+      "fi" : "ELY-keskus on jättänyt kaavasta oikaisukehotuksen.",
+      "sv" : "NTM-centralen har gett en rättelseuppmaning angående planen."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/07/members/"
+  }, {
+    "id" : "dc837535-4b68-4c52-9f23-9190e26c5cd4",
+    "codeValue" : "08",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/08",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/08",
+    "status" : "VALID",
+    "order" : 8,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.556Z",
+    "modified" : "2023-11-29T14:12:44.697Z",
+    "statusModified" : "2023-03-28T13:48:49.556Z",
+    "prefLabel" : {
+      "en" : "Under appeal",
+      "fi" : "Valituksen alainen",
+      "sv" : "Överklagad"
+    },
+    "description" : {
+      "en" : "An appeal has been filed against the plan.",
+      "fi" : "Kaavasta on tehty valitus.",
+      "sv" : "Besvär har anförts om planen."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/08/members/"
+  }, {
+    "id" : "6541d048-b81e-41a4-bcf3-fb639d48e16c",
+    "codeValue" : "09",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/09",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/09",
+    "status" : "VALID",
+    "order" : 9,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.561Z",
+    "modified" : "2023-11-29T14:12:44.707Z",
+    "statusModified" : "2023-03-28T13:48:49.561Z",
+    "prefLabel" : {
+      "en" : "Under rectification reminder and under appeal",
+      "fi" : "Oikaisukehotuksen alainen ja valituksen alainen",
+      "sv" : "Omfattas av rättelseuppmaning och överklagad"
+    },
+    "description" : {
+      "en" : "A rectification reminder has been issued concerning the plan and an appeal has been filed against it.",
+      "fi" : "Kaavasta on jätetty oikaisukehotus ja siitä on tehty valitus.",
+      "sv" : "Planen har belagts med en rättelseuppmaning och besvär har anförts om den."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/09/members/"
+  }, {
+    "id" : "24df9892-8934-44ec-bc68-19bbc3012e57",
+    "codeValue" : "10",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/10",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/10",
+    "status" : "VALID",
+    "order" : 10,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.567Z",
+    "modified" : "2023-11-29T14:12:44.716Z",
+    "statusModified" : "2023-03-28T13:48:49.567Z",
+    "prefLabel" : {
+      "en" : "Partially valid",
+      "fi" : "Osittain voimassa",
+      "sv" : "Delvis i kraft"
+    },
+    "description" : {
+      "en" : "The plan, plan object or plan regulation is partially valid.",
+      "fi" : "Kaava, kaavakohde tai kaavamääräys on osittain voimassa.",
+      "sv" : "Planen, planobjektet eller planbestämmelsen är delvis i kraft."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/10/members/"
+  }, {
+    "id" : "88d75a49-001b-4989-8b76-e4e50e6e1daa",
+    "codeValue" : "11",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/11",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/11",
+    "status" : "VALID",
+    "order" : 11,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.572Z",
+    "modified" : "2023-11-29T14:12:44.725Z",
+    "statusModified" : "2023-03-28T13:48:49.572Z",
+    "prefLabel" : {
+      "en" : "Valid before legal validity of plan",
+      "fi" : "Voimassa ennen kaavan lainvoimaisuutta",
+      "sv" : "Gäller innan planen vunnit laga kraft"
+    },
+    "description" : {
+      "en" : "The plan was announced as fully valid before any appeals about it were processed (Note: Applies to regional plans only).",
+      "fi" : "Kaava on kuulutettu kokonaan voimaan ennen kuin kaavan valitukset on käsitelty (Huom! Koskee vain maakuntakaavaa).",
+      "sv" : "Planen har börjat gälla genom kungörelse innan besvären rörande planen har behandlats (Obs! Gäller endast landskapsplaner)."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/11/members/"
+  }, {
+    "id" : "c047e63e-f8af-43ec-9ef9-5aaaef2f945b",
+    "codeValue" : "12",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/12",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/12",
+    "status" : "VALID",
+    "order" : 12,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.578Z",
+    "modified" : "2023-11-29T14:12:44.734Z",
+    "statusModified" : "2023-03-28T13:48:49.578Z",
+    "prefLabel" : {
+      "en" : "Legally valid",
+      "fi" : "Lainvoimainen",
+      "sv" : "Lagakraftvunnen"
+    },
+    "description" : {
+      "en" : "The plan has become legally valid.",
+      "fi" : "Kaava on saanut lainvoiman.",
+      "sv" : "Planen har vunnit laga kraft."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/12/members/"
+  }, {
+    "id" : "6fd4835d-f58f-425e-a262-c5d1af83c229",
+    "codeValue" : "13",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/13",
+    "status" : "VALID",
+    "order" : 13,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.583Z",
+    "modified" : "2023-11-29T14:12:44.742Z",
+    "statusModified" : "2023-03-28T13:48:49.583Z",
+    "prefLabel" : {
+      "en" : "Valid",
+      "fi" : "Voimassa",
+      "sv" : "Giltig"
+    },
+    "description" : {
+      "en" : "The plan has been announced as valid.",
+      "fi" : "Kaava on kuulutettu voimaan.",
+      "sv" : "Planen har börjat gälla genom kungörelse."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/13/members/"
+  }, {
+    "id" : "83ad9865-280a-47fe-af0c-66e6c0f610e7",
+    "codeValue" : "14",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/14",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/14",
+    "status" : "VALID",
+    "order" : 14,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.588Z",
+    "modified" : "2023-11-29T14:12:44.751Z",
+    "statusModified" : "2023-03-28T13:48:49.588Z",
+    "prefLabel" : {
+      "en" : "Repealed",
+      "fi" : "Kumoutunut",
+      "sv" : "Upphävd"
+    },
+    "description" : {
+      "en" : "The plan has been repealed due to a plan change or a repeal decision.",
+      "fi" : "Kaava on kumoutunut kaavamuutoksen tai kumoamispäätöksen myötä.",
+      "sv" : "Planen har upphävts genom en planändring eller ett beslut om upphävning."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/14/members/"
+  }, {
+    "id" : "7a658a7d-9718-4564-9e60-a3f3a2203165",
+    "codeValue" : "15",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/15",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/15",
+    "status" : "VALID",
+    "order" : 15,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.594Z",
+    "modified" : "2023-11-29T14:12:44.760Z",
+    "statusModified" : "2023-03-28T13:48:49.594Z",
+    "prefLabel" : {
+      "en" : "Lapsed",
+      "fi" : "Rauennut",
+      "sv" : "Förfallit"
+    },
+    "description" : {
+      "en" : "The plan lapsed when the municipality did not make a new approval decision due to a rectification reminder.",
+      "fi" : "Kaava on rauennut, kun kunta ei ole tehnyt oikaisukehotuksen johdosta uutta hyväksymispäätöstä.",
+      "sv" : "Planen har förfallit då kommunen inte har fattat ett nytt beslut om godkännande med anledning av rättelseuppmaning."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/15/members/"
+  }, {
+    "id" : "827857b3-62b6-4110-80ab-175610f391b2",
+    "codeValue" : "16",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/16",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/16",
+    "status" : "VALID",
+    "order" : 16,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.599Z",
+    "modified" : "2023-11-29T14:12:44.769Z",
+    "statusModified" : "2023-03-28T13:48:49.599Z",
+    "prefLabel" : {
+      "en" : "Rejected",
+      "fi" : "Hylätty",
+      "sv" : "Förkastad"
+    },
+    "description" : {
+      "en" : "The plan was rejected when it was submitted for approval and the council decided not to approve it and to suspend the planning.",
+      "fi" : "Kaava on hylätty, kun kaava viety hyväksymiseen ja valtuusto päättänyt olla hyväksymättä ja keskeyttää kaavoituksen.",
+      "sv" : "Planen har förkastats då planen har förts vidare för godkännande och fullmäktige har beslutat att inte godkänna den och att avbryta planläggningen."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/16/members/"
+  }, {
+    "id" : "fa098a17-9303-43d0-a508-21936492f650",
+    "codeValue" : "17",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/17",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/17",
+    "status" : "VALID",
+    "order" : 17,
+    "hierarchyLevel" : 1,
+    "created" : "2023-03-28T13:48:49.604Z",
+    "modified" : "2023-11-29T14:12:44.780Z",
+    "statusModified" : "2023-03-28T13:48:49.604Z",
+    "prefLabel" : {
+      "en" : "Suspended",
+      "fi" : "Keskeytetty",
+      "sv" : "Avbruten"
+    },
+    "description" : {
+      "en" : "A decision was made to suspend the preparation of the plan before it was submitted to the approval process.",
+      "fi" : "Kaavan valmistelu on päätetty keskeyttää ennen kaavan viemistä hyväksymiskäsittelyyn.",
+      "sv" : "Beslut har fattats om att avbryta beredningen av planen innan planen behandlas vidare för godkännande."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavaelinkaari/codes/17/members/"
+  } ],
+  "prefLabel" : {
+    "en" : "Life-cycle status (plan)",
+    "fi" : "Elinkaaren tila (kaava)",
+    "sv" : "Livscykelstatus (plan)"
+  },
+  "description" : {
+    "en" : "The code set indicates the life-cycle status of the plan. The code set is used at all levels of planning (local detailed plan, local master plan and regional plan).",
+    "fi" : "Koodisto kertoo, missä elinkaaren tilassa kaava on. Koodistoa käytetään kaikilla kaavoituksen tasoilla (asemakaava, yleiskaava ja maakuntakaava). ",
+    "sv" : "Kodsystemet anger i vilken livscykelstatus planen befinner sig. Kodsystemet används på alla planläggningsnivåer (detaljplan, generalplan och landskapsplan)."
+  },
+  "changeNote" : {
+    "fi" : "29.2.2024: Koodisto hyväksytty ympäristöministeriössä rakennetun ympäristön tiedon yhteentoimivuuden hallintamallin mukaisesti ja siirretty Voimassa oleva -tilaan."
+  },
+  "created" : "2023-03-28T13:45:05.873Z",
+  "modified" : "2024-02-29T11:21:22.771Z",
+  "contentModified" : "2023-11-29T14:12:44.843Z",
+  "statusModified" : "2024-02-29T11:21:22.771Z",
+  "status" : "VALID",
+  "infoDomains" : [ {
+    "id" : "b3e304bd-c4d7-4cbb-a8a8-3ed17265053b",
+    "codeValue" : "P2",
+    "uri" : "http://uri.suomi.fi/codelist/jupo/serviceclassification/code/P2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2018-01-01T00:00:00.000Z",
+    "modified" : "2018-01-01T00:00:00.000Z",
+    "prefLabel" : {
+      "en" : "Built environment",
+      "fi" : "Rakennettu ympäristö",
+      "sv" : "Bebyggd miljö"
+    },
+    "description" : {
+      "fi" : "Tässä palveluluokassa käsitellään julkiseen ja asumiskäyttöön tarkoitettuja rakennuksia sekä yleensä kiinteistöihin ja niiden käyttöön liittyvää kunnallista infrastruktuuria ja sen palveluja."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2/members/"
+  } ],
+  "languageCodes" : [ {
+    "id" : "931ea36d-b2e9-409b-bf86-87ff85708c75",
+    "codeValue" : "sv",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/sv",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv",
+    "status" : "VALID",
+    "order" : 1433,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:13.394Z",
+    "modified" : "2019-09-03T05:07:23.042Z",
+    "prefLabel" : {
+      "en" : "Swedish",
+      "fi" : "ruotsi",
+      "sv" : "svenska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv/members/"
+  }, {
+    "id" : "beda08b1-c3ac-4e82-af4b-cb269d36eaf9",
+    "codeValue" : "fi",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/fi",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi",
+    "status" : "VALID",
+    "order" : 1034,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:02.639Z",
+    "modified" : "2019-09-03T05:07:06.108Z",
+    "prefLabel" : {
+      "en" : "Finnish",
+      "fi" : "suomi",
+      "sv" : "finska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi/members/"
+  }, {
+    "id" : "1cc15c8d-256e-4235-b1cc-071e5b750a08",
+    "codeValue" : "en",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/en",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en",
+    "status" : "VALID",
+    "order" : 883,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:35:59.315Z",
+    "modified" : "2019-09-03T05:06:59.187Z",
+    "prefLabel" : {
+      "en" : "English",
+      "fi" : "englanti",
+      "sv" : "engelska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en/members/"
+  } ],
+  "organizations" : [ {
+    "id" : "85cd3d52-5b61-49be-ab18-c316bb5eb77f"
+  } ],
+  "cumulative" : false,
+  "feedbackChannel" : {
+    "fi" : "yhteentoimivuus.ym@gov.fi"
+  },
+  "codeRegistry" : {
+    "uri" : "http://uri.suomi.fi/codelist/rytj",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj"
+  },
+  "totalNrOfSearchHitsCodes" : 0,
+  "totalNrOfSearchHitsExtensions" : 0
+}

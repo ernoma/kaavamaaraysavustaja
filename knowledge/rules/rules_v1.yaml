@@ -64,9 +64,9 @@ kaava:
     "3883": ETRS-GK29
     "3884": ETRS-GK30
     "3885": ETRS-GK31
-  # Elinkaaren tilan ja oikeusvaikutteisuuden sallitut arvot luetaan Ryhdin skeemasta (Plan);
-  # tietopohjassa ei ole koodistoja kaavaelinkaari ja oikeusvaik_YK, joten nimet vain käyttäjän
-  # vahvistamille arvoille (K-3, 6.12.2026). Muut näytetään koodiarvona.
+  # Elinkaaren tilan ja oikeusvaikutteisuuden sallitut arvot luetaan Ryhdin skeemasta (Plan),
+  # nimet ja kuvaukset koodistoista kaavaelinkaari ja oikeusvaik_YK (TP-2026.12-2). Nämä nimet
+  # ovat vain varalla, jos koodisto puuttuu tietopohjasta (K-3, 6.12.2026).
   koodien_nimet:
     http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03: Valmistelu
     http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1: Oikeusvaikutteinen
