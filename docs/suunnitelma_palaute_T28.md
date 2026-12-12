@@ -68,11 +68,17 @@ Tarkistettu 12.12.2026:
    - Haussa käytetään sekä suositeltuja että ei-suositeltuja synonyymejä (`altLabel`,
      `notRecommendedSynonym`, `hiddenLabel`), koska käyttäjä kirjoittaa usein juuri
      ei-suositeltavan sanan.
-   - Tiedostossa ei ole lisenssikenttää. Lisenssi tarkistetaan sanastot.suomi.fi:stä ennen
-     kuin tiedosto lisätään julkiseen säilöön (käyttäjän tehtävä).
-     - Jos lisenssi sallii, tiedosto kopioidaan sellaisenaan kansioon `lahtoaineistot/sanastot/`
-       (5,9 Mt), ja lähde kirjataan `LAHDE.md`:hen.
-     - Muuten säilöön tallennetaan vain rakentajan poimimat suomenkieliset termit lähdeviitteineen.
+   - **Käyttöehto (T-29, 12.12.2026):** Yhteentoimivuusalustan mukaan sen tietosisältöjä voi
+     selata ja ladata omaan käyttöön ilman käyttöoikeuksien hakemista. Käyttäjän tulkinnan
+     mukaan sanastoa voi käyttää avustajassa vapaasti.
+   - Ehto puhuu lataamisesta omaan käyttöön, ei uudelleenjulkaisusta. Siksi julkiseen säilöön
+     ei kopioida koko vientiä (5,9 Mt), vaan vain se, mitä haku tarvitsee:
+     - Rakentajan poiminta `lahtoaineistot/sanastot/rakymp_termit.yaml` sisältää
+       käsitteen URIn, suositellun termin ja suomenkieliset synonyymit, ei määritelmiä eikä
+       huomautuksia.
+     - Lähde, vientipäivä ja käyttöehto kirjataan `LAHDE.md`:hen.
+     - Koko vienti pysyy säilön ulkopuolella. Poiminta tehdään työkalulla uudelleen, kun
+       sanasto päivittyy.
 3. **Oma hakusanasto** (käsin ylläpidettävä, `knowledge/rules/sanasto_v1.yaml`, uusi osa
    `hakusanat`). Kaavoituksen omat sanat, joita yleisontologiassa ei ole. Esim. "TP" →
    työpaikka-alue, "keskuspuisto" → virkistysalue.
@@ -358,4 +364,6 @@ QGIS-savutestiin lisätään palautuksen ja `writeProject`-kytkennän tarkistus.
 3. **H6:** lisäosalle oma tallennuskysymys. Lisäksi palautustiedosto ja kytkentä
    QGIS-projektiin.
 
-Avoinna: pääsanaston lisenssi ennen kuin tiedosto lisätään säilöön (käyttäjän tehtävä).
+4. **Pääsanaston käyttö (T-29):** Yhteentoimivuusalustan sisältöjä saa ladata omaan käyttöön
+   ilman käyttöoikeuksien hakemista, joten sanastoa käytetään. Säilöön tallennetaan vain
+   hakuun tarvittavat termit lähdeviitteineen (H1).
