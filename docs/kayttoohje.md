@@ -191,6 +191,9 @@ Mitä avustaja tekee laadintatilassa:
 - **Lista**: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
 - **Ehdotus**-välilehti valitusta yksiköstä:
+  - kaavan näkymässä ylimpänä rivi **Kirjaintunnus** (kenttä, ehdotus perusteineen ja
+    *Tallenna*), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7, *Kirjaintunnukset
+    kaavan näkymässä*)
   - otsikko, kirjaintunnus, geometria, **varmuus** ja sen peruste
   - **Rakenne** kaavoittajan kielellä (esim. "Asuinpientaloalue (Pääkäyttötarkoitus)",
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
@@ -300,6 +303,38 @@ Mitä sinun pitää tehdä:
    kielimallivastaukset käytetään uudelleen ilman kustannusta, kun kielimalli on edelleen
    valittuna.
 
+### Kirjaintunnukset kaavan näkymässä (Kaava aineistosta)
+
+Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
+Muille ryhmille (esim. osa-alueet, viivat ja pisteet) tunnus on valinnainen. Kaavan näkymässä
+tunnuksella on **yksi tallennuspaikka**: annoitpa sen vaiheen *3 Muunnos* taulukossa,
+Ehdotus-välilehdellä tai Muokkaa-välilehdellä, se tallentuu kaavan kirjaintunnuksiin. Sama
+tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projektissa
+(`.kma.json`).
+
+- **Ehdotus-välilehti**: ylimpänä on rivi **Kirjaintunnus**, jossa on kenttä ja painike
+  **Tallenna**. Kun Ryhdin vaatima tunnus puuttuu, rivi on korostettu ja siinä lukee
+  "Kirjaintunnus puuttuu (Ryhti vaatii sen). Anna se tähän." Kentässä on valmiina ehdotus, ja sen
+  peruste näkyy alla (esim. "liite 4, rivi 25 (Vapaa-ajan asumisen alue)"). Ehdotusta ei
+  tallenneta, ennen kuin painat **Tallenna**. Tallennus ajaa muunnoksen heti uudelleen, ja
+  tilarivi kertoo tuloksen, esim. "Kirjaintunnus tallennettu: LOMA-ASUNTOALUE → RA. Muunnos
+  ajettu, kirjaintunnus puuttuu vielä 4 ryhmältä."
+- **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
+  annettu tunnus, (2) tuodut asetukset (tulossa, H4), (3) hyväksytyt muunnokset ja
+  (4) vakiomääräysluettelon (liite 4) rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
+  vapaa-ajan asumisen alue → RA). Liite 4 on vain ehdotusten lähde; tunnus puuttuu siksi, että
+  Ryhti vaatii sen.
+- **3 Muunnos**: yhteenvedon alla on painike **Anna puuttuvat kirjaintunnukset (N) →**, joka vie
+  taulukon ensimmäiseen puuttuvaan tunnukseen. Taulukossa Ryhdin vaatimat tunnukset on
+  korostettu, ja sarakkeessa *Ehdotus* on ehdotus perusteineen. **Käytä ehdotuksia** täyttää vain
+  tyhjät kentät ehdotuksilla eikä tallenna mitään: tarkista ne ja paina **Tallenna
+  kirjaintunnukset ja aja uudelleen**.
+- **Muokkaa-välilehti**: ryhmän *Kirjaintunnus*-kentän muutos tallentuu samaan paikkaan, kun
+  painat *Tallenna muutokset*, ja muunnos ajetaan uudelleen.
+
+Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
+syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
+
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 
 *2 Ehdotus* → valitse yksikkö → välilehti **Muokkaa**. Välilehti on Arhon
@@ -312,7 +347,10 @@ muutokset**. Uudelleenajoa ei tarvita.
 1. **Ryhmän tiedot**: *Otsikko*, *Kirjaintunnus* ja *Tyyppi* (aluevaraus, osa-alue, viiva tai
    piste). Tyyppi johdetaan geometriasta sekä pääkäyttötarkoituksesta tai osa-alueesta. Kun
    vaihdat tyypin, myös geometria vaihtuu. *Lähde* näyttää lähteen otsikon ja tunnuksen
-   vertailuna.
+   vertailuna. Kaavan näkymässä (*Kaava aineistosta*) muutettu kirjaintunnus tallentuu samaan
+   paikkaan kuin vaiheen *3 Muunnos* taulukossa: se koskee kaikkia saman otsikon ryhmiä, ja
+   tallennus ajaa muunnoksen uudelleen (alla, *Kirjaintunnukset kaavan näkymässä*).
+   Tekstimuunnoksessa tunnus koskee vain tätä ryhmää, kuten ennenkin.
 2. **Kaavamääräykset** kortteina. Kortin otsikossa on kaavamääräyksen nimi ja koodi, ja
    ensimmäisessä muussa kuin sanallisessa määräyksessä merkintä *(päämääräys)*. **✕** poistaa
    kaavamääräyksen, ja **sen lisätiedot poistuvat mukana**.

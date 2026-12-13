@@ -827,8 +827,9 @@ def build(
         unit.proposal.geometry_types = [GEOMETRY_OF_TYPE[feature_type]]
         if unit.proposal.status != "muokattu":
             notes += apply_feature_type(kb, unit, feature_type)
+        # The user's letter codes (3 Muunnos, Ehdotus and Muokkaa, H3) decide over the conversion.
         code = settings.letter_codes.get(fold_key(unit.heading))
-        if code and not unit.proposal.letter_code:
+        if code and unit.proposal.letter_code != code:
             unit.proposal.letter_code = code
             unit.proposal.rationale.append(
                 Rationale(f"Kirjaintunnus {code} asetuksista.", "kayttaja", "korkea")
@@ -1193,7 +1194,26 @@ def checks_html(lines: list[CheckLine]) -> str:
     return "".join(out)
 
 
-# -- letter codes (plan 4.3) ---------------------------------------------------------------------
+# -- letter codes (plan 4.3, T-28 H3) ------------------------------------------------------------
+#
+# One place to save: ``PlanSettings.letter_codes`` (title → code; saved as
+# ``PlanSource.letter_codes``), whether the code is given in the table of *3 Muunnos*, on the
+# Ehdotus tab or on the Muokkaa tab. The same code applies to every group of the title and
+# decides over the conversion's code (:func:`build`).
+#
+# Ryhti requires a letter code only for a group with a main use (rule R-11, Ryhti
+# ``req-planregulationgroup-letteridentifier-not-null``); for other groups it is optional. Annex
+# 4 is only a source of suggestions (ADR-0024): a missing code is missing because of Ryhti.
+
+LETTER_CODE_MISSING = "Kirjaintunnus puuttuu (Ryhti vaatii sen). Anna se tähän."
+LETTER_CODE_SOURCES = ("projekti", "asetukset", "hyvaksytty", "liite4")  # the order of suggestions
+
+
+@dataclass(frozen=True)
+class LetterCodeSuggestion:
+    code: str
+    source: str  # one of LETTER_CODE_SOURCES
+    basis: str  # e.g. "liite 4, rivi 25 (Vapaa-ajan asumisen alue)"
 
 
 @dataclass(frozen=True)
@@ -1202,10 +1222,31 @@ class LetterCodeRow:
     unit_ids: tuple[str, ...]
     feature_types: tuple[str, ...]
     code: str  # given in the settings ("" = none yet)
+    required: bool = False  # Ryhti requires a code for a group of the row (a main use)
+
+
+def needs_letter_code(unit: SourceUnit) -> bool:
+    """The group goes to the plan, has a main use and no letter code: Ryhti rejects it (R-11)."""
+    from kaavamaaraysavustaja.core.rules.plan_checks import is_exported
+
+    return (
+        is_exported(unit) and not (unit.proposal.letter_code or "").strip() and _has(unit.proposal, MAIN_USE)
+    )
+
+
+def missing_letter_code_count(project: ConversionProject) -> int:
+    """How many groups lack the letter code Ryhti requires."""
+    return sum(1 for unit in project.units if needs_letter_code(unit))
+
+
+def missing_letter_codes_text(project: ConversionProject) -> str:
+    """The link of the summary of *3 Muunnos* ("" = nothing missing)."""
+    count = missing_letter_code_count(project)
+    return f"Anna puuttuvat kirjaintunnukset ({count})" if count else ""
 
 
 def letter_code_rows(project: ConversionProject, settings: PlanSettings) -> list[LetterCodeRow]:
-    """Groups without a letter code from the data, by title: the code is given here."""
+    """Groups without a letter code from the conversion, and those given here, by title."""
     from kaavamaaraysavustaja.core.rules.plan_checks import is_exported
 
     types, _, _ = _types_and_counts(project.units, project.features)
@@ -1217,11 +1258,17 @@ def letter_code_rows(project: ConversionProject, settings: PlanSettings) -> list
         given = settings.letter_codes.get(key, "")
         if unit.proposal.letter_code and not given:
             continue
-        row = rows.setdefault(key, {"heading": unit.heading or "", "ids": [], "types": [], "code": given})
+        row = rows.setdefault(
+            key, {"heading": unit.heading or "", "ids": [], "types": [], "code": given, "required": False}
+        )
         row["ids"].append(unit.id)
+        row["required"] |= _has(unit.proposal, MAIN_USE)
         if types[unit.id] not in row["types"]:
             row["types"].append(types[unit.id])
-    return [LetterCodeRow(r["heading"], tuple(r["ids"]), tuple(r["types"]), r["code"]) for r in rows.values()]
+    return [
+        LetterCodeRow(r["heading"], tuple(r["ids"]), tuple(r["types"]), r["code"], r["required"])
+        for r in rows.values()
+    ]
 
 
 def set_letter_codes(settings: PlanSettings, codes: dict[str, str]) -> None:
@@ -1232,6 +1279,215 @@ def set_letter_codes(settings: PlanSettings, codes: dict[str, str]) -> None:
             settings.letter_codes[key] = code.strip()
         else:
             settings.letter_codes.pop(key, None)
+
+
+def save_letter_code(settings: PlanSettings, heading: str | None, code: str) -> str:
+    """*Tallenna* of the Ehdotus tab: the code of the title (all its groups); returns it."""
+    set_letter_codes(settings, {heading or "": code})
+    return code.strip()
+
+
+def record_edited_letter_code(
+    project: ConversionProject, settings: PlanSettings, unit: SourceUnit, before: str | None
+) -> bool:
+    """After *Tallenna muutokset* of the Muokkaa tab: in a plan a changed letter code goes to
+    ``letter_codes`` (all groups of the title). True when it changed; a text conversion keeps
+    the code in the user's version only, as before."""
+    if project.plan is None or unit.proposal is None:
+        return False
+    after = (unit.proposal.letter_code or "").strip()
+    if after == (before or "").strip():
+        return False
+    set_letter_codes(settings, {unit.heading or "": after})
+    return True
+
+
+def annex_letter_code_row(
+    kb: KnowledgeBase, plan_level: str, regulation_type: str, geometry: list[str]
+) -> dict[str, Any] | None:
+    """The annex 4 row of the plan level with the regulation type and a letter code: a row of
+    that type alone first, then one of the same geometry, then the first in the annex."""
+    rows = [
+        r
+        for r in kb.annex.get(plan_level, [])
+        if r.get("kirjaintunnus") and regulation_type in (r.get("kaavamaarayslajit") or [])
+    ]
+    if not rows:
+        return None
+    return min(
+        rows,
+        key=lambda r: (
+            r.get("geometria") not in geometry if geometry else False,
+            len(r.get("kaavamaarayslajit") or []) != 1,
+            rows.index(r),
+        ),
+    )
+
+
+def _approved_letter_code(kb: KnowledgeBase, heading: str, plan_level: str) -> LetterCodeSuggestion | None:
+    for entry in kb.approved or []:
+        source = entry.get("lahde") or {}
+        group = entry.get("ryhma") or {}
+        if match.fold(str(source.get("otsikko") or "")) != match.fold(heading):
+            continue
+        if source.get("kaavataso") not in (None, plan_level) or not group.get("kirjaintunnus"):
+            continue
+        approved = entry.get("hyvaksytty") or {}
+        when = ", ".join(str(x) for x in (approved.get("paivamaara"), approved.get("hyvaksyja")) if x)
+        return LetterCodeSuggestion(
+            str(group["kirjaintunnus"]), "hyvaksytty", "hyväksytty muunnos" + (f" ({when})" if when else "")
+        )
+    return None
+
+
+def suggest_letter_code(
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    unit: SourceUnit,
+    settings: PlanSettings,
+    imported: dict[str, str] | None = None,
+) -> LetterCodeSuggestion | None:
+    """A suggestion for the letter code of a group, never saved without the user:
+
+    a. the code given earlier in this project to the same title (or another group of the title);
+    b. ``imported``: title (folded) → code from imported settings (H4, not yet: a place only);
+    c. an approved conversion of the same title and plan level;
+    d. the annex 4 row with the same regulation type and plan level (e.g.
+       ``vapaaAjanAsumisenAlue`` → RA).
+    """
+    key = fold_key(unit.heading)
+    if not key or unit.proposal is None:
+        return None
+    if settings.letter_codes.get(key):
+        return LetterCodeSuggestion(
+            settings.letter_codes[key],
+            "projekti",
+            f"annettu aiemmin tässä projektissa otsikolle {unit.heading}",
+        )
+    for other in project.units:
+        code = other.proposal.letter_code if other.proposal is not None else None
+        if other is not unit and code and fold_key(other.heading) == key:
+            return LetterCodeSuggestion(
+                code, "projekti", f"saman otsikon ryhmällä {other.id} tässä projektissa"
+            )
+    if imported and imported.get(key):
+        return LetterCodeSuggestion(imported[key], "asetukset", "tuodut asetukset")
+    plan_level = project.meta.plan_level or "yleiskaava"
+    approved = _approved_letter_code(kb, unit.heading or "", plan_level)
+    if approved is not None:
+        return approved
+    main = edit_log.main_regulation(kb, unit.proposal.regulations) or next(
+        iter(unit.proposal.regulations), None
+    )
+    if main is None:
+        return None
+    row = annex_letter_code_row(kb, plan_level, main.type.value, list(unit.proposal.geometry_types))
+    if row is None:
+        return None
+    return LetterCodeSuggestion(
+        str(row["kirjaintunnus"]), "liite4", f"liite 4, rivi {row['rivi']} ({row.get('otsikko', '')})"
+    )
+
+
+def letter_code_suggestions(
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    settings: PlanSettings,
+    imported: dict[str, str] | None = None,
+) -> dict[str, LetterCodeSuggestion]:
+    """The suggestion of each row of the table (by its title)."""
+    out = {}
+    for row in letter_code_rows(project, settings):
+        unit = project.unit(row.unit_ids[0])
+        found = suggest_letter_code(kb, project, unit, settings, imported)
+        if found is not None:
+            out[row.heading] = found
+    return out
+
+
+def fill_empty_letter_codes(
+    table: dict[str, str], suggestions: dict[str, LetterCodeSuggestion]
+) -> dict[str, str]:
+    """*Käytä ehdotuksia*: the empty fields of the table get the suggestions (nothing is saved)."""
+    return {
+        heading: code if code.strip() or heading not in suggestions else suggestions[heading].code
+        for heading, code in table.items()
+    }
+
+
+@dataclass(frozen=True)
+class LetterCodeView:
+    """The row *Kirjaintunnus* of the Ehdotus tab of a plan."""
+
+    heading: str
+    code: str  # the group's code now ("" = none)
+    value: str  # in the field: the code, or else the suggestion
+    missing: bool  # Ryhti requires a code: the row is highlighted
+    message: str  # LETTER_CODE_MISSING or ""
+    basis: str  # the suggestion and its basis, or what the code applies to
+    suggestion: LetterCodeSuggestion | None
+    groups: int  # groups of the title
+
+
+def letter_code_view(
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    unit: SourceUnit,
+    settings: PlanSettings,
+    imported: dict[str, str] | None = None,
+) -> LetterCodeView | None:
+    """None outside a plan (the text conversion is as before) and for groups not exported."""
+    from kaavamaaraysavustaja.core.rules.plan_checks import is_exported
+
+    if project.plan is None or not is_exported(unit):
+        return None
+    code = (unit.proposal.letter_code or "").strip()
+    missing = needs_letter_code(unit)
+    suggestion = None if code else suggest_letter_code(kb, project, unit, settings, imported)
+    key = fold_key(unit.heading)
+    groups = sum(1 for u in project.units if fold_key(u.heading) == key and is_exported(u))
+    same = f"Sama tunnus koskee kaikkia otsikon ryhmiä ({groups})." if groups > 1 else ""
+    if suggestion is not None:
+        basis = (
+            f"Ehdotus {suggestion.code}: {suggestion.basis}. Ehdotusta ei ole tallennettu: tarkista se ja "
+            "paina Tallenna."
+        )
+        if suggestion.source == "liite4":
+            basis += " Liite 4 on vain ehdotusten lähde."
+    elif code:
+        basis = "Muuta tunnusta ja paina Tallenna."
+    else:
+        basis = "Ehdotusta ei löytynyt: kirjoita tunnus (esim. A/V) ja paina Tallenna."
+    if not missing and not code:
+        basis = (
+            "Kirjaintunnus on tälle ryhmälle valinnainen (Ryhti vaatii sen vain pääkäyttötarkoituksen kanssa). "
+            + basis
+        )
+    return LetterCodeView(
+        heading=unit.heading or "",
+        code=code,
+        value=code or (suggestion.code if suggestion else ""),
+        missing=missing,
+        message=LETTER_CODE_MISSING if missing else "",
+        basis=" ".join(x for x in (basis, same) if x),
+        suggestion=suggestion,
+        groups=groups,
+    )
+
+
+def letter_code_status(
+    heading: str | None, code: str, *, project: ConversionProject | None = None, rerun: bool = True
+) -> str:
+    """The status line after saving a letter code; with ``rerun`` ``project`` is the re-run one."""
+    title = " ".join((heading or "").split())
+    code = code.strip()
+    head = f"Kirjaintunnus tallennettu: {title} → {code}." if code else f"Kirjaintunnus poistettu: {title}."
+    if not rerun or project is None:
+        return f"{head} Paina Aja uudelleen ratkaisuin, jotta tunnus vaikuttaa ryhmiin."
+    count = missing_letter_code_count(project)
+    if count:
+        return f"{head} Muunnos ajettu, kirjaintunnus puuttuu vielä {count} ryhmältä."
+    return f"{head} Muunnos ajettu, kaikilla ryhmillä, joilta Ryhti vaatii kirjaintunnuksen, on se."
 
 
 # -- the plan information (plan 4.4) ---------------------------------------------------------------

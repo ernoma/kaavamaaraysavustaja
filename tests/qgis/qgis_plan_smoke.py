@@ -125,6 +125,121 @@ def answer_in_card(dock, held) -> None:
     dock.llm.setCurrentIndex(dock.llm.findData("ei"))
 
 
+def select_unit(dock, heading: str):
+    unit_id = next(u.id for u in dock.project.units if u.heading == heading and not u.duplicates_of)
+    row = next(
+        n for n in range(dock.units.count()) if dock.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id
+    )
+    dock.units.setCurrentRow(row)
+    return dock.selected_unit()
+
+
+def table_code(page, heading: str) -> str | None:
+    for n in range(page.codes.rowCount()):
+        if page.codes.item(n, 0).text() == heading:
+            return page.codes.item(n, 2).text()
+    return None
+
+
+def letter_codes(dock, page) -> None:
+    """H3 (T-28): the missing letter code on the Ehdotus tab, Tallenna, the Muokkaa tab's code in
+    the same ``letter_codes``, *Käytä ehdotuksia* and the link of the summary."""
+    from kaavamaaraysavustaja.core import plan
+
+    mixed = "ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
+    services = "PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE"
+    settings = page.settings
+    check(
+        plan.missing_letter_code_count(dock.project) == 4, "Ryhti vaatii kirjaintunnuksen neljältä ryhmältä"
+    )
+    check(
+        not page.missing_codes.isHidden()
+        and page.missing_codes.text() == "Anna puuttuvat kirjaintunnukset (4) →",
+        f"yhteenvedossa linkki ({page.missing_codes.text()})",
+    )
+    page.steps.setCurrentIndex(0)
+    page.missing_codes.click()
+    current = page.codes.currentRow()
+    check(
+        page.steps.currentWidget() is page.convert_scroll
+        and current >= 0
+        and page.codes.item(current, 2).data(Qt.ItemDataRole.UserRole)
+        and not page.codes.item(current, 2).text(),
+        "linkki vie taulukon ensimmäiseen puuttuvaan tunnukseen",
+    )
+
+    # Ehdotus: the row is highlighted and the suggestion is in the field, not saved
+    dock.tabs.setCurrentIndex(1)
+    select_unit(dock, mixed)
+    view = dock.lc_view
+    check(
+        view is not None
+        and not dock.lc_row.isHidden()
+        and dock.lc_row.property("korostettu")
+        and plan.LETTER_CODE_MISSING in dock.lc_message.text()
+        and not dock.lc_message.isHidden(),
+        "Ehdotus-välilehdellä korostettu rivi: kirjaintunnus puuttuu",
+    )
+    check(
+        view.suggestion is not None
+        and dock.lc_field.text() == view.suggestion.code
+        and "liite 4, rivi" in dock.lc_basis.text()
+        and plan.fold_key(mixed) not in settings.letter_codes,
+        f"ehdotus kentässä perusteineen, ei tallennettu ({dock.lc_field.text()}: {view.suggestion})",
+    )
+    before = dock.project
+    dock.lc_field.setText("A/V")
+    dock.lc_save.click()
+    check(
+        dock.project is not before
+        and dock.status.text()
+        == f"Kirjaintunnus tallennettu: {mixed} → A/V. Muunnos ajettu, kirjaintunnus puuttuu vielä 3 ryhmältä."
+        and dock.tabs.currentIndex() == 1,
+        f"Tallenna ajaa muunnoksen ({dock.status.text()})",
+    )
+    check(
+        settings.letter_codes.get(plan.fold_key(mixed)) == "A/V" and table_code(page, mixed) == "A/V",
+        "tunnus letter_codes-kentässä ja taulukossa",
+    )
+    check(
+        dock.selected_unit().proposal.letter_code == "A/V" and dock.lc_row.property("korostettu") is False,
+        "valittu ryhmä sai tunnuksen, rivi ei ole enää korostettu",
+    )
+
+    # Muokkaa: the group's letter code goes to the same letter_codes
+    select_unit(dock, services)
+    dock.detail_tabs.setCurrentIndex(2)
+    dock.group_code.setText("P/TP")
+    dock._code_edited()
+    dock.save_edits()
+    check(
+        settings.letter_codes.get(plan.fold_key(services)) == "P/TP"
+        and table_code(page, services) == "P/TP"
+        and plan.missing_letter_code_count(dock.project) == 2
+        and "kirjaintunnus puuttuu vielä 2 ryhmältä" in dock.status.text(),
+        f"Muokkaa-välilehden tunnus letter_codes-kenttään ({dock.status.text()})",
+    )
+    dock.detail_tabs.setCurrentIndex(0)
+
+    # Käytä ehdotuksia: only the empty fields, nothing saved
+    empty = [n for n in range(page.codes.rowCount()) if not page.codes.item(n, 2).text()]
+    saved_codes = dict(settings.letter_codes)
+    page.use_suggestions()
+    filled = [n for n in empty if page.codes.item(n, 2).text()]
+    check(
+        filled
+        and table_code(page, mixed) == "A/V"
+        and table_code(page, services) == "P/TP"
+        and settings.letter_codes == saved_codes,
+        f"Käytä ehdotuksia täyttää vain tyhjät ({len(filled)}/{len(empty)}) eikä tallenna",
+    )
+    centres = "KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
+    check(
+        table_code(page, centres) == page.suggestions[centres].code,
+        f"ehdotus taulukossa ({table_code(page, centres)}, {page.suggestions[centres].basis})",
+    )
+
+
 def run(out: Path) -> None:
     from qgis.core import Qgis
 
@@ -207,10 +322,15 @@ def run(out: Path) -> None:
     )
     check(dock.units.count() == len(project.units), "ryhmät näkyvät välilehdellä 2 Ehdotus")
     check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
-    for n in range(page.codes.rowCount()):
+    letter_codes(dock, page)
+    for n in range(page.codes.rowCount()):  # the test choices of kaava_asetukset.yaml (kirjaintunnukset)
         code = yaml_settings.letter_codes.get(plan.fold_key(page.codes.item(n, 0).text()), "")
         page.codes.item(n, 2).setText(code)
     page.save_letter_codes()
+    check(
+        plan.missing_letter_code_count(dock.project) == 0 and page.missing_codes.isHidden(),
+        "kaikki Ryhdin vaatimat kirjaintunnukset annettu, yhteenvedon linkki piilossa",
+    )
     project = dock.project
     lines = plan.check_lines(dock.kb, project)
     errors = [x for x in lines if x.severity == "virhe"]

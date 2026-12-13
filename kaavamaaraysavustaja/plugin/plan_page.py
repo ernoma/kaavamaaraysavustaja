@@ -14,6 +14,7 @@ import html
 from pathlib import Path
 
 from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
@@ -149,6 +150,7 @@ class PlanPage(QWidget):
         self.rows: list[LayerRow] = []
         self.merge_groups: list[tuple[plan.MergeView, QButtonGroup]] = []
         self.buttons: list[QPushButton] = []
+        self.suggestions: dict[str, plan.LetterCodeSuggestion] = {}  # of the letter code table
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         intro = _wrapped(f"<small>{_e(INTRO)}</small>")
@@ -156,7 +158,8 @@ class PlanPage(QWidget):
         self.steps = QTabWidget()
         self.steps.addTab(_scroll(self._layers_step()), "1 Tasot")
         self.steps.addTab(self._groups_step(), "2 Määräykset")
-        self.steps.addTab(_scroll(self._convert_step()), "3 Muunnos")
+        self.convert_scroll = _scroll(self._convert_step())
+        self.steps.addTab(self.convert_scroll, "3 Muunnos")
         self.steps.addTab(_scroll(self._plan_step()), "4 Kaava")
         self.steps.addTab(self._export_step(), "5 Vienti")
         layout.addWidget(self.steps, 1)
@@ -595,6 +598,13 @@ class PlanPage(QWidget):
         layout = QVBoxLayout(page)
         self.convert_summary = _wrapped("Muunna ensin kaava vaiheessa 2 Määräykset.")
         layout.addWidget(self.convert_summary)
+        self.missing_codes = self._button(
+            "",
+            self.go_to_letter_codes,
+            "Vie kirjaintunnusten taulukkoon. Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus.",
+        )
+        self.missing_codes.setVisible(False)
+        layout.addWidget(self.missing_codes)
         layout.addWidget(
             self._button(
                 "Ratkaise kysymykset ja muokkaa ryhmiä →",
@@ -607,20 +617,30 @@ class PlanPage(QWidget):
         self.checks.setMinimumHeight(220)
         layout.addWidget(self.checks)
         codes = QGroupBox("Kirjaintunnukset ryhmille, joilla sitä ei ole")
+        self.codes_box = codes
         codes_layout = QVBoxLayout(codes)
         codes_layout.addWidget(
             _wrapped(
-                "<small>Aineistossa ei ole kirjaintunnusta näille ryhmille. Kirjoita tunnus (esim. A/V); sama "
-                "tunnus annetaan kaikille saman otsikon ryhmille.</small>"
+                "<small>Muunnos ei antanut näille ryhmille kirjaintunnusta. Kirjoita tunnus (esim. A/V); sama "
+                "tunnus annetaan kaikille saman otsikon ryhmille. Ryhti vaatii tunnuksen ryhmältä, jossa on "
+                "pääkäyttötarkoitus (korostettu rivi). Ehdotus ei tallennu ennen kuin painat Tallenna.</small>"
             )
         )
-        self.codes = QTableWidget(0, 3)
-        self.codes.setHorizontalHeaderLabels(["Otsikko", "Kohdetyyppi", "Kirjaintunnus"])
+        self.codes = QTableWidget(0, 4)
+        self.codes.setHorizontalHeaderLabels(["Otsikko", "Kohdetyyppi", "Kirjaintunnus", "Ehdotus"])
         self.codes.setMinimumHeight(160)
         codes_layout.addWidget(self.codes)
-        codes_layout.addWidget(
-            self._button("Tallenna kirjaintunnukset ja aja uudelleen", self.save_letter_codes)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Käytä ehdotuksia",
+                self.use_suggestions,
+                "Täyttää tyhjät kentät ehdotuksilla (aiempi tunnus, hyväksytyt muunnokset tai liite 4). Ei "
+                "tallenna: tarkista ja paina Tallenna kirjaintunnukset.",
+            )
         )
+        row.addWidget(self._button("Tallenna kirjaintunnukset ja aja uudelleen", self.save_letter_codes))
+        codes_layout.addLayout(row)
         layout.addWidget(codes)
         layout.addWidget(self._button("Aja muunnos uudelleen", self.convert))
         layout.addStretch(1)
@@ -635,17 +655,35 @@ class PlanPage(QWidget):
             f"<b>{len(project.features)} kaavakohdetta.</b> {_e(workflow.summary_text(project))}"
         )
         self.checks.setHtml(plan.checks_html(lines))
+        link = plan.missing_letter_codes_text(project)
+        self.missing_codes.setText(f"{link} →" if link else "")
+        self.missing_codes.setVisible(bool(link))
         rows = plan.letter_code_rows(project, self.settings)
+        self.suggestions = plan.letter_code_suggestions(self.kb, project, self.settings)
         self.codes.setRowCount(len(rows))
+        highlight = QBrush(QColor("#fde8c8"))
         for n, row in enumerate(rows):
+            suggestion = self.suggestions.get(row.heading)
             title = QTableWidgetItem(row.heading)
             title.setFlags(title.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            title.setToolTip(row.heading)
+            title.setToolTip(
+                row.heading
+                + ("\nRyhti vaatii kirjaintunnuksen (pääkäyttötarkoitus)." if row.required else "")
+            )
             kinds = QTableWidgetItem(", ".join(plan.TYPE_LABELS[t].lower() for t in row.feature_types))
             kinds.setFlags(kinds.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            hint = QTableWidgetItem(f"{suggestion.code} ({suggestion.basis})" if suggestion else "")
+            hint.setFlags(hint.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            hint.setToolTip(hint.text())
+            code = QTableWidgetItem(row.code)
+            code.setData(Qt.ItemDataRole.UserRole, row.required)
+            if row.required and not row.code:
+                code.setBackground(highlight)
+                code.setToolTip(plan.LETTER_CODE_MISSING)
             self.codes.setItem(n, 0, title)
             self.codes.setItem(n, 1, kinds)
-            self.codes.setItem(n, 2, QTableWidgetItem(row.code))
+            self.codes.setItem(n, 2, code)
+            self.codes.setItem(n, 3, hint)
         self.codes.resizeColumnsToContents()
 
     def letter_codes_in_table(self) -> dict[str, str]:
@@ -657,6 +695,34 @@ class PlanPage(QWidget):
     def save_letter_codes(self) -> None:
         plan.set_letter_codes(self.settings, self.letter_codes_in_table())
         self.convert()
+
+    def use_suggestions(self) -> None:
+        """*Käytä ehdotuksia*: only the empty fields are filled; nothing is saved."""
+        table = self.letter_codes_in_table()
+        filled = plan.fill_empty_letter_codes(table, self.suggestions)
+        changed = 0
+        for n in range(self.codes.rowCount()):
+            heading = self.codes.item(n, 0).text()
+            if filled[heading] != table[heading]:
+                self.codes.setItem(n, 2, QTableWidgetItem(filled[heading]))
+                changed += 1
+        self.dock.status.setText(
+            f"Ehdotukset täytetty {changed} tyhjään kenttään. Tarkista ja paina Tallenna kirjaintunnukset."
+            if changed
+            else "Tyhjille kentille ei ole ehdotuksia."
+        )
+
+    def go_to_letter_codes(self) -> None:
+        """*Anna puuttuvat kirjaintunnukset (N)*: the table, at the first missing code."""
+        self.dock.tabs.setCurrentWidget(self)
+        self.steps.setCurrentWidget(self.convert_scroll)
+        self.convert_scroll.ensureWidgetVisible(self.codes_box)
+        for n in range(self.codes.rowCount()):
+            item = self.codes.item(n, 2)
+            if item is not None and not item.text().strip() and item.data(Qt.ItemDataRole.UserRole):
+                self.codes.setCurrentCell(n, 2)
+                self.codes.setFocus()
+                break
 
     # ==================================================================================
     # 4 Kaava
@@ -1090,6 +1156,8 @@ class PlanPage(QWidget):
         self.data = self.grouping = None
         self.table.setRowCount(0)
         self.codes.setRowCount(0)
+        self.suggestions = {}
+        self.missing_codes.setVisible(False)
         self.checks.clear()
         self.result.clear()
         self.groups_summary.setText("Kokoa ensin kaavamääräykset vaiheessa 1 Tasot.")

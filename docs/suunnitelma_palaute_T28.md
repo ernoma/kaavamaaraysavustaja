@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -190,7 +190,24 @@ Päätöslokin muoto ("koodi:…") ei muuttunut. Haku on ennallaan (H1).
 
 ## H3 Puuttuva kirjaintunnus Ehdotus-välilehdellä
 
-### Nykytila
+**Tila: toteutettu 13.12.2026 (versio 0.7.4).** Ytimessä `core/plan.py`: `needs_letter_code`,
+`missing_letter_code_count`, `missing_letter_codes_text`, `suggest_letter_code`
+(järjestys a → b → c → d; b on valinnainen parametri `imported` H4:ää varten),
+`letter_code_view`, `save_letter_code`, `record_edited_letter_code`,
+`fill_empty_letter_codes` ja `letter_code_status` (testit `tests/unit/test_plan_letter_codes.py`).
+Tallennus noudattaa H2:n sääntöä `workflow.rerun_after_decision(RunSettings)`.
+
+- **Puuttuva = Ryhdin vaatima.** Ryhti vaatii kirjaintunnuksen vain ryhmältä, jossa on
+  pääkäyttötarkoitus (R-11, `req-planregulationgroup-letteridentifier-not-null`). Muiden ryhmien
+  rivi näkyy, mutta sitä ei korosteta eikä lasketa puuttuviin. Testikaavassa ilman
+  asetustiedoston tunnuksia puuttuvia on 4.
+- **Muokkaa-välilehden tunnus tallentui ennen eri paikkaan**: käyttäjän versioon
+  (`UserVersion.group_letter_code`), vain yhdelle ryhmälle. Nyt kaavan näkymässä muutettu tunnus
+  menee myös `letter_codes`-kenttään, ja `letter_codes` ratkaisee muunnoksen (myös käyttäjän
+  version) tunnuksen. Tekstimuunnos ennallaan.
+- Projektin muoto ei muuttunut (7): vanhat kaavaprojektit latautuvat tunnuksineen.
+
+### Nykytila (ennen toteutusta)
 
 - Kaavan näkymässä kirjaintunnukset annetaan vaiheen *3 Muunnos* taulukossa.
 - Ehdotus-välilehdellä ei kerrota, että tunnus puuttuu tai missä se annetaan.

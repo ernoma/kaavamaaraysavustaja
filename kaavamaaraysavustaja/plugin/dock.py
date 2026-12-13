@@ -58,7 +58,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import editor, workflow
+from kaavamaaraysavustaja.core import editor, plan, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
@@ -338,6 +338,8 @@ class AvustajaDock(QDockWidget):
         self.option_group: QButtonGroup | None = None
         self.view: workflow.QuestionView | None = None  # the question card shown
         self._saved = None  # (unit, question, decision) of Tallenna ratkaisu until its re-run ends
+        self._saved_code = None  # (title, letter code) of a saved letter code until its re-run ends (H3)
+        self.lc_view = None  # the row Kirjaintunnus of the Ehdotus tab (plan only, H3)
         self.last_report = None
         self.last_notice = ""
         self.last_export: workflow.ExportResult | None = None
@@ -967,6 +969,8 @@ class AvustajaDock(QDockWidget):
         on_done(task)
         if self._saved is not None:
             self.after_rerun(task)
+        if self._saved_code is not None:
+            self.after_letter_code(task)
 
     def cancel_tasks(self) -> None:
         for task in list(self.tasks):
@@ -994,9 +998,14 @@ class AvustajaDock(QDockWidget):
         self.units.currentItemChanged.connect(self._unit_selected)
         splitter.addWidget(self.units)
         self.detail_tabs = QTabWidget()
+        proposal_page = QWidget()
+        proposal_layout = QVBoxLayout(proposal_page)
+        proposal_layout.setContentsMargins(0, 0, 0, 0)
+        proposal_layout.addWidget(self._letter_code_row())
         self.detail = QTextBrowser()
         self.detail.setOpenExternalLinks(False)
-        self.detail_tabs.addTab(self.detail, "Ehdotus")
+        proposal_layout.addWidget(self.detail, 1)
+        self.detail_tabs.addTab(proposal_page, "Ehdotus")
         self.detail_tabs.addTab(self._json_page(), "Ryhti-JSON")
         self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
@@ -1014,6 +1023,83 @@ class AvustajaDock(QDockWidget):
         self._show_questions(None)
         self._show_edits(None)
         return page
+
+    def _letter_code_row(self) -> QWidget:
+        """*Kirjaintunnus* of the Ehdotus tab in a plan (H3): the code, its suggestion and Tallenna.
+        The logic is in ``core/plan.py`` (``letter_code_view``); hidden in a text conversion."""
+        self.lc_row = QFrame()
+        self.lc_row.setObjectName("kirjaintunnusrivi")
+        layout = QVBoxLayout(self.lc_row)
+        layout.setContentsMargins(4, 4, 4, 4)
+        self.lc_message = _wrapped()
+        layout.addWidget(self.lc_message)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Kirjaintunnus"))
+        self.lc_field = QLineEdit()
+        self.lc_field.setPlaceholderText("esim. A/V")
+        self.lc_field.returnPressed.connect(self.save_letter_code)
+        row.addWidget(self.lc_field, 1)
+        self.lc_save = QPushButton("Tallenna")
+        self.lc_save.setToolTip(
+            "Tallentaa tunnuksen kaikille saman otsikon ryhmille (sama kuin vaiheen 3 Muunnos taulukossa) ja "
+            "ajaa muunnoksen heti uudelleen."
+        )
+        self.lc_save.clicked.connect(self.save_letter_code)
+        row.addWidget(self.lc_save)
+        layout.addLayout(row)
+        self.lc_basis = _wrapped()
+        layout.addWidget(self.lc_basis)
+        self.lc_row.setVisible(False)
+        return self.lc_row
+
+    def _show_letter_code(self, unit) -> None:
+        view = None
+        if unit is not None and self.is_plan():
+            view = plan.letter_code_view(self.kb, self.project, unit, self.plan_page.settings)
+        self.lc_view = view
+        self.lc_row.setVisible(view is not None)
+        if view is None:
+            return
+        self.lc_message.setText(f"<b>⚠ {_e(view.message)}</b>")
+        self.lc_message.setVisible(view.missing)
+        self.lc_field.setText(view.value)
+        self.lc_field.setCursorPosition(0)
+        self.lc_basis.setText(f"<small>{_e(view.basis)}</small>")
+        self.lc_row.setProperty("korostettu", view.missing)
+        self.lc_row.setStyleSheet(
+            "QFrame#kirjaintunnusrivi { background: #fde8c8; border: 2px solid #d08000; }"
+            if view.missing
+            else ""
+        )
+
+    def save_letter_code(self) -> None:
+        """*Tallenna* of the row Kirjaintunnus: to ``letter_codes`` of the plan (all groups of the
+        title); the conversion runs again at once by the rule of H2."""
+        unit = self.selected_unit()
+        if unit is None or self.lc_view is None:
+            return
+        code = plan.save_letter_code(self.plan_page.settings, unit.heading, self.lc_field.text())
+        self._letter_code_saved(unit.heading, code)
+
+    def _letter_code_saved(self, heading: str | None, code: str) -> None:
+        if workflow.rerun_after_decision(self.run_settings()):
+            self._saved_code = (heading, code)
+            self.rerun_current()
+            if self._saved_code is not None and not self.tasks:  # the re-run could not start
+                self._saved_code = None
+                self.status.setText(plan.letter_code_status(heading, code, rerun=False))
+            return
+        self.status.setText(plan.letter_code_status(heading, code, rerun=False))
+        self.highlight_rerun(True)
+
+    def after_letter_code(self, task) -> None:
+        """After the re-run of a saved letter code: the plain status, back on the Ehdotus tab."""
+        saved, self._saved_code = self._saved_code, None
+        if saved is None or task.error is not None or self.project is None:
+            return
+        heading, code = saved
+        self.status.setText(plan.letter_code_status(heading, code, project=self.project, rerun=True))
+        self.tabs.setCurrentIndex(1)
 
     def _json_page(self) -> QWidget:
         """Ryhti JSON of the selected unit or the whole conversion, as exported (P1-07)."""
@@ -1694,6 +1780,7 @@ class AvustajaDock(QDockWidget):
         if unit is None or draft is None:
             return
         draft.basis = self.edit_basis.text().strip()
+        before = unit.proposal.letter_code if unit.proposal is not None else None
         try:
             editor.save(self.kb, self.project, unit, draft)
         except editor.EditError as error:
@@ -1702,6 +1789,9 @@ class AvustajaDock(QDockWidget):
         self.drafts.pop(unit.id, None)
         self.edit_basis.clear()
         self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa ja Ryhti-JSONissa.")
+        # In a plan the letter code has one place, letter_codes of all groups of the title (H3).
+        if plan.record_edited_letter_code(self.project, self.plan_page.settings, unit, before):
+            self._letter_code_saved(unit.heading, unit.proposal.letter_code or "")
 
     def cancel_edits(self) -> None:
         unit = self.selected_unit()
@@ -1799,6 +1889,7 @@ class AvustajaDock(QDockWidget):
             self.units.setCurrentItem(select)
         else:
             self.detail.clear()
+            self._show_letter_code(None)
             self._show_questions(None)
             self._show_edits(None)
             self._show_json()
@@ -1814,6 +1905,7 @@ class AvustajaDock(QDockWidget):
         if unit is None:
             return
         self.detail.setHtml(workflow.detail_html(self.kb, unit, self.glossary))
+        self._show_letter_code(unit)
         self._show_questions(unit)
         self._show_edits(unit)
         self._show_json()
