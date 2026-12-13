@@ -887,7 +887,8 @@ def build_search_terms(
             for concept in (link or {}).get("kasitteet") or []:
                 if not concept.get("kasite"):
                     fail(f"{path}: {value}: käsitteen URI puuttuu")
-                for word in [concept.get("termi"), *(concept.get("synonyymit") or [])]:
+                words = [concept.get("termi"), *(concept.get("synonyymit") or [])]
+                for word in [*words, *(concept.get("alakasitteet") or [])]:  # YSO: narrower terms
                     if word:
                         add(value, word, source, concept["kasite"])
     return {"lahteet": sources, "koodit": dict(sorted(terms.items()))}

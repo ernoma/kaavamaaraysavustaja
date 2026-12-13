@@ -70,8 +70,10 @@ SLACK = {"rakymp": 5, "yso": 6}
 HEADER = """\
 # Kaavamääräyslajien kytkentä sanastoon {nimi} (T-28 H1).
 # Ehdotuksen teki tools/link_terms.py {lahde}. TARKISTA KERRAN:
-#  1. Poista väärät käsitteet (koko kohta - kasite: …) tai yksittäiset synonyymit.
-#     'osuma' kertoo, mikä termi muistutti koodin nimeä; sitä ei käytetä hakusanana.
+#  1. Poista väärät käsitteet (koko kohta - kasite: …) tai yksittäiset synonyymit ja alakäsitteet.
+#     'osuma' kertoo, mikä käsitteen oma termi muistutti koodin nimeä; sitä ei käytetä hakusanana.
+#     'alakasitteet' (YSO) ovat käsitettä suppeampia käsitteitä, esim. kesämökit; nekin ovat
+#     hakusanoja. Ne eivät kytke käsitettä koodiin.
 #  2. Merkitse tarkistettu: <päivä> (esim. 2026-12-14) ja tarkistaja: <nimi tai yksikkö>.
 #  3. Aja python tools/build_knowledge.py. Vasta tarkistettu tiedosto tulee hakuun.
 # Hakusanoiksi tulevat käsitteen termi ja synonyymit. Määritelmiä ja huomautuksia ei tallenneta.
@@ -83,9 +85,13 @@ class Concept:
     uri: str
     term: str
     synonyms: list[str] = field(default_factory=list)
+    narrower: list[str] = field(default_factory=list)  # preferred terms of narrower concepts (YSO)
 
     @property
     def terms(self) -> list[str]:
+        """The concept's own terms: only these link it to a code. A narrower concept's term
+        does not (hautausmaat would link the broader erityisalueet with its siblings to
+        Hautausmaa); the narrower concept is found and linked by its own search."""
         return [self.term, *self.synonyms]
 
 
@@ -116,14 +122,15 @@ def propose(codes: dict[str, Code], concepts: Iterable[Concept], slack: int = 5)
             hit = next((t for t, k in terms if near_terms(key, k, slack=slack)), None)
             if hit is None:
                 continue
-            linked.append(
-                {
-                    "kasite": concept.uri,
-                    "termi": concept.term,
-                    "osuma": hit,
-                    "synonyymit": list(dict.fromkeys(concept.synonyms)),
-                }
-            )
+            entry = {
+                "kasite": concept.uri,
+                "termi": concept.term,
+                "osuma": hit,
+                "synonyymit": list(dict.fromkeys(concept.synonyms)),
+            }
+            if concept.narrower:
+                entry["alakasitteet"] = list(dict.fromkeys(concept.narrower))
+            linked.append(entry)
         if linked:
             out[value] = {"nimi": name, "kasitteet": linked}
     return out
@@ -245,10 +252,13 @@ def yso_concept(uri: str, fetch: Fetch) -> Concept | None:
         *_texts(node.get("altLabel") or node.get("skos:altLabel")),
         *_texts(node.get("hiddenLabel") or node.get("skos:hiddenLabel")),
     ]
+    synonyms = [s for s in dict.fromkeys(synonyms) if s != preferred[0]]
+    narrower_terms = []
     for narrower in _as_list(node.get("narrower") or node.get("skos:narrower")):
         target = nodes.get(_uri(narrower)) or {}
-        synonyms += _texts(target.get("prefLabel") or target.get("skos:prefLabel"))[:1]
-    return Concept(uri, preferred[0], [s for s in dict.fromkeys(synonyms) if s != preferred[0]])
+        narrower_terms += _texts(target.get("prefLabel") or target.get("skos:prefLabel"))[:1]
+    narrower_terms = [t for t in dict.fromkeys(narrower_terms) if t != preferred[0] and t not in synonyms]
+    return Concept(uri, preferred[0], synonyms, narrower_terms)
 
 
 def read_yso(codes: dict[str, Code], fetch: Fetch = finto_get, slack: int = SLACK["yso"]) -> list[Concept]:

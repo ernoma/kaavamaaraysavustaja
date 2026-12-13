@@ -354,9 +354,31 @@ def test_yso_from_finto_responses(kb):
 
     codes = {LEISURE: kb.code("RY_Kaavamaarayslaji", LEISURE)}
     concepts = link_terms.read_yso(codes, fetch)
-    assert [(c.term, c.synonyms) for c in concepts] == [
-        ("vapaa-ajan asunnot", ["loma-asunnot", "kesäasunnot", "loma-asunto", "kesämökit"])
+    assert [(c.term, c.synonyms, c.narrower) for c in concepts] == [
+        ("vapaa-ajan asunnot", ["loma-asunnot", "kesäasunnot", "loma-asunto"], ["kesämökit"])
     ]
     assert "query=vapaa-ajan+as" in calls[0]
     proposal = link_terms.propose(codes, concepts, slack=link_terms.SLACK["yso"])
     assert proposal[LEISURE]["kasitteet"][0]["kasite"] == uri
+    assert proposal[LEISURE]["kasitteet"][0]["alakasitteet"] == ["kesämökit"]
+
+
+def test_narrower_term_does_not_link_the_broader_concept(kb):
+    """Hautausmaa is not linked to *erityisalueet* through its narrower term *hautausmaat*
+    (with siblings such as kaatopaikat); the concept *hautausmaat* itself is linked."""
+    broader = link_terms.Concept(
+        "http://www.yso.fi/onto/yso/p13700", "erityisalueet", ["erityisalue"], ["hautausmaat", "kaatopaikat"]
+    )
+    own = link_terms.Concept("http://www.yso.fi/onto/yso/p3", "hautausmaat", ["kalmistot"])
+    codes = {v: kb.code("RY_Kaavamaarayslaji", v) for v in ("hautausmaa", "erityisalue")}
+    proposal = link_terms.propose(codes, [broader, own], slack=link_terms.SLACK["yso"])
+    assert [c["termi"] for c in proposal["hautausmaa"]["kasitteet"]] == ["hautausmaat"]
+    assert proposal["erityisalue"]["kasitteet"][0]["alakasitteet"] == ["hautausmaat", "kaatopaikat"]
+
+
+def test_narrower_terms_become_search_terms(build_result):
+    codelists = json.loads(build_result.files["knowledge/codelists/index.json"])["codelists"]
+    links = link_file("2026-12-14")
+    links["koodit"][LEISURE]["kasitteet"][0]["alakasitteet"] = ["kesämökit"]
+    built = bk.build_search_terms({}, {"yso": links}, codelists)
+    assert "kesämökit" in [t["sana"] for t in built["koodit"][LEISURE]]
