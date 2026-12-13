@@ -240,6 +240,170 @@ def letter_codes(dock, page) -> None:
     )
 
 
+def groups_and_codes(project) -> list[tuple]:
+    return sorted(
+        (u.heading or "", u.proposal.letter_code or "") for u in project.units if not u.duplicates_of
+    )
+
+
+def settings_file(dock, page, out: Path) -> None:
+    """H4 (T-28): *Vie asetukset…*, the view emptied, *Tuo asetukset…* with check boxes and the
+    conversion with the imported choices; only letter codes into another state (a conflict and an
+    unknown title); the exported file in ``kma kaava``'s core (``load_settings`` → ``build``)."""
+    import yaml
+
+    from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.plugin.dialogs import ImportDialog
+
+    mixed = "ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
+    before = groups_and_codes(dock.project)
+    codes, decisions = dict(page.settings.letter_codes), list(dock.decisions)
+
+    # Vie asetukset…
+    path = out / "asetukset" / "kaava_asetukset.yaml"
+    written = page.export_settings(path)
+    check(
+        written == path
+        and path.is_file()
+        and dock.status.text().startswith("Asetukset viety: kaava_asetukset.yaml ("),
+        f"asetukset viety ({dock.status.text()})",
+    )
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    check(
+        raw["aluerajaus"]["tiedosto"] == "../aineisto/kaavarajaus.gpkg" and len(raw["kohdetasot"]) == 4,
+        f"polut suhteessa tiedostoon ({raw['aluerajaus']['tiedosto']})",
+    )
+    check(
+        raw["kirjaintunnukset"].get(mixed) == "A/V"
+        and len(raw["kirjaintunnukset"]) == len(codes)
+        and len(raw["ratkaisut"]) == len(decisions)
+        and any(item["tyyppi"] == "K16" for item in raw["ratkaisut"])
+        and raw["kaava"]["kuvaus"] == "Savutestin kaava"
+        and "srid" not in raw["kaava"],
+        "kirjaintunnukset alkuperäisin otsikoin, ratkaisut (myös K16) ja kaavan tiedot",
+    )
+    check(page.export_settings(path) is None, "olemassa olevaa tiedostoa ei korvata kysymättä")
+    check("on jo olemassa" in dock.iface.messageBar().messages[-1], "ilmoitus: tiedosto on jo olemassa")
+
+    # The exported file in kma kaava (the same core: load_settings → read_sources → build)
+    cli_settings = plan.load_settings(path)
+    cli = plan.build(dock.kb, cli_settings, plan.read_sources(cli_settings)).project
+    errors = [x for x in plan.check_lines(dock.kb, cli) if x.severity == "virhe"]
+    check(
+        groups_and_codes(cli) == before and plan.missing_letter_code_count(cli) == 0 and not errors,
+        f"viety tiedosto toimii kma kaava -komennossa: samat ryhmät ja tunnukset ({[x.message for x in errors][:2]})",
+    )
+
+    # The view emptied (Resetoi lomake)
+    dock.confirm_reset = lambda: True
+    dock.reset_form()
+    check(
+        dock.project is None and not page.rows and not dock.decisions and not page.settings.letter_codes,
+        "näkymä tyhjennetty",
+    )
+
+    # Tuo asetukset… with check boxes: first everything but the letter codes
+    imported = page.read_settings_file(path)
+    summary = page.import_summary(imported)
+    check(
+        summary.text == f"{len(codes)} kirjaintunnusta, {len(decisions)} ratkaisua, kaavan tiedot, 4 tasoa"
+        and not summary.conflicts
+        and not summary.missing_layers,
+        f"yhteenveto: {summary.text}",
+    )
+    dialog = ImportDialog(summary, page)
+    check(
+        set(dialog.checks) == set(plan.SETTINGS_PARTS)
+        and not dialog.checks["linjaukset"].isEnabled()
+        and dialog.chosen() == {"tasot", "kaava", "ratkaisut", "kirjaintunnukset"},
+        "rasti jokaiselle osalle; linjauksia ei tiedostossa",
+    )
+    dialog.checks["kirjaintunnukset"].setChecked(False)
+    notice = page.import_settings(imported, dialog.chosen())
+    check(
+        len(page.rows) == 4
+        and page.boundary.currentText() == "kaavarajaus"
+        and page.description.text() == "Savutestin kaava"
+        and len(dock.decisions) == len(decisions)
+        and not page.settings.letter_codes,
+        "tuonti täyttää tasot, kaavan tiedot ja ratkaisut, ei kirjaintunnuksia",
+    )
+    check(
+        dock.project is None and "Valinnat odottavat muunnosta" in dock.status.text(),
+        f"valinnat odottavat muunnosta ({dock.status.text()})",
+    )
+    check(notice.text == f"{len(decisions)} ratkaisua, kaavan tiedot, 4 tasoa", f"tiedote: {notice.text}")
+    page.convert()
+    check(
+        dock.project is not None and plan.missing_letter_code_count(dock.project) == 4,
+        "muunnos tuoduin ratkaisuin; kirjaintunnukset puuttuvat vielä",
+    )
+    # … then the letter codes: the plan is converted again at once (H2)
+    dialog = ImportDialog(page.import_summary(imported), page)
+    for key, box in dialog.checks.items():
+        box.setChecked(key == "kirjaintunnukset")
+    project = dock.project
+    page.import_settings(imported, dialog.chosen())
+    check(
+        dock.project is not project
+        and dock.status.text()
+        == f"Asetukset tuotu: {len(codes)} kirjaintunnusta. Muunnos ajettu, kirjaintunnus puuttuu vielä 0 ryhmältä.",
+        f"kirjaintunnusten tuonti ajaa muunnoksen ({dock.status.text()})",
+    )
+    check(
+        groups_and_codes(dock.project) == before and page.settings.letter_codes == codes,
+        "tuoduin valinnoin samat ryhmät ja tunnukset kuin ennen vientiä",
+    )
+
+    # Only letter codes into another state: a conflict and an unknown title
+    other = next(k for k in codes if k != plan.fold_key(mixed))
+    title = page.settings.headings[other]
+    plan.set_letter_codes(page.settings, {title: ""})
+    small = out / "asetukset" / "tunnukset.yaml"
+    small.write_text(
+        yaml.safe_dump(
+            {"kirjaintunnukset": {mixed: "A/V-x", "KESÄMÖKKIALUE": "RM", title: codes[other]}},
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
+    imported = page.read_settings_file(small)
+    summary = page.import_summary(imported)
+    check(
+        summary.text == "3 kirjaintunnusta"
+        and summary.conflicts
+        == [f"Kirjaintunnus {mixed}: sinun valintasi A/V, tiedostossa A/V-x (sinun valintasi jää)."]
+        and summary.unknown_headings == ["KESÄMÖKKIALUE"],
+        f"pelkät kirjaintunnukset: ristiriita ja tuntematon otsikko ({summary.conflicts}, {summary.unknown_headings})",
+    )
+    dialog = ImportDialog(summary, page)
+    check(
+        dialog.chosen() == {"kirjaintunnukset"} and "KESÄMÖKKIALUE" in dialog.details.text(),
+        "vain kirjaintunnusten rasti; tuntematon otsikko näkyy",
+    )
+    page.import_settings(imported, dialog.chosen())
+    check(
+        page.settings.letter_codes[plan.fold_key(mixed)] == "A/V"
+        and page.settings.letter_codes[other] == codes[other]
+        and plan.fold_key("KESÄMÖKKIALUE") not in page.settings.letter_codes
+        and dock.status.text()
+        == "Asetukset tuotu: 1 kirjaintunnus. Ristiriitoja 1: omat valintasi jäivät voimaan. Muunnos ajettu, "
+        "kirjaintunnus puuttuu vielä 0 ryhmältä.",
+        f"ristiriita ei korvaa omaa tunnusta ({dock.status.text()})",
+    )
+    check(
+        "ristiriitoja 1, tuntemattomia otsikoita 1" in dock.iface.messageBar().messages[-1],
+        "ristiriidat ilmoitetaan",
+    )
+    dock.tabs.setCurrentIndex(1)
+    select_unit(dock, mixed)
+    check(
+        "Tuoduissa asetuksissa (tunnukset.yaml) tunnus on A/V-x." in dock.lc_basis.text(),
+        f"tuotu tunnus näkyy Ehdotus-välilehdellä ({dock.lc_basis.text()})",
+    )
+    dock.tabs.setCurrentWidget(page)
+
+
 def run(out: Path) -> None:
     from qgis.core import Qgis
 
@@ -383,6 +547,14 @@ def run(out: Path) -> None:
     page.description.setText("Savutestin kaava")
     page.save_form()
     check(dock.project.plan.description == "Savutestin kaava", "kaavan tiedot päivittyvät")
+
+    # H4: the settings to a file and back
+    check(
+        page.buttons[0].text() == "Tuo asetukset…" and page.buttons[1].text() == "Vie asetukset…",
+        "työkalurivi",
+    )
+    settings_file(dock, page, out)
+    check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
 
     # 5 Vienti
     exports = out / "vienti"

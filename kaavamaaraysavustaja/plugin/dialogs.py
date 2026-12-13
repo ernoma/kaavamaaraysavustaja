@@ -6,6 +6,7 @@ import os
 from collections.abc import Callable
 
 from qgis.PyQt.QtWidgets import (
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -104,6 +105,66 @@ class EstimateDialog(QDialog):
         self.content.setVisible(not self.content.isVisible())
         if self.content.isVisible():
             self.resize(max(self.width(), 900), max(self.height(), 650))
+
+
+class ImportDialog(QDialog):
+    """*Tuo asetukset…* (T-28 H4): the summary of the file with a check box for each part, the
+    conflicts (the user's own choice stays), unknown titles and missing layers. The logic is in
+    ``core/plan.py`` (``import_summary``)."""
+
+    def __init__(self, summary, parent=None):
+        import html
+
+        super().__init__(parent)
+        self.setWindowTitle("Tuo kaavan asetukset")
+        layout = QVBoxLayout(self)
+        intro = QLabel(
+            f"<b>{html.escape(summary.source)}</b>: {html.escape(summary.text)}.<br>"
+            "<small>Valitse, mitkä osat otetaan käyttöön. Tuonti ei korvaa omia valintojasi: jos sinulla on jo "
+            "kirjaintunnus tai ratkaisu samalle otsikolle, omasi jää, ja tiedoston tunnus näkyy "
+            "ehdotuksena.</small>"
+        )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        self.checks: dict[str, QCheckBox] = {}
+        for part in summary.parts:
+            box = QCheckBox(f"{part.label}: {part.text}")
+            box.setChecked(part.available)
+            box.setEnabled(part.available)
+            self.checks[part.key] = box
+            layout.addWidget(box)
+        lines = []
+        if summary.conflicts:
+            lines.append("<b>Ristiriidat (omasi jää):</b><ul>")
+            lines += [f"<li>{html.escape(c)}</li>" for c in summary.conflicts]
+            lines.append("</ul>")
+        if summary.unknown_headings:
+            lines.append(
+                "<b>Otsikot, joita kaavassa ei ole</b> (tunnukset vain ehdotuksiksi):<ul>"
+                + "".join(f"<li>{html.escape(h)}</li>" for h in summary.unknown_headings)
+                + "</ul>"
+            )
+        if summary.missing_layers:
+            lines.append(
+                "<b>Tasoja ei löytynyt</b> (niitä ei oteta):<ul>"
+                + "".join(f"<li>{html.escape(p)}</li>" for p in summary.missing_layers)
+                + "</ul>"
+            )
+        lines += [f"<p><small>{html.escape(n)}</small></p>" for n in summary.notes]
+        self.details = QLabel("".join(lines))
+        self.details.setWordWrap(True)
+        self.details.setVisible(bool(lines))
+        layout.addWidget(self.details)
+        buttons = QDialogButtonBox()
+        buttons.addButton("Ota käyttöön", QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.addButton("Peruuta", QDialogButtonBox.ButtonRole.RejectRole)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.resize(520, 360)
+
+    def chosen(self) -> set[str]:
+        return {key for key, box in self.checks.items() if box.isChecked() and box.isEnabled()}
 
 
 class KeysDialog(QDialog):

@@ -153,8 +153,30 @@ class PlanPage(QWidget):
         self.suggestions: dict[str, plan.LetterCodeSuggestion] = {}  # of the letter code table
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
         intro = _wrapped(f"<small>{_e(INTRO)}</small>")
         layout.addWidget(intro)
+        # The common tool row above the steps (T-28 H4; H6 adds saving and opening the project here).
+        tools = QHBoxLayout()
+        tools.addWidget(
+            self._button(
+                "Tuo asetukset…",
+                self.import_settings_file,
+                "Lue tasot, kaavan tiedot, linjaukset, ratkaisut ja kirjaintunnukset asetustiedostosta (YAML, "
+                "sama kuin kma kaava). Voit tuoda myös pelkät kirjaintunnukset toisesta kaavasta. Omia valintojasi "
+                "ei korvata.",
+            )
+        )
+        tools.addWidget(
+            self._button(
+                "Vie asetukset…",
+                self.export_settings_file,
+                "Kirjoita nykyiset valinnat asetustiedostoon (YAML), jota kma kaava lukee ja jonka voi tuoda "
+                "toiseen kaavaan.",
+            )
+        )
+        tools.addStretch(1)
+        layout.addLayout(tools)
         self.steps = QTabWidget()
         self.steps.addTab(_scroll(self._layers_step()), "1 Tasot")
         self.steps.addTab(self._groups_step(), "2 Määräykset")
@@ -564,6 +586,7 @@ class PlanPage(QWidget):
         self.dock.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
 
     def _converted(self, task) -> None:
+        notice, self._import_notice = self._import_notice, None
         if task.error is not None:
             self.dock.notify(
                 f"Kaavan muunnos epäonnistui: {task.error}", warning=True, details=task.error_text
@@ -576,6 +599,8 @@ class PlanPage(QWidget):
         self.after_project()
         self.dock.tabs.setCurrentWidget(self)
         self.steps.setCurrentIndex(2)
+        if notice is not None:  # the conversion after Tuo asetukset…
+            self.dock.status.setText(plan.import_status(notice, self.project))
 
     def after_project(self) -> None:
         """The views of a converted (or opened) plan."""
@@ -1107,33 +1132,7 @@ class PlanPage(QWidget):
             self.dock.notify(str(error), warning=True)
             return
         self.settings = settings
-        missing, added = [], []
-        boundary = None
-        if settings.source.boundary is not None:
-            boundary, new = qlayers.find_or_add_layer(settings.source.boundary)
-            if boundary is None:
-                missing.append(settings.source.boundary.path)
-            elif new:
-                added.append(boundary.name())
-        layers = []
-        for source in settings.source.layers:
-            layer, new = qlayers.find_or_add_layer(source)
-            if layer is None:
-                missing.append(f"{source.path} ({source.layer or ''})")
-            else:
-                layers.append((layer, source))
-                if new:
-                    added.append(layer.name())
-        for row in list(self.rows):
-            self.remove_layer(row)
-        self.refresh_layers()
-        if boundary is not None:
-            self.boundary.setCurrentIndex(max(0, self.boundary.findData(boundary.id())))
-            b = settings.source.boundary
-            self.boundary_name.setCurrentIndex(max(0, self.boundary_name.findData(b.name_field)))
-            self.boundary_number.setCurrentIndex(max(0, self.boundary_number.findData(b.number_field)))
-        for layer, source in layers:
-            self.add_layer(layer, source)
+        missing, added = self._show_sources(settings.source)
         self.data, self.grouping = None, None
         dock = self.dock
         dock.previous = project
@@ -1149,11 +1148,195 @@ class PlanPage(QWidget):
         elif added:
             dock.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
 
+    def _show_sources(self, source: PlanSource) -> tuple[list[str], list[str]]:
+        """The boundary and the layers of saved or imported settings in step 1 (a layer missing
+        from the map is added from its file). Returns (missing, added)."""
+        missing, added = [], []
+        boundary = None
+        if source.boundary is not None:
+            boundary, new = qlayers.find_or_add_layer(source.boundary)
+            if boundary is None:
+                missing.append(source.boundary.path)
+            elif new:
+                added.append(boundary.name())
+        layers = []
+        for layer_source in source.layers:
+            layer, new = qlayers.find_or_add_layer(layer_source)
+            if layer is None:
+                missing.append(f"{layer_source.path} ({layer_source.layer or ''})")
+            else:
+                layers.append((layer, layer_source))
+                if new:
+                    added.append(layer.name())
+        for row in list(self.rows):
+            self.remove_layer(row)
+        self.refresh_layers()
+        if boundary is not None:
+            self.boundary.setCurrentIndex(max(0, self.boundary.findData(boundary.id())))
+            b = source.boundary
+            self.boundary_name.setCurrentIndex(max(0, self.boundary_name.findData(b.name_field)))
+            self.boundary_number.setCurrentIndex(max(0, self.boundary_number.findData(b.number_field)))
+        for layer, layer_source in layers:
+            self.add_layer(layer, layer_source)
+        return missing, added
+
+    # ==================================================================================
+    # Settings file (T-28 H4): *Vie asetukset…* and *Tuo asetukset…* (logic in core/plan.py)
+
+    def _settings_folder(self) -> str:
+        return self.folder.text().strip() or self.dock.export_dir.text().strip() or ""
+
+    def export_settings_file(self) -> None:
+        start = str(Path(self._settings_folder() or ".") / "kaava_asetukset.yaml")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Vie kaavan asetukset",
+            start,
+            "Kaavan asetukset (*.yaml *.yml)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if not path:
+            return
+        overwrite = False
+        existing = plan.existing_settings_file(path)
+        if existing is not None:
+            if not self.dock.confirm_overwrite([existing]):
+                self.dock.status.setText("Vienti peruttu: tiedostoa ei korvattu.")
+                return
+            overwrite = True
+        self.export_settings(Path(path), overwrite=overwrite)
+
+    def export_settings(self, path: Path, *, overwrite: bool = False) -> Path | None:
+        """The present choices to ``path``: the layers and fields, the plan form, policies,
+        decisions (also K16) and letter codes. An existing file is replaced only with
+        ``overwrite`` (asked first)."""
+        try:
+            self.read_sources()
+        except plan.PlanError:  # no boundary layer chosen: the plan object layers only
+            self.settings.source = PlanSource(
+                None,
+                [row.to_source() for row in self.rows],
+                self.settings.source.plan,
+                self.settings.source.letter_codes,
+            )
+        self.store_form()
+        text = plan.settings_to_yaml(
+            self.settings, list(self.dock.decisions), self.dock._overrides(), path, project=self.project
+        )
+        try:
+            written = plan.write_settings(path, text, overwrite=overwrite)
+            what = plan.settings_parts_text(plan.settings_from_yaml(written))
+        except (plan.PlanError, OSError) as error:
+            self.dock.notify(f"Asetusten vienti epäonnistui: {error}", warning=True)
+            return None
+        self.dock.status.setText(f"Asetukset viety: {written.name} ({what}). Kansio: {written.parent}")
+        return written
+
+    def import_settings_file(self) -> None:
+        from kaavamaaraysavustaja.plugin.dialogs import ImportDialog
+
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Tuo kaavan asetukset",
+            self._settings_folder(),
+            "Kaavan asetukset (*.yaml *.yml);;Kaikki (*)",
+        )
+        if not path:
+            return
+        imported = self.read_settings_file(Path(path))
+        if imported is None:
+            return
+        dialog = ImportDialog(self.import_summary(imported), self)
+        if not dialog.exec():
+            self.dock.status.setText("Asetusten tuonti peruttu.")
+            return
+        self.import_settings(imported, dialog.chosen())
+
+    def read_settings_file(self, path: Path) -> plan.PlanSettings | None:
+        try:
+            return plan.settings_from_yaml(path)
+        except plan.PlanError as error:
+            self.dock.notify(f"Asetustiedostoa ei voi lukea: {error}", warning=True)
+            return None
+
+    def _current_settings(self) -> plan.PlanSettings:
+        """The present choices: the settings with the form, the decisions and the policies."""
+        import copy
+
+        self.store_form()
+        current = copy.copy(self.settings)
+        current.decisions = list(self.dock.decisions)
+        current.overrides = self.dock._overrides()
+        return current
+
+    def _headings(self) -> list[str] | None:
+        """The titles of the plan (None = not gathered yet: unknown titles cannot be told)."""
+        project = self.project
+        units = project.units if project is not None else (self.grouping.units if self.grouping else None)
+        return None if units is None else [u.heading for u in units if u.heading]
+
+    @staticmethod
+    def _layer_available(source) -> bool:
+        return Path(source.path).exists() or qlayers.find_layer(source) is not None
+
+    def import_summary(self, imported: plan.PlanSettings) -> plan.ImportSummary:
+        return plan.import_summary(
+            self._current_settings(), imported, headings=self._headings(), available=self._layer_available
+        )
+
+    def import_settings(self, imported: plan.PlanSettings, chosen: set[str]) -> plan.ImportNotice:
+        """Take the chosen parts: the forms and tables are filled; a converted plan is converted
+        again by the rule of H2 (always in the plan view), otherwise the choices wait."""
+        new, notice = plan.merge_settings(
+            self._current_settings(),
+            imported,
+            chosen,
+            headings=self._headings(),
+            available=self._layer_available,
+        )
+        dock = self.dock
+        dock.decisions = list(new.decisions)
+        new.decisions = []  # the decision log is the dock's (build adds settings.decisions)
+        self.settings = new
+        if "linjaukset" in notice.taken:
+            changeable = {o.id for o in dock.policy_opts if o.changeable}
+            for policy, option in new.overrides.items():
+                box = dock.policy_boxes.get(policy)
+                if box is not None and policy in changeable and box.findData(option) >= 0:
+                    box.setCurrentIndex(box.findData(option))
+        missing = []
+        if "tasot" in notice.taken:
+            missing, _ = self._show_sources(new.source)
+        if "kaava" in notice.taken or self.level.count():
+            self.fill_form()
+        if notice.details or missing:
+            dock.notify(
+                f"Asetusten tuonti: ristiriitoja {len(notice.conflicts)}, tuntemattomia otsikoita "
+                f"{len(notice.unknown_headings)}; omat valintasi jäivät voimaan.",
+                details="\n".join([*notice.details, *missing]),
+            )
+        if self.grouping is not None or self.project is not None:
+            units = self.project.units if self.project else self.grouping.units
+            features = self.project.features if self.project else self.grouping.features
+            self.show_merges(units, features)
+        if self.project is not None:
+            self.show_checks()
+            if notice.taken and workflow.rerun_after_decision(dock.run_settings()):
+                self._import_notice = notice
+                self.convert()
+                if self._import_notice is not None and not dock.tasks:  # the re-run could not start
+                    self._import_notice = None
+                    dock.status.setText(plan.import_status(notice))
+                return notice
+        dock.status.setText(plan.import_status(notice))
+        return notice
+
     def reset(self) -> None:
         for row in list(self.rows):
             self.remove_layer(row)
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.data = self.grouping = None
+        self._import_notice = None
         self.table.setRowCount(0)
         self.codes.setRowCount(0)
         self.suggestions = {}

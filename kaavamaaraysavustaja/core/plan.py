@@ -15,8 +15,10 @@ from the QGIS part in the dock). No coordinate transformation and no topology he
 
 from __future__ import annotations
 
+import copy
 import difflib
 import hashlib
+import os
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -104,6 +106,15 @@ SETTINGS_FIELDS = {
     "kirjaintunnukset",
     "ulos",
 }
+# The parts of a settings file that can be imported one by one (T-28 H4), in the order shown.
+SETTINGS_PARTS = ("tasot", "kaava", "linjaukset", "ratkaisut", "kirjaintunnukset")
+SETTINGS_PART_LABELS = {
+    "tasot": "Tasot ja kentät",
+    "kaava": "Kaavan tiedot",
+    "linjaukset": "Linjaukset",
+    "ratkaisut": "Ratkaisut (myös lähes samojen valinnat K16)",
+    "kirjaintunnukset": "Kirjaintunnukset",
+}
 
 
 class PlanError(ValueError):
@@ -160,6 +171,13 @@ class PlanSettings:
     path: Path | None = None
     # Letter codes by title for groups that get none from the data (no letter code field).
     letter_codes: dict[str, str] = field(default_factory=dict)
+    # The titles as written (folded → original), so that an exported file has the user's titles.
+    headings: dict[str, str] = field(default_factory=dict)
+    # The parts present in the file read (SETTINGS_PARTS); not saved.
+    parts: tuple[str, ...] = ()
+    # Letter codes of imported settings (folded title → code): suggestions (H3 source b, T-28 H4).
+    imported_letter_codes: dict[str, str] = field(default_factory=dict)
+    imported_from: str = ""  # the name of the file they came from
 
 
 def _text(value: Any) -> str | None:
@@ -176,13 +194,27 @@ def _unknown(section: str, data: dict[str, Any], known: set[str]) -> None:
 
 
 def load_settings(path: Path) -> PlanSettings:
-    """Read the settings file; file paths are relative to it."""
+    """Read the settings file of ``kma kaava``; file paths are relative to it. The boundary and
+    the layers are required."""
+    return _read_settings(path, partial=False)
+
+
+def settings_from_yaml(path: Path) -> PlanSettings:
+    """Read a settings file to import (*Tuo asetukset…*, T-28 H4): as :func:`load_settings`, but
+    a part of the file is enough, e.g. only the letter codes or the decisions of another plan."""
+    return _read_settings(path, partial=True)
+
+
+def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
     from kaavamaaraysavustaja.core import decisions as decision_log
 
     path = Path(path)
     if not path.exists():
         raise PlanError(f"Asetustiedostoa ei löydy: {path}")
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+    except yaml.YAMLError as error:
+        raise PlanError(f"Asetustiedosto ei ole kelvollista YAMLia: {error}") from error
     if not isinstance(data, dict):
         raise PlanError("Asetustiedoston on oltava YAML-sanakirja.")
     _unknown("asetukset", data, SETTINGS_FIELDS)
@@ -195,18 +227,22 @@ def load_settings(path: Path) -> PlanSettings:
         return str((candidate if candidate.is_absolute() else base / candidate).resolve())
 
     boundary_data = data.get("aluerajaus")
-    if not isinstance(boundary_data, dict):
-        raise PlanError("aluerajaus puuttuu (tiedosto, nimikentta, numerokentta)")
-    _unknown("aluerajaus", boundary_data, BOUNDARY_FIELDS)
-    boundary = BoundarySource(
-        path=resolve(boundary_data.get("tiedosto"), "aluerajaus"),
-        layer=_text(boundary_data.get("taso")),
-        name_field=_text(boundary_data.get("nimikentta")),
-        number_field=_text(boundary_data.get("numerokentta")),
-    )
+    boundary = None
+    if boundary_data is not None or not partial:
+        if not isinstance(boundary_data, dict):
+            raise PlanError("aluerajaus puuttuu (tiedosto, nimikentta, numerokentta)")
+        _unknown("aluerajaus", boundary_data, BOUNDARY_FIELDS)
+        boundary = BoundarySource(
+            path=resolve(boundary_data.get("tiedosto"), "aluerajaus"),
+            layer=_text(boundary_data.get("taso")),
+            name_field=_text(boundary_data.get("nimikentta")),
+            number_field=_text(boundary_data.get("numerokentta")),
+        )
     layers = []
     items = data.get("kohdetasot")
-    if not isinstance(items, list) or not items:
+    if partial and items is None:
+        items = []
+    elif not isinstance(items, list) or not items:
         raise PlanError("kohdetasot puuttuvat (vähintään yksi taso)")
     for n, item in enumerate(items, 1):
         where = f"kohdetasot[{n}]"
@@ -236,13 +272,40 @@ def load_settings(path: Path) -> PlanSettings:
         decisions = decision_log.parse_decisions(data.get("ratkaisut"))
     except decision_log.DecisionError as error:
         raise PlanError(str(error)) from error
-    overrides = {str(k): str(v) for k, v in (data.get("linjaukset") or {}).items()}
+    policies = data.get("linjaukset") or {}
+    if not isinstance(policies, dict):
+        raise PlanError("linjaukset: sanakirja linjaus → vaihtoehto (esim. L-03: kappaleittain)")
+    overrides = {str(k): str(v) for k, v in policies.items()}
     out = resolve(data["ulos"], "ulos") if data.get("ulos") else None
-    letter_codes = data.get("kirjaintunnukset") or {}
-    if not isinstance(letter_codes, dict):
+    raw_codes = data.get("kirjaintunnukset") or {}
+    if not isinstance(raw_codes, dict):
         raise PlanError("kirjaintunnukset: sanakirja otsikko → kirjaintunnus")
-    letter_codes = {fold_key(str(k)): str(v).strip() for k, v in letter_codes.items() if str(v).strip()}
-    return PlanSettings(PlanSource(boundary, layers), plan, decisions, overrides, out, path, letter_codes)
+    raw_codes = {str(k): str(v).strip() for k, v in raw_codes.items() if v is not None and str(v).strip()}
+    letter_codes = {fold_key(k): v for k, v in raw_codes.items()}
+    headings = {fold_key(k): k for k in raw_codes}
+    present = {
+        "tasot": boundary is not None or bool(layers),
+        "kaava": bool(plan),
+        "linjaukset": bool(overrides),
+        "ratkaisut": bool(decisions),
+        "kirjaintunnukset": bool(letter_codes),
+    }
+    parts = tuple(p for p in SETTINGS_PARTS if present[p])
+    if partial and not parts:
+        raise PlanError(
+            "Tiedostossa ei ole tuotavia asetuksia (tasot, kaava, linjaukset, ratkaisut tai kirjaintunnukset)."
+        )
+    return PlanSettings(
+        PlanSource(boundary, layers),
+        plan,
+        decisions,
+        overrides,
+        out,
+        path,
+        letter_codes,
+        headings=headings,
+        parts=parts,
+    )
 
 
 def guess_fields(columns: list[str]) -> dict[str, str]:
@@ -932,6 +995,408 @@ def project_for_saving(
     return saved
 
 
+# -- the settings file: export and import (T-28 H4) ------------------------------------------------
+#
+# *Vie asetukset…* writes the present choices into the YAML that ``kma kaava`` reads
+# (:func:`load_settings`); *Tuo asetukset…* reads such a file, also a part of it
+# (:func:`settings_from_yaml`), shows a summary (:func:`import_summary`) and takes the parts the
+# user ticks (:func:`merge_settings`). Importing never replaces the user's own letter codes or
+# decisions: a conflict keeps the user's choice and is listed. The coordinate system of the export
+# (``srid``) and the output folder (``ulos``) are not written: ``kma kaava`` uses the system of the
+# layers and QGIS the choice of step 5 Vienti.
+
+SETTINGS_SUFFIXES = (".yaml", ".yml")
+PLAN_FIELD_ORDER = (
+    "nimi",
+    "numero",
+    "kaavataso",
+    "kaavalaji",
+    "elinkaari",
+    "oikeusvaikutteisuus",
+    "mittakaava",
+    "kuvaus",
+    "kunta",
+)
+SETTINGS_TEXT_ORDER = ("kirjaintunnukset", "ratkaisut", "linjaukset", "kaava", "tasot")
+_COUNT_WORDS = {
+    "kirjaintunnukset": ("kirjaintunnus", "kirjaintunnusta"),
+    "ratkaisut": ("ratkaisu", "ratkaisua"),
+    "linjaukset": ("linjaus", "linjausta"),
+    "tasot": ("taso", "tasoa"),
+}
+
+
+def settings_file_path(path: Path | str) -> Path:
+    """The file of *Vie asetukset…*: ``.yaml`` is added unless the name has it (or ``.yml``)."""
+    path = Path(path)
+    return path if path.suffix.lower() in SETTINGS_SUFFIXES else path.with_name(path.name + ".yaml")
+
+
+def existing_settings_file(path: Path | str) -> Path | None:
+    """The file exists already: ask before replacing it (the view's question)."""
+    path = settings_file_path(path)
+    return path if path.exists() else None
+
+
+def write_settings(path: Path | str, text: str, *, overwrite: bool = False) -> Path:
+    """Write the settings file; an existing file is never replaced without ``overwrite``."""
+    path = settings_file_path(path)
+    if path.exists() and not overwrite:
+        raise PlanError(f"Tiedosto {path} on jo olemassa: sitä ei korvata kysymättä.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _relative(path_text: str, base: Path) -> str:
+    """A file path relative to the settings file (as ``kma kaava`` reads it); a source that is no
+    file path (e.g. a database) as such."""
+    path = Path(path_text)
+    if not path.is_absolute():
+        return path_text
+    try:
+        return Path(os.path.relpath(path.resolve(), base)).as_posix()
+    except ValueError:  # another drive (Windows)
+        return path.as_posix()
+
+
+def _boundary_item(source: BoundarySource, base: Path) -> dict[str, Any]:
+    item: dict[str, Any] = {"tiedosto": _relative(source.path, base)}
+    for key, value in (
+        ("taso", source.layer),
+        ("nimikentta", source.name_field),
+        ("numerokentta", source.number_field),
+    ):
+        if value:
+            item[key] = value
+    return item
+
+
+def _layer_item(source: LayerSource, base: Path) -> dict[str, Any]:
+    item: dict[str, Any] = {"tiedosto": _relative(source.path, base)}
+    for key, value in (
+        ("taso", source.layer),
+        ("kohdetyyppi", source.feature_type),
+        ("otsikkokentta", source.title_field),
+        ("tekstikentta", source.text_field),
+        ("kirjaintunnuskentta", source.letter_code_field),
+        ("nimikentta", source.name_field),
+        ("kuvauskentta", source.description_field),
+    ):
+        if value:
+            item[key] = value
+    return item
+
+
+def settings_to_yaml(
+    settings: PlanSettings,
+    decisions: list[Decision],
+    overrides: dict[str, str],
+    path: Path | str,
+    *,
+    project: ConversionProject | None = None,
+) -> str:
+    """The present choices in the YAML of ``kma kaava``: the layers and fields, ``kaava``,
+    ``ratkaisut`` (also K16), ``linjaukset`` and ``kirjaintunnukset`` with the titles as written
+    (from the settings or, for an opened project, from its groups). Paths are relative to
+    ``path``. No keys or anything secret: the settings hold none."""
+    from datetime import date
+
+    from kaavamaaraysavustaja import __version__
+    from kaavamaaraysavustaja.core import decisions as decision_log
+
+    base = settings_file_path(path).resolve().parent
+    sections: list[dict[str, Any]] = [{"versio": 1}]
+    if settings.source.boundary is not None:
+        sections.append({"aluerajaus": _boundary_item(settings.source.boundary, base)})
+    if settings.source.layers:
+        sections.append({"kohdetasot": [_layer_item(s, base) for s in settings.source.layers]})
+    plan_values = {
+        k: settings.plan[k]
+        for k in PLAN_FIELD_ORDER
+        if k in settings.plan and settings.plan[k] not in (None, "")
+    }
+    if plan_values:
+        sections.append({"kaava": plan_values})
+    if overrides:
+        sections.append({"linjaukset": dict(overrides)})
+    if decisions:
+        sections.append({"ratkaisut": [decision_log.decision_item(d) for d in decisions]})
+    if settings.letter_codes:
+        names = {fold_key(u.heading): u.heading for u in (project.units if project else []) if u.heading}
+        names.update(settings.headings)
+        sections.append(
+            {"kirjaintunnukset": {names.get(k) or k: v for k, v in settings.letter_codes.items()}}
+        )
+    header = [
+        "# Kaavamääräysavustajan kaavan asetukset: kma kaava -komennon asetustiedosto (ADR-0025).",
+        f"# Viety kaavan näkymästä (Vie asetukset…) Kaavamääräysavustajan versiolla {__version__}, "
+        f"{date.today():%d.%m.%Y}.",
+        "# Polut ovat suhteessa tähän tiedostoon. Tiedostossa ei ole API-avaimia eikä muuta salaista.",
+        "# Viennin koordinaattijärjestelmää (srid) ja tuloskansiota (ulos) ei viedä: kma kaava käyttää",
+        "# lähdetasojen järjestelmää ja QGIS vaiheen 5 Vienti valintaa.",
+        "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai kaavan näkymässä Tuo asetukset…",
+    ]
+    body = [
+        yaml.safe_dump(
+            section, allow_unicode=True, sort_keys=False, width=1_000_000, default_flow_style=False
+        )
+        for section in sections
+    ]
+    return "\n".join(header) + "\n\n" + "\n".join(body)
+
+
+@dataclass(frozen=True)
+class ImportPart:
+    """A check box of *Tuo asetukset…*: a part of the file."""
+
+    key: str  # one of SETTINGS_PARTS
+    label: str
+    count: int  # items in the file (kaava: fields)
+    text: str  # e.g. "7 kirjaintunnusta", "4 tasoa ja aluerajaus"
+    available: bool  # in the file
+
+
+@dataclass
+class ImportNotice:
+    """What the import took and what it did not (conflicts keep the user's choice)."""
+
+    taken: dict[str, int] = field(default_factory=dict)  # part → items taken
+    boundary: bool = False  # the boundary layer was taken
+    conflicts: list[str] = field(default_factory=list)
+    unknown_headings: list[str] = field(default_factory=list)
+    missing_layers: list[str] = field(default_factory=list)
+    same: int = 0  # already the same in the present choices
+    source: str = ""  # the file name
+
+    @property
+    def text(self) -> str:
+        return _parts_text(self.taken, self.boundary)
+
+    @property
+    def details(self) -> list[str]:
+        """The conflicts, unknown titles and missing layers, one line each (for the log)."""
+        lines = list(self.conflicts)
+        if self.unknown_headings:
+            lines.append(
+                "Kirjaintunnukset otsikoille, joita kaavassa ei ole (vain ehdotuksiksi): "
+                + ", ".join(self.unknown_headings)
+                + "."
+            )
+        if self.missing_layers:
+            lines.append("Tasoja ei löytynyt, joten niitä ei otettu: " + "; ".join(self.missing_layers) + ".")
+        return lines
+
+
+@dataclass
+class ImportSummary:
+    """The summary before importing: the parts, conflicts, unknown titles and missing layers."""
+
+    source: str
+    parts: list[ImportPart]
+    text: str  # e.g. "7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa"
+    conflicts: list[str]
+    unknown_headings: list[str]
+    missing_layers: list[str]
+    notes: list[str]
+
+
+def _count_text(part: str, count: int, boundary: bool = False) -> str:
+    if part == "kaava":
+        return "kaavan tiedot"
+    if part == "tasot" and not count:
+        return "aluerajaus" if boundary else "0 tasoa"
+    one, many = _COUNT_WORDS[part]
+    return f"{count} {one if count == 1 else many}"
+
+
+def _parts_text(counts: dict[str, int], boundary: bool = False) -> str:
+    return ", ".join(_count_text(p, counts[p], boundary) for p in SETTINGS_TEXT_ORDER if p in counts)
+
+
+def settings_parts_text(settings: PlanSettings) -> str:
+    """What a settings file holds, e.g. "7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa"."""
+    return _parts_text(_file_counts(settings), settings.source.boundary is not None)
+
+
+def _file_counts(settings: PlanSettings) -> dict[str, int]:
+    counts = {
+        "tasot": len(settings.source.layers),
+        "kaava": len(settings.plan),
+        "linjaukset": len(settings.overrides),
+        "ratkaisut": len(settings.decisions),
+        "kirjaintunnukset": len(settings.letter_codes),
+    }
+    return {p: counts[p] for p in settings.parts}
+
+
+def _decision_key(decision: Decision) -> tuple:
+    """The question a decision answers: K16 by its group, others by title and letter code."""
+    if decision.kind == MERGE_QUESTION:
+        return (decision.kind, decision.unit_id or decision.question_id.rsplit("-", 1)[0])
+    if decision.heading:
+        return (decision.kind, fold_key(decision.heading), decision.letter_code or "")
+    return (decision.kind, "", "", decision.unit_id or decision.question_id)
+
+
+def _decision_label(decision: Decision) -> str:
+    return f"{' '.join((decision.heading or decision.question_id).split())} ({decision.kind})"
+
+
+def _imported_basis(settings: PlanSettings) -> str:
+    return "tuodut asetukset" + (f" ({settings.imported_from})" if settings.imported_from else "")
+
+
+def merge_settings(
+    current: PlanSettings,
+    imported: PlanSettings,
+    chosen: set[str] | list[str] | tuple[str, ...],
+    *,
+    headings: list[str] | None = None,
+    available: Any = None,
+) -> tuple[PlanSettings, ImportNotice]:
+    """The present settings with the chosen parts of an imported file (a copy; ``current`` is not
+    changed). The user's own letter codes and decisions win a conflict, which is listed. Letter
+    codes of titles not in the plan (``headings``; None = not known yet) are listed and kept only as
+    suggestions. Layers are taken only when found (``available(source)``, by default the file
+    exists). All imported letter codes become suggestions (H3 source b)."""
+    new = copy.deepcopy(current)
+    notice = ImportNotice(source=imported.path.name if imported.path else "")
+    chosen = set(chosen) & set(imported.parts)
+    exists = available or (lambda source: Path(source.path).exists())
+
+    if "tasot" in chosen:
+        boundary = imported.source.boundary
+        if boundary is not None and not exists(boundary):
+            notice.missing_layers.append(boundary.path)
+            boundary = None
+        layers = []
+        for source in imported.source.layers:
+            if exists(source):
+                layers.append(copy.deepcopy(source))
+            else:
+                notice.missing_layers.append(source.path)
+        if boundary is not None or layers:
+            new.source = PlanSource(
+                copy.deepcopy(boundary) if boundary is not None else new.source.boundary,
+                layers or new.source.layers,
+                new.source.plan,
+                new.source.letter_codes,
+            )
+            notice.taken["tasot"], notice.boundary = len(layers), boundary is not None
+
+    if "kaava" in chosen:
+        new.plan.update(imported.plan)
+        notice.taken["kaava"] = len(imported.plan)
+
+    if "linjaukset" in chosen:
+        new.overrides.update(imported.overrides)
+        notice.taken["linjaukset"] = len(imported.overrides)
+
+    if "kirjaintunnukset" in chosen:
+        known = {fold_key(h) for h in headings} if headings is not None else None
+        new.imported_letter_codes = dict(imported.letter_codes)
+        new.imported_from = notice.source
+        taken = 0
+        for key, code in imported.letter_codes.items():
+            title = imported.headings.get(key, key)
+            own = new.letter_codes.get(key)
+            if own == code:
+                notice.same += 1
+            elif own:
+                notice.conflicts.append(
+                    f"Kirjaintunnus {title}: sinun valintasi {own}, tiedostossa {code} (sinun valintasi jää)."
+                )
+            elif known is not None and key not in known:
+                notice.unknown_headings.append(title)
+            else:
+                new.letter_codes[key] = code
+                new.headings[key] = title
+                taken += 1
+        if taken:
+            notice.taken["kirjaintunnukset"] = taken
+
+    if "ratkaisut" in chosen:
+        existing = {_decision_key(d): d for d in new.decisions}
+        taken = 0
+        for decision in imported.decisions:
+            key = _decision_key(decision)
+            own = existing.get(key)
+            if own is None:
+                new.decisions.append(copy.deepcopy(decision))
+                existing[key] = decision
+                taken += 1
+            elif own.option == decision.option:
+                notice.same += 1
+            else:
+                notice.conflicts.append(
+                    f"Ratkaisu {_decision_label(decision)}: sinun valintasi {own.option}, tiedostossa "
+                    f"{decision.option} (sinun valintasi jää)."
+                )
+        if taken:
+            notice.taken["ratkaisut"] = taken
+    return new, notice
+
+
+def import_summary(
+    current: PlanSettings,
+    imported: PlanSettings,
+    *,
+    headings: list[str] | None = None,
+    available: Any = None,
+) -> ImportSummary:
+    """The summary of *Tuo asetukset…* before anything is taken: a check box for each part of the
+    file, and the conflicts, unknown titles and missing layers if every part were taken."""
+    _, notice = merge_settings(current, imported, set(SETTINGS_PARTS), headings=headings, available=available)
+    counts = _file_counts(imported)
+    boundary = imported.source.boundary is not None
+    parts = []
+    for key in SETTINGS_PARTS:
+        count = counts.get(key, 0)
+        text = _count_text(key, count, boundary) if key in counts else "ei tiedostossa"
+        if key == "tasot" and count and boundary:
+            text += " ja aluerajaus"
+        parts.append(ImportPart(key, SETTINGS_PART_LABELS[key], count, text, key in counts))
+    notes = []
+    if headings is None and "kirjaintunnukset" in counts:
+        notes.append(
+            "Kaavan otsikoita ei voi vielä verrata tiedoston otsikoihin: kokoa määräykset ensin, niin "
+            "tuntemattomat otsikot luetellaan."
+        )
+    if any(d.kind == MERGE_QUESTION for d in imported.decisions):
+        notes.append(
+            "Lähes samojen valinnat (K16) koskevat ryhmien tunnisteita (esim. u012), joten ne sopivat vain "
+            "samaan aineistoon."
+        )
+    return ImportSummary(
+        source=imported.path.name if imported.path else "",
+        parts=parts,
+        text=_parts_text(counts, boundary),
+        conflicts=notice.conflicts,
+        unknown_headings=notice.unknown_headings,
+        missing_layers=notice.missing_layers,
+        notes=notes,
+    )
+
+
+def import_status(notice: ImportNotice, project: ConversionProject | None = None) -> str:
+    """The status line after importing: with ``project`` the plan converted with the imported
+    choices, without it the choices wait for the conversion."""
+    if not notice.taken:
+        return "Asetuksia ei tuotu: mitään ei valittu tai kaikki olivat jo käytössä."
+    text = f"Asetukset tuotu: {notice.text}."
+    if notice.conflicts:
+        text += f" Ristiriitoja {len(notice.conflicts)}: omat valintasi jäivät voimaan."
+    if project is None:
+        return (
+            f"{text} Valinnat odottavat muunnosta: ne otetaan käyttöön, kun muunnat kaavan (2 Määräykset → "
+            "Muunna ja tarkista)."
+        )
+    return (
+        f"{text} Muunnos ajettu, kirjaintunnus puuttuu vielä {missing_letter_code_count(project)} ryhmältä."
+    )
+
+
 def _types_and_counts(
     units: list[SourceUnit], features: list[PlanFeature]
 ) -> tuple[dict[str, str], dict[str, int], dict[str, dict[str, list]]]:
@@ -1277,6 +1742,8 @@ def set_letter_codes(settings: PlanSettings, codes: dict[str, str]) -> None:
         key = fold_key(heading)
         if code.strip():
             settings.letter_codes[key] = code.strip()
+            if heading and heading.strip():
+                settings.headings[key] = " ".join(heading.split())
         else:
             settings.letter_codes.pop(key, None)
 
@@ -1377,11 +1844,15 @@ def suggest_letter_code(
     """A suggestion for the letter code of a group, never saved without the user:
 
     a. the code given earlier in this project to the same title (or another group of the title);
-    b. ``imported``: title (folded) → code from imported settings (H4, not yet: a place only);
+    b. ``imported``: title (folded) → code from imported settings (T-28 H4); by default those of
+       *Tuo asetukset…* (``settings.imported_letter_codes``), also when the user's own code won
+       the conflict and is removed later;
     c. an approved conversion of the same title and plan level;
     d. the annex 4 row with the same regulation type and plan level (e.g.
        ``vapaaAjanAsumisenAlue`` → RA).
     """
+    if imported is None:
+        imported = settings.imported_letter_codes
     key = fold_key(unit.heading)
     if not key or unit.proposal is None:
         return None
@@ -1398,7 +1869,7 @@ def suggest_letter_code(
                 code, "projekti", f"saman otsikon ryhmällä {other.id} tässä projektissa"
             )
     if imported and imported.get(key):
-        return LetterCodeSuggestion(imported[key], "asetukset", "tuodut asetukset")
+        return LetterCodeSuggestion(imported[key], "asetukset", _imported_basis(settings))
     plan_level = project.meta.plan_level or "yleiskaava"
     approved = _approved_letter_code(kb, unit.heading or "", plan_level)
     if approved is not None:
@@ -1486,6 +1957,10 @@ def letter_code_view(
             basis += " Liite 4 on vain ehdotusten lähde."
     elif code:
         basis = "Muuta tunnusta ja paina Tallenna."
+        other = (imported if imported is not None else settings.imported_letter_codes).get(key)
+        if other and other != code:
+            where = f" ({settings.imported_from})" if settings.imported_from else ""
+            basis += f" Tuoduissa asetuksissa{where} tunnus on {other}."
     else:
         basis = "Ehdotusta ei löytynyt: kirjoita tunnus (esim. A/V) ja paina Tallenna."
     if not missing and not code:

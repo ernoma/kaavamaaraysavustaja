@@ -320,7 +320,8 @@ tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projekt
   tilarivi kertoo tuloksen, esim. "Kirjaintunnus tallennettu: LOMA-ASUNTOALUE → RA. Muunnos
   ajettu, kirjaintunnus puuttuu vielä 4 ryhmältä."
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
-  annettu tunnus, (2) tuodut asetukset (tulossa, H4), (3) hyväksytyt muunnokset ja
+  annettu tunnus, (2) tuodut asetukset (*Tuo asetukset…*, peruste esim. "tuodut asetukset
+  (kaava_asetukset.yaml)"; alla), (3) hyväksytyt muunnokset ja
   (4) vakiomääräysluettelon (liite 4) rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
   vapaa-ajan asumisen alue → RA). Sekoittuneen alueen ehdotus on sen pääkäyttötarkoitusten
   liitteen 4 tunnukset järjestyksessä kauttaviivalla yhdistettyinä (esim. *Asumisen ja
@@ -336,6 +337,40 @@ tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projekt
 
 Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
+
+### Asetukset tiedostosta (Tuo asetukset… ja Vie asetukset…)
+
+Kaavan näkymän (*Kaava aineistosta*) yläreunassa, vaiheiden yläpuolella, on kaksi painiketta.
+Asetustiedosto on sama YAML, jota komento `kma kaava` lukee (esim.
+`tests/data/kaava_asetukset.yaml`).
+
+- **Vie asetukset…** kirjoittaa nykyiset valinnat tiedostoon: tasot ja kentät, kaavan tiedot,
+  linjausvalinnat, ratkaisut (myös lähes samojen valinnat) ja kirjaintunnukset alkuperäisillä
+  otsikoilla. Tasojen polut ovat suhteessa tiedostoon. Jos tiedosto on jo olemassa, avustaja
+  kysyy ennen kuin korvaa sen. Tilarivi kertoo, mitä vietiin, esim. "Asetukset viety:
+  kaava_asetukset.yaml (7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa)". Viennin
+  koordinaattijärjestelmää ja vientikansiota ei viedä: `kma kaava` käyttää lähdetasojen
+  järjestelmää, ja QGISissa järjestelmä valitaan vaiheessa *5 Vienti*. Tiedostossa ei ole
+  API-avaimia.
+- **Tuo asetukset…** lukee tiedoston ja näyttää yhteenvedon, jossa on rasti jokaiselle osalle
+  (tasot, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset). Tiedostossa voi olla myös vain
+  osa, esim. pelkät kirjaintunnukset toisesta kaavasta. Poista rasti osista, joita et halua, ja
+  paina **Ota käyttöön**.
+  - Tuonti **ei korvaa omia valintojasi**. Jos olet jo antanut samalle otsikolle toisen
+    kirjaintunnuksen tai ratkaisun, omasi jää. Ristiriidat luetellaan, ja tiedoston tunnus näkyy
+    Ehdotus-välilehdellä ("Tuoduissa asetuksissa (tiedosto) tunnus on …").
+  - Kirjaintunnukset otsikoille, joita kaavassa ei ole, luetellaan tiedoksi. Niitä ei tallenneta,
+    mutta ne ovat ehdotuksia, jos otsikko tulee myöhemmin.
+  - Tasot otetaan vain, jos ne löytyvät (tiedosto tai projektin taso). Puuttuva taso lisätään
+    kartalle tiedostostaan.
+  - Lähes samojen valinnat koskevat ryhmien tunnisteita, joten ne sopivat vain samaan
+    aineistoon.
+  - Jos kaava on jo muunnettu, muunnos ajetaan heti uudelleen, ja tilarivi kertoo tuloksen, esim.
+    "Asetukset tuotu: 7 kirjaintunnusta, 10 ratkaisua. Muunnos ajettu, kirjaintunnus puuttuu
+    vielä 0 ryhmältä." Muuten valinnat odottavat muunnosta (*2 Määräykset → Muunna ja
+    tarkista*).
+
+Viety tiedosto toimii myös komentorivillä: `kma kaava <tiedosto> --ulos <kansio>`.
 
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 

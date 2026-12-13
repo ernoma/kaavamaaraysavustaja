@@ -70,6 +70,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-29 | **Rakennetun ympäristön pääsanaston lisenssi**: tarkista sanastot.suomi.fi:stä sanaston *Rakennetun ympäristön pääsanasto* (`https://iri.suomi.fi/terminology/rakymp/`) käyttöehdot (esim. CC BY 4.0) ja kirjaa ne tähän. Vasta sitten sanaston JSON-LD-vienti (tallennettu 12.12.2026 kansioon `kaavamaaraysavustaja_testailua`) voidaan lisätä julkiseen säilöön hakusanojen lähteeksi. | vaihe 4 (palaute T-28, H1) | tehty 12.12.2026: Yhteentoimivuusalustan sisältöjä saa ladata omaan käyttöön ilman käyttöoikeuksien hakemista; säilöön vain hakuun tarvittavat termit lähdeviitteineen | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1 |
 | T-30 | **Kokeile yhtä tallennuspainiketta (H2)** versiolla 0.7.3: ratkaise tulkintakysymyksiä tekstimuunnoksessa ja kaavan näkymässä painikkeella *Tallenna ratkaisu* (myös vaihtoehdolla *Valitsen kaavamääräyslajin itse*). Kirjaa, onko tilarivi selvä ja siirtyykö kortti oikeaan seuraavaan kysymykseen. | vaihe 4 (palaute T-28, H2) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H2; käyttöohje luku 7 |
 | T-31 | **Kokeile puuttuvaa kirjaintunnusta (H3)** versiolla 0.7.5 kaavan näkymässä ilman asetustiedoston tunnuksia: yhteenvedon *Anna puuttuvat kirjaintunnukset (N)*, Ehdotus-välilehden korostettu rivi ja ehdotus perusteineen, *Tallenna*, taulukon *Käytä ehdotuksia* ja Muokkaa-välilehden tunnus. Kirjaa, ovatko ehdotukset (esim. liitteen 4 rivi) oikeita ja onko selvää, että tunnus koskee kaikkia saman otsikon ryhmiä. | vaihe 4 (palaute T-28, H3) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H3; käyttöohje luku 7, *Kirjaintunnukset kaavan näkymässä* |
+| T-32 | **Kokeile asetusten vientiä ja tuontia (H4)** versiolla 0.7.6 (ohje alla): vie testikaavan asetukset, tuo ne tyhjään näkymään rasteilla, tuo pelkät kirjaintunnukset toiseen kaavaan (ristiriita ja tuntematon otsikko) ja aja viety tiedosto `kma kaava` -komennolla. Kirjaa, onko yhteenveto selvä ja jäävätkö omat valinnat voimaan. | vaihe 4 (palaute T-28, H4) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H4; käyttöohje luku 7, *Asetukset tiedostosta* |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -103,6 +104,44 @@ maakuntakaavan kokeiluja ei pyydetä.
    kansioon, jolloin avustaja kysyy ennen kuin se korvaa tiedostoja; avaimet pysyvät samoina.
 10. Kirjaa havainnot. Vietyä `.ryhti.json`-tiedostoa voi käyttää Arhon latautumistestissä
     T-27.
+
+### T-32: asetusten vienti ja tuonti (H4)
+
+1. Päivitä lisäosa versioon 0.7.6 ja käynnistä QGIS uudelleen. Lisää testiaineiston viisi
+   GeoPackagea projektiin (kuten T-28:n kohdassa 2).
+2. **Vie testikaavasta**: tee kaava kuten T-28:n kohdissa 3–7 (tai paina **Tuo asetukset…** ja
+   valitse `tests\data\kaava_asetukset.yaml`). Paina **Vie asetukset…** ja tallenna esim.
+   `kaava_asetukset_viety.yaml` eri kansioon kuin aineisto. Tilarivi kertoo, mitä vietiin.
+   Avaa tiedosto tekstieditorissa: polut ovat suhteessa tiedostoon ja kirjaintunnukset
+   alkuperäisillä otsikoilla. Vie uudelleen samalla nimellä: avustaja kysyy ennen korvaamista.
+3. **Tuo tyhjään näkymään**: paina työkalupalkin **Resetoi lomake**. Paina **Tuo
+   asetukset…** ja valitse viety tiedosto. Tarkista yhteenveto (esim. "7 kirjaintunnusta,
+   10 ratkaisua, kaavan tiedot, 4 tasoa"). Poista ensin rasti kohdasta *Kirjaintunnukset* ja
+   paina **Ota käyttöön**: tasot, kaavan tiedot ja ratkaisut täyttyvät, ja tila kertoo, että
+   valinnat odottavat muunnosta. Kokoa ja muunna kaava. Tuo sitten sama tiedosto uudelleen pelkin
+   kirjaintunnuksin: muunnos ajetaan heti, ja kirjaintunnus puuttuu 0 ryhmältä.
+4. **Pelkät kirjaintunnukset toiseen tilaan**: tee tekstieditorissa tiedosto, jossa on vain
+   kirjaintunnukset, esim.
+
+   ```yaml
+   kirjaintunnukset:
+     ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE: A/V-x
+     KESÄMÖKKIALUE: RM
+   ```
+
+   Tuo se kaavaan, jossa sekoittuneella alueella on jo tunnus A/V. Yhteenveto kertoo
+   ristiriidan (omasi jää) ja otsikon, jota kaavassa ei ole. Ehdotus-välilehdellä ryhmän
+   kirjaintunnusrivillä lukee "Tuoduissa asetuksissa (…) tunnus on A/V-x."
+5. **Komentorivi**: aja viety tiedosto komennolla
+
+   ```powershell
+   .\.venv\Scripts\kma kaava <polku>\kaava_asetukset_viety.yaml --ulos work\kaava_viety
+   ```
+
+   Ryhmien ja kirjaintunnusten pitää olla samat kuin QGISissa. Koordinaattijärjestelmä on
+   lähdetasojen (3878), koska komentorivi ei muunna koordinaatteja.
+6. Kirjaa havainnot: oliko yhteenveto selvä, jäivätkö omat valinnat voimaan ja puuttuiko
+   tiedostosta jotain.
 
 ## Vaihe 5 (kaavoittajien kanssa)
 

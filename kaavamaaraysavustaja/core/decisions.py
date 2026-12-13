@@ -93,6 +93,31 @@ def parse_decisions(items: list[dict[str, Any]] | None) -> list[Decision]:
     return decisions
 
 
+def decision_item(decision: Decision) -> dict[str, Any]:
+    """A decision as an item of ``ratkaisut`` (:func:`parse_decisions` reads it back). A unit is
+    identified by its title and letter code, as in a settings file written by hand, so that the
+    decision applies to the same title in another plan; K16 (near-same texts) and a unit without
+    a title by the unit id."""
+    item: dict[str, Any] = {}
+    if (decision.kind == "K16" or not decision.heading) and decision.unit_id:
+        item["kysymys"] = f"{decision.unit_id}-{decision.kind}"
+    item["tyyppi"] = decision.kind
+    if decision.heading:
+        item["otsikko"] = decision.heading
+    if decision.letter_code:
+        item["tunnus"] = decision.letter_code
+    item["valinta"] = decision.option
+    if decision.scope != "merkinta":
+        item["laajuus"] = decision.scope
+    if decision.basis:
+        item["perustelu"] = decision.basis
+    if decision.by:
+        item["ratkaisija"] = decision.by
+    if decision.at:
+        item["aika"] = decision.at
+    return item
+
+
 def merge_decisions(older: list[Decision], newer: list[Decision]) -> list[Decision]:
     """Newer answers replace older ones for the same unit and question type."""
 

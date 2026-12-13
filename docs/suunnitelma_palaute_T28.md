@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), H4 toteutettu (13.12.2026, versio 0.7.6), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -248,7 +248,31 @@ Tallennus noudattaa H2:n sääntöä `workflow.rerun_after_decision(RunSettings)
 
 ## H4 Kirjaintunnukset ja muut valinnat tiedostosta
 
-### Nykytila
+**Tila: toteutettu 13.12.2026 (versio 0.7.6).** Ytimessä `core/plan.py`:
+- `settings_to_yaml`: kirjoittaa `kma kaava` -muodon. Kirjaintunnukset tallentuvat
+  alkuperäisillä otsikoilla (`PlanSettings.headings`, avatussa projektissa ryhmien otsikot).
+  Ratkaisut kirjoittaa `decisions.decision_item`: otsikko ja tunnus, K16 ryhmän tunnisteella.
+- `settings_from_yaml`: lukee myös osittaisen tiedoston. `load_settings` vaatii tasot edelleen.
+- `import_summary` ja `merge_settings` → `ImportNotice`, sekä `import_status`.
+- `write_settings` ja `existing_settings_file`: tiedostoa ei korvata ilman lupaa.
+
+Testit: `tests/unit/test_plan_settings_file.py` ja savutestin osa H4. Tuodut kirjaintunnukset
+ovat H3:n lähde b (`PlanSettings.imported_letter_codes`, peruste "tuodut asetukset
+(<tiedosto>)"). Ristiriidassa käyttäjän tunnus jää, ja Ehdotus-välilehti kertoo tiedoston
+tunnuksen.
+
+Rajaukset:
+- Viennin koordinaattijärjestelmää (`srid`) ja tuloskansiota (`ulos`) ei viedä, koska
+  `kma kaava` käyttää lähdetasojen järjestelmää. Muuten QGISista viety tiedosto antaisi
+  komentorivillä väärän koordinaattijärjestelmän tiedon, koska geometriat ovat lähdetason
+  järjestelmässä.
+- K16-valinnat sopivat vain samaan aineistoon.
+- Projektin muoto ei muuttunut.
+
+Työkalurivillä ovat nyt vain *Tuo asetukset…* ja *Vie asetukset…*. Projektin tallennus ja
+avaus siirtyvät sinne H6:ssa.
+
+### Nykytila (ennen toteutusta)
 
 - `tests/data/kaava_asetukset.yaml` on `kma kaava` -komennon asetustiedosto. Siinä ovat
   tasot, kentät, kaavan tiedot, ratkaisut (`ratkaisut`) ja kirjaintunnukset
@@ -275,8 +299,10 @@ Tallennus noudattaa H2:n sääntöä `workflow.rerun_after_decision(RunSettings)
   ja testataan edestakaisin: QGISissa viety tiedosto toimii `kma kaava` -komennossa ja
   päinvastoin.
 - Vastaus kysymykseen "pystyykö kirjaintunnukset tallentamaan `kaava_asetukset.yaml`:iin
-  helposti": **nyt ei QGISista**, vain käsin tekstieditorilla. Tämän muutoksen jälkeen se
-  onnistuu painikkeella *Vie asetukset…*.
+  helposti": ennen tätä muutosta **ei QGISista**, vain käsin tekstieditorilla. **Nyt (0.7.6)
+  kyllä**: *Vie asetukset…* kirjoittaa kaavan kirjaintunnukset (ja muut valinnat)
+  alkuperäisillä otsikoilla samaan muotoon kuin `kaava_asetukset.yaml`. *Tuo asetukset…*
+  lukee myös tiedoston, jossa on pelkät kirjaintunnukset.
 
 ---
 
