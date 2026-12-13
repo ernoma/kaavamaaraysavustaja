@@ -185,6 +185,10 @@ maakuntakaavan kokeiluja ei pyydetä.
 | # | Tehtävä | Milloin | Tila | Ohje / tulos |
 |---|---|---|---|---|
 | T-14 | Arho-kirjaston latautumistesti. | vaihe 6 | odottaa | [vaihe1_raportti.md](vaihe1_raportti.md) luku 5 |
+| T-34 | **Päätä kaavakohdepohjien kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): sijainti telakassa, ryhmien muokkaus pohjassa, ladattujen ryhmien käsittely, tuntemattomien kenttien säilytys, virheellisten pohjien tallennus, maanalaisuuden oletus, pohjat muunnoksesta, nimeäminen, rekisteröinti Arhoon ja aloitusajankohta. | ennen osaa 5A | avoin | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 11 |
+| T-35 | **Syke-koe: kaksi pääkäyttötarkoituksen ryhmää samalla aluevarauksella.** Tekoäly valmistelee synteettisen kaavan ja ajon; tarvitset Syken avaimen (`RYHTI_API_KEY`). Tulos ja päivä kirjataan, ja sen mukaan päätetään pohjasääntö. | osa 5C | odottaa (osa 5A) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 4 |
+| T-36 | **Kaavakohdepohjakirjaston latautumistesti Arhossa**: lisää avustajan tallentama kirjasto Arhon *Hallitse kirjastoja* → *Kaavakohdepohjat* -dialogissa, piirrä kohde kustakin kohdetyypistä *Uusi kaavakohde* -telakan pohjalla ja tarkista ryhmät. Tallenna lisäksi Arhossa yksi kohde kirjastoon ja avaa kirjasto avustajassa (edestakainen kierros). | osa 5C / vaihe 6 | odottaa (osa 5A) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luvut 2 ja 8 |
+| T-37 | **Kokeile *Kaavakohdepohjat*-välilehteä** QGISissa: pohjat testikaavan muunnoksesta, yhdistelmäpohja, tallennus, uudelleenavaus ja tarkistus. Kirjaa epäselvät kohdat. | osa 5B | odottaa (osa 5B) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 5 |
 
 ## Tehdyt ja rajatut (vaihe 0)
 
