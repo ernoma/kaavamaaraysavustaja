@@ -67,6 +67,14 @@ Otsikkoa täsmälleen vastaava synonyymi menee läheisen edelle (*loma-asunto* e
 *loma-asutus*). Käyttäjän palautteesta tuloslista tulee näkyviin, kun hakukenttään
 kirjoitetaan: sivu vierittyy niin, että kenttä ja sen alla oleva lista näkyvät.
 
+**Jatko 13.12.2026 (versio 0.8.5):** käyttäjän palautteen mukaan hakutuloksissa näkyvät osuman
+alakoodit koodiston hierarkiasta (`parent`) sisennettyinä osuman alla, kaikilla tasoilla
+(`search.narrower_codes`, `search.with_narrower`). Kuvauksesta tai ruotsinkielisestä nimestä
+löytyneen osuman alakoodeja ei näytetä. Otsikon perusteella tehtyihin ehdotuksiin alakoodeja ei
+lisätä, koska esim. erityisalueella on noin 20 alakoodia ja viisi ehdotusta hukkuisivat niiden
+alle. Kysymys liittyvistä kaavamääräyslajeista (esim. *elinkeinojen alue* → *palvelujen alue*)
+on kaavoittajille (T-42).
+
 ### Nykytila (ennen toteutusta)
 
 - Ehdotus-välilehden kysymyskortin (K5) haku on Qt:n yhdistelmäruutu.

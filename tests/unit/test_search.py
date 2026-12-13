@@ -181,6 +181,42 @@ def test_result_rows_with_query_and_no_hits(kb_terms):
     assert len(rows) == 1 and rows[0].header and rows[0].title.startswith("Ei osumia.")
 
 
+def test_search_shows_narrower_codes_under_the_hit(kb):
+    """Palaute 13.12.2026: keskuspuisto shows virkistysalue and the codes under it, indented;
+    työpaikka shows palvelujenAlue under työpaikkojen alue (code list hierarchy)."""
+    from kaavamaaraysavustaja.core import editor
+
+    choices = editor.code_choices(kb, YK)
+    rows = search.result_rows(kb, YK, "keskuspuisto", choices)
+    assert rows[1].value == "virkistysalue" and rows[1].depth == 0
+    narrower = {r.value: r for r in rows[2:]}
+    assert {"lahivirkistysalue", "puisto", "uimaranta"} <= set(narrower)
+    assert narrower["puisto"].reason == "alakoodi: Virkistysalue" and narrower["puisto"].depth == 1
+    assert narrower["puisto"].text.startswith("    ↳ Puisto")
+    assert narrower["ulkoiluTaiVirkistysReitti"].depth == 2
+    assert rows[0].title == f"Hakutulokset ({len(rows) - 1})"
+    values_ = [r.value for r in search.result_rows(kb, YK, "työpaikka", choices)]
+    assert values_.index("tyopaikkojenAlue") < values_.index("palvelujenAlue")
+    assert len(values_) == len(set(values_))  # each code once
+
+
+def test_suggestions_without_narrower_codes(kb):
+    from kaavamaaraysavustaja.core import editor
+
+    choices = editor.code_choices(kb, YK)
+    rows = search.result_rows(kb, YK, "", choices, heading="KESKUSPUISTOVERKOSTO")
+    first_browse = next(i for i in range(1, len(rows)) if rows[i].header)
+    assert all(r.depth == 0 for r in rows[:first_browse])
+
+
+def test_description_hit_brings_no_narrower_codes(kb):
+    hits = [h for h in search.search_codes(kb, YK, "virkistys") if h.value == "virkistysalue"]
+    loose = [search.Hit(hits[0].code, 30, "kuvaus")]
+    assert search.with_narrower(kb, loose, {c.value: c for c in search.allowed_codes(kb, YK)}) == [
+        ("virkistysalue", "kuvaus", 0)
+    ]
+
+
 def test_result_rows_keep_muokkaa_groups(kb):
     from kaavamaaraysavustaja.core import editor
 

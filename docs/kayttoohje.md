@@ -286,6 +286,10 @@ Mitä sinun pitää tehdä:
    "loma". Jokaisen tuloksen alla lukee osuman syy (esim. *synonyymi: loma-asunto (Rakennetun
    ympäristön pääsanasto)* tai *liite 4: RA*) ja kuvauksen alku; koko kuvaus on vihjeenä.
    Kun kirjoitat hakukenttään, sivu vierittyy niin, että tuloslista näkyy kentän alla.
+   Hakutuloksissa osuman alakoodit (kansallisen koodiston hierarkia) näkyvät sisennettyinä
+   sen alla, esim. "keskuspuisto": *Virkistysalue* ja sen alla *Lähivirkistysalue*, *Puisto*,
+   *Uimaranta* jne. Kuvauksesta löytyneen osuman alakoodeja ei näytetä, eikä alakoodeja näytetä
+   otsikon perusteella tehdyissä ehdotuksissa.
    Valitse rivi (koodin tiedot näkyvät alla) ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
    vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,

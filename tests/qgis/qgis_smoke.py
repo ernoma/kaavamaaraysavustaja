@@ -245,6 +245,10 @@ def own_code(dock, code: str) -> None:
         rows[1][0] == "virkistysalue" and "synonyymi: keskuspuisto (hakusanasto)" in rows[1][1],
         "haku keskuspuisto: oma hakusanasto",
     )
+    check(
+        any(code == "puisto" and text.startswith("    ↳ Puisto") for code, text in rows),
+        "haku keskuspuisto: alakoodit sisennettyinä virkistysalueen alla",
+    )
     rows = type_search(dock.code_search, "xyzzy")
     check(len(rows) == 1 and rows[0][0] is None and rows[0][1].startswith("Ei osumia"), "ei osumia")
     type_search(dock.code_search, "")

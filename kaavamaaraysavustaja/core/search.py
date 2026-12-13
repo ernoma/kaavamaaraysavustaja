@@ -314,6 +314,7 @@ class ResultRow:
     reason: str = ""
     summary: str = ""  # the beginning of the description; the whole one is the tooltip
     description: str = ""
+    depth: int = 0  # a narrower code under a hit or a suggestion: 1, 2 …
 
     @property
     def header(self) -> bool:
@@ -321,9 +322,12 @@ class ResultRow:
 
     @property
     def text(self) -> str:
-        """Plain list text: the name, then the reason and the beginning of the description."""
+        """Plain list text: the name, then the reason and the beginning of the description.
+        A narrower code is indented under its broader one."""
+        indent = "    " * self.depth
         second = " · ".join(t for t in (self.reason, self.summary) if t)
-        return self.title + (f"\n    {second}" if second else "")
+        title = f"{indent}↳ {self.title}" if self.depth else self.title
+        return title + (f"\n{indent}    {second}" if second else "")
 
 
 SUMMARY_LENGTH = 90
@@ -338,6 +342,55 @@ def summary(description: str, limit: int = SUMMARY_LENGTH) -> str:
             text = text[len(opening) :]
             break
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
+
+
+def narrower_codes(kb: KnowledgeBase, value: str, values: Iterable[str]) -> list[tuple[str, int]]:
+    """The narrower codes of a code in the national code list (``parent``), all levels, among
+    ``values`` and in their order: ``[(value, depth)]``. ``virkistysalue`` → lähivirkistysalue,
+    uimaranta, puisto …; ``tyopaikkojenAlue`` → toimitilojenAlue → palvelujenAlue …"""
+    order = list(values)
+    children: dict[str, list[str]] = {}
+    for candidate in order:
+        code = kb.code(REGULATION_TYPE, candidate)
+        if code is not None and code.parent:
+            children.setdefault(code.parent, []).append(candidate)
+    out: list[tuple[str, int]] = []
+
+    def walk(parent: str, depth: int) -> None:
+        for child in children.get(parent, []):
+            if all(child != v for v, _ in out) and child != value:
+                out.append((child, depth))
+                walk(child, depth + 1)
+
+    walk(value, 1)
+    return out
+
+
+# A hit found only in the description or the Swedish name is too loose to bring its narrower
+# codes along.
+NO_NARROWER = ("kuvaus", "ruotsiksi")
+
+
+def with_narrower(kb: KnowledgeBase, hits: list[Hit], choices: dict[str, Any]) -> list[tuple[str, str, int]]:
+    """The hits in order, each followed by its narrower codes (palaute 13.12.2026: the search
+    keskuspuisto shows virkistysalue and the codes under it). ``[(value, reason, depth)]``; a
+    code is listed once, at its first place."""
+    out: list[tuple[str, str, int]] = []
+    listed: set[str] = set()
+    for hit in hits:
+        if hit.value in listed:
+            continue
+        out.append((hit.value, hit.reason, 0))
+        listed.add(hit.value)
+        if hit.reason.startswith(NO_NARROWER):
+            continue
+        for value, depth in narrower_codes(kb, hit.value, choices):
+            if value not in listed:
+                parent = kb.code(REGULATION_TYPE, value).parent
+                parent_name = getattr(kb.code(REGULATION_TYPE, parent), "name", {}).get("fi") or parent
+                out.append((value, f"alakoodi: {parent_name}", depth))
+                listed.add(value)
+    return out
 
 
 def result_rows(
@@ -357,20 +410,23 @@ def result_rows(
     the heading (K5), then every code to browse as before."""
     by_value = {c.value: c for c in choices}
 
-    def row(value: str, reason: str = "") -> ResultRow:
+    def row(value: str, reason: str = "", depth: int = 0) -> ResultRow:
         choice = by_value[value]
-        return ResultRow(choice.label, value, reason, summary(choice.description), choice.description)
+        return ResultRow(choice.label, value, reason, summary(choice.description), choice.description, depth)
 
     if fold(query):
         hits = search_codes(kb, plan_level, query, values=list(by_value), limit=SEARCH_LIMIT)
         if not hits:
             return [ResultRow("Ei osumia. Kokeile sanan alkua, toista sanaa tai kirjaintunnusta (esim. RA).")]
-        return [ResultRow(f"Hakutulokset ({len(hits)})"), *(row(h.value, h.reason) for h in hits)]
+        found = with_narrower(kb, hits, by_value)
+        return [ResultRow(f"Hakutulokset ({len(found)})"), *(row(*f) for f in found)]
     rows: list[ResultRow] = []
     if heading:
         suggestions = suggest_codes(kb, plan_level, heading, values=list(by_value))
         if suggestions:
             rows.append(ResultRow(f"Ehdotukset otsikon perusteella ({heading})"))
+            # no narrower codes here: erityisalue alone has some twenty, and the five
+            # suggestions would be lost among them; the search shows them
             rows.extend(row(h.value, h.reason) for h in suggestions)
     group: str | None = None
     for choice in choices:
