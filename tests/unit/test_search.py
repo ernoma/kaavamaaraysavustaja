@@ -82,6 +82,7 @@ def test_annex_4_letter_code(kb):
 
 
 def test_name_word_inflection_swedish_and_description(kb):
+    kb = replace(kb, search_terms={})  # without synonyms (YSO has työpaikka as such)
     reasons = {h.value: h.reason for h in search.search_codes(kb, YK, "asumisen")}
     assert reasons["asumisenAlue"] == "nimen sana"
     assert search.search_codes(kb, YK, "työpaikka")[0].value == "tyopaikkojenAlue"

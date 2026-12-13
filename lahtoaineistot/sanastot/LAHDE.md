@@ -33,4 +33,5 @@ Käyttäjä tarkisti ehdotuksen muutoksitta 13.12.2026 (T-38).
 Ehdotus tehtiin komennolla `python tools/link_terms.py yso` (96 koodia, 273 käsitettä).
 CC BY 4.0 sallii julkaisun säilössä, kun lähde mainitaan; jokaisella käsitteellä on URI.
 Kuten pääsanastossa, käyttäjä tarkistaa ehdotuksen kerran ja merkitsee `tarkistettu`-päivän;
-vasta sitten termit tulevat hakuun.
+vasta sitten termit tulevat hakuun. Käyttäjä tarkisti ehdotuksen 13.12.2026 (T-39) ja tyhjensi
+kahden koodin käsitteet (`kasitteet: []`).

@@ -48,7 +48,13 @@ Poikkeamat suunnitelmasta:
   kaltaisella aineistolla.
 - **YSO-työkalun ajoi käyttäjä:** tekoälyn verkkohaku Fintoon estettiin. Käyttäjä ajoi työkalun
   onnistuneesti 13.12.2026 (96 koodia, 273 käsitettä) ja tarkisti lisenssin (CC BY 4.0).
-  Kytkennän tarkistus on kesken (T-39).
+  Käyttäjä tarkisti kytkennän samana päivänä (T-39), ja se on käytössä versiosta 0.8.3
+  (TP-2026.12-6).
+- **Tunnettu puute YSO-ehdotuksissa:** `link_terms.py yso` ottaa käsitteen alakäsitteet
+  synonyymeiksi. Kun osuma tulee alakäsitteestä (esim. *hautausmaat*), koodiin kytkeytyy koko
+  yläkäsite (*erityisalueet*) sisaruksineen, joten haku "kaatopaikka" löytää myös hautausmaan ja
+  maisemanhoitoalueen. Korjaus vaatii työkalun muutoksen, uuden ajon (`--korvaa`) ja uuden
+  tarkistuksen.
 
 Mittari (testikaavan kymmenen K5-otsikkoa):
 - pääsanaston ja YSOn kanssa 10/10 viiden ensimmäisen ehdotuksen joukossa;

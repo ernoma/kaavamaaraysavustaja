@@ -11,8 +11,8 @@ sanasto:
   lisenssi: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/ (tarkistettu Finton sivulta 13.12.2026,
     T-39)
   haettu: '2026-12-13'
-tarkistettu: null
-tarkistaja: null
+tarkistettu: '2026-12-13'
+tarkistaja: paikkatietoasiantuntija
 koodit:
   alikulku:
     nimi: Alikulku
@@ -107,19 +107,6 @@ koodit:
   aurinkovoimalaAlue:
     nimi: Aurinkovoimala-alue
     kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p27198
-      termi: auringonsuoja-aineet
-      osuma: aurinkovoiteet
-      synonyymit:
-      - aurinkovoiteet
-      - aurinkoöljyt
-      - aurinkosuoja-aineet
-      - aurinkorasvat
-      - aurinkorasva
-      - auringonsuoja-aine
-      - aurinkosuojaaine
-      - aurinkovoide
-      - aurinkoöljy
     - kasite: http://www.yso.fi/onto/yso/p19636
       termi: aurinkoenergia
       osuma: aurinkovoima
@@ -144,28 +131,10 @@ koodit:
       termi: huolto
       osuma: energiahuolto
       synonyymit:
-      - tietohuolto
-      - oppilashuolto
-      - lihashuolto
-      - lääkehuolto
       - energiahuolto
-      - sosiaalihuolto
-      - ruokahuolto
-      - tekstiilihuolto
-      - terveydenhuolto
       - puuhuolto
-      - välinehuolto
       - jätehuolto
-      - lääkintähuolto
-      - lapsen huolto
-      - asehuolto
-      - äänenhuolto
       - vesihuolto
-      - köyhäinhoito
-      - kielenhuolto
-      - elintarvikehuolto
-      - eläinlääkintähuolto
-      - kansanhuolto
   erityisalue:
     nimi: Erityisalue
     kasitteet:
@@ -181,13 +150,6 @@ koodit:
       - maisemanhoitoalueet
       - kaatopaikat
       - harjoitusalueet (viranomaistoiminta)
-    - kasite: http://www.yso.fi/onto/yso/p1097
-      termi: eritys
-      osuma: eritys
-      synonyymit:
-      - hikoilu
-      - umpieritys
-      - virtsaneritys
   hautausmaa:
     nimi: Hautausmaa
     kasitteet:
@@ -219,16 +181,6 @@ koodit:
       - sotilashautausmaat
       - uurnalehdot
       - nekropolit
-    - kasite: http://www.yso.fi/onto/yso/p20027
-      termi: hautauspuheet
-      osuma: hautauspuhe
-      synonyymit:
-      - hautauspuhe
-    - kasite: http://www.yso.fi/onto/yso/p26069
-      termi: hautaustavat
-      osuma: hautaustapa
-      synonyymit:
-      - hautaustapa
   hidaskatu:
     nimi: Hidaskatu
     kasitteet:
@@ -284,28 +236,10 @@ koodit:
       termi: huolto
       osuma: huolto
       synonyymit:
-      - tietohuolto
-      - oppilashuolto
-      - lihashuolto
-      - lääkehuolto
       - energiahuolto
-      - sosiaalihuolto
-      - ruokahuolto
-      - tekstiilihuolto
-      - terveydenhuolto
       - puuhuolto
-      - välinehuolto
-      - jätehuolto
-      - lääkintähuolto
-      - lapsen huolto
-      - asehuolto
-      - äänenhuolto
       - vesihuolto
-      - köyhäinhoito
-      - kielenhuolto
       - elintarvikehuolto
-      - eläinlääkintähuolto
-      - kansanhuolto
     - kasite: http://www.yso.fi/onto/yso/p13149
       termi: huoltoapu
       osuma: huoltoapu
@@ -377,28 +311,9 @@ koodit:
       termi: huolto
       osuma: jätehuolto
       synonyymit:
-      - tietohuolto
-      - oppilashuolto
-      - lihashuolto
-      - lääkehuolto
       - energiahuolto
-      - sosiaalihuolto
-      - ruokahuolto
-      - tekstiilihuolto
-      - terveydenhuolto
       - puuhuolto
-      - välinehuolto
-      - jätehuolto
-      - lääkintähuolto
-      - lapsen huolto
-      - asehuolto
-      - äänenhuolto
       - vesihuolto
-      - köyhäinhoito
-      - kielenhuolto
-      - elintarvikehuolto
-      - eläinlääkintähuolto
-      - kansanhuolto
     - kasite: http://www.yso.fi/onto/yso/p6066
       termi: jätehuolto
       osuma: jätehuolto
@@ -434,15 +349,6 @@ koodit:
   joukkoliikenteenAlue:
     nimi: Joukkoliikenteen alue
     kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p20
-      termi: joukkoliikkeet
-      osuma: joukkoliikkeet
-      synonyymit:
-      - kansalaisliikkeet
-      - kansanliikkeet
-      - kansanliike
-      - kansalaisliike
-      - joukkoliike
     - kasite: http://www.yso.fi/onto/yso/p9912
       termi: joukkoliikenne
       osuma: joukkoliikenne
@@ -486,12 +392,7 @@ koodit:
       - kansainvälinen liikenne
   kaasulinja:
     nimi: Kaasulinja
-    kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p16741
-      termi: kaasuliedet
-      osuma: kaasuliedet
-      synonyymit:
-      - kaasuliesi
+    kasitteet: []
   kaivosalue:
     nimi: Kaivosalue
     kasitteet:
@@ -544,18 +445,6 @@ koodit:
   kanava:
     nimi: Kanava
     kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p6410
-      termi: kana
-      osuma: kana
-      synonyymit:
-      - kukot
-    - kasite: http://www.yso.fi/onto/yso/p7034
-      termi: kanalat
-      osuma: kanala
-      synonyymit:
-      - kanala
-      - lattiakanalat
-      - häkkikanalat
     - kasite: http://www.yso.fi/onto/yso/p3448
       termi: kanavat (vesiväylät)
       osuma: kanava
@@ -610,109 +499,6 @@ koodit:
       - kävelykadut
       - hidaskadut
       - pihakadut
-    - kasite: http://www.yso.fi/onto/yso/p11451
-      termi: KATUS
-      osuma: KATUS
-      synonyymit: []
-    - kasite: http://www.yso.fi/onto/yso/p11131
-      termi: rakennusosat
-      osuma: katot
-      synonyymit:
-      - rakennusosa
-      - holvit
-      - hormit
-      - kynnykset
-      - lattiat
-      - ovet
-      - runkorakenteet
-      - seinät
-      - pilarit
-      - perustukset
-      - kupolit
-      - ikkunat
-      - parvekkeet
-      - palkit
-      - katot
-      - räystäät
-  kaupunkirata:
-    nimi: Kaupunkirata
-    kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p1688
-      termi: kaupungit
-      osuma: kaupunki
-      synonyymit:
-      - kaupunki
-      - kauppakaupungit
-      - pääkaupungit
-      - kaivoskaupungit
-      - seutukaupungit
-      - muinaiskaupungit
-      - puukaupungit
-      - vapaakaupungit
-      - satamakaupungit
-      - älykaupungit
-      - teollisuuskaupungit
-      - puutarhakaupungit
-      - ystävyyskaupungit
-      - suurkaupungit
-      - kulttuuripääkaupungit
-      - pikkukaupungit
-      - satelliittikaupungit
-      - tapulikaupungit
-    - kasite: http://www.yso.fi/onto/yso/p6390
-      termi: kaupunkiseudut
-      osuma: kaupunkialue
-      synonyymit:
-      - kaupunkialueet
-      - kaupunkialue
-      - kaupunkiseutu
-      - pääkaupunkiseutu (Suomi)
-    - kasite: http://www.yso.fi/onto/yso/p17178
-      termi: kaupunkikuva
-      osuma: kaupunkikuva
-      synonyymit: []
-    - kasite: http://www.yso.fi/onto/yso/p10050
-      termi: kaupunkimallit
-      osuma: kaupunkimalli
-      synonyymit:
-      - kaupunkimalli
-    - kasite: http://www.yso.fi/onto/yso/p15188
-      termi: taajamametsät
-      osuma: kaupunkimetsä
-      synonyymit:
-      - kaupunkimetsät
-      - kaupunkimetsä
-      - taajamametsä
-    - kasite: http://www.yso.fi/onto/yso/p27926
-      termi: kaupunkipyörät
-      osuma: kaupunkipyörä
-      synonyymit:
-      - lainapyörät
-      - kaupunkipyörä
-      - lainapyörä
-    - kasite: http://www.yso.fi/onto/yso/p4182
-      termi: kaupunkirakenne
-      osuma: kaupunkirakenne
-      synonyymit: []
-    - kasite: http://www.yso.fi/onto/yso/p39685
-      termi: kaupunkiromaanit
-      osuma: kaupunkiromaani
-      synonyymit:
-      - kaupunkiromaani
-    - kasite: http://www.yso.fi/onto/yso/p40065
-      termi: asutuskeskustaistelut
-      osuma: kaupunkisota
-      synonyymit:
-      - kaupunkisota
-      - asutuskeskustaistelu
-    - kasite: http://www.yso.fi/onto/yso/p25159
-      termi: kaupunkitaide
-      osuma: kaupunkitaide
-      synonyymit: []
-    - kasite: http://www.yso.fi/onto/yso/p18147
-      termi: kaupunkitila
-      osuma: kaupunkitila
-      synonyymit: []
   kehittamisalue:
     nimi: Kehittämisalue
     kasitteet:
@@ -720,10 +506,7 @@ koodit:
       termi: kehittäminen
       osuma: kehittäminen
       synonyymit:
-      - tuotekehitys
-      - osaamisen kehittäminen
       - maaseudun kehittäminen
-      - ohjelmistokehitys
     - kasite: http://www.yso.fi/onto/yso/p4763
       termi: kehittämisprojektit
       osuma: kehittämishanke
@@ -1202,26 +985,6 @@ koodit:
       - kantatiet
       - kadut
       - ohikulkutiet
-    - kasite: http://www.yso.fi/onto/yso/p601
-      termi: maantiede
-      osuma: maantiede
-      synonyymit:
-      - geografia
-      - aluemaantiede
-      - maaseutumaantiede
-      - matkailumaantiede
-      - geoinformatiikka
-      - luonnonmaantiede
-      - ympäristömaantiede
-      - kulttuurimaantiede
-      - hasardimaantiede
-      - suunnittelumaantiede
-      - paleomaantiede
-      - kehitysmaantiede
-    - kasite: http://www.yso.fi/onto/yso/p18633
-      termi: maantieto
-      osuma: maantieto
-      synonyymit: []
   maatalousalue:
     nimi: Maatalousalue
     kasitteet:
@@ -1387,66 +1150,16 @@ koodit:
       synonyymit:
       - palvelutoiminta
       - palvelu
-      - etäpalvelut
-      - kriisipalvelut
-      - hallintopalvelut
-      - sijoituspalvelut
-      - julkiset palvelut
-      - hyvinvointipalvelut
-      - tekniset palvelut
-      - telepalvelut
-      - oikeudelliset palvelut
-      - pelastuspalvelu
-      - hautauspalvelut
-      - digitaaliset palvelut
-      - liikkuvat palvelut
       - elämyspalvelut
       - liikennepalvelut
-      - sosiaalipalvelut
-      - deittipalvelut
       - ohjelmapalvelut
-      - aulapalvelut
-      - postipalvelut
-      - siivouspalvelut
-      - pankkipalvelut
-      - oikeusapu
-      - turvallisuuspalvelut
-      - matalan kynnyksen palvelut
-      - puhtauspalvelut
-      - tukipalvelut
-      - peruspalvelut
-      - jäänmurtopalvelut
-      - yrityspalvelut
-      - hakupalvelut
-      - sivistyspalvelut
-      - pölytyspalvelut
-      - koulutuspalvelut
-      - terveyspalvelut
-      - tilapalvelut
-      - sääpalvelu
-      - ruokapalvelut
       - kulttuuripalvelut
-      - kriisipuhelimet
-      - rahoituspalvelut
-      - seuralaispalvelut
-      - asiantuntijapalvelut
       - matkailupalvelut
-      - logistiikkapalvelut
       - kiinteistöpalvelut
-      - työvoimapalvelut
       - luontopalvelut
-      - liikuntapalvelut
-      - yleishyödylliset palvelut
-      - ekosysteemipalvelut
       - maisemapalvelut
-      - tulkkipalvelut
-      - lähipalvelut
-      - ostopalvelut
       - metsäpalvelut
       - yksityiset palvelut
-      - kokouspalvelut
-      - pitopalvelut
-      - veripalvelu
   melualue:
     nimi: Melualue
     kasitteet:
@@ -1603,14 +1316,6 @@ koodit:
       osuma: päiväkerho
       synonyymit:
       - päiväkerho
-    - kasite: http://www.yso.fi/onto/yso/p2717
-      termi: päiväkirjat
-      osuma: päiväkirja
-      synonyymit:
-      - päiväkirja
-      - sotapäiväkirjat
-      - lokikirjat
-      - oppimispäiväkirjat
     - kasite: http://www.yso.fi/onto/yso/p282
       termi: päiväkodit
       osuma: päiväkodit
@@ -1627,11 +1332,6 @@ koodit:
       synonyymit:
       - päiväkotilaki
       - päivähoitolaki
-    - kasite: http://www.yso.fi/onto/yso/p26874
-      termi: päiväkäskyt
-      osuma: päiväkäsky
-      synonyymit:
-      - päiväkäsky
   palstaviljelyalue:
     nimi: Palstaviljelyalue
     kasitteet:
@@ -1752,10 +1452,6 @@ koodit:
     - kasite: http://www.yso.fi/onto/yso/p6430
       termi: peltoala
       osuma: peltoala
-      synonyymit: []
-    - kasite: http://www.yso.fi/onto/yso/p14813
-      termi: peltopyy
-      osuma: peltopyy
       synonyymit: []
   pihakatu:
     nimi: Pihakatu
@@ -2201,17 +1897,6 @@ koodit:
   sahkolinja:
     nimi: Sähkölinja
     kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p3634
-      termi: sähköliedet
-      osuma: sähköliedet
-      synonyymit:
-      - sähköliesi
-      - induktioliedet
-    - kasite: http://www.yso.fi/onto/yso/p8261
-      termi: sähköliikkeet
-      osuma: sähköliike
-      synonyymit:
-      - sähköliike
     - kasite: http://www.yso.fi/onto/yso/p27748
       termi: sähkölinjat
       osuma: sähkölinjat
@@ -2256,23 +1941,7 @@ koodit:
       - yleiset saunat
   selvitysalue:
     nimi: Selvitysalue
-    kasitteet:
-    - kasite: http://www.yso.fi/onto/yso/p15212
-      termi: selvitys
-      osuma: selvitys
-      synonyymit:
-      - tutkimus (selvitys)
-      - kuntoarviointi
-      - energiakatselmus
-      - palontutkinta
-      - pesänselvitys (kuolinpesät)
-      - onnettomuustutkinta
-      - konkurssipesän selvitys
-      - kuntotutkimus
-    - kasite: http://www.yso.fi/onto/yso/p16670
-      termi: selvitystila
-      osuma: selvitystila
-      synonyymit: []
+    kasitteet: []
   siirtolapuutarhaAlue:
     nimi: Siirtolapuutarha-alue
     kasitteet:
@@ -2300,21 +1969,8 @@ koodit:
       synonyymit:
       - suojeleminen
       - eläinsuojelu
-      - todistajansuojelu
-      - henkilösuojaus
       - talosuojelu
       - ympäristönsuojelu
-      - tilapäinen suojelu
-      - ilmoittajansuojelu
-      - väestönsuojelu
-      - työsuojelu
-    - kasite: http://www.yso.fi/onto/yso/p29380
-      termi: suojeluala
-      osuma: suojeluala
-      synonyymit:
-      - turva-ala
-      - rikosseuraamusala
-      - pelastusala
     - kasite: http://www.yso.fi/onto/yso/p6200
       termi: suojelualueet
       osuma: suojelualue
@@ -2329,60 +1985,32 @@ koodit:
       termi: suunnittelu
       osuma: suunnittelu
       synonyymit:
-      - koulutussuunnittelu
-      - valmiussuunnittelu
-      - äänisuunnittelu
-      - yhteissuunnittelu
       - maaseudun suunnittelu
-      - urasuunnittelu
-      - pedagoginen suunnittelu
-      - tuotannonsuunnittelu
-      - pukusuunnittelu
       - turvallisuussuunnittelu
       - rakennussuunnittelu
-      - konseptisuunnittelu
       - ekologinen suunnittelu
       - valaistussuunnittelu
       - tekninen suunnittelu
       - ympäristösuunnittelu
-      - pihasuunnittelu
-      - markkinoinnin suunnittelu
       - hankesuunnittelu
-      - huonekalusuunnittelu
-      - juhlasuunnittelu
       - yhteiskuntasuunnittelu
       - metsäsuunnittelu
       - keskipitkän aikavälin suunnittelu
       - liikennesuunnittelu
-      - sisustussuunnittelu
       - aluesuunnittelu
-      - järjestelmäsuunnittelu
       - väestö- ja työpaikkasuunnittelu
-      - näyttelysuunnittelu
-      - verosuunnittelu
-      - visuaalinen suunnittelu
       - yhdyskuntasuunnittelu
       - taloussuunnittelu
       - valtakunnallinen suunnittelu
-      - valosuunnittelu
       - toteuttamissuunnittelu
-      - tekstiilisuunnittelu
-      - perhesuunnittelu
-      - tietokoneavusteinen suunnittelu
       - lyhyen aikavälin suunnittelu
       - liikuntasuunnittelu
-      - pelisuunnittelu
       - maankäytön suunnittelu
-      - koneensuunnittelu
-      - yrityssuunnittelu
       - pitkän aikavälin suunnittelu
-      - käyttäjäkeskeinen suunnittelu
       - strateginen suunnittelu
-      - ohjelmistosuunnittelu (tietotekniikka)
       - kehittämissuunnittelu
       - osallistava suunnittelu
       - vesistösuunnittelu
-      - graafinen suunnittelu
     - kasite: http://www.yso.fi/onto/yso/p17658
       termi: suunnitteluohjeet
       osuma: suunnitteluohjeet
@@ -2647,12 +2275,6 @@ koodit:
       - kantatiet
       - kadut
       - ohikulkutiet
-    - kasite: http://www.yso.fi/onto/yso/p2240
-      termi: tiede
-      osuma: tiede
-      synonyymit:
-      - kansalaistiede
-      - avoin tiede
   toimistorakennustenAlue:
     nimi: Toimistorakennusten alue
     kasitteet:

@@ -1,6 +1,6 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.12-5",
+ "tietopohja": "TP-2026.12-6",
  "codelists": {
   "kaavaelinkaari": {
    "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari",
