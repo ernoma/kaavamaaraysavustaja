@@ -206,6 +206,10 @@ Tallennus noudattaa H2:n sääntöä `workflow.rerun_after_decision(RunSettings)
   menee myös `letter_codes`-kenttään, ja `letter_codes` ratkaisee muunnoksen (myös käyttäjän
   version) tunnuksen. Tekstimuunnos ennallaan.
 - Projektin muoto ei muuttunut (7): vanhat kaavaprojektit latautuvat tunnuksineen.
+- **Täydennys 13.12.2026 (versio 0.7.5, käyttäjän pyyntö):** sekoittuneen alueen (vähintään
+  kaksi kaavamääräystä, joilla on pääkäyttötarkoitus) ehdotus on pääkäyttötarkoitusten liitteen
+  4 tunnukset järjestyksessä kauttaviivalla yhdistettyinä: A/V, C/V, P/TP. Jos jollekin
+  pääkäyttötarkoitukselle ei ole liitteen 4 riviä, ehdotus tehdään päämääräyksestä kuten ennen.
 
 ### Nykytila (ennen toteutusta)
 

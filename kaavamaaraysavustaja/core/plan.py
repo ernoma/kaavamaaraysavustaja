@@ -1340,6 +1340,33 @@ def _approved_letter_code(kb: KnowledgeBase, heading: str, plan_level: str) -> L
     return None
 
 
+def _mixed_use_letter_code(
+    kb: KnowledgeBase, plan_level: str, unit: SourceUnit
+) -> LetterCodeSuggestion | None:
+    """A mixed-use area (several regulations with a main use, e.g. asumisenAlue + virkistysalue):
+    the annex 4 codes of the main uses in order, joined with a slash (A/V). None unless every main
+    use has an annex 4 row."""
+    mains = [
+        r for r in unit.proposal.regulations if any(i.type.value == MAIN_USE for i in r.additional_infos)
+    ]
+    if len(mains) < 2:
+        return None
+    geometry = list(unit.proposal.geometry_types)
+    rows = [annex_letter_code_row(kb, plan_level, r.type.value, geometry) for r in mains]
+    if any(row is None for row in rows):
+        return None
+    codes = list(dict.fromkeys(str(row["kirjaintunnus"]) for row in rows))
+    if len(codes) < 2:
+        return None
+    numbers = [f"{row['rivi']} ({row.get('otsikko', '')})" for row in rows]
+    return LetterCodeSuggestion(
+        "/".join(codes),
+        "liite4",
+        f"liite 4, rivit {', '.join(numbers[:-1])} ja {numbers[-1]}: sekoittuneen alueen pääkäyttötarkoitusten "
+        "tunnukset yhdistetty kauttaviivalla",
+    )
+
+
 def suggest_letter_code(
     kb: KnowledgeBase,
     project: ConversionProject,
@@ -1376,6 +1403,9 @@ def suggest_letter_code(
     approved = _approved_letter_code(kb, unit.heading or "", plan_level)
     if approved is not None:
         return approved
+    mixed = _mixed_use_letter_code(kb, plan_level, unit)
+    if mixed is not None:
+        return mixed
     main = edit_log.main_regulation(kb, unit.proposal.regulations) or next(
         iter(unit.proposal.regulations), None
     )

@@ -322,8 +322,10 @@ tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projekt
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
   annettu tunnus, (2) tuodut asetukset (tulossa, H4), (3) hyväksytyt muunnokset ja
   (4) vakiomääräysluettelon (liite 4) rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
-  vapaa-ajan asumisen alue → RA). Liite 4 on vain ehdotusten lähde; tunnus puuttuu siksi, että
-  Ryhti vaatii sen.
+  vapaa-ajan asumisen alue → RA). Sekoittuneen alueen ehdotus on sen pääkäyttötarkoitusten
+  liitteen 4 tunnukset järjestyksessä kauttaviivalla yhdistettyinä (esim. *Asumisen ja
+  virkistyksen sekoittunut alue* → A/V, *Keskustatoimintojen ja virkistyksen sekoittunut alue* →
+  C/V). Liite 4 on vain ehdotusten lähde; tunnus puuttuu siksi, että Ryhti vaatii sen.
 - **3 Muunnos**: yhteenvedon alla on painike **Anna puuttuvat kirjaintunnukset (N) →**, joka vie
   taulukon ensimmäiseen puuttuvaan tunnukseen. Taulukossa Ryhdin vaatimat tunnukset on
   korostettu, ja sarakkeessa *Ehdotus* on ehdotus perusteineen. **Käytä ehdotuksia** täyttää vain

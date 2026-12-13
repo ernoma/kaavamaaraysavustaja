@@ -182,8 +182,8 @@ def letter_codes(dock, page) -> None:
     )
     check(
         view.suggestion is not None
-        and dock.lc_field.text() == view.suggestion.code
-        and "liite 4, rivi" in dock.lc_basis.text()
+        and dock.lc_field.text() == view.suggestion.code == "A/V"
+        and "liite 4, rivit" in dock.lc_basis.text()
         and plan.fold_key(mixed) not in settings.letter_codes,
         f"ehdotus kentässä perusteineen, ei tallennettu ({dock.lc_field.text()}: {view.suggestion})",
     )

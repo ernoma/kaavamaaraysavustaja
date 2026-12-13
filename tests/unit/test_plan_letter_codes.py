@@ -100,6 +100,23 @@ def test_annex_suggestion_by_regulation_type_and_level(kb, without):
     )
 
 
+@pytest.mark.parametrize(
+    "heading, code",
+    [
+        (MIXED, "A/V"),
+        ("KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE", "C/V"),
+        ("PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE", "P/TP"),
+    ],
+)
+def test_mixed_use_suggestion_combines_the_main_uses(kb, without, heading, code):
+    """A mixed-use area: the annex 4 codes of its main uses joined with a slash, in order."""
+    settings, project = without
+    suggestion = plan.suggest_letter_code(kb, project, unit_of(project, heading), settings)
+    assert (suggestion.code, suggestion.source) == (code, "liite4")
+    assert suggestion.basis.startswith("liite 4, rivit ")
+    assert "yhdistetty kauttaviivalla" in suggestion.basis
+
+
 def test_annex_row_of_the_same_geometry_is_preferred(kb):
     row = plan.annex_letter_code_row(kb, "yleiskaava", "vapaaAjanAsumisenAlue", ["piste"])
     assert (row["kirjaintunnus"], row["rivi"]) == ("RA", 102)
@@ -112,7 +129,7 @@ def test_suggestion_order(kb, without):
     project = copy.deepcopy(project)
     unit = unit_of(project, MIXED)
     annex = plan.suggest_letter_code(kb, project, unit, settings)
-    assert annex is not None and annex.source == "liite4" and annex.basis.startswith("liite 4, rivi ")
+    assert annex is not None and annex.source == "liite4" and annex.code == "A/V"
 
     approved = [
         {
