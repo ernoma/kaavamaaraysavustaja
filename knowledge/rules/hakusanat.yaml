@@ -3,7 +3,7 @@
 # hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
 # lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
 # koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
-tietopohja: TP-2026.12-6
+tietopohja: TP-2026.12-7
 lahteet:
   oma:
     nimi: hakusanasto
@@ -291,18 +291,6 @@ koodit:
   - sana: sähköhuolto
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4953
-  - sana: huolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: puuhuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: jätehuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: vesihuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
   erityisalue:
   - sana: erityisalueet
     lahde: yso
@@ -329,33 +317,6 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p13700
   hautausmaa:
-  - sana: erityisalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: erityisalue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: vaara-alueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: suojelualueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: sotilasalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: hautausmaat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: maisemanhoitoalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: kaatopaikat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: harjoitusalueet (viranomaistoiminta)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
   - sana: hautaus
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p967
@@ -365,6 +326,9 @@ koodit:
   - sana: polttohautaus
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p967
+  - sana: hautausmaat
+    lahde: yso
+    kasite: http://www.yso.fi/onto/yso/p8507
   - sana: muistolehdot
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8507
@@ -384,18 +348,6 @@ koodit:
   - sana: hidaskadut
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p12041
-  - sana: kadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: katu
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: kävelykadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: pihakadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
   historiallinenKohde:
   - sana: historiallinen aika
     lahde: yso
@@ -616,18 +568,6 @@ koodit:
   - sana: energiahallintapalvelut
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c48
-  - sana: huolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: energiahuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: puuhuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
-  - sana: vesihuolto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3283
   jatteenkasittelyalue:
   - sana: jätteiden käsittely
     lahde: yso
@@ -708,78 +648,6 @@ koodit:
   - sana: henkilöliikennelaki
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p37885
-  - sana: liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: postiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: rajaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: vesiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kauttakulkuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tilausliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: yksityisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: pendeliliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: ulkomaanliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tavaraliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: lentoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: poikittaisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: liityntäliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: jääliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: palveluliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: paikallisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: taksiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaupunkiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: henkilöliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: maksuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: avaruusliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: maaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaukoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kansainvälinen liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
   kaivosalue:
   - sana: kaivot
     lahde: yso
@@ -873,60 +741,6 @@ koodit:
   - sana: kantatiet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p28511
-  - sana: tiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maantiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maantie
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: tie
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: valtatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: metsätiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: talvitiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: moottoritiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: moottoriliikennetiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: museotiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: jäätiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maisematiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: matkailutiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: soratiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: yksityistiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: kauppatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: kadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: ohikulkutiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
   katu:
   - sana: kadut
     lahde: yso
@@ -1050,78 +864,6 @@ koodit:
   - sana: siviili-ilmailu
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4262
-  - sana: liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: postiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: rajaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: vesiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kauttakulkuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tilausliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: yksityisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: pendeliliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: ulkomaanliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tavaraliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: poikittaisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: liityntäliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: joukkoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: jääliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: palveluliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: paikallisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: taksiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaupunkiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: henkilöliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: maksuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: avaruusliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: maaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaukoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kansainvälinen liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
   liikennealue:
   - sana: huoltoasemat
     lahde: yso
@@ -1370,219 +1112,6 @@ koodit:
   - sana: Hartmanin talo
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p15074
-  - sana: rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: talot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: rakennus
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: talo
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: talousrakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: palatsit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pysäköintitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: senioritalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: uskonnolliset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: virkatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kulttuurihistorialliset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: passiivitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: betonirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: eläinsuojat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kasarmit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kämpät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: julkiset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pientalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kaivohuoneet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kalamajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: poliisiasemat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: asumukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tullirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: linnat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: parakit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: turvatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: asuinrakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: hallit (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: palvelutalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kelluvat rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: hylätyt rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: nollaenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vanhat rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kylätalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vierastalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pyramidit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: nuorisotalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: huoltorakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: plusenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: älytalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vuokratalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: leikkimökit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: metsästysmajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: valmistalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: matalaenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: puurakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tiilirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: huvimajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kasvihuoneet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: ulkoilumajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: majakat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: maitolavat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: leikkimajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: taiteilijatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kellotapulit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tuotantorakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: piharakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: basilikat (arkkitehtuuri)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tyyppitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: bunkkerit (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: seurantalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: lumilinnat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vierasmajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: työväentalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tuvat (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: yksittäiset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kivirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: paloasemat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kerrostalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tornit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
   liittyma:
   - sana: liittyminen
     lahde: yso
@@ -1805,91 +1334,10 @@ koodit:
   - sana: ympäristöliike
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p12
-  - sana: suojelualueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
-  - sana: suojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
-  - sana: muinaismuistoalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
   maaliikenteenAlue:
-  - sana: liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: postiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: rajaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: vesiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kauttakulkuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tilausliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: yksityisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: pendeliliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: ulkomaanliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: tavaraliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: lentoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: poikittaisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: liityntäliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: joukkoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: jääliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: palveluliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: paikallisliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: taksiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaupunkiliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: henkilöliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: maksuliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: avaruusliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
   - sana: maaliikenne
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kaukoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
-  - sana: kansainvälinen liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3466
+    kasite: http://www.yso.fi/onto/yso/p5551
   - sana: tieliikenne
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p5551
@@ -2148,36 +1596,12 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6820
   maisemanhoitoalue:
-  - sana: erityisalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: erityisalue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: vaara-alueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: suojelualueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: sotilasalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: hautausmaat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: maisemanhoitoalueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: kaatopaikat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
-  - sana: harjoitusalueet (viranomaistoiminta)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p13700
   - sana: maisemanhoito
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4575
+  - sana: maisemanhoitoalueet
+    lahde: yso
+    kasite: http://www.yso.fi/onto/yso/p22110
   mastoalue:
   - sana: mastot
     lahde: yso
@@ -2192,42 +1616,6 @@ koodit:
   - sana: matkailupalvelu
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1552
-  - sana: palvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: palvelutoiminta
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: palvelu
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: elämyspalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: liikennepalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: ohjelmapalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: kulttuuripalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: kiinteistöpalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: luontopalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: maisemapalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: metsäpalvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
-  - sana: yksityiset palvelut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p838
   melualue:
   - sana: melualueet
     lahde: yso
@@ -2252,15 +1640,6 @@ koodit:
   - sana: metroliikenne
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p14012
-  - sana: raideliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6244
-  - sana: raitioliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6244
-  - sana: rautatieliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6244
   metsatalousalue:
   - sana: Metsätalo
     lahde: yso
@@ -2385,15 +1764,6 @@ koodit:
   - sana: muinaismuistolaki
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p27358
-  - sana: suojelualueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
-  - sana: suojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
-  - sana: luonnonsuojelualueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p6200
   museorakennustenAlue:
   - sana: museorakennukset
     lahde: yso
@@ -2703,21 +2073,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6430
   pihakatu:
-  - sana: kadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: katu
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: kävelykadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
-  - sana: hidaskadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
   - sana: pihakadut
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p8317
+    kasite: http://www.yso.fi/onto/yso/p12040
   pohjavesialue:
   - sana: pohjavesi
     lahde: yso
@@ -2942,30 +2300,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p13828
   raideliikenteenAlue:
-  - sana: joukkoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p9912
-  - sana: julkinen liikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p9912
   - sana: raideliikenne
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p9912
-  - sana: kutsujoukkoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p9912
-  - sana: linja-autoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p9912
-  - sana: maaliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p5551
-  - sana: tieliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p5551
-  - sana: maastoliikenne
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p5551
+    kasite: http://www.yso.fi/onto/yso/p6244
   - sana: raitioliikenne
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6244
@@ -2976,42 +2313,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6244
   raitiotie:
-  - sana: liikenneväylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikennereitit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikennereitti
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikenneväylä
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: vesiväylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: kevyen liikenteen väylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: lentoreitit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: tiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: kaistat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: rautatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: ajoradat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
   - sana: raitiotiet
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
+    kasite: http://www.yso.fi/onto/yso/p20048
   - sana: pikaraitiotiet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p20048
@@ -3593,36 +2897,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p27748
   satama-alue:
-  - sana: liikennealueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: liikennealue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: varalaskupaikat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: asemat (liikenne)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: liikenteen solmukohdat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: liikenneväylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: pysäköintialueet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: lentokentät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
-  - sana: terminaalit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
   - sana: satamat
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3311
+    kasite: http://www.yso.fi/onto/yso/p11027
   - sana: satama
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p11027
@@ -3692,6 +2969,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p2290
   - sana: ympäristönsuojelu
+    lahde: yso
+    kasite: http://www.yso.fi/onto/yso/p2290
+  - sana: väestönsuojelu
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p2290
   - sana: suojelualueet
@@ -3825,222 +3105,9 @@ koodit:
   - sana: työmaakoppi
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c268
-  - sana: rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: talot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: rakennus
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: talo
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
   - sana: talousrakennukset
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: palatsit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pysäköintitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: senioritalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: uskonnolliset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: virkatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kulttuurihistorialliset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: passiivitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: betonirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: eläinsuojat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kasarmit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kämpät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: julkiset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pientalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kaivohuoneet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kalamajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: poliisiasemat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: asumukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tullirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: linnat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: parakit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: turvatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: asuinrakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: hallit (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: palvelutalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kelluvat rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: hylätyt rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: nollaenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vanhat rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kylätalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vierastalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: pyramidit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: nuorisotalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: huoltorakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: plusenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: älytalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vuokratalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: leikkimökit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: metsästysmajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: valmistalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: matalaenergiatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: puurakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tiilirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: huvimajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kasvihuoneet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: ulkoilumajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: majakat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: maitolavat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: leikkimajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: liikerakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: taiteilijatalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kellotapulit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tuotantorakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: piharakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: basilikat (arkkitehtuuri)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tyyppitalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: bunkkerit (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: seurantalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: lumilinnat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: vierasmajat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: työväentalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tuvat (rakennukset)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: yksittäiset rakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kivirakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: paloasemat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: kerrostalot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
-  - sana: tornit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1786
+    kasite: http://www.yso.fi/onto/yso/p38654
   - sana: ulkorakennukset
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p38654
@@ -4299,42 +3366,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p18248
   tie:
-  - sana: liikenneväylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikennereitit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikennereitti
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: liikenneväylä
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: vesiväylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: kevyen liikenteen väylät
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: lentoreitit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
   - sana: tiet
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: kaistat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: rautatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: ajoradat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
-  - sana: raitiotiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p2498
+    kasite: http://www.yso.fi/onto/yso/p1210
   - sana: maantiet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1210
@@ -4390,21 +3424,9 @@ koodit:
   - sana: toimistorakennus
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c158
-  - sana: liikerakennukset
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
-  - sana: liikerakennus
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
   - sana: toimistorakennukset
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
-  - sana: kauppahallit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
-  - sana: Hartmanin talo
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
+    kasite: http://www.yso.fi/onto/yso/p472
   toimitilojenAlue:
   - sana: toimitila
     lahde: rakymp
@@ -4574,63 +3596,9 @@ koodit:
   valtatie:
   - sana: pääväylä
     lahde: oma
-  - sana: tiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maantiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maantie
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: tie
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
   - sana: valtatiet
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: metsätiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: talvitiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: moottoritiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: moottoriliikennetiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: museotiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: jäätiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: maisematiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: matkailutiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: soratiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: yksityistiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: kauppatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: kantatiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: kadut
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
-  - sana: ohikulkutiet
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1210
+    kasite: http://www.yso.fi/onto/yso/p28219
   vapaaAjanAsumisenAlue:
   - sana: loma-asutus
     lahde: rakymp
@@ -4773,21 +3741,9 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p11239
   venesatama:
-  - sana: satamat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p11027
-  - sana: satama
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p11027
-  - sana: syväsatamat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p11027
-  - sana: vapaasatamat
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p11027
   - sana: venesatamat
     lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p11027
+    kasite: http://www.yso.fi/onto/yso/p19817
   - sana: marinat (venesatamat)
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p19817

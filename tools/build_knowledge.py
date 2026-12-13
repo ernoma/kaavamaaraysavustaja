@@ -43,7 +43,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-6"  # -12-6: YSOn kytkennät käytössä (T-39)
+KNOWLEDGE_VERSION = "TP-2026.12-7"  # -12-7: YSOn kytkennät korjatulla työkalulla (T-41)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"

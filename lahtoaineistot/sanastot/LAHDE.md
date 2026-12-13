@@ -34,4 +34,4 @@ Ehdotus tehtiin komennolla `python tools/link_terms.py yso` (96 koodia, 273 käs
 CC BY 4.0 sallii julkaisun säilössä, kun lähde mainitaan; jokaisella käsitteellä on URI.
 Kuten pääsanastossa, käyttäjä tarkistaa ehdotuksen kerran ja merkitsee `tarkistettu`-päivän;
 vasta sitten termit tulevat hakuun. Käyttäjä tarkisti ehdotuksen 13.12.2026 (T-39) ja tyhjensi
-kahden koodin käsitteet (`kasitteet: []`).
+kahden koodin käsitteet (`kasitteet: []`). Korjatulla työkalulla (alakäsitteet omassa kentässään `alakasitteet`) ehdotus tehtiin uudelleen valitsimella `--korvaa` ja tarkistettiin samana päivänä (T-41).

@@ -55,7 +55,7 @@ Poikkeamat suunnitelmasta:
   yläkäsite (*erityisalueet*) sisaruksineen, joten haku "kaatopaikka" löytää myös hautausmaan ja
   maisemanhoitoalueen. Työkalu korjattiin 13.12.2026: vain käsitteen omat termit kytkevät sen
   koodiin, ja alakäsitteet ovat omassa kentässään `alakasitteet`. Rakentaja ottaa ne edelleen
-  hakusanoiksi. Uusi ajo ja tarkistus on käyttäjän tehtävä T-41.
+  hakusanoiksi. Käyttäjä ajoi työkalun uudelleen ja tarkisti tiedoston (T-41); käytössä versiosta 0.8.4 (TP-2026.12-7). Haku "kaatopaikka" löytää nyt erityisalueen ja jätteenkäsittelyalueen. Mittari 10/10.
 
 Mittari (testikaavan kymmenen K5-otsikkoa):
 - pääsanaston ja YSOn kanssa 10/10 viiden ensimmäisen ehdotuksen joukossa;
