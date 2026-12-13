@@ -66,6 +66,7 @@ SETTINGS = "kaavamaaraysavustaja/telakka/"
 MODES = [(value, text) for value, text in workflow.MODE_TEXT.items()]
 LEVELS = [("yleiskaava", "Yleiskaava"), ("asemakaava", "Asemakaava"), ("maakuntakaava", "Maakuntakaava")]
 LLMS = [("ei", "Ei kielimallia (sääntöpohjainen)"), ("claude", "Claude"), ("mistral", "Mistral")]
+DEFAULT_LLM = "ei"  # always at start; the choice is not saved in QgsSettings
 INPUT_KINDS = [
     ("yksi", "Yksi määräys: otsikko ja teksti erikseen"),
     ("selite", "Liitetty teksti: otsikko ja kirjaintunnus tekstissä (yksi tai useampi merkintä)"),
@@ -754,8 +755,8 @@ class AvustajaDock(QDockWidget):
     def reset_form(self) -> bool:
         """The dock as when it was opened (toolbar *Resetoi lomake*): Uusi muunnos, and the input
         type, group type, policy choices, export choices and tabs back to their defaults. The
-        saved preferences (mode, plan level, language model, budget, export folder) are read
-        again. Not while a task runs; asks first when there is something to lose."""
+        saved preferences (mode, plan level, budget, export folder) are read again and the
+        language model is Ei kielimallia. Not while a task runs; asks first when there is something to lose."""
         if self.kb is None:
             return False
         if self.tasks:
@@ -2302,7 +2303,11 @@ class AvustajaDock(QDockWidget):
         s = self.settings
         self.mode.setCurrentIndex(max(0, self.mode.findData(s.value(SETTINGS + "tila", "laadinta"))))
         self.level.setCurrentIndex(max(0, self.level.findData(s.value(SETTINGS + "kaavataso", "yleiskaava"))))
-        self.llm.setCurrentIndex(max(0, self.llm.findData(s.value(SETTINGS + "kielimalli", "ei"))))
+        # The language model is not remembered: the dock always opens with Ei kielimallia, also
+        # after QGIS or the plugin is reinstalled (T-28 feedback, 13.12.2026). Older versions
+        # saved the choice; it is removed.
+        s.remove(SETTINGS + "kielimalli")
+        self.llm.setCurrentIndex(max(0, self.llm.findData(DEFAULT_LLM)))
         self.budget.setValue(float(s.value(SETTINGS + "budjetti", 2.0)))
         self.show_content.setChecked(s.value(SETTINGS + "nayta_sisalto", "false") in (True, "true"))
         self.export_dir.setText(s.value(SETTINGS + "vientikansio", ""))
@@ -2311,7 +2316,6 @@ class AvustajaDock(QDockWidget):
         s = self.settings
         s.setValue(SETTINGS + "tila", self.mode.currentData())
         s.setValue(SETTINGS + "kaavataso", self.level.currentData())
-        s.setValue(SETTINGS + "kielimalli", self.llm.currentData())
         s.setValue(SETTINGS + "budjetti", self.budget.value())
         s.setValue(SETTINGS + "nayta_sisalto", "true" if self.show_content.isChecked() else "false")
         s.setValue(SETTINGS + "vientikansio", self.export_dir.text())

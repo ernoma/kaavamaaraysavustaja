@@ -270,6 +270,18 @@ def run() -> None:
         and dock.policy_boxes["L-06"].currentText() == "Lähteen tunnus (suositus)",
         "linjauksen vaikutus näkyvissä",
     )
+    # T-28 feedback: the language model is not remembered; Ei kielimallia at every start.
+    key = dock_module.SETTINGS + "kielimalli"
+    check(dock.llm.currentData() == "ei", "kielimalli oletuksena Ei kielimallia")
+    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
+    dock._save_settings()
+    check(dock.settings.value(key) is None, "kielimallin valintaa ei tallenneta asetuksiin")
+    dock.settings.setValue(key, "claude")  # as saved by 0.7.2 and earlier
+    dock._restore_settings()
+    check(
+        dock.llm.currentData() == "ei" and dock.settings.value(key) is None,
+        "aiemmin tallennettu kielimalli ohitetaan ja poistetaan: Ei kielimallia",
+    )
     dock.run_synchronously = True
     out = Path(tempfile.mkdtemp(prefix="kma_savutesti_"))
 

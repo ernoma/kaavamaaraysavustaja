@@ -108,7 +108,9 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
    tiedostosta (*Avaa tekstitiedosto…*). Jos otsikko ja tunnus ovat valmiiksi tekstissä, voit
    käyttää myös syötettä *Liitetty teksti* (luku 4).
 3. **Kielimalli**: *Ei kielimallia* riittää kokeiluun. Claude tarkentaa epävarmat kohdat
-   (sanallisen määräyksen lajit, lähimmän koodin, kysymykset); ks. luku 5.
+   (sanallisen määräyksen lajit, lähimmän koodin, kysymykset); ks. luku 5. Valinta ei säily:
+   telakka avautuu aina valinnalla *Ei kielimallia*, myös QGISin tai lisäosan uudelleen
+   asennuksen jälkeen, joten maksullinen kielimalli on valittava joka kerta erikseen.
 4. Paina **Muunna**. Muunnos ajetaan taustalla (QGIS pysyy käytettävänä), ja tulos avautuu
    *2 Ehdotus* -välilehdelle.
 
