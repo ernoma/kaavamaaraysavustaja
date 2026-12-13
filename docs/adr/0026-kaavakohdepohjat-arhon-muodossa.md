@@ -1,7 +1,7 @@
 # ADR-0026 Kaavakohdepohjat Arhon muodossa
 
 - Tila: hyväksytty 13.12.2026 (käyttäjän päätökset K-1–K-10 suunnitelman suositusten mukaan);
-  toteutus alkaa osasta 5A (ydin ja komentorivi, versio 0.8.0).
+  toteutettu osat 5A (ydin ja komentorivi, versio 0.8.0) ja 5B (telakan välilehti, versio 0.8.6).
 - Lähde: [suunnitelma_kaavakohdepohjat.md](../suunnitelma_kaavakohdepohjat.md); Arhon lähdekoodi
   `GispoCoding/arho-qgis-plugin` commit `c7371a6` (8.12.2026, luettu 13.12.2026); ADR-0011,
   ADR-0012, ADR-0017, ADR-0024 ja ADR-0025.
@@ -69,3 +69,29 @@ tallentaa ja ladata pohjia avustajassa.
   `tests/data/kaavakohdepohjat.yaml` (Arhon kirjoitusjärjestys, tuntemattomia kenttiä).
   Testikaavasta syntyy 38 pohjaa, jotka läpäisevät tarkistukset; avustajan oma kirjasto
   säilyy edestakaisessa kierroksessa tavu tavulta samana.
+
+## Toteutus 5B (13.12.2026, versio 0.8.6)
+
+- `core/template_dock.py` (ei QGISia, ADR-0017): välilehden logiikka osan 5A päälle.
+  Pohjaluettelo Arhon kohdetasoittain ja tilamerkit (⛔ estää tallennuksen, ✖ virhe, ⚠ varoitus,
+  ⇄ ristiriita, Ⓐ Arho-huomio, ✔); *Lisää ryhmä…* -lähteet (tekstimuunnos, *Kaava aineistosta*,
+  avoin kirjasto, luettu ryhmä- tai pohjakirjasto; sama ryhmä kerran sisällön mukaan); uusi
+  pohja, kopio (ryhmät säilyttävät luetut kentät) ja poisto; ominaisuudet; kohdetyypin vaihdon
+  ohje (`type_advice`: R-23, R-24, R-26 ja ryhmät, joissa on pääkäyttötarkoitus tai osa-alue;
+  avustaja ei poista lisätietoja); pohjat muunnoksesta rasteilla (virheelliset valitsematta);
+  tallennettavuus (`save_check`) ja tallennus, jonka jälkeen tallennetut pohjat ovat
+  muuttumattomia; Syke synteettisenä kaavana ilman estettyjä pohjia.
+- Keskeneräinen kirjasto (T-28 H6): palautustiedosto `kaavakohdepohjat.pohjapalautus.json`
+  samaan profiilin kansioon kuin kaavan palautus, mutta eri päätteellä, joten kaavan palautus ei
+  tarjoa sitä. Tiedostossa ovat kaikki pohjat (myös keskeneräiset ja estetyt), luettu kirjasto
+  versioineen ja polku, joten palautettu kirjasto saa tallennettaessa oikean version.
+  Sulkemiskysymys koskee kaavaa ja pohjia (`AvustajaDock.ask_save_on_close`), ja telakka tarjoaa
+  molempia palautuksia avattaessa (`offer_recoveries`).
+- `plugin/templates_page.py`: vain widgetit ja `QgsTask` Syke-tarkistukselle. Tallennus ei
+  korvaa olemassa olevaa tiedostoa kysymättä (oma tiedosto lasketaan kysytyksi); pohja, josta
+  jäi jotain pois, pysyy tallentamattomana työnä.
+- Testit `tests/unit/test_template_dock.py` (CI) ja QGIS-savutesti
+  `tests/qgis/qgis_templates_smoke.py` (paikallinen; läpi QGIS 3.44.7:llä 13.12.2026).
+- Kokeilu: tehtävä T-37. Osaan 5C jäävät Syke-koe kahdesta pääkäyttötarkoituksesta (T-35) ja
+  sen mukainen sääntö, Arhon latautumistestin (T-36) havainnot sekä riskiluettelon kysymys
+  ryhmän muutoksesta kaikkiin pohjiin, joissa se on (ryhmiä ei vielä muokata pohjassa).

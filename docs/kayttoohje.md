@@ -603,12 +603,53 @@ CSV-raportissa on sarakkeet `rakenteen_lahde`, `muokattu`, `muutokset` ja `risti
 `kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto ehdotukset.yaml]` kokoaa saman
 usealta muunnokselta ja kirjoittaa ehdotuksen hyväksytyiksi muunnoksiksi.
 
-### Kaavakohdepohjat Arhoon (komentorivi, versio 0.8.0)
+### Kaavakohdepohjat Arhoon
 
 Arhon **kaavakohdepohja** on kaavakohde ilman geometriaa: kohdetaso (Aluevaraus, Osa-alue,
 Viivat, Pisteet), maanalaisuus, nimi, kuvaus ja yksi tai useampi kaavamääräysryhmä. Avustaja
-tekee pohjat Arhon kirjastomuodossa (ADR-0026). Telakan välilehti tulee myöhemmin (osa 5B); nyt
-pohjat tehdään komentorivillä:
+tekee, tarkistaa ja tallentaa pohjat Arhon kirjastomuodossa (ADR-0026) telakan välilehdellä
+*Kaavakohdepohjat* (versio 0.8.6) tai komentorivillä (versio 0.8.0). Kirjastotiedosto on
+pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
+
+#### Telakan välilehti *Kaavakohdepohjat* (versio 0.8.6)
+
+- **Avaa kirjasto…** avaa Arhon kaavakohdepohjakirjaston (muodot 1 ja 2). Jos tiedosto on
+  kaavamääräysryhmäkirjasto (esim. *3 Vienti* → *Arho-kirjasto*), avustaja kertoo sen eikä avaa
+  sitä kirjastona: sen ryhmät tulevat *Lisää ryhmä…* -luetteloon. Tuntematon koodi ei estä
+  avaamista: pohja näytetään merkillä ⛔ ja koodi nimetään.
+- **Uusi kirjasto** kysyy nimen, jolla kirjasto näkyy Arhossa. Nimen voi muuttaa kentässä
+  *Kirjaston nimi*.
+- **Pohjat** on ryhmitelty kohdetyypeittäin kuten Arhon *Uusi kaavakohde* -telakassa. Merkki
+  kertoo tarkistuksen tuloksen: ✔ läpäisee, ✖ Ryhdin sääntövirhe, ⚠ varoitus, ⇄ Ryhdin ja
+  koodiston ristiriita, Ⓐ Arho-huomio, ⛔ estää tallennuksen. **Uusi pohja**, **Kopioi** ja
+  **Poista** muokkaavat luetteloa.
+- **Tee pohjat muunnoksesta…** tekee nykyisestä muunnoksesta (tekstimuunnos tai *Kaava
+  aineistosta*) pohjan kutakin kohdetyyppiä ja ryhmää kohden, ja valitset rasteilla, mitkä
+  lisätään. Nimi on kirjaintunnus ja otsikko. Ryhmät, joissa on sääntövirheitä, eivät ole
+  valmiiksi valittuina. Ilman avointa kirjastoa syntyy uusi.
+- **Pohja**: nimi, kuvaus, kohdetyyppi ja maanalaisuus (oletus *02 Maanpäällinen*). Kohdetyypin
+  vaihto tarkistaa pohjan heti uudelleen, ja pohjan alla kerrotaan, mitä pitää muuttaa (esim.
+  pisteellä ei saa olla pääkäyttötarkoitusta). Avustaja ei poista lisätietoja itse.
+- **Ryhmät**: **Lisää ryhmä…** näyttää ryhmät lähteineen: nykyinen muunnos, avattu kirjasto ja
+  luetut ryhmä- tai pohjakirjastot (dialogin *Avaa kirjasto…*). Ryhmä kopioidaan pohjaan
+  kokonaisena, kuten Arho tekee. Ryhmää ei muokata pohjassa: muuta sitä lähteessään (esim.
+  *Muokkaa*-välilehdellä) ja lisää uudelleen, tai poista ryhmä (**Poista ryhmä**) ja lisää toinen.
+  ↑ ja ↓ vaihtavat järjestystä.
+- **Tarkistus**-rivi kertoo pohjan tilan; **Näytä** näyttää tuloksen selkokielellä.
+- **Tallenna** kirjoittaa kirjaston tiedostoonsa; ensimmäisellä kerralla kysytään nimi, ja
+  nuolesta on **Tallenna nimellä…**. Olemassa olevaa tiedostoa ei korvata kysymättä. Tuntematon
+  koodi tai kohdetaso estää pohjan tallennuksen aina. Pohja, jossa on Ryhdin sääntövirheitä, jää
+  pois tiedostosta, ellei rastia **Myös keskeneräiset**; pois jätetty pohja jää telakkaan.
+- **Tarkista Sykellä** lähettää pohjat yhtenä synteettisenä kaavana Syken testiympäristön
+  validointiin (avain: *Avaimet…*).
+- Keskeneräinen kirjasto säilyy kuten kaavan muunnos (luku 9): muutokset tallentuvat
+  palautustiedostoon `kaavakohdepohjat.pohjapalautus.json` profiilin kansioon
+  `kaavamaaraysavustaja\palautus\`, QGISin sulkeminen kysyy *Tallenna… / Älä tallenna /
+  Peruuta*, ja telakka tarjoaa kesken jäänyttä kirjastoa avattaessa.
+- Avustaja ei kirjoita Arhon asetuksiin. Lisää kirjasto Arhossa: *Hallitse kirjastoja* →
+  *Kaavakohdepohjat* → lisää tiedosto.
+
+#### Komentorivi (versio 0.8.0)
 
 ```powershell
 .\.venv\Scripts\kma pohjat tee work\kaava\<kaava>.kma.json --ulos work\pohjat.yaml

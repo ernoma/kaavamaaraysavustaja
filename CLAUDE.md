@@ -221,6 +221,7 @@ python -m venv .venv
 | Hybridin arviointi live (arvio ensin, tallentaa vastaukset) | `.\.venv\Scripts\python tools\evaluate.py --hybridi claude --live --arvio` |
 | Verkkotestit (avain tarvitaan) | `.\.venv\Scripts\python -m pytest -m live` |
 | Lisäosan zip toiselle koneelle (tietopohja mukana `tietopohja/`-kansiossa) | `.\.venv\Scripts\python tools\package_plugin.py` → `work\kaavamaaraysavustaja-<versio>.zip` |
+| QGIS-savutesti, kaavakohdepohjat (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_templates_smoke.py work\pohjat_savu` |
 | QGIS-savutesti, kaavan näkymä (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_plan_smoke.py work\kaava_savu` |
 | QGIS-savutesti (paikallinen, ei CI) | `C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_smoke.py` tai `$env:KMA_QGIS_PYTHON="C:\OSGeo4W\bin\python-qgis.bat"; .\.venv\Scripts\python -m pytest -m qgis` |
 

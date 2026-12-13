@@ -240,7 +240,7 @@ Logiikka on ytimessä, joten se testataan CI:ssä ja on käytettävissä ilman Q
 | Osa | Sisältö | Versio |
 |---|---|---|
 | 5A | ydin ja CLI: lukija, kirjoittaja, mallit, pohjat muunnoksesta, tarkistukset, tietopohja | 0.8.0 |
-| 5B | telakan välilehti *Kaavakohdepohjat*, käyttöohjeen luku, kokeiluohje (T-37) | 0.8.1 |
+| 5B | telakan välilehti *Kaavakohdepohjat*, käyttöohjeen luku, kokeiluohje (T-37) | 0.8.6 (toteutettu 13.12.2026) |
 | 5C | Syke-kokeet (T-35) ja niiden mukainen sääntö; Arho-testin (T-36) havainnot | 0.8.x |
 
 Osa 5A ei muuta käyttöliittymää, joten se ei häiritse avoimia kokeiluja T-30–T-33.

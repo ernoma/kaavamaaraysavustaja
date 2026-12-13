@@ -515,6 +515,15 @@ class AvustajaDock(QDockWidget):
             "Koko kaava paikkatietoaineistosta: aluerajaus ja kaavakohteiden tasot → kaavamääräysryhmät → "
             "Ryhti-JSON.",
         )
+        from kaavamaaraysavustaja.plugin.templates_page import TemplatesPage  # ADR-0026, 5B
+
+        self.templates_page = TemplatesPage(self)
+        self.tabs.addTab(self.templates_page, "Kaavakohdepohjat")
+        self.tabs.setTabToolTip(
+            4,
+            "Kaavakohdepohjat Arhon kirjastomuodossa: kohdetyyppi, maanalaisuus ja kaavamääräysryhmät; avaa, kokoa, "
+            "tarkista ja tallenna kirjasto, jonka lisäät Arhossa.",
+        )
         self._restore_settings()
         self._update_header()
 
@@ -1097,6 +1106,7 @@ class AvustajaDock(QDockWidget):
         self.rerun.setEnabled(False)
         self.highlight_rerun(False)
         self.plan_page.set_busy(True)
+        self.templates_page.set_busy(True)
         self.status.setText(description + " …")
         if self.run_synchronously:
             ok = task.run()
@@ -1113,6 +1123,7 @@ class AvustajaDock(QDockWidget):
             self.convert_button.setEnabled(True)
             self.rerun.setEnabled(True)
             self.plan_page.set_busy(False)
+            self.templates_page.set_busy(False)
         on_done(task)
         if self._saved is not None:
             self.after_rerun(task)
@@ -2553,4 +2564,18 @@ class AvustajaDock(QDockWidget):
         self.cancel_tasks()
         if self.kb is not None:
             self.plan_page.write_recovery_now()
+            self.templates_page.write_recovery_now()
             self.plan_page.disconnect_qgis()
+
+    def ask_save_on_close(self) -> bool:
+        """Closing QGIS: the plan and the template library each ask *Tallenna… / Älä tallenna /
+        Peruuta* when they have unsaved changes (T-28 H6). Returns whether to close."""
+        if self.kb is None:
+            return True
+        return self.plan_page.ask_save_changes() and self.templates_page.ask_save_changes()
+
+    def offer_recoveries(self) -> None:
+        """When the dock opens: unfinished work of an earlier session (the plan, the templates)."""
+        if self.kb is not None:
+            self.plan_page.offer_recovery()
+            self.templates_page.offer_recovery()

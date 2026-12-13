@@ -193,7 +193,44 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-34 | **Päätä kaavakohdepohjien kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): sijainti telakassa, ryhmien muokkaus pohjassa, ladattujen ryhmien käsittely, tuntemattomien kenttien säilytys, virheellisten pohjien tallennus, maanalaisuuden oletus, pohjat muunnoksesta, nimeäminen, rekisteröinti Arhoon ja aloitusajankohta. | ennen osaa 5A | tehty 13.12.2026: kaikki suositukset hyväksytty ([ADR-0026](adr/0026-kaavakohdepohjat-arhon-muodossa.md)) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 11 |
 | T-35 | **Syke-koe: kaksi pääkäyttötarkoituksen ryhmää samalla aluevarauksella.** Tekoäly valmistelee synteettisen kaavan ja ajon; tarvitset Syken avaimen (`RYHTI_API_KEY`). Tulos ja päivä kirjataan, ja sen mukaan päätetään pohjasääntö. | osa 5C | avoin: voi aloittaa versiolla 0.8.0 (`kma pohjat tarkista --syke`) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 4 |
 | T-36 | **Kaavakohdepohjakirjaston latautumistesti Arhossa**: lisää avustajan tallentama kirjasto Arhon *Hallitse kirjastoja* → *Kaavakohdepohjat* -dialogissa, piirrä kohde kustakin kohdetyypistä *Uusi kaavakohde* -telakan pohjalla ja tarkista ryhmät. Tallenna lisäksi Arhossa yksi kohde kirjastoon ja avaa kirjasto avustajassa (edestakainen kierros, `kma pohjat tarkista`). Kirjaston saa testikaavasta komennoilla `kma kaava tests\data\kaava_asetukset.yaml --ulos work\kaava` ja `kma pohjat tee work\kaava\<kaava>.kma.json --ulos work\pohjat.yaml`. | osa 5C / vaihe 6 | avoin: voi aloittaa versiolla 0.8.0 | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luvut 2 ja 8 |
-| T-37 | **Kokeile *Kaavakohdepohjat*-välilehteä** QGISissa: pohjat testikaavan muunnoksesta, yhdistelmäpohja, tallennus, uudelleenavaus ja tarkistus. Kirjaa epäselvät kohdat. | osa 5B | odottaa (osa 5B) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 5 |
+| T-37 | **Kokeile *Kaavakohdepohjat*-välilehteä** QGISissa: pohjat testikaavan muunnoksesta, yhdistelmäpohja, tallennus, uudelleenavaus ja tarkistus. Kirjaa epäselvät kohdat. | osa 5B | avoin: versio 0.8.6, ohje alla | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 5; käyttöohjeen luku 8 (*Kaavakohdepohjat*) |
+
+### T-37: Kaavakohdepohjat-välilehti (osa 5B)
+
+Arhoa ei tarvita. Kokeilu tehdään yleiskaavan testiaineistolla; Syke-tarkistus on valinnainen.
+
+1. Päivitä lisäosa versioon 0.8.6 (`python tools\package_plugin.py` tai säilöstä) ja käynnistä
+   QGIS uudelleen. Avaa telakka: viimeisenä on välilehti **Kaavakohdepohjat**.
+2. **Pohjat kaavan muunnoksesta**: tee kaava testiaineistosta *Kaava aineistosta* -välilehdellä
+   (T-28:n kohdat 3–6 tai **Tuo asetukset…** tiedostosta `tests\data\kaava_asetukset.yaml` ja
+   muunna). Siirry *Kaavakohdepohjat*-välilehdelle ja paina **Tee pohjat muunnoksesta…**.
+   Luettelossa on pohja kutakin kohdetyyppiä ja ryhmää kohden (nimi kirjaintunnus ja otsikko);
+   ryhmät, joissa on sääntövirheitä, eivät ole valmiiksi valittuina. Valitse muutama ja paina
+   OK. Uusi kirjasto syntyy, ja pohjat näkyvät kohdetyypeittäin (Aluevaraus, Osa-alue, Viivat,
+   Pisteet) merkkeineen (✔, ✖, ⚠, ⇄, Ⓐ, ⛔; selitys vihjeessä).
+3. **Yhdistelmäpohja**: valitse aluevarauspohja ja paina **Lisää ryhmä…**. Valitse
+   suojelumääräys tai muu sanallinen ryhmä (lähde näkyy rivillä) ja paina OK. Kokeile ↑ ↓ ja
+   **Poista ryhmä**. Ryhmää ei voi muokata pohjassa.
+4. **Kohdetyypin vaihto**: vaihda aluevarauspohjan kohdetyypiksi *Piste*. Tarkistusrivi muuttuu
+   heti (✖), ja pohjan alle tulee ohje siitä, mitä pitää muuttaa (pääkäyttötarkoitus). Avustaja
+   ei poista lisätietoja itse. Paina **Näytä**: tarkistus selkokielellä. Vaihda takaisin.
+5. **Uusi pohja, kopio ja poisto**: paina **Uusi pohja** (tarkistus kertoo, että ryhmä puuttuu),
+   anna nimi ja maanalaisuus ja lisää ryhmä. Kokeile **Kopioi** ja **Poista**.
+6. **Tallennus**: paina **Tallenna** ja anna nimi (esim. `work\pohjat.yaml`). Pohja, jossa on
+   sääntövirheitä, jää pois, ja tilarivi kertoo sen; rasti **Myös keskeneräiset** ottaa sen
+   mukaan. Kokeile **Tallenna nimellä…** olemassa olevaan tiedostoon: avustaja kysyy ennen
+   korvaamista.
+7. **Avaus ja tarkistus**: paina **Avaa kirjasto…** ja avaa tallentamasi tiedosto. Kokeile myös
+   tiedostoa `tests\data\kaavakohdepohjat.yaml` ja jotain avustajan *3 Vienti* -välilehden
+   tekemää Arho-kirjastoa (kaavamääräysryhmäkirjasto): avustaja kertoo, että se on
+   ryhmäkirjasto, ja sen ryhmät tulevat *Lisää ryhmä…* -luetteloon.
+8. **Keskeneräinen työ**: muuta kirjaston nimeä tai pohjaa ja sulje QGIS: lisäosa kysyy
+   *Tallennetaanko?* (Peruuta jättää QGISin auki). Sulje QGIS väkisin (Tehtävienhallinta) muutoksen
+   jälkeen, käynnistä se ja avaa telakka: se tarjoaa kesken jäänyttä kirjastoa (**Jatka**).
+9. (Valinnainen) **Tarkista Sykellä**, jos Syken avain on tallennettu (*Avaimet…*).
+10. Kirjaa havainnot: oliko luettelo ja merkit selviä, löytyikö oikea ryhmä *Lisää ryhmä…*
+    -luettelosta, oliko ohje kohdetyypin vaihdossa ymmärrettävä ja mahtuiko välilehti kapeaan
+    telakkaan. Arhon latautumistesti on erillinen tehtävä T-36.
 
 ## Tehdyt ja rajatut (vaihe 0)
 

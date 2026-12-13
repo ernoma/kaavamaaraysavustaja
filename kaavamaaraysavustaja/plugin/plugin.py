@@ -97,7 +97,7 @@ class KaavamaaraysavustajaPlugin:
             self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
             self.dock.visibilityChanged.connect(self._dock_visibility)
             if self.dock.kb is not None:  # unfinished work of an earlier session (T-28 H6)
-                QTimer.singleShot(0, self.dock.plan_page.offer_recovery)
+                QTimer.singleShot(0, self.dock.offer_recoveries)  # the plan and the templates
         self.dock.setVisible(visible)
 
     def _dock_visibility(self, visible: bool) -> None:

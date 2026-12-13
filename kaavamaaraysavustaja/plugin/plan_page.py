@@ -84,7 +84,7 @@ def recovery_folder() -> Path:
 
 
 class CloseGuard(QObject):
-    """Event filter of QGIS's main window: closing with unsaved changes in the plan asks
+    """Event filter of QGIS's main window: closing with unsaved changes (the plan, the templates) asks
     *Tallenna… / Älä tallenna / Peruuta*; *Peruuta* keeps QGIS open (T-28 H6, layer 4)."""
 
     def __init__(self, page: PlanPage, window):
@@ -93,7 +93,11 @@ class CloseGuard(QObject):
         self.window = window
 
     def eventFilter(self, obj, event):  # noqa: N802 (Qt API name)
-        if obj is self.window and event.type() == QEvent.Type.Close and not self.page.ask_save_changes():
+        if (
+            obj is self.window
+            and event.type() == QEvent.Type.Close
+            and not self.page.dock.ask_save_on_close()
+        ):
             event.ignore()
             return True
         return False
