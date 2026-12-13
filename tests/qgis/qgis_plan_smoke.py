@@ -738,8 +738,27 @@ def run(out: Path) -> None:
     # H4: the settings to a file and back
     check(
         [b.text() for b in page.buttons[:4]]
-        == ["Tallenna", "Avaa projekti…", "Tuo asetukset…", "Vie asetukset…"],
+        == ["Tallenna", "Avaa projekti…", "Vie asetukset…", "Tuo asetukset…"],
         f"työkalurivi ({[b.text() for b in page.buttons[:4]]})",
+    )
+    grid = page.save_button.parentWidget().layout().itemAt(1).layout()  # intro, then the tools
+
+    def cell(widget):
+        row, column, _, _ = grid.getItemPosition(grid.indexOf(widget))
+        return row, column
+
+    check(
+        [cell(b) for b in page.buttons[:4]] == [(0, 1), (0, 2), (1, 1), (1, 2)]
+        and grid.itemAtPosition(0, 0).widget().text() == "<b>Projekti</b>"
+        and grid.itemAtPosition(1, 0).widget().text() == "<b>Asetukset</b>",
+        "rivit Projekti ja Asetukset: tallennus vasemmalla, avaus oikealla",
+    )
+    texts = [page.tools_help.text()] + [b.toolTip() for b in page.buttons[:4]]
+    check(
+        "resepti" in page.tools_help.text()
+        and "Muokkaa-välilehden muutokset eivät siirry" in page.tools_help.text()
+        and not any("kma kaava" in t for t in texts),
+        "selitysrivi: projekti ja asetukset (resepti), ei komentorivin mainintaa",
     )
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")

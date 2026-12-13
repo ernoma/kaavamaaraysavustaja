@@ -354,8 +354,12 @@ avaus siirtyvät sinne H6:ssa.
 
 Projektin muoto ei muuttunut. Testit: `tests/unit/test_recovery.py` ja savutestin osa H6.
 Kaavan näkymässä (`plugin/plan_page.py`):
-- *Tallenna* (nuolesta *Tallenna nimellä…*) ja *Avaa projekti…* ovat työkalurivillä 2 × 2
-  -ruudukossa, koska telakka on kapea.
+- Työkalurivillä on kaksi otsikoitua riviä, koska telakka on kapea: **Projekti** (*Tallenna*,
+  nuolesta *Tallenna nimellä…*, ja *Avaa projekti…*) ja **Asetukset** (*Vie asetukset…* ja
+  *Tuo asetukset…*). Tallennus on vasemmalla ja avaus oikealla. Selitysrivi ja vihjeet
+  kertovat eron: projekti on koko työ saman kaavan jatkamiseen, asetukset uudelleen käytettävä
+  ”resepti” ilman tulosta (versio 0.7.8, käyttäjän palaute 13.12.2026; komentoriviä ei mainita
+  käyttöliittymässä).
 - `changed()` on yksi muutosilmoitus. Comboissa käytetään `activated`-signaalia ja
   tekstikentissä `textEdited`-signaalia, jotka tulevat vain käyttäjän toimista.
 - QGIS-kytkennät: `writeProject`, `readProject`, `aboutToBeCleared` (palautus kirjoitetaan,

@@ -53,6 +53,19 @@ INTRO = (
     "kohteiden kaavamääräykset ryhmiksi, tarkista muunnos ja vie kaava Ryhti-JSONina. Vaiheet etenevät "
     "vasemmalta oikealle."
 )
+PROJECT_HELP = (
+    "<b>Projekti</b> on koko työ saman kaavan jatkamiseen: valinnat, muunnoksen tulos (ryhmät ja "
+    "kaavakohteet), Muokkaa-välilehden muutokset ja kielimallin vastaukset."
+)
+SETTINGS_HELP = (
+    "<b>Asetukset</b> ovat uudelleen käytettävä ”resepti” toisen kaavan pohjaksi: tasot ja kentät, kaavan "
+    "tiedot, linjaukset, ratkaisut ja kirjaintunnukset ilman muunnoksen tulosta. Muunnos ajetaan uudelleen, "
+    "eivätkä Muokkaa-välilehden muutokset siirry."
+)
+TOOLS_HELP = (
+    "Projekti: koko työ tuloksineen saman kaavan jatkamiseen. Asetukset: uudelleen käytettävä ”resepti” "
+    "(valinnat ilman tulosta) toisen kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
+)
 RECOVERY_DELAY_MS = 2000  # a change writes the recovery file after this pause (T-28 H6)
 PROJECT_FILTER = "Muunnosprojekti (*.kma.json);;Palautustiedosto (*.palautus.json)"
 
@@ -211,13 +224,18 @@ class PlanPage(QWidget):
         self._recovery_timer.timeout.connect(self.write_recovery_now)
         self._close_guard: CloseGuard | None = None
         self._qgis_connected = False
-        # The common tool row above the steps (T-28 H4 and H6), two rows for the narrow dock.
+        # The tools above the steps (T-28 H4 and H6): a row for the project and a row for the
+        # settings, saving on the left and opening on the right, and what each holds.
         tools = QGridLayout()
+        for row, (text, tip) in enumerate((("Projekti", PROJECT_HELP), ("Asetukset", SETTINGS_HELP))):
+            label = QLabel(f"<b>{text}</b>")
+            label.setToolTip(tip)
+            tools.addWidget(label, row, 0)
         self.save_button = QToolButton()
         self.save_button.setText("Tallenna")
         self.save_button.setToolTip(
-            "Tallenna kaavan muunnosprojekti (*.kma.json): tasot, ratkaisut, kirjaintunnukset ja kaavan tiedot. "
-            "Ensimmäisellä kerralla kysytään nimi; nuolesta Tallenna nimellä…"
+            f"{PROJECT_HELP}<br><br>Tallenna kirjoittaa projektin (*.kma.json). Ensimmäisellä kerralla "
+            "kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon. Nuolesta Tallenna nimellä…"
         )
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -227,42 +245,44 @@ class PlanPage(QWidget):
         self.save_as_action.triggered.connect(self.save_as)
         self.save_button.setMenu(menu)
         self.buttons.append(self.save_button)
-        tools.addWidget(self.save_button, 0, 0)
+        tools.addWidget(self.save_button, 0, 1)
         tools.addWidget(
             self._button(
                 "Avaa projekti…",
                 self.open_project_file,
-                "Avaa tallennettu kaava (*.kma.json) tai palautustiedosto (*.palautus.json).",
+                f"{PROJECT_HELP}<br><br>Avaa projekti (*.kma.json) tai palautustiedosto (*.palautus.json). "
+                "Avaus korvaa näkymän sisällön; tallentamattomista muutoksista kysytään ensin.",
             ),
             0,
+            2,
+        )
+        tools.addWidget(
+            self._button(
+                "Vie asetukset…",
+                self.export_settings_file,
+                f"{SETTINGS_HELP}<br><br>Vie asetukset kirjoittaa nykyiset valinnat tekstitiedostoon (YAML). "
+                "Tasojen polut ovat suhteessa tiedostoon, joten reseptin voi siirtää aineiston mukana.",
+            ),
+            1,
             1,
         )
         tools.addWidget(
             self._button(
                 "Tuo asetukset…",
                 self.import_settings_file,
-                "Lue tasot, kaavan tiedot, linjaukset, ratkaisut ja kirjaintunnukset asetustiedostosta (YAML, "
-                "sama kuin kma kaava). Voit tuoda myös pelkät kirjaintunnukset toisesta kaavasta. Omia valintojasi "
-                "ei korvata.",
+                f"{SETTINGS_HELP}<br><br>Tuo asetukset näyttää ensin yhteenvedon, ja valitset rasteilla, mitkä osat "
+                "otetaan käyttöön (esim. pelkät kirjaintunnukset toisesta kaavasta). Omia valintojasi ei korvata.",
             ),
             1,
-            0,
+            2,
         )
-        tools.addWidget(
-            self._button(
-                "Vie asetukset…",
-                self.export_settings_file,
-                "Kirjoita nykyiset valinnat asetustiedostoon (YAML), jota kma kaava lukee ja jonka voi tuoda "
-                "toiseen kaavaan.",
-            ),
-            1,
-            1,
-        )
-        tools.setColumnStretch(0, 1)
         tools.setColumnStretch(1, 1)
+        tools.setColumnStretch(2, 1)
         for button in self.buttons[1:]:
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         layout.addLayout(tools)
+        self.tools_help = _wrapped(f"<small>{TOOLS_HELP}</small>")
+        layout.addWidget(self.tools_help)
         self.steps = QTabWidget()
         self.steps.addTab(_scroll(self._layers_step()), "1 Tasot")
         self.steps.addTab(self._groups_step(), "2 Määräykset")

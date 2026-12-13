@@ -340,9 +340,11 @@ syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
 
 ### Asetukset tiedostosta (Tuo asetukset… ja Vie asetukset…)
 
-Kaavan näkymän (*Kaava aineistosta*) yläreunassa, vaiheiden yläpuolella, on kaksi painiketta.
-Asetustiedosto on sama YAML, jota komento `kma kaava` lukee (esim.
-`tests/data/kaava_asetukset.yaml`).
+Kaavan näkymän (*Kaava aineistosta*) yläreunassa, vaiheiden yläpuolella, on rivi
+**Asetukset**: *Vie asetukset…* ja *Tuo asetukset…*. Asetukset ovat uudelleen käytettävä
+”resepti” ilman muunnoksen tulosta ja Muokkaa-välilehden muutoksia; ero projektiin on
+taulukossa luvussa 9 (*Kaavan tallennus, palautustiedosto ja QGIS-projekti*). Asetustiedosto on
+sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yaml`).
 
 - **Vie asetukset…** kirjoittaa nykyiset valinnat tiedostoon: tasot ja kentät, kaavan tiedot,
   linjausvalinnat, ratkaisut (myös lähes samojen valinnat) ja kirjaintunnukset alkuperäisillä
@@ -600,8 +602,26 @@ versiot ja tuloksen. Muokkaa-välilehden tallentamattomat muutokset hylätään 
 
 ### Kaavan tallennus, palautustiedosto ja QGIS-projekti (Kaava aineistosta, versio 0.7.7)
 
-Kaavan näkymän työkalurivillä vaiheiden yläpuolella ovat *Tallenna*, *Avaa projekti…*,
-*Tuo asetukset…* ja *Vie asetukset…*.
+Kaavan näkymän työkalurivillä vaiheiden yläpuolella on kaksi riviä (versiosta 0.7.8 alkaen),
+kummassakin tallennus vasemmalla ja avaus oikealla:
+
+- **Projekti**: *Tallenna* ja *Avaa projekti…*
+- **Asetukset**: *Vie asetukset…* ja *Tuo asetukset…*
+
+Projekti on koko työ saman kaavan jatkamiseen. Asetukset ovat uudelleen käytettävä ”resepti”
+toisen kaavan pohjaksi. Rivien alla oleva selitys ja painikkeiden vihjeet kertovat saman.
+
+| | Projekti (`.kma.json`) | Asetukset (`.yaml`) |
+|---|---|---|
+| Käyttö | saman kaavan jatkaminen | toisen kaavan pohja, uudelleen käytettävä ”resepti” |
+| Tasot ja kentät, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset | kyllä | kyllä |
+| Muunnoksen tulos (ryhmät, kaavakohteet geometrioineen) | kyllä | ei: muunnos ajetaan uudelleen |
+| Muokkaa-välilehden muutokset (käyttäjän versiot), kielimallin vastaukset | kyllä | **ei** |
+| Tasojen polut | absoluuttiset | suhteessa tiedostoon, siirrettävä aineiston mukana |
+| Luettaessa | *Avaa projekti…* korvaa näkymän sisällön | *Tuo asetukset…* yhdistää rasteilla valitut osat eikä korvaa omia valintoja |
+| Tiedosto | koneluettava JSON | luettava ja muokattava teksti |
+
+Asetustiedosto toimii myös komentorivillä (`kma kaava`, luku 7).
 
 - **Tallenna** kirjoittaa kaavan muunnosprojektin (`.kma.json`): tasot ja kentät, ratkaisut,
   kirjaintunnukset, linjaukset, kaavan tiedot ja muunnoksen tuloksen. Ensimmäisellä kerralla
