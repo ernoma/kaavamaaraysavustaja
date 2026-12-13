@@ -1,0 +1,36 @@
+# Kaavamääräyslajien hakusanat (generoitu, älä muokkaa käsin; T-28 H1).
+# Rakentaja: tools/build_knowledge.py. Lähteet: oma hakusanasto (rules/sanasto_v1.yaml,
+# hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
+# lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
+# koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
+tietopohja: TP-2026.12-4
+lahteet:
+  oma:
+    nimi: hakusanasto
+    tiedosto: knowledge/rules/sanasto_v1.yaml (hakusanat)
+  rakymp:
+    nimi: Rakennetun ympäristön pääsanasto
+    uri: https://iri.suomi.fi/terminology/rakymp/
+    muokattu: '2025-12-15'
+    haettu: '2026-12-12'
+    tiedosto: lahtoaineistot/sanastot/koodit_rakymp.yaml
+    tarkistettu: null
+    kaytossa: false
+koodit:
+  kantatie:
+  - sana: pääväylä
+    lahde: oma
+  seututie:
+  - sana: pääväylä
+    lahde: oma
+  valtatie:
+  - sana: pääväylä
+    lahde: oma
+  virkistysalue:
+  - sana: keskuspuisto
+    lahde: oma
+  yhdyskuntateknisenHuollonAlue:
+  - sana: jätevedenpuhdistamo
+    lahde: oma
+  - sana: vedenpuhdistamo
+    lahde: oma

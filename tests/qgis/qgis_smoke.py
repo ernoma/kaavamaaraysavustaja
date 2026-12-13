@@ -178,6 +178,32 @@ def save_buttons(dock) -> list[str]:
     return [b.text() for b in card.findChildren(QPushButton) if b.text().startswith("Tallenna")]
 
 
+def search_rows(widget) -> list[tuple[str | None, str]]:
+    """The rows of a code search (H1): (code or None for a header, text)."""
+    from qgis.PyQt.QtCore import Qt
+
+    items = [widget.results.item(i) for i in range(widget.results.count())]
+    return [(item.data(Qt.ItemDataRole.UserRole), item.text()) for item in items]
+
+
+def pick_code(widget, code: str) -> None:
+    """Click the row of ``code`` in a code search (H1)."""
+    from qgis.PyQt.QtCore import Qt
+
+    widget.refresh()
+    for i in range(widget.results.count()):
+        if widget.results.item(i).data(Qt.ItemDataRole.UserRole) == code:
+            widget.results.setCurrentRow(i)
+            return
+    raise AssertionError(f"{code} ei ole hakutuloksissa")
+
+
+def type_search(widget, text: str) -> list[tuple[str | None, str]]:
+    widget.field.setText(text)
+    widget.refresh()  # the timer would search after 150 ms
+    return search_rows(widget)
+
+
 def own_code(dock, code: str) -> None:
     """K5: *Valitsen kaavamääräyslajin itse*, the code from the search and Tallenna ratkaisu (H2)."""
     from kaavamaaraysavustaja.core import workflow
@@ -188,11 +214,27 @@ def own_code(dock, code: str) -> None:
         "K5: viimeinen vaihtoehto Valitsen kaavamääräyslajin itse, haku piilossa",
     )
     buttons[-1].setChecked(True)
+    rows = search_rows(dock.code_search)
     check(
-        not dock.code_row.isHidden() and dock.code_search.count() > 100,
-        "Valitsen kaavamääräyslajin itse tuo haun näkyviin",
+        not dock.code_row.isHidden() and sum(1 for value, _ in rows if value) > 100,
+        "Valitsen kaavamääräyslajin itse tuo haun näkyviin (ehdotukset ja kaikki koodit)",
     )
-    dock.code_search.setCurrentIndex(dock.code_search.findData(code))
+    # H1: the search tells why a code was found
+    rows = type_search(dock.code_search, "RA")
+    check(
+        rows[1][0] == "vapaaAjanAsumisenAlue" and "liite 4: RA" in rows[1][1],
+        f"haku RA: liitteen 4 kirjaintunnus ensin ({rows[:2]})",
+    )
+    rows = type_search(dock.code_search, "keskuspuisto")
+    check(
+        rows[1][0] == "virkistysalue" and "synonyymi: keskuspuisto (hakusanasto)" in rows[1][1],
+        "haku keskuspuisto: oma hakusanasto",
+    )
+    rows = type_search(dock.code_search, "xyzzy")
+    check(len(rows) == 1 and rows[0][0] is None and rows[0][1].startswith("Ei osumia"), "ei osumia")
+    type_search(dock.code_search, "")
+    pick_code(dock.code_search, code)
+    check(dock.chosen_code() == code, f"valittu koodi {code}")
     dock.save_decision()
 
 
@@ -555,7 +597,8 @@ def run() -> None:
     select_question(dock, "K5")
     check(
         dock.view.resolver == "kayttaja"
-        and dock.code_search.currentData() == "tyopaikkojenAlue"
+        and dock.code_search.value() == "tyopaikkojenAlue"
+        and dock.code_search.results.currentItem() is not None
         and dock.chosen_option() == "oma_koodi"
         and not dock.code_row.isHidden(),
         "kortti: oma koodiratkaisu valittuna ja muutettavissa",
@@ -588,14 +631,12 @@ def run() -> None:
         "Kuten Arhon" in dock.detail.toHtml() or "Arhon" in dock.detail.toHtml(),
         "ehdotus ohjaa Muokkaa-välilehdelle",
     )
-    dock.reg_search.setCurrentIndex(dock.reg_search.findData("asumisenAlue"))
-    check(bool(dock.reg_desc.text()), "kaavamääräyksen kuvaus näkyy")
-    headers = [
-        dock.reg_search.itemText(i)
-        for i in range(dock.reg_search.count())
-        if dock.reg_search.itemData(i) is None
-    ]
+    headers = [text for value, text in search_rows(dock.reg_search) if value is None]
     check(headers and headers[0] == "— Aluevaraukset —", "haku ryhmitelty otsikoin")
+    rows = type_search(dock.reg_search, "asumisen")
+    check(rows[0][1].startswith("Hakutulokset") and "nimen sana" in rows[1][1], "Muokkaa: sama haku (H1)")
+    pick_code(dock.reg_search, "asumisenAlue")
+    check("Asumisen alue" in dock.reg_desc.text(), "kaavamääräyksen kuvaus näkyy")
     dock.add_regulation()
     housing = next(c for c in dock.card_widgets if c.card.code == "asumisenAlue")
     check(

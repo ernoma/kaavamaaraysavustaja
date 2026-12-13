@@ -43,7 +43,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-3"  # -12-3: RY_MaanalaisuudenLaji ja Arhon kohdetasot (ADR-0026)
+KNOWLEDGE_VERSION = "TP-2026.12-4"  # -12-4: kaavamääräyslajien hakusanat (T-28 H1)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -128,6 +128,15 @@ ARHO_CONFIG_ORIGIN = {
         ARHO_REGULATION_SOURCE: "arho_feature_template/resources/configs/kaavamaaraykset.yaml",
     },
 }
+# Search terms of regulation types (T-28 H1): the own search vocabulary (sanasto_v1.yaml,
+# hakusanat) and the user-checked links to terminologies. A link file is used only once its
+# 'tarkistettu' has a date; the tools in tools/ write the proposals (fetch_terms.py).
+SEARCH_TERMS_FILE = "rules/hakusanat.yaml"
+TERM_LINK_SOURCES = {
+    "rakymp": "lahtoaineistot/sanastot/koodit_rakymp.yaml",
+    "yso": "lahtoaineistot/yso/koodit_yso.yaml",
+}
+OWN_TERMS = "oma"
 # The assistant's additions to Arho's information types (rules_v1.yaml, lisatietojen_arvot)
 VALUE_ADDITION_KEYS = {"kuvaus", "valinnainen", "peruste", "arvotyyppi", "mittayksikko", "koodisto"}
 VALUE_TYPE_KEYS = ("arvotyyppi", "mittayksikko", "koodisto")
@@ -812,6 +821,78 @@ def build_value_types(
     return {"lisatiedot": infos, "kaavamaaraykset": dict(sorted(regulations.items()))}
 
 
+def build_search_terms(
+    vocabulary: dict[str, Any], links: dict[str, dict[str, Any] | None], codelists: dict[str, Any]
+) -> dict[str, Any]:
+    """``rules/hakusanat.yaml`` (T-28 H1): code value → search terms with their source.
+
+    Sources in this order: the own search vocabulary (``hakusanat`` in sanasto_v1.yaml), then
+    the link files of the terminologies (``TERM_LINK_SOURCES``). A link file counts only when
+    the user has checked it (``tarkistettu`` is a date); an unchecked one is listed with
+    ``kaytossa: false``. A term equal to the code's own name and a repeated term are left out.
+    Annex 4 titles and letter codes are not copied: the search reads annex 4 as such.
+    """
+    codes = codelists[REGULATION_TYPE]["codes"]
+
+    def fail(message: str) -> None:
+        raise SystemExit(f"hakusanat: {message}")
+
+    terms: dict[str, list[dict[str, Any]]] = {}
+    seen: dict[str, set[str]] = {}
+
+    def add(value: str, word: Any, source: str, concept: str | None = None) -> None:
+        if value not in codes:
+            fail(f"{source}: kaavamääräyslaji {value!r} ei ole koodistossa {REGULATION_TYPE}")
+        if not isinstance(word, str) or not word.strip():
+            fail(f"{source}: {value}: tyhjä hakusana")
+        key = " ".join(word.casefold().split())
+        name = " ".join((codes[value]["name"].get("fi") or "").casefold().split())
+        if key == name or key in seen.setdefault(value, set()):
+            return
+        seen[value].add(key)
+        entry: dict[str, Any] = {"sana": " ".join(word.split()), "lahde": source}
+        if concept:
+            entry["kasite"] = concept
+        terms.setdefault(value, []).append(entry)
+
+    own = vocabulary.get("hakusanat") or {}
+    if not isinstance(own, dict):
+        fail("sanasto_v1.yaml: hakusanat on sanakirja sana → [kaavamääräyslajit]")
+    for word, values in own.items():
+        if not isinstance(values, list) or not values:
+            fail(f"sanasto_v1.yaml: hakusanan {word!r} arvo on lista kaavamääräyslajeja")
+        for value in values:
+            add(value, str(word), OWN_TERMS)
+
+    sources: dict[str, Any] = {
+        OWN_TERMS: {"nimi": "hakusanasto", "tiedosto": f"knowledge/{VOCABULARY_FILE} (hakusanat)"}
+    }
+    for source, data in links.items():
+        path = TERM_LINK_SOURCES[source]
+        if data is None:
+            continue
+        info = data.get("sanasto") or {}
+        if not info.get("nimi"):
+            fail(f"{path}: sanasto.nimi puuttuu")
+        checked = data.get("tarkistettu")
+        sources[source] = {
+            **{k: info[k] for k in ("nimi", "uri", "muokattu", "haettu", "lisenssi") if info.get(k)},
+            "tiedosto": path,
+            "tarkistettu": str(checked) if checked else None,
+            "kaytossa": bool(checked),
+        }
+        if not checked:
+            continue
+        for value, link in (data.get("koodit") or {}).items():
+            for concept in (link or {}).get("kasitteet") or []:
+                if not concept.get("kasite"):
+                    fail(f"{path}: {value}: käsitteen URI puuttuu")
+                for word in [concept.get("termi"), *(concept.get("synonyymit") or [])]:
+                    if word:
+                        add(value, word, source, concept["kasite"])
+    return {"lahteet": sources, "koodit": dict(sorted(terms.items()))}
+
+
 def check_rule_codes(rules: dict[str, Any], codelists: dict[str, Any]) -> None:
     """Codes named in the rule data (``maaraaikaiset``, R-14 and R-22) exist in the code lists."""
     temporary = rules.get("maaraaikaiset") or {}
@@ -1132,6 +1213,29 @@ def build(root: Path = ROOT) -> BuildResult:
     )
     files[knowledge + VALUE_TYPES_FILE] = yaml_bytes(value_doc, value_header)
 
+    # i) search terms of regulation types (T-28 H1)
+    links: dict[str, dict[str, Any] | None] = {}
+    for source, path in TERM_LINK_SOURCES.items():
+        link_path = root / path
+        if link_path.exists():
+            data = link_path.read_bytes()
+            sources[path] = sha256_bytes(data)
+            links[source] = yaml.safe_load(data)
+        else:
+            links[source] = None
+    search_doc = {
+        "tietopohja": KNOWLEDGE_VERSION,
+        **build_search_terms(hand[VOCABULARY_FILE], links, index["codelists"]),
+    }
+    search_header = (
+        "# Kaavamääräyslajien hakusanat (generoitu, älä muokkaa käsin; T-28 H1).\n"
+        "# Rakentaja: tools/build_knowledge.py. Lähteet: oma hakusanasto (rules/sanasto_v1.yaml,\n"
+        "# hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,\n"
+        "# lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.\n"
+        "# koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.\n"
+    )
+    files[knowledge + SEARCH_TERMS_FILE] = yaml_bytes(search_doc, search_header)
+
     # f) manifest
     manifest = {
         "tietopohja": KNOWLEDGE_VERSION,
@@ -1155,6 +1259,7 @@ def build(root: Path = ROOT) -> BuildResult:
         "saannot": RULES_FILE,
         "arvotyypit": VALUE_TYPES_FILE,
         "sanasto": VOCABULARY_FILE,
+        "hakusanat": SEARCH_TERMS_FILE,
         "kehotteet": {"hakemisto": PROMPTS_DIR, "kehote": f"{PROMPTS_DIR}/kehote.yaml"},
         "hinnasto": PRICING_FILE,
         "linjaukset": POLICY_FILE,

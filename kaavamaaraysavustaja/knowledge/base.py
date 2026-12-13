@@ -34,6 +34,9 @@ class KnowledgeBase:
     value_types: dict[str, Any] = field(default_factory=dict)
     # ryhti/ristiriidat.yaml (ADR-0024): known Ryhti–code list conflicts by id (RK-01 …)
     conflicts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # rules/hakusanat.yaml (H1): search terms of regulation types by code value and the display
+    # names of their sources: {"lahteet": {source: {...}}, "koodit": {code: [{sana, lahde, ...}]}}
+    search_terms: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def load(cls, directory: Path | None = None) -> KnowledgeBase:
@@ -65,6 +68,7 @@ class KnowledgeBase:
             ryhti_messages=messages,
             value_types=read_yaml(manifest["arvotyypit"]) if manifest.get("arvotyypit") else {},
             conflicts={c["tunnus"]: c for c in conflicts},
+            search_terms=read_yaml(manifest["hakusanat"]) if manifest.get("hakusanat") else {},
         )
 
     @property

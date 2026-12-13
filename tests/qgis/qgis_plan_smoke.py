@@ -81,7 +81,37 @@ def first_x(geometry) -> float:
     return coords[0]
 
 
-def answer_in_card(dock, held) -> None:
+def code_search_card(dock, out: Path) -> None:
+    """H1: the K5 search shows suggestions for the heading first; a screenshot of the card in
+    the narrow dock (the list must not widen it)."""
+    from kaavamaaraysavustaja.core import workflow
+
+    button = dock.option_group.buttons()[-1]
+    check(button.property("option_id") == workflow.OWN_CODE, "K5: Valitsen kaavamääräyslajin itse")
+    button.setChecked(True)
+    rows = qgis_smoke.search_rows(dock.code_search)
+    headers = [text for value, text in rows if value is None]
+    check(
+        headers[-1] == "— Kaikki kaavatason koodit —"
+        and (len(headers) == 1 or headers[0] == "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)"),
+        f"haku: ehdotukset otsikon perusteella, sitten kaikki koodit ({headers})",
+    )
+    qgis_smoke.show_offscreen(dock)
+    qgis_smoke.type_search(dock.code_search, "loma")
+    for _ in range(5):
+        QCoreApplication.processEvents()
+    card = dock.question.parentWidget()
+    card.grab().save(str(out / "k5_haku.png"))
+    check(
+        dock.code_search.results.width() <= card.width() and dock.width() <= 370,
+        f"kapea telakka: hakulista ei levennä korttia ({out / 'k5_haku.png'})",
+    )
+    qgis_smoke.type_search(dock.code_search, "")
+    qgis_smoke.hide_offscreen(dock)
+    dock.option_group.buttons()[0].setChecked(True)
+
+
+def answer_in_card(dock, held, out: Path) -> None:
     """H2 in the plan view: K5 of LOMA-ASUNTOALUE answered with *Valitsen kaavamääräyslajin
     itse*; Tallenna ratkaisu converts the plan again (also with a paid model chosen: the plan
     view is rule-based) and the next open question is chosen (the other holiday home area)."""
@@ -100,6 +130,7 @@ def answer_in_card(dock, held) -> None:
         qgis_smoke.save_buttons(dock) == ["Tallenna ratkaisu"],
         "kaavan näkymä: kortissa yksi tallennuspainike",
     )
+    code_search_card(dock, out)
     before = dock.project
     qgis_smoke.own_code(dock, "vapaaAjanAsumisenAlue")
     count = workflow.open_question_count(dock.project)
@@ -665,7 +696,7 @@ def run(out: Path) -> None:
     page.convert()
     project = dock.project
     check(project is not None and project.plan is not None, "kaava muunnettu")
-    answer_in_card(dock, held)
+    answer_in_card(dock, held, out)
     project = dock.project
     check(
         project.plan.srid == "3067" and first_x(project.features[0].geometry) < 1_000_000,

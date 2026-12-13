@@ -1,0 +1,394 @@
+# Kaavamääräyslajien kytkentä sanastoon Rakennetun ympäristön pääsanasto (T-28 H1).
+# Ehdotuksen teki tools/link_terms.py rakymp <vienti.jsonld>. TARKISTA KERRAN:
+#  1. Poista väärät käsitteet (koko kohta - kasite: …) tai yksittäiset synonyymit.
+#     'osuma' kertoo, mikä termi muistutti koodin nimeä; sitä ei käytetä hakusanana.
+#  2. Merkitse tarkistettu: <päivä> (esim. 2026-12-14) ja tarkistaja: <nimi tai yksikkö>.
+#  3. Aja python tools/build_knowledge.py. Vasta tarkistettu tiedosto tulee hakuun.
+# Hakusanoiksi tulevat käsitteen termi ja synonyymit. Määritelmiä ja huomautuksia ei tallenneta.
+sanasto:
+  nimi: Rakennetun ympäristön pääsanasto
+  uri: https://iri.suomi.fi/terminology/rakymp/
+  kayttoehto: Yhteentoimivuusalustan sisältöjä saa selata ja ladata omaan käyttöön ilman käyttöoikeuksien
+    hakemista (T-29, 12.12.2026). Säilössä vain hakuun tarvittavat termit lähdeviitteineen.
+  muokattu: '2025-12-15'
+  haettu: '2026-12-12'
+tarkistettu: null
+tarkistaja: null
+koodit:
+  asuinkerrostaloalue:
+    nimi: Asuinkerrostaloalue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c141
+      termi: asuinkerrostalo
+      osuma: asuinkerrostalo
+      synonyymit: []
+  asumisenAlue:
+    nimi: Asumisen alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c396
+      termi: asuminen
+      osuma: asuminen
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c338
+      termi: asumisen tuki
+      osuma: asumisen tuki
+      synonyymit: []
+  aurinkovoimalaAlue:
+    nimi: Aurinkovoimala-alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c223
+      termi: energiantuotantorakennus
+      osuma: aurinkovoimala
+      synonyymit:
+      - energiantuotannon rakennus
+      - kivihiilivoimalaitos
+      - kaasuturbiinilaitos
+      - maakaasuvoimalaitos
+      - aurinkovoimala
+      - tuulivoimala
+      - kivihiilivoimala
+      - energiatuotantorakennus
+      - lauhdevoimala
+      - hiilivoimalaitos
+      - maakaasuvoimala
+      - hiilivoimala
+      - energiatuotannon rakennus
+      - vesivoimala
+      - ydinvoimala
+      - vesivoimalaitos
+      - lauhdevoimalaitos
+      - aurinkovoimalaitos
+      - jätteenpolttolaitos
+      - voimala
+      - voimalaitos
+      - kaasuvoimalaitos
+      - kaasuvoimala
+      - tuulivoimalaitos
+      - ydinvoimalaitos
+  energiahuollonAlue:
+    nimi: Energiahuollon alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c726
+      termi: energiahuolto
+      osuma: energiahuolto
+      synonyymit: []
+  hoitoalanRakennustenAlue:
+    nimi: Hoitoalan rakennusten alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c170
+      termi: hoitoalan rakennus
+      osuma: hoitoalan rakennus
+      synonyymit: []
+  hulevesienHallintaAlue:
+    nimi: Hulevesien hallinta-alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c964
+      termi: hulevesien hallinta
+      osuma: hulevesien hallinta
+      synonyymit: []
+  jatehuollonAlue:
+    nimi: Jätehuollon alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c48
+      termi: kiinteistön hoito- ja ylläpitopalvelut
+      osuma: jätehuolto
+      synonyymit:
+      - kiinteistön ylläpitopalvelut
+      - kunnossapitopalvelut
+      - kiinteistönhoitopalvelut
+      - kiinteistöhuolto
+      - siivouspalvelut
+      - tekniset palvelut
+      - ulkoalueiden hoito
+      - jätehuolto
+      - energiahallintapalvelut
+  kanava:
+    nimi: Kanava
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c259
+      termi: siipikarjarakennus
+      osuma: kanala
+      synonyymit:
+      - broilerikasvattamo
+      - munituskanala
+      - kalkkunakasvattamo
+      - kanala
+  kaupunkirata:
+    nimi: Kaupunkirata
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c548
+      termi: kaupunkiseutu
+      osuma: kaupunkiseutu
+      synonyymit: []
+  konsultointivyohyke:
+    nimi: Konsultointivyöhyke
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c558
+      termi: konsultointivyöhyke
+      osuma: konsultointivyöhyke
+      synonyymit: []
+  kulttuurirakennustenAlue:
+    nimi: Kulttuurirakennusten alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c182
+      termi: kulttuurirakennus
+      osuma: kulttuurirakennus
+      synonyymit: []
+  liikerakennustenAlue:
+    nimi: Liikerakennusten alue 
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c147
+      termi: liikerakennus
+      osuma: liikerakennus
+      synonyymit: []
+  myymalarakennustenAlue:
+    nimi: Myymälärakennusten alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c148
+      termi: myymälärakennus
+      osuma: myymälärakennus
+      synonyymit: []
+  opetusrakennustenAlue:
+    nimi: Opetusrakennusten alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c204
+      termi: opetusrakennus
+      osuma: opetusrakennus
+      synonyymit: []
+  paivakoti:
+    nimi: Päiväkoti
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c206
+      termi: lasten päiväkoti
+      osuma: päiväkoti
+      synonyymit:
+      - päiväkoti
+  rakennusala:
+    nimi: Rakennusala
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c5
+      termi: rakennuskohde
+      osuma: rakennuskohde
+      synonyymit:
+      - rakentamiskohde
+      - rakennettu kohde
+      - rakennettava kohde
+      - infrakohde
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c870
+      termi: rakennuspohja
+      osuma: rakennuspohja
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c66
+      termi: rakennusosa
+      osuma: rakennusosa
+      synonyymit:
+      - rakennuksen osa
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c6
+      termi: rakennus
+      osuma: rakennus
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c65
+      termi: rakennustuote
+      osuma: rakennustuote
+      synonyymit:
+      - rakennustarvike
+      - massatarvike
+      - muototarvike
+      - valmisosa
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c589
+      termi: rakennuksen osa
+      osuma: rakennusosa
+      synonyymit:
+      - rakennusosa
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c56
+      termi: rakentamishanke
+      osuma: rakennushanke
+      synonyymit:
+      - rakennushanke
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c69
+      termi: rakennuskanta
+      osuma: rakennuskanta
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c71
+      termi: rakennuslupa
+      osuma: rakennuslupa
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c662
+      termi: rakennustyö
+      osuma: rakennustyö
+      synonyymit:
+      - rakentamistyö
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c132
+      termi: rakennusala
+      osuma: rakennusala
+      synonyymit: []
+  rakennuspaikka:
+    nimi: Rakennuspaikka
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c133
+      termi: rakennuspaikka
+      osuma: rakennuspaikka
+      synonyymit:
+      - rakentamispaikka
+      - rakennuskohdepaikka
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c870
+      termi: rakennuspohja
+      osuma: rakennuspohja
+      synonyymit: []
+  rakennussuojelualue:
+    nimi: Rakennussuojelualue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c36
+      termi: rakennussuojelu
+      osuma: rakennussuojelu
+      synonyymit:
+      - rakennustensuojelu
+      - kaavasuojelu
+  sauna:
+    nimi: Sauna
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c267
+      termi: saunarakennus
+      osuma: sauna
+      synonyymit:
+      - sauna
+  selvitysalue:
+    nimi: Selvitysalue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c330
+      termi: selvitys
+      osuma: selvitys
+      synonyymit: []
+  suojelualue:
+    nimi: Suojelualue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c567
+      termi: suojelualue
+      osuma: suojelualue
+      synonyymit: []
+  suunnittelutarvealue:
+    nimi: Suunnittelutarvealue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c857
+      termi: tavoitteellinen käyttöikä
+      osuma: suunnitteluikä
+      synonyymit:
+      - tavoitekäyttöikä
+      - suunniteltu käyttöikä
+      - suunnittelukäyttöikä
+      - suunnitteluikä
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c658
+      termi: suunnittelu
+      osuma: suunnittelu
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c556
+      termi: suunnittelutarvealue
+      osuma: suunnittelutarvealue
+      synonyymit: []
+  taajamatoimintojenAlue:
+    nimi: Taajamatoimintojen alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c564
+      termi: taajamatoimintojen alue
+      osuma: taajamatoimintojen alue
+      synonyymit: []
+  talousrakennus:
+    nimi: Talousrakennus
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c268
+      termi: talousrakennus
+      osuma: talousrakennus
+      synonyymit:
+      - pyöräsuoja
+      - vaja
+      - autotalli
+      - työmaakoppi
+  teollisuusalue:
+    nimi: Teollisuusalue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c219
+      termi: teollisuustalo
+      osuma: teollisuustalo
+      synonyymit:
+      - pienteollisuustalo
+  toimistorakennustenAlue:
+    nimi: Toimistorakennusten alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c158
+      termi: toimistorakennus
+      osuma: toimistorakennus
+      synonyymit: []
+  toimitilojenAlue:
+    nimi: Toimitilojen alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c12
+      termi: toimitila
+      osuma: toimitila
+      synonyymit:
+      - liikehuoneisto
+  tuulivoimalaAlue:
+    nimi: Tuulivoimala-alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c223
+      termi: energiantuotantorakennus
+      osuma: tuulivoimala
+      synonyymit:
+      - energiantuotannon rakennus
+      - kivihiilivoimalaitos
+      - kaasuturbiinilaitos
+      - maakaasuvoimalaitos
+      - aurinkovoimala
+      - tuulivoimala
+      - kivihiilivoimala
+      - energiatuotantorakennus
+      - lauhdevoimala
+      - hiilivoimalaitos
+      - maakaasuvoimala
+      - hiilivoimala
+      - energiatuotannon rakennus
+      - vesivoimala
+      - ydinvoimala
+      - vesivoimalaitos
+      - lauhdevoimalaitos
+      - aurinkovoimalaitos
+      - jätteenpolttolaitos
+      - voimala
+      - voimalaitos
+      - kaasuvoimalaitos
+      - kaasuvoimala
+      - tuulivoimalaitos
+      - ydinvoimalaitos
+  vapaaAjanAsumisenAlue:
+    nimi: Vapaa-ajan asumisen alue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c829
+      termi: loma-asutus
+      osuma: vapaa-ajan asutus
+      synonyymit:
+      - vapaa-ajan asutus
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c799
+      termi: vapaa-ajan asunto
+      osuma: vapaa-ajan asunto
+      synonyymit:
+      - loma-asunto
+  viheryhteys:
+    nimi: Viheryhteys
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c543
+      termi: viheryhteys
+      osuma: viheryhteys
+      synonyymit:
+      - viheralueyhteys
+  virkistysalue:
+    nimi: Virkistysalue
+    kasitteet:
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c566
+      termi: virkistysalue
+      osuma: virkistysalue
+      synonyymit: []
+    - kasite: https://iri.suomi.fi/terminology/rakymp/c156
+      termi: lomakoti
+      osuma: virkistyskoti
+      synonyymit:
+      - virkistyskoti
+      - lepokoti

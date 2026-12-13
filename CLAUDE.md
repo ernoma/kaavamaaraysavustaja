@@ -151,7 +151,11 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
    `katja/annex4_corrections.yaml`, `rules/rules_v1.yaml` (sääntöjen metatieto, määräaikaiset
    kaavamääräykset ja avustajan täydennykset lisätietojen arvoihin; arvotyypit ja yksiköt tulevat
    Arhon asetuksista `lahtoaineistot/arho/`, rakentaja tekee `rules/arvotyypit.yaml`, ADR-0021),
-   `rules/sanasto_v1.yaml` (täsmäyksen sanasto), `org/tampere/linjaukset.yaml` (linjaukset,
+   `rules/sanasto_v1.yaml` (täsmäyksen sanasto ja kaavamääräyslajin haun omat hakusanat;
+   rakentaja tekee niistä ja käyttäjän tarkistamista sanastokytkennöistä
+   `lahtoaineistot/sanastot/koodit_rakymp.yaml` ja `lahtoaineistot/yso/koodit_yso.yaml`
+   tiedoston `rules/hakusanat.yaml`, T-28 H1; kytkentäehdotukset tekee `tools/link_terms.py`,
+   ja tarkistamaton kytkentä ei ole käytössä), `org/tampere/linjaukset.yaml` (linjaukset,
    ADR-0008, ADR-0010), `org/tampere/hyvaksytyt.yaml` (hyväksytyt muunnokset; lisätään työkalulla
    `tools/approve_conversions.py`, ADR-0023; ensimmäinen merkintä muuttaa samankaltaisten
    ryhmien kehotteen esimerkkejä, joten tallenteet tarkistetaan),
@@ -201,6 +205,7 @@ python -m venv .venv
 | Lint ja muotoilu | `.\.venv\Scripts\ruff check .` ja `.\.venv\Scripts\ruff format .` |
 | Tietopohjan rakennus | `.\.venv\Scripts\python tools\build_knowledge.py` |
 | Tietopohja ajan tasalla? (CI) | `.\.venv\Scripts\python tools\build_knowledge.py --check` |
+| Hakusanojen sanastokytkentä (ehdotus käyttäjän tarkistettavaksi; YSO verkosta) | `.\.venv\Scripts\python tools\link_terms.py rakymp <vienti.jsonld>` ja `.\.venv\Scripts\python tools\link_terms.py yso [--kuiva]` |
 | Claude-piikki (kuiva / live) | `.\.venv\Scripts\python tools\spike_claude.py [--live]` |
 | Syken validointitesti | `.\.venv\Scripts\python tools\syke_validate.py` |
 | PDF:n tekstinpoiminta (paikallinen, `work/`) | `.\.venv\Scripts\python tools\extract_pdf_text.py <pdf> --out work\kooste.txt` |

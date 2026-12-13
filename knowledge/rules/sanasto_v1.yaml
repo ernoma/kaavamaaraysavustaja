@@ -5,9 +5,10 @@
 # koodisto selviää kentästä. Ydin hakee URIt ja versiot tietopohjan koodistoindeksistä.
 
 # Versio 2 (29.11.2026, ADR-0021): suureiden mittayksiköt Arhon kirjoitusasulla (k-m2, k-m2/m2).
+# Versio 3 (13.12.2026, T-28 H1): kaavamääräyslajin haun omat hakusanat (hakusanat).
 
-versio: 2
-paivitetty: 2026-11-29
+versio: 3
+paivitetty: 2026-12-13
 
 # (d) Otsikon määreet → kaavamääräyksen lisätiedon laji (tulkintakysymys K7, jos
 # vahvistettava tai jos määreitä on useita).
@@ -114,3 +115,14 @@ velvoittavat_ilmaukset: [tulee, täytyy, pitää, on oltava, ei saa, on velvolli
 # K13 (laadintatila, ADR-0017): ei-velvoittavat ilmaukset, joiden perusteella kappale voi olla
 # kaavasuositus. Verrataan kokonaisina sanoina (kirjainkoko ja välimerkit ohitetaan).
 suosittelevat_ilmaukset: [suositellaan, suositeltavaa, suositeltava, suositeltavat, suositeltavia, suotavaa, suotava, olisi hyvä]
+
+# (h) Kaavamääräyslajin haku (T-28 H1): kaavoituksen omat sanat, joita koodiston nimissä,
+# kuvauksissa, Rakennetun ympäristön pääsanastossa tai YSOssa ei ole. Sana → kaavamääräyslajit
+# (koodiarvoja). Vain haku ja otsikon ehdotukset käyttävät näitä; muunnos ei ratkaise niillä
+# mitään. Rakentaja yhdistää ne muiden lähteiden kanssa tiedostoon rules/hakusanat.yaml ja
+# tarkistaa, että koodit ovat koodistossa.
+hakusanat:
+  keskuspuisto: [virkistysalue]
+  pääväylä: [valtatie, kantatie, seututie]
+  jätevedenpuhdistamo: [yhdyskuntateknisenHuollonAlue]
+  vedenpuhdistamo: [yhdyskuntateknisenHuollonAlue]

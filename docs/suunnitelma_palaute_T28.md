@@ -1,6 +1,7 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), H4 toteutettu (13.12.2026, versio 0.7.6), H6 toteutettu (13.12.2026, versio 0.7.7), H1 toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), H4 toteutettu (13.12.2026, versio 0.7.6), H6 toteutettu (13.12.2026, versio 0.7.7), H1 toteutettu (13.12.2026, versio 0.8.1; synonyymit
+käyttöön, kun kytkennät on tarkistettu, T-38 ja T-39)** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -22,7 +23,37 @@ ja siihen tarvitaan päätöksiä (luku 7).
 
 ## H1 Kaavamääräyslajin haku
 
-### Nykytila
+**Tila: toteutettu 13.12.2026 (versio 0.8.1, tietopohja TP-2026.12-4).** Ytimessä
+`core/search.py`:
+- `search_codes`: haku osuman syineen.
+- `suggest_codes`: enintään viisi ehdotusta otsikosta (liitteen 4 otsikko, koodin nimi,
+  synonyymi otsikossa, nimen sanat otsikossa, otsikon avainsana ja lopuksi haku).
+- `result_rows`: telakan listan rivit.
+- `term_key` ja `near_terms`: vertailu, jota myös kytkentätyökalu käyttää.
+
+Telakka vain kokoaa widgetin `_CodeSearch` (hakukenttä ja tuloslista) K5-korttiin ja
+Muokkaa-välilehden *Lisää kaavamääräys* -kohtaan. Testit: `tests/unit/test_search.py` sekä
+savutestien osat H1 ja `k5_haku.png`.
+
+Poikkeamat suunnitelmasta:
+- **Yksi työkalu kahden sijaan:** `tools/link_terms.py rakymp <vienti.jsonld>` ja
+  `tools/link_terms.py yso`.
+- **Erillistä poimintaa `rakymp_termit.yaml` ei tehty.** Kytkentätiedosto
+  `koodit_rakymp.yaml` sisältää jo vain hakuun tarvittavat termit, joten säilöön menee
+  vähemmän kuin suunniteltiin.
+- **Liitteen 4 otsikoita ja tunnuksia ei kopioida `hakusanat.yaml`:iin.** Haku lukee ne
+  liitteestä sellaisinaan.
+- **Tarkistamaton kytkentä ei ole käytössä** (`kaytossa: false`), joten "loma" löytää koodin
+  vasta T-38:n jälkeen. Hyväksymiskriteerit testataan yksikkötesteissä tarkistetun kytkennän
+  kaltaisella aineistolla.
+- **YSO-työkalua ei ole ajettu:** tekoälyn verkkohaku Fintoon estettiin. Finton vastauksen
+  muoto on testattu vain mallivastauksilla (T-39).
+
+Mittari (testikaavan kymmenen K5-otsikkoa):
+- pääsanaston ja YSOn kanssa 10/10 viiden ensimmäisen ehdotuksen joukossa;
+- ilman niitä 8/10.
+
+### Nykytila (ennen toteutusta)
 
 - Ehdotus-välilehden kysymyskortin (K5) haku on Qt:n yhdistelmäruutu.
   - Se vertaa kirjoitettua tekstiä vain koodin suomenkieliseen nimeen ("sisältää"-haku,

@@ -278,8 +278,14 @@ Mitä sinun pitää tehdä:
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
    kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
    **Valitsen kaavamääräyslajin itse**, jolloin kansallisen koodiston haku tulee näkyviin (muuten
-   se on piilossa): kirjoita hakusana (esim. "työpaikka"), valitse listasta (kuvaus näkyy alla)
-   ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
+   se on piilossa). Listan ylimpänä ovat enintään viisi ehdotusta ryhmän otsikon perusteella,
+   sen alla kaikki kaavatason koodit. Hakukenttä löytää koodin nimestä, nimen sanoista ja
+   taivutusmuodoista, synonyymeistä (oma hakusanasto, Rakennetun ympäristön pääsanasto ja YSO,
+   kun niiden kytkennät on tarkistettu), liitteen 4 otsikoista ja kirjaintunnuksista (esim.
+   "RA"), ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai
+   "loma". Jokaisen tuloksen alla lukee osuman syy (esim. *synonyymi: loma-asunto (Rakennetun
+   ympäristön pääsanasto)* tai *liite 4: RA*) ja kuvauksen alku; koko kuvaus on vihjeenä.
+   Valitse rivi (koodin tiedot näkyvät alla) ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
    vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
@@ -420,8 +426,9 @@ muutokset**. Uudelleenajoa ei tarvita.
    tulkintakysymyksellä *Määräys vai suositus?*.
 7. **Lisää kaavamääräys**: kirjoita hakusana (esim. "asumisen"), valitse listasta ja paina
    **Lisää kaavamääräys**. Lista on ryhmitelty Arhon hakupuun tapaan (*— Aluevaraukset —*,
-   *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Mukana ovat kaavatason koodit,
-   myös suureet ja rajoitukset. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.
+   *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Haku on sama kuin K5-kortissa
+   (synonyymit, liitteen 4 kirjaintunnukset, osuman syy rivin alla), ja hakutulokset ovat
+   osuvuusjärjestyksessä. Mukana ovat kaavatason koodit, myös suureet ja rajoitukset. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.
    Muun kuin aluevarauksen voi lisätä aluevaraukseen: Ryhti vaatii vain, että aluemaisella
    kohteella on vähintään yksi pääkäyttötarkoitus tai osa-alue (R-08).
 8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä sekä
