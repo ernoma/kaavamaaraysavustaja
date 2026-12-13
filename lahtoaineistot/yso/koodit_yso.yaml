@@ -1,0 +1,2961 @@
+# Kaavamääräyslajien kytkentä sanastoon YSO (T-28 H1).
+# Ehdotuksen teki tools/link_terms.py yso. TARKISTA KERRAN:
+#  1. Poista väärät käsitteet (koko kohta - kasite: …) tai yksittäiset synonyymit.
+#     'osuma' kertoo, mikä termi muistutti koodin nimeä; sitä ei käytetä hakusanana.
+#  2. Merkitse tarkistettu: <päivä> (esim. 2026-12-14) ja tarkistaja: <nimi tai yksikkö>.
+#  3. Aja python tools/build_knowledge.py. Vasta tarkistettu tiedosto tulee hakuun.
+# Hakusanoiksi tulevat käsitteen termi ja synonyymit. Määritelmiä ja huomautuksia ei tallenneta.
+sanasto:
+  nimi: YSO
+  uri: http://www.yso.fi/onto/yso/
+  lisenssi: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/ (tarkistettu Finton sivulta 13.12.2026,
+    T-39)
+  haettu: '2026-12-13'
+tarkistettu: null
+tarkistaja: null
+koodit:
+  alikulku:
+    nimi: Alikulku
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p16326
+      termi: alikulut
+      osuma: alikulut
+      synonyymit:
+      - alikulkutunnelit
+      - alikulku
+      - alikulkutunneli
+  ampumarataAlue:
+    nimi: Ampumarata-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p5533
+      termi: ampumaradat
+      osuma: ampumaradat
+      synonyymit:
+      - ampumarata
+  arkeologinenKohde:
+    nimi: Arkeologinen kohde
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p10849
+      termi: arkeologit
+      osuma: arkeologit
+      synonyymit:
+      - arkeologi
+    - kasite: http://www.yso.fi/onto/yso/p1265
+      termi: arkeologia
+      osuma: arkeologia
+      synonyymit:
+      - muinaistutkimus
+      - esihistoriallinen arkeologia
+      - muinaistiede
+      - historiallinen arkeologia
+      - ympäristöarkeologia
+      - klassinen arkeologia
+      - teollisuusarkeologia
+      - kokeellinen arkeologia
+      - molekyyliarkeologia
+      - tekstiiliarkeologia
+      - arkeobotaniikka
+      - musiikkiarkeologia
+      - forensinen arkeologia
+      - kaupunkiarkeologia
+      - vedenalainen arkeologia
+    - kasite: http://www.yso.fi/onto/yso/p5340
+      termi: muinaisjäännökset
+      osuma: arkeologinen löytö
+      synonyymit:
+      - arkeologiset löydöt
+      - muinaismuistot
+      - muinaislöydöt
+      - arkeologinen löytö
+      - muinaismuisto
+      - muinaislöytö
+      - muinaisjäännös
+      - muinaisesineet
+      - ihmisjäännökset
+      - kiinteät muinaisjäännökset
+  asumisenAlue:
+    nimi: Asumisen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4747
+      termi: talousjätteet
+      osuma: asumisjäte
+      synonyymit:
+      - kotitalousjätteet
+      - asumisjätteet
+      - kotitalouden jätteet
+      - talousjäte
+      - kotitalouden jäte
+      - kotitalousjäte
+      - asumisjäte
+    - kasite: http://www.yso.fi/onto/yso/p13997
+      termi: asumistuet
+      osuma: asumistuet
+      synonyymit:
+      - asumistuki
+  asuntovaunualue:
+    nimi: Asuntovaunualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4376
+      termi: asuntovaunut
+      osuma: asuntovaunut
+      synonyymit:
+      - matkailuvaunut
+      - matkailuperävaunut
+      - matkailuvaunu
+      - matkailuperävaunu
+      - asuntovaunu
+  aurinkovoimalaAlue:
+    nimi: Aurinkovoimala-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p27198
+      termi: auringonsuoja-aineet
+      osuma: aurinkovoiteet
+      synonyymit:
+      - aurinkovoiteet
+      - aurinkoöljyt
+      - aurinkosuoja-aineet
+      - aurinkorasvat
+      - aurinkorasva
+      - auringonsuoja-aine
+      - aurinkosuojaaine
+      - aurinkovoide
+      - aurinkoöljy
+    - kasite: http://www.yso.fi/onto/yso/p19636
+      termi: aurinkoenergia
+      osuma: aurinkovoima
+      synonyymit:
+      - aurinkovoima
+    - kasite: http://www.yso.fi/onto/yso/p8207
+      termi: aurinkovoimalat
+      osuma: aurinkovoimalat
+      synonyymit:
+      - aurinkovoimala
+  energiahuollonAlue:
+    nimi: Energiahuollon alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4953
+      termi: energiahuolto
+      osuma: energiahuolto
+      synonyymit:
+      - lämpöhuolto
+      - polttoainehuolto
+      - sähköhuolto
+    - kasite: http://www.yso.fi/onto/yso/p3283
+      termi: huolto
+      osuma: energiahuolto
+      synonyymit:
+      - tietohuolto
+      - oppilashuolto
+      - lihashuolto
+      - lääkehuolto
+      - energiahuolto
+      - sosiaalihuolto
+      - ruokahuolto
+      - tekstiilihuolto
+      - terveydenhuolto
+      - puuhuolto
+      - välinehuolto
+      - jätehuolto
+      - lääkintähuolto
+      - lapsen huolto
+      - asehuolto
+      - äänenhuolto
+      - vesihuolto
+      - köyhäinhoito
+      - kielenhuolto
+      - elintarvikehuolto
+      - eläinlääkintähuolto
+      - kansanhuolto
+  erityisalue:
+    nimi: Erityisalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13700
+      termi: erityisalueet
+      osuma: erityisalue
+      synonyymit:
+      - erityisalue
+      - vaara-alueet
+      - suojelualueet
+      - sotilasalueet
+      - hautausmaat
+      - maisemanhoitoalueet
+      - kaatopaikat
+      - harjoitusalueet (viranomaistoiminta)
+    - kasite: http://www.yso.fi/onto/yso/p1097
+      termi: eritys
+      osuma: eritys
+      synonyymit:
+      - hikoilu
+      - umpieritys
+      - virtsaneritys
+  hautausmaa:
+    nimi: Hautausmaa
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13700
+      termi: erityisalueet
+      osuma: hautausmaat
+      synonyymit:
+      - erityisalue
+      - vaara-alueet
+      - suojelualueet
+      - sotilasalueet
+      - hautausmaat
+      - maisemanhoitoalueet
+      - kaatopaikat
+      - harjoitusalueet (viranomaistoiminta)
+    - kasite: http://www.yso.fi/onto/yso/p967
+      termi: hautaus
+      osuma: hautaus
+      synonyymit:
+      - hautaaminen
+      - polttohautaus
+    - kasite: http://www.yso.fi/onto/yso/p8507
+      termi: hautausmaat
+      osuma: hautausmaat
+      synonyymit:
+      - hautausmaa
+      - muistolehdot
+      - kalmistot
+      - sotilashautausmaat
+      - uurnalehdot
+      - nekropolit
+    - kasite: http://www.yso.fi/onto/yso/p20027
+      termi: hautauspuheet
+      osuma: hautauspuhe
+      synonyymit:
+      - hautauspuhe
+    - kasite: http://www.yso.fi/onto/yso/p26069
+      termi: hautaustavat
+      osuma: hautaustapa
+      synonyymit:
+      - hautaustapa
+  hidaskatu:
+    nimi: Hidaskatu
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p12041
+      termi: hidaskadut
+      osuma: hidaskadut
+      synonyymit:
+      - hidaskatu
+    - kasite: http://www.yso.fi/onto/yso/p8317
+      termi: kadut
+      osuma: hidaskadut
+      synonyymit:
+      - katu
+      - kävelykadut
+      - hidaskadut
+      - pihakadut
+  historiallinenKohde:
+    nimi: Historiallinen kohde
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p28301
+      termi: historiallinen aika
+      osuma: historiallinen aika
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p10326
+      termi: muinaiskielet
+      osuma: historiallinen kieli
+      synonyymit:
+      - historialliset kielet
+      - historiallinen kieli
+      - muinaiskieli
+      - muinaiskreikka
+      - muinaispreussi
+      - muinaisruotsi
+      - muinaisranska
+      - muinaisnorja
+      - avestan kieli
+      - muinaisturkki
+      - muinaisenglanti
+      - muinaispersia
+      - muinaisvenäjä
+      - lyydian kieli
+    - kasite: http://www.yso.fi/onto/yso/p39244
+      termi: historiallisuus
+      osuma: historiallisuus
+      synonyymit:
+      - historiallinen totuus
+      - historiallinen paikkansapitävyys
+      - historisiteetti
+  huoltoajoalue:
+    nimi: Huoltoajoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3283
+      termi: huolto
+      osuma: huolto
+      synonyymit:
+      - tietohuolto
+      - oppilashuolto
+      - lihashuolto
+      - lääkehuolto
+      - energiahuolto
+      - sosiaalihuolto
+      - ruokahuolto
+      - tekstiilihuolto
+      - terveydenhuolto
+      - puuhuolto
+      - välinehuolto
+      - jätehuolto
+      - lääkintähuolto
+      - lapsen huolto
+      - asehuolto
+      - äänenhuolto
+      - vesihuolto
+      - köyhäinhoito
+      - kielenhuolto
+      - elintarvikehuolto
+      - eläinlääkintähuolto
+      - kansanhuolto
+    - kasite: http://www.yso.fi/onto/yso/p13149
+      termi: huoltoapu
+      osuma: huoltoapu
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p20442
+      termi: huoltoasemat
+      osuma: huoltoasema
+      synonyymit:
+      - bensa-asemat
+      - jakeluasemat
+      - bensiiniasemat
+      - liikenneasemat
+      - huoltamot
+      - liikenneasema
+      - bensiiniasema
+      - huoltoasema
+      - jakeluasema
+      - bensa-asema
+      - huoltamo
+    - kasite: http://www.yso.fi/onto/yso/p24200
+      termi: huoltotase
+      osuma: huoltotase
+      synonyymit: []
+  huoltoasemaAlue:
+    nimi: Huoltoasema-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13149
+      termi: huoltoapu
+      osuma: huoltoapu
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p20442
+      termi: huoltoasemat
+      osuma: huoltoasemat
+      synonyymit:
+      - bensa-asemat
+      - jakeluasemat
+      - bensiiniasemat
+      - liikenneasemat
+      - huoltamot
+      - liikenneasema
+      - bensiiniasema
+      - huoltoasema
+      - jakeluasema
+      - bensa-asema
+      - huoltamo
+  jalankulkualue:
+    nimi: Jalankulkualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p9420
+      termi: jalankulkijat
+      osuma: jalankulkijat
+      synonyymit:
+      - jalankulkija
+    - kasite: http://www.yso.fi/onto/yso/p22347
+      termi: jalankulku
+      osuma: jalankulku
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p20214
+      termi: kävelykadut
+      osuma: jalankulkukadut
+      synonyymit:
+      - jalankulkukadut
+      - kävelykatu
+      - jalkakulkukatu
+  jatehuollonAlue:
+    nimi: Jätehuollon alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3283
+      termi: huolto
+      osuma: jätehuolto
+      synonyymit:
+      - tietohuolto
+      - oppilashuolto
+      - lihashuolto
+      - lääkehuolto
+      - energiahuolto
+      - sosiaalihuolto
+      - ruokahuolto
+      - tekstiilihuolto
+      - terveydenhuolto
+      - puuhuolto
+      - välinehuolto
+      - jätehuolto
+      - lääkintähuolto
+      - lapsen huolto
+      - asehuolto
+      - äänenhuolto
+      - vesihuolto
+      - köyhäinhoito
+      - kielenhuolto
+      - elintarvikehuolto
+      - eläinlääkintähuolto
+      - kansanhuolto
+    - kasite: http://www.yso.fi/onto/yso/p6066
+      termi: jätehuolto
+      osuma: jätehuolto
+      synonyymit: []
+  jatteenkasittelyalue:
+    nimi: Jätteenkäsittelyalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6067
+      termi: jätteiden käsittely
+      osuma: jätteenkäsittely
+      synonyymit:
+      - jätteenkäsittely
+      - jätteen käsittely
+      - jäteveden käsittely
+      - kompostointi
+      - jätteenpoltto
+    - kasite: http://www.yso.fi/onto/yso/p7865
+      termi: jätehuoltolaitokset
+      osuma: jätteenkäsittelykeskus
+      synonyymit:
+      - jätteenkäsittelykeskukset
+      - jätteidenkäsittelylaitokset
+      - jätteenkäsittelylaitokset
+      - jätteidenkäsittelykeskukset
+      - jätteidenkäsittelylaitos
+      - jätteidenkäsittelykeskus
+      - jätehuoltolaitos
+      - jätteenkäsittelykeskus
+      - jätteenkäsittelylaitos
+      - biokaasulaitokset
+      - jätteenpolttolaitokset
+      - ongelmajätelaitokset
+  joukkoliikenteenAlue:
+    nimi: Joukkoliikenteen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p20
+      termi: joukkoliikkeet
+      osuma: joukkoliikkeet
+      synonyymit:
+      - kansalaisliikkeet
+      - kansanliikkeet
+      - kansanliike
+      - kansalaisliike
+      - joukkoliike
+    - kasite: http://www.yso.fi/onto/yso/p9912
+      termi: joukkoliikenne
+      osuma: joukkoliikenne
+      synonyymit:
+      - julkinen liikenne
+      - raideliikenne
+      - kutsujoukkoliikenne
+      - linja-autoliikenne
+    - kasite: http://www.yso.fi/onto/yso/p37885
+      termi: joukkoliikennelaki
+      osuma: joukkoliikennelaki
+      synonyymit:
+      - henkilöliikennelaki
+    - kasite: http://www.yso.fi/onto/yso/p3466
+      termi: liikenne
+      osuma: joukkoliikenne
+      synonyymit:
+      - postiliikenne
+      - rajaliikenne
+      - vesiliikenne
+      - kauttakulkuliikenne
+      - tilausliikenne
+      - yksityisliikenne
+      - pendeliliikenne
+      - ulkomaanliikenne
+      - tavaraliikenne
+      - lentoliikenne
+      - poikittaisliikenne
+      - liityntäliikenne
+      - joukkoliikenne
+      - jääliikenne
+      - palveluliikenne
+      - paikallisliikenne
+      - taksiliikenne
+      - kaupunkiliikenne
+      - henkilöliikenne
+      - maksuliikenne
+      - avaruusliikenne
+      - maaliikenne
+      - kaukoliikenne
+      - kansainvälinen liikenne
+  kaasulinja:
+    nimi: Kaasulinja
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p16741
+      termi: kaasuliedet
+      osuma: kaasuliedet
+      synonyymit:
+      - kaasuliesi
+  kaivosalue:
+    nimi: Kaivosalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p9494
+      termi: kaivot
+      osuma: kaivot
+      synonyymit:
+      - kaivo
+      - saostuskaivot
+      - porakaivot
+      - arteesiset kaivot
+      - rengaskaivot
+    - kasite: http://www.yso.fi/onto/yso/p18684
+      termi: kaivokset
+      osuma: kaivos
+      synonyymit:
+      - kaivos
+    - kasite: http://www.yso.fi/onto/yso/p26256
+      termi: kaivosalueet
+      osuma: kaivosalue
+      synonyymit:
+      - kaivospiirit
+      - kaivosalue
+      - kaivospiiri
+    - kasite: http://www.yso.fi/onto/yso/p38363
+      termi: kaivosjätteet
+      osuma: kaivosjäte
+      synonyymit:
+      - kaivannaisjätteet
+      - kaivosjäte
+      - kaivannaisjäte
+      - rikastushiekka
+    - kasite: http://www.yso.fi/onto/yso/p6197
+      termi: kaivoslaki
+      osuma: kaivoslaki
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p13787
+      termi: kaivostyö
+      osuma: kaivostyö
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p37776
+      termi: kaivosvesi
+      osuma: kaivosvesi
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p9541
+      termi: maankaivu
+      osuma: kaivu
+      synonyymit:
+      - kaivu
+  kanava:
+    nimi: Kanava
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6410
+      termi: kana
+      osuma: kana
+      synonyymit:
+      - kukot
+    - kasite: http://www.yso.fi/onto/yso/p7034
+      termi: kanalat
+      osuma: kanala
+      synonyymit:
+      - kanala
+      - lattiakanalat
+      - häkkikanalat
+    - kasite: http://www.yso.fi/onto/yso/p3448
+      termi: kanavat (vesiväylät)
+      osuma: kanava
+      synonyymit:
+      - kanava
+  kansallinenKaupunkipuisto:
+    nimi: Kansallinen kaupunkipuisto
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6202
+      termi: kansalliset kaupunkipuistot
+      osuma: kansallinen kaupunkipuisto
+      synonyymit:
+      - kansallinen kaupunkipuisto
+  kantatie:
+    nimi: Kantatie
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p28511
+      termi: kantatiet
+      osuma: kantatiet
+      synonyymit:
+      - kantatie
+    - kasite: http://www.yso.fi/onto/yso/p1210
+      termi: tiet
+      osuma: kantatiet
+      synonyymit:
+      - maantiet
+      - maantie
+      - tie
+      - valtatiet
+      - metsätiet
+      - talvitiet
+      - moottoritiet
+      - moottoriliikennetiet
+      - museotiet
+      - jäätiet
+      - maisematiet
+      - matkailutiet
+      - soratiet
+      - yksityistiet
+      - kauppatiet
+      - kantatiet
+      - kadut
+      - ohikulkutiet
+  katu:
+    nimi: Katu
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p8317
+      termi: kadut
+      osuma: katu
+      synonyymit:
+      - katu
+      - kävelykadut
+      - hidaskadut
+      - pihakadut
+    - kasite: http://www.yso.fi/onto/yso/p11451
+      termi: KATUS
+      osuma: KATUS
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p11131
+      termi: rakennusosat
+      osuma: katot
+      synonyymit:
+      - rakennusosa
+      - holvit
+      - hormit
+      - kynnykset
+      - lattiat
+      - ovet
+      - runkorakenteet
+      - seinät
+      - pilarit
+      - perustukset
+      - kupolit
+      - ikkunat
+      - parvekkeet
+      - palkit
+      - katot
+      - räystäät
+  kaupunkirata:
+    nimi: Kaupunkirata
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1688
+      termi: kaupungit
+      osuma: kaupunki
+      synonyymit:
+      - kaupunki
+      - kauppakaupungit
+      - pääkaupungit
+      - kaivoskaupungit
+      - seutukaupungit
+      - muinaiskaupungit
+      - puukaupungit
+      - vapaakaupungit
+      - satamakaupungit
+      - älykaupungit
+      - teollisuuskaupungit
+      - puutarhakaupungit
+      - ystävyyskaupungit
+      - suurkaupungit
+      - kulttuuripääkaupungit
+      - pikkukaupungit
+      - satelliittikaupungit
+      - tapulikaupungit
+    - kasite: http://www.yso.fi/onto/yso/p6390
+      termi: kaupunkiseudut
+      osuma: kaupunkialue
+      synonyymit:
+      - kaupunkialueet
+      - kaupunkialue
+      - kaupunkiseutu
+      - pääkaupunkiseutu (Suomi)
+    - kasite: http://www.yso.fi/onto/yso/p17178
+      termi: kaupunkikuva
+      osuma: kaupunkikuva
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p10050
+      termi: kaupunkimallit
+      osuma: kaupunkimalli
+      synonyymit:
+      - kaupunkimalli
+    - kasite: http://www.yso.fi/onto/yso/p15188
+      termi: taajamametsät
+      osuma: kaupunkimetsä
+      synonyymit:
+      - kaupunkimetsät
+      - kaupunkimetsä
+      - taajamametsä
+    - kasite: http://www.yso.fi/onto/yso/p27926
+      termi: kaupunkipyörät
+      osuma: kaupunkipyörä
+      synonyymit:
+      - lainapyörät
+      - kaupunkipyörä
+      - lainapyörä
+    - kasite: http://www.yso.fi/onto/yso/p4182
+      termi: kaupunkirakenne
+      osuma: kaupunkirakenne
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p39685
+      termi: kaupunkiromaanit
+      osuma: kaupunkiromaani
+      synonyymit:
+      - kaupunkiromaani
+    - kasite: http://www.yso.fi/onto/yso/p40065
+      termi: asutuskeskustaistelut
+      osuma: kaupunkisota
+      synonyymit:
+      - kaupunkisota
+      - asutuskeskustaistelu
+    - kasite: http://www.yso.fi/onto/yso/p25159
+      termi: kaupunkitaide
+      osuma: kaupunkitaide
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p18147
+      termi: kaupunkitila
+      osuma: kaupunkitila
+      synonyymit: []
+  kehittamisalue:
+    nimi: Kehittämisalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4230
+      termi: kehittäminen
+      osuma: kehittäminen
+      synonyymit:
+      - tuotekehitys
+      - osaamisen kehittäminen
+      - maaseudun kehittäminen
+      - ohjelmistokehitys
+    - kasite: http://www.yso.fi/onto/yso/p4763
+      termi: kehittämisprojektit
+      osuma: kehittämishanke
+      synonyymit:
+      - kehitysprojektit
+      - kehityshankkeet
+      - kehittämishankkeet
+      - kehityshanke
+      - kehitysprojekti
+      - kehittämisprojekti
+      - kehittämishanke
+  kiertotaloudenAlue:
+    nimi: Kiertotalouden alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p28601
+      termi: kiertotalous
+      osuma: kiertotalous
+      synonyymit: []
+  laivavayla:
+    nimi: Laivaväylä
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p767
+      termi: vesiväylät
+      osuma: laivaväylät
+      synonyymit:
+      - laivaväylät
+      - vesitiet
+      - vesireitit
+      - laivaväylä
+      - vesitie
+      - vesiväylä
+      - vesireitti
+      - syväväylät
+      - meriväylät
+      - sisävesiväylät
+      - kanavat (vesiväylät)
+  leikkipuisto:
+    nimi: Leikkipuisto
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p8105
+      termi: leikkipuistot
+      osuma: leikkipuistot
+      synonyymit:
+      - leikkikentät
+      - leikkipuisto
+      - leikkikenttä
+  leirintaAlue:
+    nimi: Leirintäalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13034
+      termi: leirintä
+      osuma: leirintä
+      synonyymit:
+      - camping
+    - kasite: http://www.yso.fi/onto/yso/p18968
+      termi: leirintäalueet
+      osuma: leirintäalue
+      synonyymit:
+      - leirintäalue
+  lentoliikenteenAlue:
+    nimi: Lentoliikenteen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4262
+      termi: lentoliikenne
+      osuma: lentoliikenne
+      synonyymit:
+      - ilmaliikenne
+      - siviili-ilmailu
+    - kasite: http://www.yso.fi/onto/yso/p3466
+      termi: liikenne
+      osuma: lentoliikenne
+      synonyymit:
+      - postiliikenne
+      - rajaliikenne
+      - vesiliikenne
+      - kauttakulkuliikenne
+      - tilausliikenne
+      - yksityisliikenne
+      - pendeliliikenne
+      - ulkomaanliikenne
+      - tavaraliikenne
+      - lentoliikenne
+      - poikittaisliikenne
+      - liityntäliikenne
+      - joukkoliikenne
+      - jääliikenne
+      - palveluliikenne
+      - paikallisliikenne
+      - taksiliikenne
+      - kaupunkiliikenne
+      - henkilöliikenne
+      - maksuliikenne
+      - avaruusliikenne
+      - maaliikenne
+      - kaukoliikenne
+      - kansainvälinen liikenne
+  liikennealue:
+    nimi: Liikennealue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p20442
+      termi: huoltoasemat
+      osuma: liikenneasema
+      synonyymit:
+      - bensa-asemat
+      - jakeluasemat
+      - bensiiniasemat
+      - liikenneasemat
+      - huoltamot
+      - liikenneasema
+      - bensiiniasema
+      - huoltoasema
+      - jakeluasema
+      - bensa-asema
+      - huoltamo
+    - kasite: http://www.yso.fi/onto/yso/p3466
+      termi: liikenne
+      osuma: liikenne
+      synonyymit:
+      - postiliikenne
+      - rajaliikenne
+      - vesiliikenne
+      - kauttakulkuliikenne
+      - tilausliikenne
+      - yksityisliikenne
+      - pendeliliikenne
+      - ulkomaanliikenne
+      - tavaraliikenne
+      - lentoliikenne
+      - poikittaisliikenne
+      - liityntäliikenne
+      - joukkoliikenne
+      - jääliikenne
+      - palveluliikenne
+      - paikallisliikenne
+      - taksiliikenne
+      - kaupunkiliikenne
+      - henkilöliikenne
+      - maksuliikenne
+      - avaruusliikenne
+      - maaliikenne
+      - kaukoliikenne
+      - kansainvälinen liikenne
+    - kasite: http://www.yso.fi/onto/yso/p22481
+      termi: liikenneala
+      osuma: liikenneala
+      synonyymit:
+      - liikennesektori
+    - kasite: http://www.yso.fi/onto/yso/p3311
+      termi: liikennealueet
+      osuma: liikennealue
+      synonyymit:
+      - liikennealue
+      - varalaskupaikat
+      - asemat (liikenne)
+      - liikenteen solmukohdat
+      - liikenneväylät
+      - pysäköintialueet
+      - lentokentät
+      - terminaalit
+      - satamat
+    - kasite: http://www.yso.fi/onto/yso/p15788
+      termi: liikenneluvat
+      osuma: liikenneluvat
+      synonyymit:
+      - ammattiajoluvat
+      - liikennelupa
+      - ammattiajolupa
+    - kasite: http://www.yso.fi/onto/yso/p1311
+      termi: liikennemaksut
+      osuma: liikennemaksu
+      synonyymit:
+      - liikennemaksu
+      - ruuhkamaksut
+      - tietullit
+      - väylämaksut
+      - ratamaksut (rautatieliikenne)
+    - kasite: http://www.yso.fi/onto/yso/p9151
+      termi: liikennemelu
+      osuma: liikennemelu
+      synonyymit:
+      - lentomelu
+    - kasite: http://www.yso.fi/onto/yso/p4685
+      termi: liikennerikokset
+      osuma: liikennepako
+      synonyymit:
+      - liikennepako
+      - liikennerikos
+      - liikennejuopumus
+    - kasite: http://www.yso.fi/onto/yso/p522
+      termi: liikennevalot
+      osuma: liikennevalot
+      synonyymit:
+      - liikennevalo
+    - kasite: http://www.yso.fi/onto/yso/p2498
+      termi: liikenneväylät
+      osuma: liikenneväylä
+      synonyymit:
+      - liikennereitit
+      - liikennereitti
+      - liikenneväylä
+      - vesiväylät
+      - kevyen liikenteen väylät
+      - lentoreitit
+      - tiet
+      - kaistat
+      - rautatiet
+      - ajoradat
+      - raitiotiet
+  liikerakennustenAlue:
+    nimi: Liikerakennusten alue 
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p15074
+      termi: liikerakennukset
+      osuma: liikerakennukset
+      synonyymit:
+      - liikerakennus
+      - toimistorakennukset
+      - kauppahallit
+      - Hartmanin talo
+    - kasite: http://www.yso.fi/onto/yso/p1786
+      termi: rakennukset
+      osuma: liikerakennukset
+      synonyymit:
+      - talot
+      - rakennus
+      - talo
+      - talousrakennukset
+      - palatsit
+      - pysäköintitalot
+      - senioritalot
+      - uskonnolliset rakennukset
+      - virkatalot
+      - kulttuurihistorialliset rakennukset
+      - passiivitalot
+      - betonirakennukset
+      - eläinsuojat
+      - kasarmit
+      - kämpät
+      - julkiset rakennukset
+      - pientalot
+      - kaivohuoneet
+      - kalamajat
+      - poliisiasemat
+      - asumukset
+      - tullirakennukset
+      - linnat
+      - parakit
+      - turvatalot
+      - asuinrakennukset
+      - hallit (rakennukset)
+      - palvelutalot
+      - kelluvat rakennukset
+      - hylätyt rakennukset
+      - nollaenergiatalot
+      - vanhat rakennukset
+      - kylätalot
+      - vierastalot
+      - pyramidit
+      - nuorisotalot
+      - huoltorakennukset
+      - plusenergiatalot
+      - älytalot
+      - vuokratalot
+      - leikkimökit
+      - metsästysmajat
+      - valmistalot
+      - matalaenergiatalot
+      - puurakennukset
+      - tiilirakennukset
+      - huvimajat
+      - kasvihuoneet
+      - ulkoilumajat
+      - majakat
+      - maitolavat
+      - leikkimajat
+      - liikerakennukset
+      - taiteilijatalot
+      - kellotapulit
+      - vajat
+      - tuotantorakennukset
+      - piharakennukset
+      - basilikat (arkkitehtuuri)
+      - tyyppitalot
+      - bunkkerit (rakennukset)
+      - seurantalot
+      - lumilinnat
+      - vierasmajat
+      - työväentalot
+      - tuvat (rakennukset)
+      - yksittäiset rakennukset
+      - kivirakennukset
+      - paloasemat
+      - kerrostalot
+      - tornit
+  liittyma:
+    nimi: Liittymä
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p23364
+      termi: liittyminen
+      osuma: liittyminen
+      synonyymit: []
+  linjaAutoasema:
+    nimi: Linja-autoasema
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6100
+      termi: linja-autot
+      osuma: linja-autot
+      synonyymit:
+      - bussit
+      - linja-auto
+      - bussi
+      - pikkubussit
+    - kasite: http://www.yso.fi/onto/yso/p17302
+      termi: linja-autoasemat
+      osuma: linja-autoasemat
+      synonyymit:
+      - linja-autoasema
+  luonnonsuojelualue:
+    nimi: Luonnonsuojelualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p14066
+      termi: luonnonsuojelijat
+      osuma: luonnonsuojelijat
+      synonyymit:
+      - ympäristönsuojelijat
+      - ympäristönsuojelija
+      - luonnonsuojelija
+    - kasite: http://www.yso.fi/onto/yso/p11
+      termi: luonnonsuojelu
+      osuma: luonnonsuojelu
+      synonyymit:
+      - kasviston suojelu
+      - rantojensuojelu
+      - soidensuojelu
+      - eläimistön suojelu
+      - lajiensuojelu
+      - metsiensuojelu
+      - koskiensuojelu
+      - harjujensuojelu
+    - kasite: http://www.yso.fi/onto/yso/p1371
+      termi: luonnonsuojelualueet
+      osuma: luonnonsuojelualueet
+      synonyymit:
+      - luonnonsuojelualue
+      - Langinkosken luonnonsuojelualue
+      - kansallispuistot
+      - Ruunaan luonnonsuojelualue
+      - Martinselkosen luonnonsuojelualue
+      - Punkaharjun luonnonsuojelualue
+      - Aspskärin linnustonsuojelualue
+      - Pitkäkosken luonnonsuojelualue
+      - Ystävyyden puisto (luonnonsuojelualueet)
+      - Kallahdenharjun luonnonsuojelualue
+      - Aarnikotkan metsän luonnonsuojelualue
+      - Kotkannevan luonnonsuojelualue
+      - Oriveden-Pyhäselän luonnonsuojelualue
+      - Lenholmin luonnonsuojelualue
+      - Talaskankaan luonnonsuojelualue
+      - Tulliniemen luonnonsuojelualue
+      - Komion luonnonsuojelualue
+      - Urpolanjoen luonnonsuojelualue
+      - Sanginjoen luonnonsuojelualue
+      - Vaisakon luonnonsuojelualue
+      - Siikavaaran luonnonsuojelualue
+      - Aulangon luonnonsuojelualue
+      - Viikin-Vanhankaupunginlahden luonnonsuojelualue
+      - Peurahaaran luonnonsuojelualue
+      - aarnialueet
+      - Kulhanvuoren luonnonsuojelualue
+      - Elämänmäen luonnonsuojelualue
+      - Träskändan luonnonsuojelualue
+      - Ruutinkosken luonnonsuojelualue
+      - Tiirismaan luonnonsuojelualue
+      - Haapakeitaan luonnonsuojelualue
+      - Söderskärin luonnonsuojelualue
+      - Telkkämäen luonnonsuojelualue
+      - Marjovuoren luonnonsuojelualue
+      - Luhdanjoen luonnonsuojelualue
+      - Haltialan luonnonsuojelualue
+      - Keltaniemen luonnonsuojelualue
+      - Espoonlahden luonnonsuojelualue
+      - Kalevalapuisto (luonnonsuojelualueet)
+      - Särkkäniemen luonnonsuojelualue
+      - Valtavaaran ja Pyhävaaran luonnonsuojelualue
+      - Luonterin luonnonsuojelualue
+      - Leivonmäen luonnonsuojelualue
+      - luonnonpuistot (Suomi)
+      - Litokaira
+      - Pisan luonnonsuojelualue
+      - Korouoman luonnonsuojelualue
+      - Hepokönkään luonnonsuojelualue
+    - kasite: http://www.yso.fi/onto/yso/p23439
+      termi: luonnonsuojelulaki
+      osuma: luonnonsuojelulaki
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p12
+      termi: ympäristöliikkeet
+      osuma: luonnonsuojeluliike
+      synonyymit:
+      - luonnonsuojeluliikkeet
+      - luonnonsuojeluliike
+      - ympäristöliike
+    - kasite: http://www.yso.fi/onto/yso/p6200
+      termi: suojelualueet
+      osuma: luonnonsuojelualueet
+      synonyymit:
+      - suojelualue
+      - muinaismuistoalueet
+      - luonnonsuojelualueet
+  maaliikenteenAlue:
+    nimi: Maaliikenteen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3466
+      termi: liikenne
+      osuma: maaliikenne
+      synonyymit:
+      - postiliikenne
+      - rajaliikenne
+      - vesiliikenne
+      - kauttakulkuliikenne
+      - tilausliikenne
+      - yksityisliikenne
+      - pendeliliikenne
+      - ulkomaanliikenne
+      - tavaraliikenne
+      - lentoliikenne
+      - poikittaisliikenne
+      - liityntäliikenne
+      - joukkoliikenne
+      - jääliikenne
+      - palveluliikenne
+      - paikallisliikenne
+      - taksiliikenne
+      - kaupunkiliikenne
+      - henkilöliikenne
+      - maksuliikenne
+      - avaruusliikenne
+      - maaliikenne
+      - kaukoliikenne
+      - kansainvälinen liikenne
+    - kasite: http://www.yso.fi/onto/yso/p5551
+      termi: maaliikenne
+      osuma: maaliikenne
+      synonyymit:
+      - tieliikenne
+      - raideliikenne
+      - maastoliikenne
+  maantie:
+    nimi: Maantie
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p341
+      termi: tapaoikeus
+      osuma: maantapa
+      synonyymit:
+      - maantapa
+      - kansainvälinen tapaoikeus
+    - kasite: http://www.yso.fi/onto/yso/p1210
+      termi: tiet
+      osuma: maantiet
+      synonyymit:
+      - maantiet
+      - maantie
+      - tie
+      - valtatiet
+      - metsätiet
+      - talvitiet
+      - moottoritiet
+      - moottoriliikennetiet
+      - museotiet
+      - jäätiet
+      - maisematiet
+      - matkailutiet
+      - soratiet
+      - yksityistiet
+      - kauppatiet
+      - kantatiet
+      - kadut
+      - ohikulkutiet
+    - kasite: http://www.yso.fi/onto/yso/p601
+      termi: maantiede
+      osuma: maantiede
+      synonyymit:
+      - geografia
+      - aluemaantiede
+      - maaseutumaantiede
+      - matkailumaantiede
+      - geoinformatiikka
+      - luonnonmaantiede
+      - ympäristömaantiede
+      - kulttuurimaantiede
+      - hasardimaantiede
+      - suunnittelumaantiede
+      - paleomaantiede
+      - kehitysmaantiede
+    - kasite: http://www.yso.fi/onto/yso/p18633
+      termi: maantieto
+      osuma: maantieto
+      synonyymit: []
+  maatalousalue:
+    nimi: Maatalousalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p38573
+      termi: maataloustuet
+      osuma: maataloustuet
+      synonyymit:
+      - maatalouden tukeminen
+      - maataloustuki
+    - kasite: http://www.yso.fi/onto/yso/p4503
+      termi: maatalous
+      osuma: maatalous
+      synonyymit:
+      - tehomaatalous
+      - kestävä maatalous
+    - kasite: http://www.yso.fi/onto/yso/p13142
+      termi: maatalousala
+      osuma: maatalousala
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p13471
+      termi: maatalousalueet
+      osuma: maatalousalueet
+      synonyymit:
+      - maatalousalue
+    - kasite: http://www.yso.fi/onto/yso/p11887
+      termi: maatalousjätteet
+      osuma: maatalousjäte
+      synonyymit:
+      - maatalousjäte
+    - kasite: http://www.yso.fi/onto/yso/p24379
+      termi: maatalouskaupat
+      osuma: maatalouskaupat
+      synonyymit:
+      - maataloustarvikekaupat
+      - maatalousmyymälät
+      - maatalousliikkeet
+      - maataloustarvikekauppa
+      - maatalousliike
+      - maatalousmyymälä
+      - maatalouskauppa
+    - kasite: http://www.yso.fi/onto/yso/p16570
+      termi: 4H-kerhot
+      osuma: maatalouskerhot
+      synonyymit:
+      - maatalouskerhot
+      - 4H-kerho
+      - maatalouskerho
+    - kasite: http://www.yso.fi/onto/yso/p8844
+      termi: maatalouskoneet
+      osuma: maatalouskoneet
+      synonyymit:
+      - maatalouskone
+      - leikkuupuimurit
+      - kylvökoneet
+      - maanmuokkauskoneet
+      - ruokintalaitteet
+      - lypsykoneet
+    - kasite: http://www.yso.fi/onto/yso/p12154
+      termi: maatalousoppilaitokset
+      osuma: maatalouskoulut
+      synonyymit:
+      - maatalouskoulut
+      - maamieskoulut
+      - maatalouden ammattikoulut
+      - maatalouskoulu
+      - maatalousoppilaitos
+      - maamieskoulu
+      - maatalouden ammattikoulu
+    - kasite: http://www.yso.fi/onto/yso/p24804
+      termi: maatalouslehdet
+      osuma: maatalouslehdet
+      synonyymit:
+      - maatalouslehti
+    - kasite: http://www.yso.fi/onto/yso/p11043
+      termi: maatalousmaa
+      osuma: maatalousmaa
+      synonyymit:
+      - viljelymaa
+      - maatalousmaat
+    - kasite: http://www.yso.fi/onto/yso/p24066
+      termi: maatalousmuseot
+      osuma: maatalousmuseot
+      synonyymit:
+      - maatalousmuseo
+    - kasite: http://www.yso.fi/onto/yso/p8423
+      termi: maataloustieteet
+      osuma: maataloustiede
+      synonyymit:
+      - maataloustiede
+      - maatalousteknologia
+      - maatalousekonomia
+    - kasite: http://www.yso.fi/onto/yso/p10328
+      termi: maataloustulo
+      osuma: maataloustulo
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p10653
+      termi: maataloustuotteet
+      osuma: maataloustuote
+      synonyymit:
+      - maataloustuote
+      - kotieläintuotteet
+      - puutarhatuotteet
+      - kasvituotteet
+      - luomutuotteet
+    - kasite: http://www.yso.fi/onto/yso/p18513
+      termi: maataloustyö
+      osuma: maataloustyö
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p21391
+      termi: maatalousväestö
+      osuma: maatalousväestö
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p6820
+      termi: maatalousyritykset
+      osuma: maatalousyritys
+      synonyymit:
+      - maatilayritykset
+      - maatalousyritys
+      - maatilayritys
+  maisemanhoitoalue:
+    nimi: Maisemanhoitoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13700
+      termi: erityisalueet
+      osuma: maisemanhoitoalueet
+      synonyymit:
+      - erityisalue
+      - vaara-alueet
+      - suojelualueet
+      - sotilasalueet
+      - hautausmaat
+      - maisemanhoitoalueet
+      - kaatopaikat
+      - harjoitusalueet (viranomaistoiminta)
+    - kasite: http://www.yso.fi/onto/yso/p4575
+      termi: maisemanhoito
+      osuma: maisemanhoito
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p22110
+      termi: maisemanhoitoalueet
+      osuma: maisemanhoitoalueet
+      synonyymit:
+      - maisemanhoitoalue
+  mastoalue:
+    nimi: Mastoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p9935
+      termi: mastot
+      osuma: mastot
+      synonyymit:
+      - masto
+  matkailupalvelujenAlue:
+    nimi: Matkailupalvelujen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1552
+      termi: matkailupalvelut
+      osuma: matkailupalvelut
+      synonyymit:
+      - matkailupalvelu
+    - kasite: http://www.yso.fi/onto/yso/p838
+      termi: palvelut
+      osuma: matkailupalvelut
+      synonyymit:
+      - palvelutoiminta
+      - palvelu
+      - etäpalvelut
+      - kriisipalvelut
+      - hallintopalvelut
+      - sijoituspalvelut
+      - julkiset palvelut
+      - hyvinvointipalvelut
+      - tekniset palvelut
+      - telepalvelut
+      - oikeudelliset palvelut
+      - pelastuspalvelu
+      - hautauspalvelut
+      - digitaaliset palvelut
+      - liikkuvat palvelut
+      - elämyspalvelut
+      - liikennepalvelut
+      - sosiaalipalvelut
+      - deittipalvelut
+      - ohjelmapalvelut
+      - aulapalvelut
+      - postipalvelut
+      - siivouspalvelut
+      - pankkipalvelut
+      - oikeusapu
+      - turvallisuuspalvelut
+      - matalan kynnyksen palvelut
+      - puhtauspalvelut
+      - tukipalvelut
+      - peruspalvelut
+      - jäänmurtopalvelut
+      - yrityspalvelut
+      - hakupalvelut
+      - sivistyspalvelut
+      - pölytyspalvelut
+      - koulutuspalvelut
+      - terveyspalvelut
+      - tilapalvelut
+      - sääpalvelu
+      - ruokapalvelut
+      - kulttuuripalvelut
+      - kriisipuhelimet
+      - rahoituspalvelut
+      - seuralaispalvelut
+      - asiantuntijapalvelut
+      - matkailupalvelut
+      - logistiikkapalvelut
+      - kiinteistöpalvelut
+      - työvoimapalvelut
+      - luontopalvelut
+      - liikuntapalvelut
+      - yleishyödylliset palvelut
+      - ekosysteemipalvelut
+      - maisemapalvelut
+      - tulkkipalvelut
+      - lähipalvelut
+      - ostopalvelut
+      - metsäpalvelut
+      - yksityiset palvelut
+      - kokouspalvelut
+      - pitopalvelut
+      - veripalvelu
+  melualue:
+    nimi: Melualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p8535
+      termi: melualueet
+      osuma: melualueet
+      synonyymit:
+      - meluisat alueet
+      - melualue
+      - meluisa alue
+  melueste:
+    nimi: Melueste
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4812
+      termi: meluesteet
+      osuma: meluesteet
+      synonyymit:
+      - meluvallit
+      - melueste
+      - meluvalli
+  metro:
+    nimi: Metro
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p14012
+      termi: metro
+      osuma: metro
+      synonyymit:
+      - metroliikenne
+    - kasite: http://www.yso.fi/onto/yso/p6244
+      termi: raideliikenne
+      osuma: metro
+      synonyymit:
+      - raitioliikenne
+      - rautatieliikenne
+      - metro
+  metsatalousalue:
+    nimi: Metsätalousalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p26726
+      termi: Metsätalo
+      osuma: Metsätalo
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p1861
+      termi: metsätalous
+      osuma: metsätalous
+      synonyymit:
+      - yhteisömetsätalous
+      - kestävä metsätalous
+      - yksityismetsätalous
+      - tehometsätalous
+    - kasite: http://www.yso.fi/onto/yso/p13472
+      termi: metsätalousalueet
+      osuma: metsätalousalueet
+      synonyymit:
+      - metsätalousalue
+    - kasite: http://www.yso.fi/onto/yso/p11042
+      termi: metsätalousmaa
+      osuma: metsätalousmaa
+      synonyymit:
+      - joutomaa
+      - metsämaa
+    - kasite: http://www.yso.fi/onto/yso/p7852
+      termi: metsätilat
+      osuma: metsätaloustilat
+      synonyymit:
+      - metsätaloustilat
+      - metsäkiinteistöt
+      - metsätila
+      - metsäkiinteistö
+      - metsätaloustila
+  moottorikelkkailureitti:
+    nimi: Moottorikelkkailureitti
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6493
+      termi: moottorikelkkailu
+      osuma: moottorikelkkailu
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p4673
+      termi: moottorikelkkailureitit
+      osuma: moottorikelkkailureitit
+      synonyymit:
+      - moottorikelkkareitit
+      - moottorikelkkareitti
+      - moottorikelkkailureitti
+  moottoriurheilualue:
+    nimi: Moottoriurheilualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p7596
+      termi: moottoriurheilu
+      osuma: moottoriurheilu
+      synonyymit:
+      - traktoriveto
+      - kiihdytysajo
+      - autourheilu
+      - moottoriveneurheilu
+      - moottoripyöräurheilu
+  muinaismuistoAlue:
+    nimi: Muinaismuistoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p5340
+      termi: muinaisjäännökset
+      osuma: muinaismuistot
+      synonyymit:
+      - arkeologiset löydöt
+      - muinaismuistot
+      - muinaislöydöt
+      - arkeologinen löytö
+      - muinaismuisto
+      - muinaislöytö
+      - muinaisjäännös
+      - muinaisesineet
+      - ihmisjäännökset
+      - kiinteät muinaisjäännökset
+    - kasite: http://www.yso.fi/onto/yso/p12897
+      termi: muinaismuistoalueet
+      osuma: muinaismuistoalueet
+      synonyymit:
+      - muinaisjäännösalueet
+      - muinaismuistoalue
+    - kasite: http://www.yso.fi/onto/yso/p27358
+      termi: muinaismuistolaki
+      osuma: muinaismuistolaki
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p6200
+      termi: suojelualueet
+      osuma: muinaismuistoalueet
+      synonyymit:
+      - suojelualue
+      - muinaismuistoalueet
+      - luonnonsuojelualueet
+  museorakennustenAlue:
+    nimi: Museorakennusten alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p22978
+      termi: museorakennukset
+      osuma: museorakennukset
+      synonyymit:
+      - museot (rakennukset)
+      - museorakennus
+      - museo (rakennukset)
+  paakatu:
+    nimi: Pääkatu
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p12820
+      termi: kallo
+      osuma: pääkallo
+      synonyymit:
+      - pääkallo
+  paivakoti:
+    nimi: Päiväkoti
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p2583
+      termi: päiväkerhot
+      osuma: päiväkerho
+      synonyymit:
+      - päiväkerho
+    - kasite: http://www.yso.fi/onto/yso/p2717
+      termi: päiväkirjat
+      osuma: päiväkirja
+      synonyymit:
+      - päiväkirja
+      - sotapäiväkirjat
+      - lokikirjat
+      - oppimispäiväkirjat
+    - kasite: http://www.yso.fi/onto/yso/p282
+      termi: päiväkodit
+      osuma: päiväkodit
+      synonyymit:
+      - lastentarhat
+      - lastenseimet
+      - lastenseimi
+      - päiväkoti
+      - lastentarha
+      - erikoispäiväkodit
+    - kasite: http://www.yso.fi/onto/yso/p28363
+      termi: varhaiskasvatuslaki
+      osuma: päiväkotilaki
+      synonyymit:
+      - päiväkotilaki
+      - päivähoitolaki
+    - kasite: http://www.yso.fi/onto/yso/p26874
+      termi: päiväkäskyt
+      osuma: päiväkäsky
+      synonyymit:
+      - päiväkäsky
+  palstaviljelyalue:
+    nimi: Palstaviljelyalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p19759
+      termi: palstaviljely
+      osuma: palstaviljely
+      synonyymit: []
+  palvelujenAlue:
+    nimi: Palvelujen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p838
+      termi: palvelut
+      osuma: palvelut
+      synonyymit:
+      - palvelutoiminta
+      - palvelu
+      - etäpalvelut
+      - kriisipalvelut
+      - hallintopalvelut
+      - sijoituspalvelut
+      - julkiset palvelut
+      - hyvinvointipalvelut
+      - tekniset palvelut
+      - telepalvelut
+      - oikeudelliset palvelut
+      - pelastuspalvelu
+      - hautauspalvelut
+      - digitaaliset palvelut
+      - liikkuvat palvelut
+      - elämyspalvelut
+      - liikennepalvelut
+      - sosiaalipalvelut
+      - deittipalvelut
+      - ohjelmapalvelut
+      - aulapalvelut
+      - postipalvelut
+      - siivouspalvelut
+      - pankkipalvelut
+      - oikeusapu
+      - turvallisuuspalvelut
+      - matalan kynnyksen palvelut
+      - puhtauspalvelut
+      - tukipalvelut
+      - peruspalvelut
+      - jäänmurtopalvelut
+      - yrityspalvelut
+      - hakupalvelut
+      - sivistyspalvelut
+      - pölytyspalvelut
+      - koulutuspalvelut
+      - terveyspalvelut
+      - tilapalvelut
+      - sääpalvelu
+      - ruokapalvelut
+      - kulttuuripalvelut
+      - kriisipuhelimet
+      - rahoituspalvelut
+      - seuralaispalvelut
+      - asiantuntijapalvelut
+      - matkailupalvelut
+      - logistiikkapalvelut
+      - kiinteistöpalvelut
+      - työvoimapalvelut
+      - luontopalvelut
+      - liikuntapalvelut
+      - yleishyödylliset palvelut
+      - ekosysteemipalvelut
+      - maisemapalvelut
+      - tulkkipalvelut
+      - lähipalvelut
+      - ostopalvelut
+      - metsäpalvelut
+      - yksityiset palvelut
+      - kokouspalvelut
+      - pitopalvelut
+      - veripalvelu
+    - kasite: http://www.yso.fi/onto/yso/p10001
+      termi: palveluala
+      osuma: palveluala
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p41115
+      termi: käyttöehdot
+      osuma: palveluehto
+      synonyymit:
+      - palveluehdot
+      - käyttöehto
+      - palveluehto
+    - kasite: http://www.yso.fi/onto/yso/p9053
+      termi: palvelukodit
+      osuma: palvelukoti
+      synonyymit:
+      - palvelukoti
+    - kasite: http://www.yso.fi/onto/yso/p9051
+      termi: palvelutalot
+      osuma: palvelutalo
+      synonyymit:
+      - palvelutalo
+      - palvelukodit
+    - kasite: http://www.yso.fi/onto/yso/p10000
+      termi: palvelutaso
+      osuma: palvelutaso
+      synonyymit: []
+  pelto:
+    nimi: Pelto
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p9548
+      termi: pelti
+      osuma: pelti
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p6431
+      termi: pellot
+      osuma: pelto
+      synonyymit:
+      - pelto
+      - luonnonhoitopellot
+      - puupellot
+      - kesanto
+    - kasite: http://www.yso.fi/onto/yso/p6430
+      termi: peltoala
+      osuma: peltoala
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p14813
+      termi: peltopyy
+      osuma: peltopyy
+      synonyymit: []
+  pihakatu:
+    nimi: Pihakatu
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p8317
+      termi: kadut
+      osuma: pihakadut
+      synonyymit:
+      - katu
+      - kävelykadut
+      - hidaskadut
+      - pihakadut
+    - kasite: http://www.yso.fi/onto/yso/p12040
+      termi: pihakadut
+      osuma: pihakadut
+      synonyymit:
+      - pihakatu
+  pohjavesialue:
+    nimi: Pohjavesialue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p2649
+      termi: pohjavesi
+      osuma: pohjavesi
+      synonyymit:
+      - pohjavedet
+      - tekopohjavesi
+    - kasite: http://www.yso.fi/onto/yso/p9966
+      termi: pohjavesialueet
+      osuma: pohjavesialueet
+      synonyymit:
+      - pohjavesialue
+  poronhoitoalue:
+    nimi: Poronhoitoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p16312
+      termi: poronhoitajat
+      osuma: poronhoitajat
+      synonyymit:
+      - poromiehet
+      - poronomistajat
+      - poronomistaja
+      - poronhoitaja
+      - poromies
+    - kasite: http://www.yso.fi/onto/yso/p1203
+      termi: poronhoito
+      osuma: poronhoito
+      synonyymit:
+      - poroerotus
+    - kasite: http://www.yso.fi/onto/yso/p27996
+      termi: poronhoitoalueet
+      osuma: poronhoitoalueet
+      synonyymit:
+      - poronhoitoalue
+  puisto:
+    nimi: Puisto
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3227
+      termi: puistot
+      osuma: puistot
+      synonyymit:
+      - puisto
+      - Johanneksenpuisto
+      - Hämeenpuisto
+      - Riihimäen rautatienpuisto
+      - Punakivenpuisto
+      - Hakasalmen puisto
+      - kirkkopuistot
+      - kansalliset kaupunkipuistot
+      - Helsingin keskuspuisto
+      - Esplanadin puisto
+      - Oravaisten kivipuisto
+      - Alppipuisto (Helsinki)
+      - veistospuistot
+      - Hesperian puisto
+      - maisemapuutarhat
+      - Kumtähdenkenttä
+      - muotopuutarhat
+      - Asemapuisto (Nurmes)
+      - Kirkkopuisto (Jyväskylä)
+      - Vanha kirkkopuisto (Helsinki)
+      - Länsisatamanpuisto
+      - Tehtaanpuisto (Helsinki)
+      - arboretumit
+      - Huovilan puisto
+      - kansallispuistot
+      - geopuistot
+      - Helsinkipuisto
+      - Lenininpuisto (Helsinki)
+      - Porvariskuninkaanpuisto
+    - kasite: http://www.yso.fi/onto/yso/p8337
+      termi: huvimajat
+      osuma: puistomaja
+      synonyymit:
+      - puistomajat
+      - paviljongit (huvimajat)
+      - puistomaja
+      - huvimaja
+      - paviljonki (huvimajat)
+  puolustusvoimienAlue:
+    nimi: Puolustusvoimien alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p7457
+      termi: puolustusvoimat
+      osuma: puolustusvoimat
+      synonyymit:
+      - puolustuslaitos
+      - puolustushaarat
+      - puolustuslaitokset
+      - puolustushaara
+  pyorailyalue:
+    nimi: Pyöräilyalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4287
+      termi: pyöräilijät
+      osuma: pyöräilijät
+      synonyymit:
+      - pyöräilijä
+      - kilpapyöräilijät
+    - kasite: http://www.yso.fi/onto/yso/p10409
+      termi: pyöräily
+      osuma: pyöräily
+      synonyymit:
+      - polkupyöräily
+      - kilpapyöräily
+      - ratapyöräily
+      - BMX-pyöräily
+      - maantiepyöräily
+      - maastopyöräily
+  pysakki:
+    nimi: Pysäkki
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p14475
+      termi: pysäkit
+      osuma: pysäkit
+      synonyymit:
+      - pysäkki
+  pysakoinninAlue:
+    nimi: Pysäköinnin alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p15939
+      termi: pysäköinti
+      osuma: pysäköinti
+      synonyymit:
+      - paikoitus
+    - kasite: http://www.yso.fi/onto/yso/p13828
+      termi: pysäköintialueet
+      osuma: pysäköintialue
+      synonyymit:
+      - paikoitusalueet
+      - parkkialueet
+      - pysäköintialue
+      - parkkialue
+      - paikoitusalue
+  raideliikenteenAlue:
+    nimi: Raideliikenteen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p9912
+      termi: joukkoliikenne
+      osuma: raideliikenne
+      synonyymit:
+      - julkinen liikenne
+      - raideliikenne
+      - kutsujoukkoliikenne
+      - linja-autoliikenne
+    - kasite: http://www.yso.fi/onto/yso/p5551
+      termi: maaliikenne
+      osuma: raideliikenne
+      synonyymit:
+      - tieliikenne
+      - raideliikenne
+      - maastoliikenne
+    - kasite: http://www.yso.fi/onto/yso/p6244
+      termi: raideliikenne
+      osuma: raideliikenne
+      synonyymit:
+      - raitioliikenne
+      - rautatieliikenne
+      - metro
+  raitiotie:
+    nimi: Raitiotie
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p2498
+      termi: liikenneväylät
+      osuma: raitiotiet
+      synonyymit:
+      - liikennereitit
+      - liikennereitti
+      - liikenneväylä
+      - vesiväylät
+      - kevyen liikenteen väylät
+      - lentoreitit
+      - tiet
+      - kaistat
+      - rautatiet
+      - ajoradat
+      - raitiotiet
+    - kasite: http://www.yso.fi/onto/yso/p20048
+      termi: raitiotiet
+      osuma: raitiotiet
+      synonyymit:
+      - raitiotie
+      - pikaraitiotiet
+  rakennusala:
+    nimi: Rakennusala
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1786
+      termi: rakennukset
+      osuma: rakennukset
+      synonyymit:
+      - talot
+      - rakennus
+      - talo
+      - talousrakennukset
+      - palatsit
+      - pysäköintitalot
+      - senioritalot
+      - uskonnolliset rakennukset
+      - virkatalot
+      - kulttuurihistorialliset rakennukset
+      - passiivitalot
+      - betonirakennukset
+      - eläinsuojat
+      - kasarmit
+      - kämpät
+      - julkiset rakennukset
+      - pientalot
+      - kaivohuoneet
+      - kalamajat
+      - poliisiasemat
+      - asumukset
+      - tullirakennukset
+      - linnat
+      - parakit
+      - turvatalot
+      - asuinrakennukset
+      - hallit (rakennukset)
+      - palvelutalot
+      - kelluvat rakennukset
+      - hylätyt rakennukset
+      - nollaenergiatalot
+      - vanhat rakennukset
+      - kylätalot
+      - vierastalot
+      - pyramidit
+      - nuorisotalot
+      - huoltorakennukset
+      - plusenergiatalot
+      - älytalot
+      - vuokratalot
+      - leikkimökit
+      - metsästysmajat
+      - valmistalot
+      - matalaenergiatalot
+      - puurakennukset
+      - tiilirakennukset
+      - huvimajat
+      - kasvihuoneet
+      - ulkoilumajat
+      - majakat
+      - maitolavat
+      - leikkimajat
+      - liikerakennukset
+      - taiteilijatalot
+      - kellotapulit
+      - vajat
+      - tuotantorakennukset
+      - piharakennukset
+      - basilikat (arkkitehtuuri)
+      - tyyppitalot
+      - bunkkerit (rakennukset)
+      - seurantalot
+      - lumilinnat
+      - vierasmajat
+      - työväentalot
+      - tuvat (rakennukset)
+      - yksittäiset rakennukset
+      - kivirakennukset
+      - paloasemat
+      - kerrostalot
+      - tornit
+    - kasite: http://www.yso.fi/onto/yso/p1741
+      termi: rakennusmateriaalit
+      osuma: rakennusaineet
+      synonyymit:
+      - rakennusaineet
+      - rakennusmateriaali
+      - rakennusaine
+      - saumausaineet
+      - rakennuspuutavara
+      - bitumi
+      - laasti
+      - sementti
+      - lastuvilla
+      - tasoitteet
+      - betoni
+      - mineraalivilla
+      - selluvilla
+    - kasite: http://www.yso.fi/onto/yso/p18932
+      termi: rakennusala
+      osuma: rakennusala
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p7122
+      termi: rakennusalueet
+      osuma: rakennusalueet
+      synonyymit:
+      - rakennusalue
+    - kasite: http://www.yso.fi/onto/yso/p37796
+      termi: rakennushankkeet
+      osuma: rakennushanke
+      synonyymit:
+      - rakennusprojektit
+      - rakennusprojekti
+      - rakennushanke
+      - Pisararata
+      - Kymijoen kanava
+      - Pasilanväylä
+      - Vuotos
+      - Mäntyharjun kanava
+    - kasite: http://www.yso.fi/onto/yso/p21263
+      termi: rakennusjätteet
+      osuma: rakennusjäte
+      synonyymit:
+      - rakentamisjätteet
+      - rakennusjäte
+      - rakentamisjäte
+    - kasite: http://www.yso.fi/onto/yso/p5716
+      termi: rakennuskanta
+      osuma: rakennuskanta
+      synonyymit:
+      - asuntokanta
+    - kasite: http://www.yso.fi/onto/yso/p11879
+      termi: rakennuskivet
+      osuma: rakennuskivet
+      synonyymit:
+      - rakennuskivi
+    - kasite: http://www.yso.fi/onto/yso/p8156
+      termi: rakennuskoneet
+      osuma: rakennuskone
+      synonyymit:
+      - rakennuskone
+      - maarakennuskoneet
+    - kasite: http://www.yso.fi/onto/yso/p11377
+      termi: maankäyttö- ja rakennuslaki
+      osuma: rakennuslaki
+      synonyymit:
+      - rakennuslaki
+    - kasite: http://www.yso.fi/onto/yso/p24940
+      termi: rakennuslehdet
+      osuma: rakennuslehti
+      synonyymit:
+      - rakentamislehdet
+      - rakennuslehti
+      - rakentamislehti
+    - kasite: http://www.yso.fi/onto/yso/p13827
+      termi: levyt
+      osuma: rakennuslevyt
+      synonyymit:
+      - rakennuslevyt
+      - rakennuslevy
+      - levy
+      - metallilevyt
+      - muovilevyt
+      - kipsilevyt
+      - puulevyt
+    - kasite: http://www.yso.fi/onto/yso/p17704
+      termi: rakennusliikkeet
+      osuma: rakennusliike
+      synonyymit:
+      - rakennusyritykset
+      - rakennusyritys
+      - rakennusliike
+    - kasite: http://www.yso.fi/onto/yso/p12272
+      termi: rakennusluvat
+      osuma: rakennusluvat
+      synonyymit:
+      - rakentamislupa
+      - rakennuslupa
+    - kasite: http://www.yso.fi/onto/yso/p7579
+      termi: rakennusohjeet
+      osuma: rakennusohje
+      synonyymit:
+      - rakentamisohjeet
+      - työohjeet (rakentaminen)
+      - työohje (rakentaminen)
+      - rakentamisohje
+      - rakennusohje
+    - kasite: http://www.yso.fi/onto/yso/p11131
+      termi: rakennusosat
+      osuma: rakennusosat
+      synonyymit:
+      - rakennusosa
+      - holvit
+      - hormit
+      - kynnykset
+      - lattiat
+      - ovet
+      - runkorakenteet
+      - seinät
+      - pilarit
+      - perustukset
+      - kupolit
+      - ikkunat
+      - parvekkeet
+      - palkit
+      - katot
+      - räystäät
+    - kasite: http://www.yso.fi/onto/yso/p8067
+      termi: runkorakenteet
+      osuma: rakennusrunko
+      synonyymit:
+      - rakennusrungot
+      - runkorakenne
+      - rakennusrunko
+      - kattotuolit
+      - välipohjat
+      - yläpohjat
+      - alapohjat
+    - kasite: http://www.yso.fi/onto/yso/p8025
+      termi: arkkitehtuuri
+      osuma: rakennustaide
+      synonyymit:
+      - rakennustaide
+      - maisema-arkkitehtuuri
+      - sisustusarkkitehtuuri
+      - näyttelyarkkitehtuuri
+      - kadonnut arkkitehtuuri
+  rakennuspaikka:
+    nimi: Rakennuspaikka
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p12163
+      termi: rakennuspalikat
+      osuma: rakennuspalikat
+      synonyymit:
+      - rakennuspalikka
+  rakennussuojelualue:
+    nimi: Rakennussuojelualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13609
+      termi: rakennussuojelu
+      osuma: rakennussuojelu
+      synonyymit:
+      - rakennusten suojelu
+  sahkolinja:
+    nimi: Sähkölinja
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3634
+      termi: sähköliedet
+      osuma: sähköliedet
+      synonyymit:
+      - sähköliesi
+      - induktioliedet
+    - kasite: http://www.yso.fi/onto/yso/p8261
+      termi: sähköliikkeet
+      osuma: sähköliike
+      synonyymit:
+      - sähköliike
+    - kasite: http://www.yso.fi/onto/yso/p27748
+      termi: sähkölinjat
+      osuma: sähkölinjat
+      synonyymit:
+      - sähkölinja
+      - suurjännitelinjat
+  satama-alue:
+    nimi: Satama-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p3311
+      termi: liikennealueet
+      osuma: satamat
+      synonyymit:
+      - liikennealue
+      - varalaskupaikat
+      - asemat (liikenne)
+      - liikenteen solmukohdat
+      - liikenneväylät
+      - pysäköintialueet
+      - lentokentät
+      - terminaalit
+      - satamat
+    - kasite: http://www.yso.fi/onto/yso/p11027
+      termi: satamat
+      osuma: satamat
+      synonyymit:
+      - satama
+      - syväsatamat
+      - vapaasatamat
+      - venesatamat
+  sauna:
+    nimi: Sauna
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6381
+      termi: saunat
+      osuma: saunat
+      synonyymit:
+      - sauna
+      - pihasaunat
+      - savusaunat
+      - rantasaunat
+      - yleiset saunat
+  selvitysalue:
+    nimi: Selvitysalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p15212
+      termi: selvitys
+      osuma: selvitys
+      synonyymit:
+      - tutkimus (selvitys)
+      - kuntoarviointi
+      - energiakatselmus
+      - palontutkinta
+      - pesänselvitys (kuolinpesät)
+      - onnettomuustutkinta
+      - konkurssipesän selvitys
+      - kuntotutkimus
+    - kasite: http://www.yso.fi/onto/yso/p16670
+      termi: selvitystila
+      osuma: selvitystila
+      synonyymit: []
+  siirtolapuutarhaAlue:
+    nimi: Siirtolapuutarha-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p17956
+      termi: siirtolapuutarhat
+      osuma: siirtolapuutarhat
+      synonyymit:
+      - siirtolapuutarha
+  suojavyohyke:
+    nimi: Suojavyöhyke
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13603
+      termi: suojavyöhykkeet
+      osuma: suojavyöhykkeet
+      synonyymit:
+      - suojakaistat
+      - suojakaista
+      - suojavyöhyke
+  suojelualue:
+    nimi: Suojelualue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p2290
+      termi: suojelu
+      osuma: suojelu
+      synonyymit:
+      - suojeleminen
+      - eläinsuojelu
+      - todistajansuojelu
+      - henkilösuojaus
+      - talosuojelu
+      - ympäristönsuojelu
+      - tilapäinen suojelu
+      - ilmoittajansuojelu
+      - väestönsuojelu
+      - työsuojelu
+    - kasite: http://www.yso.fi/onto/yso/p29380
+      termi: suojeluala
+      osuma: suojeluala
+      synonyymit:
+      - turva-ala
+      - rikosseuraamusala
+      - pelastusala
+    - kasite: http://www.yso.fi/onto/yso/p6200
+      termi: suojelualueet
+      osuma: suojelualue
+      synonyymit:
+      - suojelualue
+      - muinaismuistoalueet
+      - luonnonsuojelualueet
+  suunnittelutarvealue:
+    nimi: Suunnittelutarvealue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1377
+      termi: suunnittelu
+      osuma: suunnittelu
+      synonyymit:
+      - koulutussuunnittelu
+      - valmiussuunnittelu
+      - äänisuunnittelu
+      - yhteissuunnittelu
+      - maaseudun suunnittelu
+      - urasuunnittelu
+      - pedagoginen suunnittelu
+      - tuotannonsuunnittelu
+      - pukusuunnittelu
+      - turvallisuussuunnittelu
+      - rakennussuunnittelu
+      - konseptisuunnittelu
+      - ekologinen suunnittelu
+      - valaistussuunnittelu
+      - tekninen suunnittelu
+      - ympäristösuunnittelu
+      - pihasuunnittelu
+      - markkinoinnin suunnittelu
+      - hankesuunnittelu
+      - huonekalusuunnittelu
+      - juhlasuunnittelu
+      - yhteiskuntasuunnittelu
+      - metsäsuunnittelu
+      - keskipitkän aikavälin suunnittelu
+      - liikennesuunnittelu
+      - sisustussuunnittelu
+      - aluesuunnittelu
+      - järjestelmäsuunnittelu
+      - väestö- ja työpaikkasuunnittelu
+      - näyttelysuunnittelu
+      - verosuunnittelu
+      - visuaalinen suunnittelu
+      - yhdyskuntasuunnittelu
+      - taloussuunnittelu
+      - valtakunnallinen suunnittelu
+      - valosuunnittelu
+      - toteuttamissuunnittelu
+      - tekstiilisuunnittelu
+      - perhesuunnittelu
+      - tietokoneavusteinen suunnittelu
+      - lyhyen aikavälin suunnittelu
+      - liikuntasuunnittelu
+      - pelisuunnittelu
+      - maankäytön suunnittelu
+      - koneensuunnittelu
+      - yrityssuunnittelu
+      - pitkän aikavälin suunnittelu
+      - käyttäjäkeskeinen suunnittelu
+      - strateginen suunnittelu
+      - ohjelmistosuunnittelu (tietotekniikka)
+      - kehittämissuunnittelu
+      - osallistava suunnittelu
+      - vesistösuunnittelu
+      - graafinen suunnittelu
+    - kasite: http://www.yso.fi/onto/yso/p17658
+      termi: suunnitteluohjeet
+      osuma: suunnitteluohjeet
+      synonyymit:
+      - suunnitteluohje
+    - kasite: http://www.yso.fi/onto/yso/p34090
+      termi: suunnitteluvirheet
+      osuma: suunnitteluvirhe
+      synonyymit:
+      - suunnitteluvirhe
+  talousrakennus:
+    nimi: Talousrakennus
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1786
+      termi: rakennukset
+      osuma: talousrakennukset
+      synonyymit:
+      - talot
+      - rakennus
+      - talo
+      - talousrakennukset
+      - palatsit
+      - pysäköintitalot
+      - senioritalot
+      - uskonnolliset rakennukset
+      - virkatalot
+      - kulttuurihistorialliset rakennukset
+      - passiivitalot
+      - betonirakennukset
+      - eläinsuojat
+      - kasarmit
+      - kämpät
+      - julkiset rakennukset
+      - pientalot
+      - kaivohuoneet
+      - kalamajat
+      - poliisiasemat
+      - asumukset
+      - tullirakennukset
+      - linnat
+      - parakit
+      - turvatalot
+      - asuinrakennukset
+      - hallit (rakennukset)
+      - palvelutalot
+      - kelluvat rakennukset
+      - hylätyt rakennukset
+      - nollaenergiatalot
+      - vanhat rakennukset
+      - kylätalot
+      - vierastalot
+      - pyramidit
+      - nuorisotalot
+      - huoltorakennukset
+      - plusenergiatalot
+      - älytalot
+      - vuokratalot
+      - leikkimökit
+      - metsästysmajat
+      - valmistalot
+      - matalaenergiatalot
+      - puurakennukset
+      - tiilirakennukset
+      - huvimajat
+      - kasvihuoneet
+      - ulkoilumajat
+      - majakat
+      - maitolavat
+      - leikkimajat
+      - liikerakennukset
+      - taiteilijatalot
+      - kellotapulit
+      - vajat
+      - tuotantorakennukset
+      - piharakennukset
+      - basilikat (arkkitehtuuri)
+      - tyyppitalot
+      - bunkkerit (rakennukset)
+      - seurantalot
+      - lumilinnat
+      - vierasmajat
+      - työväentalot
+      - tuvat (rakennukset)
+      - yksittäiset rakennukset
+      - kivirakennukset
+      - paloasemat
+      - kerrostalot
+      - tornit
+    - kasite: http://www.yso.fi/onto/yso/p38654
+      termi: talousrakennukset
+      osuma: talousrakennukset
+      synonyymit:
+      - ulkorakennukset
+      - talousrakennus
+      - ulkorakennus
+      - maatalousrakennukset
+  tarinaAlue:
+    nimi: Tärinäalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p10445
+      termi: tärinä
+      osuma: tärinä
+      synonyymit: []
+  teollisuusalue:
+    nimi: Teollisuusalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6934
+      termi: teollisuusmaat
+      osuma: teollisuusmaat
+      synonyymit:
+      - teollistuneet maat
+      - teollisuusmaa
+      - teollistunut maa
+      - johtavat teollisuusmaat
+    - kasite: http://www.yso.fi/onto/yso/p998
+      termi: teollisuus
+      osuma: teollisuus
+      synonyymit:
+      - tupakkateollisuus
+      - pieni ja keskisuuri teollisuus
+      - käsiteollisuus
+      - öljyteollisuus
+      - rakennusteollisuus
+      - perusteollisuus
+      - keskisuuri teollisuus
+      - sotateollisuus
+      - kulttuuriteollisuus
+      - vaateteollisuus
+      - liikuntavälineteollisuus
+      - vientiteollisuus
+      - prosessiteollisuus
+      - nahkateollisuus
+      - tekstiiliteollisuus
+      - avaruusteollisuus
+      - viestintäteollisuus
+      - elämysteollisuus
+      - tekstiili- ja vaatetusteollisuus
+      - meriteollisuus
+      - suurteollisuus
+      - tehdasteollisuus
+      - metalliteollisuus
+      - ohjelmistoteollisuus
+      - bioteollisuus
+      - kaivannaisteollisuus
+      - graafinen teollisuus
+      - aseteollisuus
+      - tietoteollisuus
+      - keraaminen teollisuus
+      - pienteollisuus
+      - elektroniikkateollisuus
+      - pakkausteollisuus
+      - jalkineteollisuus
+      - energiateollisuus
+      - rehuteollisuus
+      - puolustustarviketeollisuus
+      - ääniteteollisuus
+      - kotiteollisuus
+      - taideteollisuus
+      - sähköteollisuus
+      - lasiteollisuus
+      - turkisteollisuus
+      - leluteollisuus
+      - teknologiateollisuus
+    - kasite: http://www.yso.fi/onto/yso/p13470
+      termi: teollisuusalueet
+      osuma: teollisuusalueet
+      synonyymit:
+      - teollisuuspuistot
+      - teolllisuuskylät
+      - teollisuuspuisto
+      - teolllisuuskylä
+      - teollisuusalue
+      - ekoteollisuuspuistot
+    - kasite: http://www.yso.fi/onto/yso/p13555
+      termi: teollisuushake
+      osuma: teollisuushake
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p12408
+      termi: teollisuusrakennukset
+      osuma: teollisuushallit
+      synonyymit:
+      - teollisuushallit
+      - teollisuusrakennus
+      - teollisuushalli
+    - kasite: http://www.yso.fi/onto/yso/p5793
+      termi: teollisuusjätteet
+      osuma: teollisuusjäte
+      synonyymit:
+      - teollisuusjäte
+      - teollisuusjätevesi
+      - kaivosjätteet
+    - kasite: http://www.yso.fi/onto/yso/p2405
+      termi: teollisuusneuvokset
+      osuma: teollisuusneuvos
+      synonyymit:
+      - teollisuusneuvos
+    - kasite: http://www.yso.fi/onto/yso/p22161
+      termi: yrityspuistot
+      osuma: teollisuuspuisto
+      synonyymit:
+      - teollisuuspuistot
+      - teollisuuspuisto
+      - yrityspuisto
+    - kasite: http://www.yso.fi/onto/yso/p15687
+      termi: teollisuuspuu
+      osuma: teollisuuspuu
+      synonyymit:
+      - kuitupuu
+      - sahapuu
+      - vaneripuu
+    - kasite: http://www.yso.fi/onto/yso/p6684
+      termi: teollisuustalous
+      osuma: teollisuustalous
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p18018
+      termi: teollisuustyö
+      osuma: teollisuustyö
+      synonyymit:
+      - tehdastyö
+    - kasite: http://www.yso.fi/onto/yso/p18248
+      termi: teollisuusyritykset
+      osuma: teollisuusyritys
+      synonyymit:
+      - teollisuusyritys
+  tie:
+    nimi: Tie
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p2498
+      termi: liikenneväylät
+      osuma: tiet
+      synonyymit:
+      - liikennereitit
+      - liikennereitti
+      - liikenneväylä
+      - vesiväylät
+      - kevyen liikenteen väylät
+      - lentoreitit
+      - tiet
+      - kaistat
+      - rautatiet
+      - ajoradat
+      - raitiotiet
+    - kasite: http://www.yso.fi/onto/yso/p1210
+      termi: tiet
+      osuma: tiet
+      synonyymit:
+      - maantiet
+      - maantie
+      - tie
+      - valtatiet
+      - metsätiet
+      - talvitiet
+      - moottoritiet
+      - moottoriliikennetiet
+      - museotiet
+      - jäätiet
+      - maisematiet
+      - matkailutiet
+      - soratiet
+      - yksityistiet
+      - kauppatiet
+      - kantatiet
+      - kadut
+      - ohikulkutiet
+    - kasite: http://www.yso.fi/onto/yso/p2240
+      termi: tiede
+      osuma: tiede
+      synonyymit:
+      - kansalaistiede
+      - avoin tiede
+  toimistorakennustenAlue:
+    nimi: Toimistorakennusten alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p15074
+      termi: liikerakennukset
+      osuma: toimistorakennukset
+      synonyymit:
+      - liikerakennus
+      - toimistorakennukset
+      - kauppahallit
+      - Hartmanin talo
+    - kasite: http://www.yso.fi/onto/yso/p472
+      termi: toimistorakennukset
+      osuma: toimistorakennukset
+      synonyymit:
+      - toimistorakennus
+  toimitilojenAlue:
+    nimi: Toimitilojen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6919
+      termi: toimitilat
+      osuma: toimitilat
+      synonyymit:
+      - liiketilat
+      - toimitalot
+      - toimitalo
+      - toimisto (tilat)
+      - toimitila
+      - liiketila
+  turvetuotantoalue:
+    nimi: Turvetuotantoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p7647
+      termi: turvetuotanto
+      osuma: turvetuotanto
+      synonyymit:
+      - turpeentuotanto
+  tuulivoimalaAlue:
+    nimi: Tuulivoimala-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p6950
+      termi: tuulienergia
+      osuma: tuulivoima
+      synonyymit:
+      - tuulivoima
+    - kasite: http://www.yso.fi/onto/yso/p27905
+      termi: tuulivoima-alueet
+      osuma: tuulivoima-alue
+      synonyymit:
+      - tuulivoima-alue
+    - kasite: http://www.yso.fi/onto/yso/p6952
+      termi: tuulivoimalat
+      osuma: tuulivoimalat
+      synonyymit:
+      - tuulimyllyt (tuulivoima)
+      - tuulimyllyt (voimalat)
+      - tuulivoimala
+      - tuulimylly (voimalat)
+  tyopaikkojenAlue:
+    nimi: Työpaikkojen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p13463
+      termi: työpaikat
+      osuma: työpaikka
+      synonyymit:
+      - työpaikka
+      - piilotyöpaikat
+    - kasite: http://www.yso.fi/onto/yso/p16716
+      termi: työpaikkamelu
+      osuma: työpaikkamelu
+      synonyymit: []
+  uimaranta:
+    nimi: Uimaranta
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4857
+      termi: uimarannat
+      osuma: uimarannat
+      synonyymit:
+      - uimaranta
+  vaaraAlue:
+    nimi: Vaara-alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p18836
+      termi: vaara-alueet
+      osuma: vaara-alue
+      synonyymit:
+      - vaaralliset alueet
+      - vaara-alue
+      - vaarallinen alue
+  valokatteinenTila:
+    nimi: Valokatteinen tila
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p15631
+      termi: valokatteiset tilat
+      osuma: valokatteinen tila
+      synonyymit:
+      - valokatteinen tila
+  valtatie:
+    nimi: Valtatie
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1210
+      termi: tiet
+      osuma: valtatiet
+      synonyymit:
+      - maantiet
+      - maantie
+      - tie
+      - valtatiet
+      - metsätiet
+      - talvitiet
+      - moottoritiet
+      - moottoriliikennetiet
+      - museotiet
+      - jäätiet
+      - maisematiet
+      - matkailutiet
+      - soratiet
+      - yksityistiet
+      - kauppatiet
+      - kantatiet
+      - kadut
+      - ohikulkutiet
+    - kasite: http://www.yso.fi/onto/yso/p28219
+      termi: valtatiet
+      osuma: valtatiet
+      synonyymit:
+      - valtatie
+  vapaaAjanAsumisenAlue:
+    nimi: Vapaa-ajan asumisen alue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p27411
+      termi: vapaa-ajan asukkaat
+      osuma: vapaa-ajan asukkaat
+      synonyymit:
+      - loma-asukkaat
+      - vapaa-ajanasukkaat
+      - mökkiläiset
+      - vapaa-ajan asukas
+      - loma-asukas
+      - mökkiläinen
+      - vapaa-ajanasukas
+      - kesäasukkaat
+    - kasite: http://www.yso.fi/onto/yso/p39872
+      termi: vapaa-ajan asuminen
+      osuma: vapaa-ajan asuminen
+      synonyymit:
+      - mökkeily
+    - kasite: http://www.yso.fi/onto/yso/p21784
+      termi: vapaa-ajan asunnot
+      osuma: vapaa-ajan asunnot
+      synonyymit:
+      - loma-asunnot
+      - vapaa-ajanasunnot
+      - kesäasunnot
+      - vapaa-ajan asunto
+      - vapaa-ajanasunto
+      - kesäasunto
+      - loma-asunto
+      - kesämökit
+      - kesähuvilat
+  varastoalue:
+    nimi: Varastoalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p1192
+      termi: varkaat
+      osuma: varas
+      synonyymit:
+      - murtovarkaat
+      - murtovaras
+      - varas
+    - kasite: http://www.yso.fi/onto/yso/p21311
+      termi: varastot
+      osuma: varastot
+      synonyymit:
+      - varasto
+      - kotivara
+      - kruununvarastot
+      - varmuusvarastot
+    - kasite: http://www.yso.fi/onto/yso/p6576
+      termi: varastointi
+      osuma: varastointi
+      synonyymit:
+      - hiilidioksidin talteenotto ja varastointi
+      - kylmävarastointi
+    - kasite: http://www.yso.fi/onto/yso/p26666
+      termi: varastotyö
+      osuma: varastotyö
+      synonyymit:
+      - varastonhoito
+    - kasite: http://www.yso.fi/onto/yso/p8697
+      termi: varastotilat
+      osuma: varastotila
+      synonyymit:
+      - varastorakennukset
+      - varastotila
+      - viljavarastot
+      - kruununmakasiinit
+      - pitäjänmakasiinit
+      - välivarastot
+  varikko:
+    nimi: Varikko
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p11239
+      termi: varikot
+      osuma: varikot
+      synonyymit:
+      - varikko
+      - asevarikot
+  venesatama:
+    nimi: Venesatama
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p11027
+      termi: satamat
+      osuma: venesatamat
+      synonyymit:
+      - satama
+      - syväsatamat
+      - vapaasatamat
+      - venesatamat
+    - kasite: http://www.yso.fi/onto/yso/p19817
+      termi: venesatamat
+      osuma: venesatamat
+      synonyymit:
+      - marinat (venesatamat)
+      - venesatama
+      - marina (venesatamat)
+      - Merisatama
+  vesialue:
+    nimi: Vesialue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p25819
+      termi: vesiala
+      osuma: vesiala
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p8978
+      termi: vesialueet
+      osuma: vesialueet
+      synonyymit:
+      - vesialue
+      - aluevedet
+      - kalavedet
+      - rannikkovedet
+      - merialueet
+  virkistysalue:
+    nimi: Virkistysalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p4058
+      termi: virkistysalueet
+      osuma: virkistysalueet
+      synonyymit:
+      - kansanpuistot
+      - virkistysalue
+      - kansanpuisto
+      - vesipuistot
+      - liikunta-alueet
+      - retkeilyalueet
+      - ulkoilualueet
+      - viheralueet
+      - taidepuistot
+    - kasite: http://www.yso.fi/onto/yso/p1101
+      termi: virkistyskäyttö
+      osuma: virkistyskäyttö
+      synonyymit: []
+    - kasite: http://www.yso.fi/onto/yso/p9417
+      termi: uimalat
+      osuma: virkistysuimala
+      synonyymit:
+      - uimalaitokset
+      - virkistysuimalat
+      - maauimalat
+      - uimala
+      - maauimala
+      - uimalaitos
+      - virkistysuimala
+  ylikulku:
+    nimi: Ylikulku
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p41122
+      termi: ylikulutus
+      osuma: ylikulutus
+      synonyymit:
+      - liikakulutus (luonnonvarat)
+  ymparistohairioalue:
+    nimi: Ympäristöhäiriöalue
+    kasitteet:
+    - kasite: http://www.yso.fi/onto/yso/p12
+      termi: ympäristöliikkeet
+      osuma: ympäristöliike
+      synonyymit:
+      - luonnonsuojeluliikkeet
+      - luonnonsuojeluliike
+      - ympäristöliike
+    - kasite: http://www.yso.fi/onto/yso/p9861
+      termi: ympäristöhaitat
+      osuma: ympäristöhaitat
+      synonyymit:
+      - ympäristövauriot
+      - ympäristövaurio
+      - ympäristöhaitta
+      - maisemahaitat
+      - hajuhaitat
+    - kasite: http://www.yso.fi/onto/yso/p20643
+      termi: ympäristöhyödyt
+      osuma: ympäristöhyödyt
+      synonyymit:
+      - ympäristöhyöty

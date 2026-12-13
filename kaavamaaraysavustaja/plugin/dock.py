@@ -171,7 +171,7 @@ class _CodeSearch(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(150)
         self._timer.timeout.connect(self.refresh)
-        self.field.textChanged.connect(lambda _text: self._timer.start())
+        self.field.textChanged.connect(self._typed)
         self.results.currentItemChanged.connect(self._picked)
         self._on_change = on_change
         self._source: tuple | None = None
@@ -187,6 +187,22 @@ class _CodeSearch(QWidget):
         self.field.clear()
         self.field.blockSignals(False)
         self.refresh()
+
+    def _typed(self, _text: str) -> None:
+        self._timer.start()
+        self.bring_into_view()
+
+    def bring_into_view(self) -> None:
+        """Scroll the page so that the result list is seen while the user types (palaute
+        13.12.2026): the field may be at the bottom of the card or the tab. The list first, then
+        the field, so that on a low dock the field stays in view and the list below it as far
+        as it fits."""
+        area = self.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            area.ensureWidgetVisible(self.results, 0, 8)
+            area.ensureWidgetVisible(self.field, 0, 8)
 
     def refresh(self) -> None:
         self._timer.stop()

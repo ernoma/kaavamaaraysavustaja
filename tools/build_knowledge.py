@@ -43,7 +43,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-4"  # -12-4: kaavamääräyslajien hakusanat (T-28 H1)
+KNOWLEDGE_VERSION = "TP-2026.12-5"  # -12-5: pääsanaston kytkennät käytössä (T-38)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"

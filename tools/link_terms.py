@@ -61,7 +61,7 @@ RAKYMP = {
 YSO = {
     "nimi": "YSO",
     "uri": "http://www.yso.fi/onto/yso/",
-    "lisenssi": "CC BY 4.0 (tarkista Finton sivulta ennen käyttöä)",
+    "lisenssi": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/ (tarkistettu Finton sivulta 13.12.2026, T-39)",
 }
 FINTO = "https://api.finto.fi/rest/v1"
 # YSO uses plurals (asunnot); the Built Environment terminology singulars (asunto).

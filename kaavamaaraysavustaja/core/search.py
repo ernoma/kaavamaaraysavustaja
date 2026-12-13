@@ -276,7 +276,9 @@ def suggest_codes(
             if not key:
                 continue
             text = f"synonyymi: {term['sana']} ({source_name(kb, term['lahde'])})"
-            if near_terms(heading_key, key):
+            if key == heading_key:  # the exact term before a near one (loma-asunto, not loma-asutus)
+                _best(found, Hit(code, 94, text))
+            elif near_terms(heading_key, key):
                 _best(found, Hit(code, 92, text))
             elif len(key) >= 5 and (
                 f" {key}" in f" {heading_key}" or any(w.startswith(key) for w in heading_words)

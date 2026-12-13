@@ -46,12 +46,19 @@ Poikkeamat suunnitelmasta:
 - **Tarkistamaton kytkentä ei ole käytössä** (`kaytossa: false`), joten "loma" löytää koodin
   vasta T-38:n jälkeen. Hyväksymiskriteerit testataan yksikkötesteissä tarkistetun kytkennän
   kaltaisella aineistolla.
-- **YSO-työkalua ei ole ajettu:** tekoälyn verkkohaku Fintoon estettiin. Finton vastauksen
-  muoto on testattu vain mallivastauksilla (T-39).
+- **YSO-työkalun ajoi käyttäjä:** tekoälyn verkkohaku Fintoon estettiin. Käyttäjä ajoi työkalun
+  onnistuneesti 13.12.2026 (96 koodia, 273 käsitettä) ja tarkisti lisenssin (CC BY 4.0).
+  Kytkennän tarkistus on kesken (T-39).
 
 Mittari (testikaavan kymmenen K5-otsikkoa):
 - pääsanaston ja YSOn kanssa 10/10 viiden ensimmäisen ehdotuksen joukossa;
-- ilman niitä 8/10.
+- ilman niitä 8/10;
+- tarkistetulla pääsanastolla (TP-2026.12-5, versio 0.8.2, ilman YSOa) 10/10.
+
+**Jatko 13.12.2026 (versio 0.8.2):** pääsanaston kytkentä tarkistettu (T-38) ja käytössä.
+Otsikkoa täsmälleen vastaava synonyymi menee läheisen edelle (*loma-asunto* ennen
+*loma-asutus*). Käyttäjän palautteesta tuloslista tulee näkyviin, kun hakukenttään
+kirjoitetaan: sivu vierittyy niin, että kenttä ja sen alla oleva lista näkyvät.
 
 ### Nykytila (ennen toteutusta)
 

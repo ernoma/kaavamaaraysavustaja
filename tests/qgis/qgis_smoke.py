@@ -198,6 +198,21 @@ def pick_code(widget, code: str) -> None:
     raise AssertionError(f"{code} ei ole hakutuloksissa")
 
 
+def results_seen(widget, visible: bool = False):
+    """The scroll area of a code search, or with visible=True whether the top of the result list
+    is inside its viewport (the list comes into view when the user types)."""
+    from qgis.PyQt.QtCore import QPoint
+    from qgis.PyQt.QtWidgets import QScrollArea
+
+    area = widget.parentWidget()
+    while area is not None and not isinstance(area, QScrollArea):
+        area = area.parentWidget()
+    if not visible:
+        return area
+    top = widget.results.mapTo(area.viewport(), QPoint(0, 0)).y()
+    return 0 <= top and top + 60 <= area.viewport().height()
+
+
 def type_search(widget, text: str) -> list[tuple[str | None, str]]:
     widget.field.setText(text)
     widget.refresh()  # the timer would search after 150 ms
@@ -633,8 +648,14 @@ def run() -> None:
     )
     headers = [text for value, text in search_rows(dock.reg_search) if value is None]
     check(headers and headers[0] == "— Aluevaraukset —", "haku ryhmitelty otsikoin")
+    area = results_seen(dock.reg_search)
+    if area is not None:
+        area.verticalScrollBar().setValue(0)  # the search is further down the tab
+        print(f"  (ennen kirjoittamista tulokset näkyvissä: {results_seen(dock.reg_search, visible=True)})")
     rows = type_search(dock.reg_search, "asumisen")
     check(rows[0][1].startswith("Hakutulokset") and "nimen sana" in rows[1][1], "Muokkaa: sama haku (H1)")
+    if area is not None:
+        check(results_seen(dock.reg_search, visible=True), "Muokkaa: hakutulokset näkyviin kirjoitettaessa")
     pick_code(dock.reg_search, "asumisenAlue")
     check("Asumisen alue" in dock.reg_desc.text(), "kaavamääräyksen kuvaus näkyy")
     dock.add_regulation()

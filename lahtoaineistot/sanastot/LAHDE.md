@@ -22,5 +22,15 @@ Käyttäjä tarkistaa ehdotuksen kerran (T-38) ja merkitsee `tarkistettu`-päiv�
 päivittyy, vienti tehdään uudelleen ja ehdotus ajetaan valitsimella `--korvaa`; tarkistus
 tehdään taas.
 
-YSO-kytkentä (`../yso/koodit_yso.yaml`) tehdään samalla työkalulla Finton rajapinnasta
-(`python tools/link_terms.py yso`, T-39); lähde ja lisenssi kirjataan tähän, kun se on tehty.
+Käyttäjä tarkisti ehdotuksen muutoksitta 13.12.2026 (T-38).
+
+## YSO
+
+| Tiedosto | Lähde | Versio | Lisenssi |
+|---|---|---|---|
+| `../yso/koodit_yso.yaml` | [YSO – Yleinen suomalainen ontologia](http://www.yso.fi/onto/yso/), Finto (Kansalliskirjasto), Skosmos-rajapinta `api.finto.fi` | haettu 13.12.2026 | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (tarkistettu Finton sivulta 13.12.2026, T-39) |
+
+Ehdotus tehtiin komennolla `python tools/link_terms.py yso` (96 koodia, 273 käsitettä).
+CC BY 4.0 sallii julkaisun säilössä, kun lähde mainitaan; jokaisella käsitteellä on URI.
+Kuten pääsanastossa, käyttäjä tarkistaa ehdotuksen kerran ja merkitsee `tarkistettu`-päivän;
+vasta sitten termit tulevat hakuun.

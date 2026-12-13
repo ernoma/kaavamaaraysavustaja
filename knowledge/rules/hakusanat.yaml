@@ -3,7 +3,7 @@
 # hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
 # lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
 # koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
-tietopohja: TP-2026.12-4
+tietopohja: TP-2026.12-5
 lahteet:
   oma:
     nimi: hakusanasto
@@ -14,21 +14,446 @@ lahteet:
     muokattu: '2025-12-15'
     haettu: '2026-12-12'
     tiedosto: lahtoaineistot/sanastot/koodit_rakymp.yaml
+    tarkistettu: '2026-12-13'
+    kaytossa: true
+  yso:
+    nimi: YSO
+    uri: http://www.yso.fi/onto/yso/
+    haettu: '2026-12-13'
+    lisenssi: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/ (tarkistettu Finton sivulta 13.12.2026, T-39)
+    tiedosto: lahtoaineistot/yso/koodit_yso.yaml
     tarkistettu: null
     kaytossa: false
 koodit:
+  asuinkerrostaloalue:
+  - sana: asuinkerrostalo
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c141
+  asumisenAlue:
+  - sana: asuminen
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c396
+  - sana: asumisen tuki
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c338
+  aurinkovoimalaAlue:
+  - sana: energiantuotantorakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiantuotannon rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kivihiilivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuturbiinilaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: maakaasuvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: aurinkovoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: tuulivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kivihiilivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiatuotantorakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: lauhdevoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: hiilivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: maakaasuvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: hiilivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiatuotannon rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: vesivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: ydinvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: vesivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: lauhdevoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: aurinkovoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: jätteenpolttolaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: voimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: voimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: tuulivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: ydinvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  energiahuollonAlue:
+  - sana: energiahuolto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c726
+  hoitoalanRakennustenAlue:
+  - sana: hoitoalan rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c170
+  hulevesienHallintaAlue:
+  - sana: hulevesien hallinta
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c964
+  jatehuollonAlue:
+  - sana: kiinteistön hoito- ja ylläpitopalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: kiinteistön ylläpitopalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: kunnossapitopalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: kiinteistönhoitopalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: kiinteistöhuolto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: siivouspalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: tekniset palvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: ulkoalueiden hoito
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: jätehuolto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  - sana: energiahallintapalvelut
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c48
+  kanava:
+  - sana: siipikarjarakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c259
+  - sana: broilerikasvattamo
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c259
+  - sana: munituskanala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c259
+  - sana: kalkkunakasvattamo
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c259
+  - sana: kanala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c259
   kantatie:
   - sana: pääväylä
     lahde: oma
+  kaupunkirata:
+  - sana: kaupunkiseutu
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c548
+  kulttuurirakennustenAlue:
+  - sana: kulttuurirakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c182
+  liikerakennustenAlue:
+  - sana: liikerakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c147
+  myymalarakennustenAlue:
+  - sana: myymälärakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c148
+  opetusrakennustenAlue:
+  - sana: opetusrakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c204
+  paivakoti:
+  - sana: lasten päiväkoti
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c206
+  rakennusala:
+  - sana: rakennuskohde
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c5
+  - sana: rakentamiskohde
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c5
+  - sana: rakennettu kohde
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c5
+  - sana: rakennettava kohde
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c5
+  - sana: infrakohde
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c5
+  - sana: rakennuspohja
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c870
+  - sana: rakennusosa
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c66
+  - sana: rakennuksen osa
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c66
+  - sana: rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c6
+  - sana: rakennustuote
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c65
+  - sana: rakennustarvike
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c65
+  - sana: massatarvike
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c65
+  - sana: muototarvike
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c65
+  - sana: valmisosa
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c65
+  - sana: rakentamishanke
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c56
+  - sana: rakennushanke
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c56
+  - sana: rakennuskanta
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c69
+  - sana: rakennuslupa
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c71
+  - sana: rakennustyö
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c662
+  - sana: rakentamistyö
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c662
+  rakennuspaikka:
+  - sana: rakentamispaikka
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c133
+  - sana: rakennuskohdepaikka
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c133
+  - sana: rakennuspohja
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c870
+  rakennussuojelualue:
+  - sana: rakennussuojelu
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c36
+  - sana: rakennustensuojelu
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c36
+  - sana: kaavasuojelu
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c36
+  sauna:
+  - sana: saunarakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c267
+  selvitysalue:
+  - sana: selvitys
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c330
   seututie:
   - sana: pääväylä
     lahde: oma
+  suunnittelutarvealue:
+  - sana: tavoitteellinen käyttöikä
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c857
+  - sana: tavoitekäyttöikä
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c857
+  - sana: suunniteltu käyttöikä
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c857
+  - sana: suunnittelukäyttöikä
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c857
+  - sana: suunnitteluikä
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c857
+  - sana: suunnittelu
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c658
+  talousrakennus:
+  - sana: pyöräsuoja
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c268
+  - sana: vaja
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c268
+  - sana: autotalli
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c268
+  - sana: työmaakoppi
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c268
+  teollisuusalue:
+  - sana: teollisuustalo
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c219
+  - sana: pienteollisuustalo
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c219
+  toimistorakennustenAlue:
+  - sana: toimistorakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c158
+  toimitilojenAlue:
+  - sana: toimitila
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c12
+  - sana: liikehuoneisto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c12
+  tuulivoimalaAlue:
+  - sana: energiantuotantorakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiantuotannon rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kivihiilivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuturbiinilaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: maakaasuvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: aurinkovoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: tuulivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kivihiilivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiatuotantorakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: lauhdevoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: hiilivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: maakaasuvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: hiilivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: energiatuotannon rakennus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: vesivoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: ydinvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: vesivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: lauhdevoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: aurinkovoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: jätteenpolttolaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: voimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: voimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: kaasuvoimala
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: tuulivoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
+  - sana: ydinvoimalaitos
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c223
   valtatie:
   - sana: pääväylä
     lahde: oma
+  vapaaAjanAsumisenAlue:
+  - sana: loma-asutus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c829
+  - sana: vapaa-ajan asutus
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c829
+  - sana: vapaa-ajan asunto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c799
+  - sana: loma-asunto
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c799
+  viheryhteys:
+  - sana: viheralueyhteys
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c543
   virkistysalue:
   - sana: keskuspuisto
     lahde: oma
+  - sana: lomakoti
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c156
+  - sana: virkistyskoti
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c156
+  - sana: lepokoti
+    lahde: rakymp
+    kasite: https://iri.suomi.fi/terminology/rakymp/c156
   yhdyskuntateknisenHuollonAlue:
   - sana: jätevedenpuhdistamo
     lahde: oma
