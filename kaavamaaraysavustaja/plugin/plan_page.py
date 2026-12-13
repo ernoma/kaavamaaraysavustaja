@@ -600,7 +600,7 @@ class PlanPage(QWidget):
                 "Ratkaise kysymykset ja muokkaa ryhmiä →",
                 lambda: self.dock.tabs.setCurrentIndex(1),
                 "Avaa välilehden 2 Ehdotus: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
-                "Muokkaa-välilehti. Aja uudelleen ratkaisuin muuntaa kaavan uudelleen.",
+                "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
             )
         )
         self.checks = QTextBrowser()

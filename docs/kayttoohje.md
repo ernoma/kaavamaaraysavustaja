@@ -271,10 +271,10 @@ Mitä sinun pitää tehdä:
 
    **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
-   kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin kohdasta *Tai valitse kaavamääräyslaji
-   itse kansallisesta koodistosta* sopiva laji: kirjoita hakusana (esim. "työpaikka"), valitse
-   listasta (kuvaus näkyy alla) ja paina **Tallenna koodi ratkaisuksi**. Uudelleenajossa ryhmän
-   rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
+   kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
+   **Valitsen kaavamääräyslajin itse**, jolloin kansallisen koodiston haku tulee näkyviin (muuten
+   se on piilossa): kirjoita hakusana (esim. "työpaikka"), valitse listasta (kuvaus näkyy alla)
+   ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
    vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
@@ -283,12 +283,20 @@ Mitä sinun pitää tehdä:
    myös lisätä kaavamääräyksen suoraan Muokkaa-välilehdellä ilman uudelleenajoa.
 3. **Laajuus**: *Vain tämä merkintä* tai *Kaikki samankaltaiset tässä muunnoksessa* (sama
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
-   halutessasi perustelu ja paina **Tallenna ratkaisu**. Ratkaisu menee päätöslokiin, ja kortti
-   näyttää ⏳-merkin, kunnes ajat muunnoksen uudelleen.
-4. Paina **Aja uudelleen ratkaisuin**. Ratkaisu vaikuttaa rakenteeseen (esim. *Määräys vai
-   suositus* → kaavasuositus, *Aluevaraus vai osa-alue* → osa-alue, *Geometriatyyppi* →
-   geometria) ja säilyy jokaisessa uudelleenajossa. Aiemmat kielimallivastaukset käytetään
-   uudelleen ilman kustannusta, kun kielimalli on edelleen valittuna.
+   halutessasi perustelu ja paina **Tallenna ratkaisu** (kortissa on vain tämä yksi
+   tallennuspainike). Ratkaisu menee päätöslokiin.
+4. **Uudelleenajo**: sääntöpohjaisessa muunnoksessa ja kaavan näkymässä (*Kaava aineistosta*)
+   *Tallenna ratkaisu* ajaa muunnoksen heti uudelleen. Tilarivi kertoo selkokielisesti, mitä
+   tallennettiin, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue.
+   Muunnos ajettu, avoimia kysymyksiä 3.", ja kortti siirtyy seuraavaan avoimeen kysymykseen.
+   Jos *1 Syöte* -välilehdellä on valittu kielimalli (maksullinen rajapinta), muunnosta ei ajeta
+   automaattisesti: tilarivillä lukee "Paina Aja uudelleen ratkaisuin, kun olet valmis
+   (kielimalli on maksullinen)", painike **Aja uudelleen ratkaisuin** on korostettu ja kortti
+   näyttää ⏳-merkin. Tallenna haluamasi ratkaisut ja paina sitten painiketta. Ratkaisu vaikuttaa
+   rakenteeseen (esim. *Määräys vai suositus* → kaavasuositus, *Aluevaraus vai osa-alue* →
+   osa-alue, *Geometriatyyppi* → geometria) ja säilyy jokaisessa uudelleenajossa. Aiemmat
+   kielimallivastaukset käytetään uudelleen ilman kustannusta, kun kielimalli on edelleen
+   valittuna.
 
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 

@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -154,7 +154,12 @@ Rajaus:
 
 ## H2 Kaksi tallennuspainiketta
 
-### Nykytila
+**Tila: toteutettu 13.12.2026 (versio 0.7.2).** Ytimessä `workflow.card_choices`,
+`choice_decision`, `rerun_after_decision(RunSettings)`, `saved_status` ja `next_open_question`
+(testit `tests/unit/test_workflow_h2.py`); telakka ja kaavan näkymä vain kokoavat widgetit.
+Päätöslokin muoto ("koodi:…") ei muuttunut. Haku on ennallaan (H1).
+
+### Nykytila (ennen toteutusta)
 
 - *Tallenna ratkaisu* tallentaa kortin valitun vaihtoehdon (radiopainike) päätöslokiin.
 - *Tallenna koodi ratkaisuksi* tallentaa hakulistasta valitun oman koodin (K5, "koodi:…").

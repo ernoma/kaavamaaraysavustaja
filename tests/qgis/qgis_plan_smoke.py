@@ -81,6 +81,50 @@ def first_x(geometry) -> float:
     return coords[0]
 
 
+def answer_in_card(dock, held) -> None:
+    """H2 in the plan view: K5 of LOMA-ASUNTOALUE answered with *Valitsen kaavamääräyslajin
+    itse*; Tallenna ratkaisu converts the plan again (also with a paid model chosen: the plan
+    view is rule-based) and the next open question is chosen (the other holiday home area)."""
+    from kaavamaaraysavustaja.core import decisions as decision_log
+    from kaavamaaraysavustaja.core import workflow
+
+    check(len(held) == 2, "kaksi loma-asuntoaluetta jätetty korttiin")
+    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
+    target = next(u.id for u in dock.project.units if u.heading == "LOMA-ASUNTOALUE")
+    first = next(
+        n for n in range(dock.units.count()) if dock.units.item(n).data(Qt.ItemDataRole.UserRole) == target
+    )
+    dock.units.setCurrentRow(first)
+    qgis_smoke.select_question(dock, "K5")
+    check(
+        qgis_smoke.save_buttons(dock) == ["Tallenna ratkaisu"],
+        "kaavan näkymä: kortissa yksi tallennuspainike",
+    )
+    before = dock.project
+    qgis_smoke.own_code(dock, "vapaaAjanAsumisenAlue")
+    count = workflow.open_question_count(dock.project)
+    check(
+        dock.project is not before
+        and dock.project.plan is not None
+        and dock.status.text()
+        == f"Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue. Muunnos ajettu, avoimia kysymyksiä {count}."
+        and dock.tabs.currentIndex() == 1,
+        f"kaavan näkymä: tallennus muuntaa kaavan heti ({dock.status.text()})",
+    )
+    unit, q = dock.current_question()
+    check(
+        unit is not None and unit.heading == "YHTEISÖJEN LOMA-ASUNTOALUE" and q.kind == "K5" and q.is_open,
+        f"seuraava avoin kysymys valittu ({unit.heading if unit else None})",
+    )
+    code = decision_log.chosen_code(next(d for d in held if d.heading == unit.heading).option)
+    qgis_smoke.own_code(dock, code)
+    check(
+        "Ratkaisu tallennettu: YHTEISÖJEN LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue" in dock.status.text(),
+        "toinen ratkaisu tallennettu",
+    )
+    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
+
+
 def run(out: Path) -> None:
     from qgis.core import Qgis
 
@@ -147,12 +191,16 @@ def run(out: Path) -> None:
     check(
         any(d.kind == "K16" and d.option == "erilliset" for d in dock.decisions), "K16-valinta päätöslokiin"
     )
-    dock.decisions = [*dock.decisions, *yaml_settings.decisions]  # K5: the test choices as if answered
+    # K5: the test choices as if answered; the two holiday home areas are answered in the card (H2).
+    held = [d for d in yaml_settings.decisions if "LOMA-ASUNTOALUE" in (d.heading or "")]
+    dock.decisions = [*dock.decisions, *(d for d in yaml_settings.decisions if d not in held)]
 
     # 3 Muunnos
     page.convert()
     project = dock.project
     check(project is not None and project.plan is not None, "kaava muunnettu")
+    answer_in_card(dock, held)
+    project = dock.project
     check(
         project.plan.srid == "3067" and first_x(project.features[0].geometry) < 1_000_000,
         "geometriat 3067:ssä",

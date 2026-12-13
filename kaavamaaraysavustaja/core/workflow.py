@@ -1127,6 +1127,150 @@ def question_view(
     return view
 
 
+# -- the card's choices and *Tallenna ratkaisu* (H2, T-28 feedback) ---------------------------
+
+OWN_CODE = "oma_koodi"  # the card's last choice: the user chooses the regulation type (K5)
+OWN_CODE_TEXT = "Valitsen kaavamääräyslajin itse"
+PAID_RERUN_TEXT = "Paina Aja uudelleen ratkaisuin, kun olet valmis (kielimalli on maksullinen)."
+
+
+@dataclass(frozen=True)
+class CardChoice:
+    """One radio button of the question card."""
+
+    id: str  # the option id, or OWN_CODE
+    label: str
+    checked: bool
+
+
+def card_choices(
+    unit: SourceUnit, q: InterpretationQuestion, view: QuestionView, decisions: Iterable[Decision] = ()
+) -> list[CardChoice]:
+    """The options of the question and, when a code may be chosen (K5), *Valitsen
+    kaavamääräyslajin itse* as the last one. Checked: the user's saved answer, else the
+    answer, else the recommendation."""
+    own = find_decision(decisions, unit, q.kind)
+    chosen = own.option if own else (q.answer or q.recommendation)
+    if decision_log.chosen_code(chosen):
+        chosen = OWN_CODE if view.code_choice else None
+    choices = []
+    for option in q.options:
+        label = option.description + (" (suositus)" if option.id == q.recommendation else "")
+        if option.consequence:
+            label += f" – {option.consequence}"
+        choices.append(CardChoice(option.id, label, option.id == chosen))
+    if view.code_choice:
+        choices.append(CardChoice(OWN_CODE, OWN_CODE_TEXT, chosen == OWN_CODE))
+    return choices
+
+
+def choice_decision(
+    unit: SourceUnit,
+    q: InterpretationQuestion | None,
+    choice: str | None,
+    *,
+    code: str | None = None,
+    scope: str = "merkinta",
+    basis: str = "",
+) -> Decision:
+    """The decision of *Tallenna ratkaisu*: the chosen option, or with OWN_CODE the code chosen
+    from the list (``koodi:…``, the same decision log form as before)."""
+    if q is None or not choice:
+        raise InputError("Valitse vaihtoehto.")
+    if choice == OWN_CODE:
+        if not code:
+            raise InputError("Valitse kaavamääräyslaji listasta.")
+        option = code_option(code)
+    elif choice in {o.id for o in q.options}:
+        option = choice
+    else:
+        raise InputError(f"Tuntematon vaihtoehto {choice!r}.")
+    return decision_for(unit, q, option, scope=scope, basis=basis)
+
+
+@dataclass(frozen=True)
+class RunSettings:
+    """What the re-run after a saved answer depends on."""
+
+    provider: str = "ei"  # the language model of the Syöte tab: ei | claude | mistral
+    plan: bool = False  # the plan view (Kaava aineistosta) is always rule-based
+
+
+def paid_llm(provider: str | None) -> bool:
+    """Is the language model a paid API? Both supported providers are (ADR-0013)."""
+    return bool(provider) and provider in SDK
+
+
+def rerun_after_decision(settings: RunSettings) -> bool:
+    """Does *Tallenna ratkaisu* run the conversion again at once (decision 12.12.2026)? Yes in a
+    rule-based conversion and in the plan view; not with a paid language model, where the user
+    presses *Aja uudelleen ratkaisuin* when ready."""
+    return settings.plan or not paid_llm(settings.provider)
+
+
+def _one_line(text: str | None) -> str:
+    return " ".join((text or "").split())
+
+
+def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion, decision: Decision) -> str:
+    """``LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue``: the marking and the answer, plainly."""
+    title = _one_line(unit.heading_raw) or _one_line(unit.heading)
+    title = title or ("Yleismääräys" if unit.kind == "yleismaarays" else unit.id)
+    marking = f"{unit.letter_code} {title}" if unit.letter_code else title
+    value = decision_log.chosen_code(decision.option)
+    if value:
+        code = kb.index.get("RY_Kaavamaarayslaji", value)
+        answer = code.name.get("fi", value) if code else value
+    else:
+        answer = next((o.description for o in q.options if o.id == decision.option), decision.option)
+    return f"{marking} → {answer}"
+
+
+def open_question_count(project: ConversionProject) -> int:
+    return sum(1 for u in project.units if u.proposal is not None for q in u.proposal.questions if q.is_open)
+
+
+def saved_status(
+    kb: KnowledgeBase,
+    unit: SourceUnit,
+    q: InterpretationQuestion,
+    decision: Decision,
+    *,
+    rerun: bool,
+    project: ConversionProject | None = None,
+) -> str:
+    """The status line after *Tallenna ratkaisu*; with ``rerun`` ``project`` is the re-run one."""
+    head = f"Ratkaisu tallennettu: {decision_text(kb, unit, q, decision)}."
+    if not rerun or project is None:
+        return f"{head} {PAID_RERUN_TEXT}"
+    count = open_question_count(project)
+    text = f"{head} Muunnos ajettu, " + (
+        f"avoimia kysymyksiä {count}." if count else "avoimia kysymyksiä ei enää ole."
+    )
+    target = next((u for u in project.units if decision_log.targets(decision, u)), None)
+    if target is not None and target.proposal is not None:
+        if any(x.kind == decision.kind and x.is_open for x in target.proposal.questions):
+            text += " Ratkaisu ei ratkaissut kysymystä: katso Ehdotus-välilehden huomiot."
+    return text
+
+
+def next_open_question(
+    project: ConversionProject, decisions: Iterable[Decision], after: Decision
+) -> tuple[str, str] | None:
+    """(unit id, question id) of the next open question without a saved answer: first in the
+    unit of ``after``, then in the following units and from the beginning. None: none left."""
+    decisions = list(decisions)
+    units = list(project.units)
+    start = next((i for i, u in enumerate(units) if decision_log.targets(after, u)), 0)
+    for unit in units[start:] + units[:start]:
+        if unit.proposal is None:
+            continue
+        for q in unit.proposal.questions:
+            if q.is_open and q.options and find_decision(decisions, unit, q.kind) is None:
+                return unit.id, q.id
+    return None
+
+
 def _question_view(
     kb: KnowledgeBase,
     project: ConversionProject,
@@ -1159,7 +1303,10 @@ def _question_view(
     )
     resolved_by = q.resolved_by or ""
     has_options = bool(q.options)
-    rerun = "Muutos näkyy ehdotuksessa, kun painat Aja uudelleen ratkaisuin."
+    rerun = (
+        "Tallenna ratkaisu ajaa muunnoksen heti uudelleen (maksullisen kielimallin kanssa vasta, kun "
+        "painat Aja uudelleen ratkaisuin)."
+    )
     if q.is_open:
         how = (
             f"Valitse vaihtoehto ja laajuus ja paina Tallenna ratkaisu. {rerun}"

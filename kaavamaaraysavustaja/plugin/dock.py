@@ -336,6 +336,7 @@ class AvustajaDock(QDockWidget):
         self.policy_effects: dict[str, QLabel] = {}
         self.option_group: QButtonGroup | None = None
         self.view: workflow.QuestionView | None = None  # the question card shown
+        self._saved = None  # (unit, question, decision) of Tallenna ratkaisu until its re-run ends
         self.last_report = None
         self.last_notice = ""
         self.last_export: workflow.ExportResult | None = None
@@ -944,6 +945,7 @@ class AvustajaDock(QDockWidget):
         self.cancel_button.setEnabled(True)
         self.convert_button.setEnabled(False)
         self.rerun.setEnabled(False)
+        self.highlight_rerun(False)
         self.plan_page.set_busy(True)
         self.status.setText(description + " …")
         if self.run_synchronously:
@@ -962,6 +964,8 @@ class AvustajaDock(QDockWidget):
             self.rerun.setEnabled(True)
             self.plan_page.set_busy(False)
         on_done(task)
+        if self._saved is not None:
+            self.after_rerun(task)
 
     def cancel_tasks(self) -> None:
         for task in list(self.tasks):
@@ -1060,28 +1064,19 @@ class AvustajaDock(QDockWidget):
         self.policy_switch_button.clicked.connect(self.switch_policy)
         switch.addWidget(self.policy_switch_button)
         qlayout.addWidget(self.policy_switch_row)
-        # K5: a regulation type chosen by the user from the national code list (P3-01).
+        # K5: the card's last choice *Valitsen kaavamääräyslajin itse* shows the search of the
+        # national code list (P3-01, H2); otherwise the search is hidden.
         self.code_row = QWidget()
         code = QVBoxLayout(self.code_row)
-        code.setContentsMargins(0, 4, 0, 0)
-        code.addWidget(
-            _wrapped(
-                "<i>Tai valitse kaavamääräyslaji itse kansallisesta koodistosta (RY_Kaavamaarayslaji):</i>"
-            )
-        )
+        code.setContentsMargins(20, 0, 0, 0)
+        code.addWidget(_wrapped("<i>Kaavamääräyslaji kansallisesta koodistosta (RY_Kaavamaarayslaji):</i>"))
         self.code_search = _search_combo("hae nimellä, esim. työpaikka")
         self.code_search.currentIndexChanged.connect(self._code_selected)
         code.addWidget(self.code_search)
         self.code_info = _wrapped()
         code.addWidget(self.code_info)
-        self.code_button = QPushButton("Tallenna koodi ratkaisuksi")
-        self.code_button.setToolTip(
-            "Ryhmän rakenne tehdään valitusta kaavamääräyslajista, kun ajat muunnoksen uudelleen. "
-            "Laajuus ja perustelu otetaan alta."
-        )
-        self.code_button.clicked.connect(self.save_code_decision)
-        code.addWidget(self.code_button)
         self._codes_level: str | None = None
+        self.code_row.setVisible(False)
         qlayout.addWidget(self.code_row)
         form = QFormLayout()
         self.scope = _narrow(QComboBox())
@@ -1094,6 +1089,10 @@ class AvustajaDock(QDockWidget):
         qlayout.addLayout(form)
         buttons = QGridLayout()  # two rows: three buttons side by side would widen a narrow dock
         self.save_answer = QPushButton("Tallenna ratkaisu")
+        self.save_answer.setToolTip(
+            "Tallentaa valitun vaihtoehdon tai itse valitun kaavamääräyslajin päätöslokiin ja ajaa "
+            "muunnoksen heti uudelleen (maksullisen kielimallin kanssa vasta Aja uudelleen ratkaisuin)."
+        )
         self.save_answer.clicked.connect(self.save_decision)
         buttons.addWidget(self.save_answer, 0, 0)
         self.remove_answer = QPushButton("Poista oma ratkaisu")
@@ -1844,9 +1843,8 @@ class AvustajaDock(QDockWidget):
             self.question_text.setText("Ei tulkintakysymyksiä." if unit is not None else "")
             self.resolution.setText("")
             self.policy_switch_row.setVisible(False)
-            self.code_row.setVisible(False)
             self.remove_answer.setEnabled(False)
-            self._set_options(None)
+            self._set_options(None, None)
             return
         self.question.setCurrentIndex(0)
         self._question_selected()
@@ -1863,8 +1861,7 @@ class AvustajaDock(QDockWidget):
         unit, q = self.current_question()
         if q is None:
             self.view = None
-            self._set_options(None)
-            self.code_row.setVisible(False)
+            self._set_options(None, None)
             return
         view = self._question_view(unit, q)
         self.view = view
@@ -1878,7 +1875,6 @@ class AvustajaDock(QDockWidget):
         if view.pending:
             text += f"<br>⏳ {_e(view.pending)}"
         self.resolution.setText(text)
-        self._set_options(q, editable=view.editable)
         self.policy_switch_row.setVisible(view.policy_switchable)
         if view.policy_switchable:
             self.policy_switch.clear()
@@ -1886,7 +1882,6 @@ class AvustajaDock(QDockWidget):
                 self.policy_switch.addItem(_capital(label), value)
             self.policy_switch.setCurrentIndex(max(0, self.policy_switch.findData(view.policy_value)))
         self.remove_answer.setEnabled(view.own_decision)
-        self.code_row.setVisible(view.code_choice)
         if view.code_choice:
             self._fill_codes(self.project.meta.plan_level)
             index = self.code_search.findData(view.chosen_code) if view.chosen_code else -1
@@ -1894,6 +1889,7 @@ class AvustajaDock(QDockWidget):
             if index < 0:
                 self.code_search.setEditText("")
             self._code_selected()
+        self._set_options(unit, q, editable=view.editable)
 
     def _fill_codes(self, plan_level: str) -> None:
         if self._codes_level == plan_level:
@@ -1921,23 +1917,9 @@ class AvustajaDock(QDockWidget):
             + "</small>"
         )
 
-    def save_code_decision(self) -> None:
-        unit, q = self.current_question()
-        index = self.code_search.findText(self.code_search.currentText())
-        if q is None or index < 0:
-            self.notify("Valitse kaavamääräyslaji listasta.", warning=True)
-            return
-        option = workflow.code_option(self.code_search.itemData(index))
-        decision = workflow.decision_for(
-            unit, q, option, scope=self.scope.currentData(), basis=self.basis.text().strip()
-        )
-        self.decisions = workflow.add_decision(self.decisions, decision)
-        self.basis.clear()
-        self._update_counts("Aja uudelleen, jotta koodi vaikuttaa rakenteeseen.")
-        self._question_selected()
-        self._show_json()
-
-    def _set_options(self, q, editable: bool = True) -> None:
+    def _set_options(self, unit, q, editable: bool = True) -> None:
+        """The radio buttons of the card (core: workflow.card_choices); the last one of K5,
+        *Valitsen kaavamääräyslajin itse*, shows the code search."""
         while self.options_box.count():
             widget = self.options_box.takeAt(0).widget()
             if widget is not None:  # hidden and detached at once, not only when the event loop runs
@@ -1950,34 +1932,104 @@ class AvustajaDock(QDockWidget):
         enabled = bool(q is not None and q.options and editable)
         for widget in (self.save_answer, self.scope, self.basis):
             widget.setEnabled(enabled)
-        if q is None:
+        self.code_row.setVisible(False)
+        if q is None or self.view is None:
             return
-        chosen = q.answer or q.recommendation
-        for option in q.options:
-            label = option.description + (" (suositus)" if option.id == q.recommendation else "")
-            if option.consequence:
-                label += f" – {option.consequence}"
-            row = _OptionRow(label)
-            row.button.setProperty("option_id", option.id)
-            row.button.setChecked(option.id == chosen)
+        for choice in workflow.card_choices(unit, q, self.view, self.decisions):
+            row = _OptionRow(choice.label)
+            row.button.setProperty("option_id", choice.id)
+            row.button.setChecked(choice.checked)
             row.setEnabled(editable)
             self.option_group.addButton(row.button)
             self.options_box.addWidget(row)
+            if choice.id == workflow.OWN_CODE:
+                row.button.toggled.connect(self.code_row.setVisible)
+                self.code_row.setVisible(choice.checked)
+
+    def chosen_option(self) -> str | None:
+        button = self.option_group.checkedButton() if self.option_group is not None else None
+        return button.property("option_id") if button is not None else None
+
+    def chosen_code(self) -> str | None:
+        index = self.code_search.findText(self.code_search.currentText())
+        return self.code_search.itemData(index) if index >= 0 else None
+
+    def run_settings(self) -> workflow.RunSettings:
+        return workflow.RunSettings(provider=self.llm.currentData() or "ei", plan=self.is_plan())
 
     def save_decision(self) -> None:
+        """*Tallenna ratkaisu*: the chosen option or own code to the decision log; then the
+        conversion is run again at once, except with a paid language model (H2)."""
         unit, q = self.current_question()
-        if q is None or self.option_group is None or self.option_group.checkedButton() is None:
-            self.notify("Valitse vaihtoehto.", warning=True)
+        try:
+            decision = workflow.choice_decision(
+                unit,
+                q,
+                self.chosen_option(),
+                code=self.chosen_code(),
+                scope=self.scope.currentData(),
+                basis=self.basis.text().strip(),
+            )
+        except workflow.InputError as error:
+            self.notify(str(error), warning=True)
             return
-        option = self.option_group.checkedButton().property("option_id")
-        decision = workflow.decision_for(
-            unit, q, option, scope=self.scope.currentData(), basis=self.basis.text().strip()
-        )
         self.decisions = workflow.add_decision(self.decisions, decision)
         self.basis.clear()
-        self._update_counts("Aja uudelleen, jotta ratkaisu vaikuttaa rakenteeseen.")
-        self._question_selected()
         self._show_json()
+        if workflow.rerun_after_decision(self.run_settings()):
+            self._saved = (unit, q, decision)
+            self.rerun_current()
+            if self._saved is not None and not self.tasks:  # the re-run could not start
+                self._saved = None
+                self._update_counts("Aja uudelleen, jotta ratkaisu vaikuttaa rakenteeseen.")
+                self._question_selected()
+            return
+        self._update_counts()
+        self.status.setText(workflow.saved_status(self.kb, unit, q, decision, rerun=False))
+        self.highlight_rerun(True)
+        self._question_selected()
+        self.select_next_question(decision)
+
+    def after_rerun(self, task) -> None:
+        """After the re-run started by *Tallenna ratkaisu*: the plain status and the next open
+        question in the Ehdotus tab."""
+        saved, self._saved = self._saved, None
+        if saved is None or task.error is not None or self.project is None:
+            return
+        unit, q, decision = saved
+        self.status.setText(
+            workflow.saved_status(self.kb, unit, q, decision, rerun=True, project=self.project)
+        )
+        self.tabs.setCurrentIndex(1)
+        self.select_next_question(decision)
+
+    def select_next_question(self, decision) -> None:
+        target = workflow.next_open_question(self.project, self.decisions, decision)
+        if target is None:
+            return
+        unit_id, question_id = target
+        row = next(
+            (
+                n
+                for n in range(self.units.count())
+                if self.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id
+            ),
+            None,
+        )
+        if row is None:  # hidden by the list filter
+            return
+        if self.units.currentRow() != row:
+            self.units.setCurrentRow(row)
+        index = self.question.findData(question_id)
+        if index >= 0:
+            self.question.setCurrentIndex(index)
+
+    def highlight_rerun(self, on: bool) -> None:
+        """*Aja uudelleen ratkaisuin* stands out while saved answers wait for it (paid model)."""
+        self.rerun.setProperty("korostettu", on)
+        self.rerun.setStyleSheet(
+            "QPushButton { font-weight: bold; border: 2px solid #d08000; }" if on else ""
+        )
 
     def remove_own_decision(self) -> None:
         unit, q = self.current_question()

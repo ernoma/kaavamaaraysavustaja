@@ -170,6 +170,32 @@ def select_question(dock, kind: str) -> None:
     dock.question.setCurrentIndex(index)
 
 
+def save_buttons(dock) -> list[str]:
+    """The saving buttons of the question card (H2: only Tallenna ratkaisu)."""
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    card = dock.question.parentWidget()
+    return [b.text() for b in card.findChildren(QPushButton) if b.text().startswith("Tallenna")]
+
+
+def own_code(dock, code: str) -> None:
+    """K5: *Valitsen kaavamääräyslajin itse*, the code from the search and Tallenna ratkaisu (H2)."""
+    from kaavamaaraysavustaja.core import workflow
+
+    buttons = dock.option_group.buttons()
+    check(
+        buttons[-1].property("option_id") == workflow.OWN_CODE and dock.code_row.isHidden(),
+        "K5: viimeinen vaihtoehto Valitsen kaavamääräyslajin itse, haku piilossa",
+    )
+    buttons[-1].setChecked(True)
+    check(
+        not dock.code_row.isHidden() and dock.code_search.count() > 100,
+        "Valitsen kaavamääräyslajin itse tuo haun näkyviin",
+    )
+    dock.code_search.setCurrentIndex(dock.code_search.findData(code))
+    dock.save_decision()
+
+
 def choose(dock, kind: str, option: str, scope: str = "merkinta") -> None:
     select_question(dock, kind)
     button = next(b for b in dock.option_group.buttons() if b.property("option_id") == option)
@@ -293,13 +319,37 @@ def run() -> None:
         and "Avoimia tulkintakysymyksiä 1" in dock.json_notes.text(),
         "Ryhti-JSON: avoin kysymys kerrotaan (P1-07)",
     )
+    saves = save_buttons(dock)
+    check(saves == ["Tallenna ratkaisu"], f"kortissa yksi tallennuspainike (H2: {saves})")
+    # H2, a paid language model: the answer is saved, the conversion waits for the user.
+    before = dock.project
+    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
     choose(dock, "K13", "suositus")
     check(len(dock.decisions) == 1 and dock.decisions[0].kind == "K13", "ratkaisu päätöslokiin")
+    check(
+        dock.project is before
+        and dock.status.text().startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
+        and "Paina Aja uudelleen ratkaisuin, kun olet valmis (kielimalli on maksullinen)"
+        in dock.status.text()
+        and dock.rerun.property("korostettu"),
+        "maksullinen kielimalli: ei uudelleenajoa, Aja uudelleen ratkaisuin korostettu (H2)",
+    )
+    select_question(dock, "K13")
     check(
         "⏳" in dock.resolution.text() and "Aja uudelleen ratkaisuin" in dock.json_notes.text(),
         "tallennettu ratkaisu odottaa uudelleenajoa",
     )
-    dock.convert()  # re-run with the decision
+    # H2, rule-based: Tallenna ratkaisu runs the conversion at once.
+    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
+    choose(dock, "K13", "suositus")
+    check(
+        dock.project is not before
+        and not dock.rerun.property("korostettu")
+        and dock.tabs.currentIndex() == 1
+        and dock.status.text().startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
+        and "Muunnos ajettu, avoimia kysymyksiä" in dock.status.text(),
+        f"sääntöpohjainen: tallennus ajaa muunnoksen heti (H2: {dock.status.text()})",
+    )
     p = dock.project.units[0].proposal
     check(len(p.recommendations) == 1, "uudelleenajo: kappale kaavasuositukseksi")
     k13 = next(q for q in p.questions if q.kind == "K13")
@@ -473,12 +523,16 @@ def run() -> None:
         "ei koodia: vain sanallinen määräys, geometria auki (R-08 huomio; Ryhti hyväksyy sanallisen pisteelle)",
     )
     select_question(dock, "K5")
-    check(not dock.code_row.isHidden() and dock.code_search.count() > 100, "K5: koodivalinta näkyy")
-    dock.code_search.setCurrentIndex(dock.code_search.findData("tyopaikkojenAlue"))
-    check("pääkäyttötarkoitus" in dock.code_info.text(), "koodin kuvaus näkyy")
-    dock.save_code_decision()
-    check("⏳" in dock.resolution.text(), "koodiratkaisu odottaa uudelleenajoa")
-    dock.convert()
+    check(save_buttons(dock) == ["Tallenna ratkaisu"], "K5: kortissa yksi tallennuspainike (H2)")
+    before = dock.project
+    own_code(dock, "tyopaikkojenAlue")
+    check(
+        dock.project is not before
+        and dock.status.text().startswith(
+            f"Ratkaisu tallennettu: {NO_CODE_HEADING} → Työpaikkojen alue. Muunnos ajettu"
+        ),
+        f"oma koodi tallennettu ja muunnos ajettu (H2: {dock.status.text()})",
+    )
     p = dock.project.units[0].proposal
     check(
         p.regulations[0].type.value == "tyopaikkojenAlue"
@@ -488,9 +542,13 @@ def run() -> None:
     )
     select_question(dock, "K5")
     check(
-        dock.view.resolver == "kayttaja" and dock.code_search.currentData() == "tyopaikkojenAlue",
-        "kortti: oma koodiratkaisu muutettavissa",
+        dock.view.resolver == "kayttaja"
+        and dock.code_search.currentData() == "tyopaikkojenAlue"
+        and dock.chosen_option() == "oma_koodi"
+        and not dock.code_row.isHidden(),
+        "kortti: oma koodiratkaisu valittuna ja muutettavissa",
     )
+    check("pääkäyttötarkoitus" in dock.code_info.text(), "koodin kuvaus näkyy")
 
     # -- 2d. The group edited like Arho's form and saved as the user's version (ADR-0022) ------
     # Yleiskaava, feedback P3-02–P3-04: Työpaikkojen alue + Asumisen alue, the share 30 % for
