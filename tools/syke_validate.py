@@ -42,7 +42,8 @@ def minimal_plan() -> dict:
     """A minimal synthetic yleiskaava with one regulation group (C) and one plan object.
 
     Code values for life cycle and underground status are assumptions to be checked against
-    the validation response (kaavaelinkaari 03 = valmistelu, RY_MaanalaisuudenLaji 01 = maanpäällinen).
+    the validation response (kaavaelinkaari 03 = valmistelu, RY_MaanalaisuudenLaji 02 = maanpäällinen;
+    01 is maanalainen, corrected 13.12.2026).
     """
     lifecycle = URI + "kaavaelinkaari/code/03"
     group_key = str(uuid.uuid4())
@@ -73,7 +74,7 @@ def minimal_plan() -> dict:
             {
                 "planObjectKey": object_key,
                 "lifeCycleStatus": lifecycle,
-                "undergroundStatus": URI + "RY_MaanalaisuudenLaji/code/01",
+                "undergroundStatus": URI + "RY_MaanalaisuudenLaji/code/02",
                 "geometry": area,
                 "name": {"fin": "Testialue"},
             }

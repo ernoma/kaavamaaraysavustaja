@@ -1,4 +1,4 @@
-"""Command line: ``kma convert``, ``kma validate``, ``kma kaava`` and ``kma learn``.
+"""Command line: ``kma convert``, ``kma validate``, ``kma kaava``, ``kma learn`` and ``kma pohjat``.
 
 Examples::
 
@@ -10,6 +10,8 @@ Examples::
     kma validate work/k1/kooste.kma.json --syke --yksikot u003,u004
     kma learn work/k1/kooste.kma.json work/k2/kooste.kma.json --sanasto work/sanastoehdotukset.yaml
     kma kaava tests/data/kaava_asetukset.yaml --ulos work/kaava [--syke]
+    kma pohjat tee work/kaava/kaava.kma.json --ulos work/pohjat.yaml
+    kma pohjat tarkista work/pohjat.yaml [--syke]
 
 Without ``--kielimalli`` (default ``ei``) the conversion is rule-based and needs no SDK.
 
@@ -582,6 +584,102 @@ def cmd_learn(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------------------
 
 
+# --------------------------------------------------------------------------------------
+# pohjat (ADR-0026): plan object templates in Arho's format
+
+
+def cmd_pohjat_tee(args: argparse.Namespace) -> int:
+    from kaavamaaraysavustaja.core import templates
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    if not args.projekti.exists():
+        _print(f"Muunnosprojektia ei löydy: {args.projekti}")
+        return EXIT_USAGE
+    kb = KnowledgeBase.load()
+    project = ConversionProject.load(args.projekti)
+    library = templates.library_from_project(
+        kb, project, name=args.nimi, include_incomplete=args.myos_keskeneraiset
+    )
+    out: Path = args.ulos or args.projekti.with_name(
+        args.projekti.name.removesuffix(".kma.json") + "_pohjat.yaml"
+    )
+    for note in library.notes:
+        _print(f"  {note}")
+    try:
+        result = templates.save_library(
+            kb,
+            library,
+            out,
+            include_incomplete=args.myos_keskeneraiset,
+            overwrite=args.korvaa,
+            plan_level=project.meta.plan_level,
+        )
+    except templates.TemplateError as error:
+        _print(f"Virhe: {error}")
+        return EXIT_USAGE
+    _print(
+        f"Kaavakohdepohjia {len(result.saved)} tallennettu kirjastoon {result.path} (versio {result.version}, "
+        f"tietopohja {kb.version})."
+    )
+    for template, reasons in result.left_out:
+        _print(f"  jätetty pois: {template.label}: {'; '.join(reasons)}")
+    _print("Lisää kirjasto Arhossa: Hallitse kirjastoja → Kaavakohdepohjat.")
+    return EXIT_OK
+
+
+def cmd_pohjat_tarkista(args: argparse.Namespace) -> int:
+    from kaavamaaraysavustaja.core import arho_library, templates
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    kb = KnowledgeBase.load()
+    try:
+        library = templates.load_library(kb, args.kirjasto)
+    except arho_library.LibraryError as error:
+        _print(f"Virhe: {error}")
+        return EXIT_USAGE
+    checks = templates.check_library(kb, library, plan_level=args.kaavataso)
+    _print(
+        f"Kirjasto {library.name} (versio {library.version or '–'}): pohjia {len(library.templates)}, "
+        f"tietopohja {kb.version}, kaavataso {args.kaavataso}."
+    )
+    for line in templates.check_lines(checks):
+        _print(line)
+    blocked = [c for c in checks if c.blocking]
+    errors = [c for c in checks if c.errors]
+    _print(
+        f"Yhteenveto: tallennusta estää {len(blocked)} pohjaa (tuntematon koodi tai kohdetaso), "
+        f"sääntövirheitä {len(errors)} pohjassa."
+    )
+    status = EXIT_ERROR if blocked or errors else EXIT_OK
+    if args.syke:
+        status = max(status, _pohjat_syke(args, kb, library))
+    return status
+
+
+def _pohjat_syke(args: argparse.Namespace, kb, library) -> int:
+    from kaavamaaraysavustaja.core import templates
+    from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+
+    key = api_key()
+    if not key:
+        _print("Aseta Syken API-avain ympäristömuuttujaan RYHTI_API_KEY.")
+        return EXIT_USAGE
+    plan = templates.synthetic_plan(kb, library.templates, name=library.name)
+    try:
+        result = validate_plan(plan, key=key, plan_type=args.kaavalaji, area=args.kunta, env=args.ymparisto)
+    except SykeError as error:
+        _print(f"Syke: {error}")
+        return EXIT_ERROR
+    _print(f"Syke ({args.ymparisto}): HTTP {result.status}, havaintoja {len(result.findings)}.")
+    for finding in result.findings:
+        _print(f"  {finding.rule}: {kb.ryhti_message(finding.rule) or finding.message}")
+    if args.tallenna:
+        body = {"ymparisto": args.ymparisto, "http": result.status, "vastaus": result.body, "kaava": plan}
+        args.tallenna.write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        _print(f"Vastaus tallennettu: {args.tallenna}")
+    return EXIT_OK if result.status == 200 and not result.findings else EXIT_ERROR
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="kma", description="Kaavamääräysavustaja: sääntöpohjainen muunnos ja validointi"
@@ -669,6 +767,35 @@ def parser() -> argparse.ArgumentParser:
         help="korjaus on toistuva, kun se on tehty vähintään näin moneen ryhmään (oletus 2)",
     )
     learn.set_defaults(func=cmd_learn)
+
+    pohjat = sub.add_parser("pohjat", help="kaavakohdepohjat Arhon kirjastomuodossa (ADR-0026)")
+    pohjat_sub = pohjat.add_subparsers(dest="pohjakomento", required=True)
+    tee = pohjat_sub.add_parser(
+        "tee", help="kaavakohdepohjat muunnoksesta: pohja kutakin kohdetyyppiä ja ryhmää kohden"
+    )
+    tee.add_argument("projekti", type=Path, help="*.kma.json (tekstimuunnos tai kma kaava)")
+    tee.add_argument("--ulos", type=Path, help="kirjastotiedosto (oletus <projekti>_pohjat.yaml)")
+    tee.add_argument("--nimi", help="kirjaston nimi (oletus <kaava> (kaavakohdepohjat))")
+    tee.add_argument(
+        "--myos-keskeneraiset",
+        action="store_true",
+        help="tallenna myös pohjat, joiden ryhmissä on sääntövirheitä",
+    )
+    tee.add_argument("--korvaa", action="store_true", help="korvaa olemassa oleva tiedosto")
+    tee.set_defaults(func=cmd_pohjat_tee)
+    tarkista = pohjat_sub.add_parser("tarkista", help="lue ja tarkista kaavakohdepohjakirjasto")
+    tarkista.add_argument("kirjasto", type=Path, help="Arhon kaavakohdepohjakirjasto (YAML)")
+    tarkista.add_argument(
+        "--kaavataso", choices=["yleiskaava", "asemakaava", "maakuntakaava"], default="yleiskaava"
+    )
+    tarkista.add_argument(
+        "--syke", action="store_true", help="validoi pohjat synteettisenä kaavana Syken rajapinnalla"
+    )
+    tarkista.add_argument("--ymparisto", choices=["test", "prod"], default="test")
+    tarkista.add_argument("--kaavalaji", default="21", help="RY_Kaavalaji-koodi (oletus 21 yleiskaava)")
+    tarkista.add_argument("--kunta", default="837", help="kuntakoodi (oletus 837 Tampere)")
+    tarkista.add_argument("--tallenna", type=Path, help="tallenna Syken vastaus ja kaava JSON-tiedostoon")
+    tarkista.set_defaults(func=cmd_pohjat_tarkista)
     return p
 
 

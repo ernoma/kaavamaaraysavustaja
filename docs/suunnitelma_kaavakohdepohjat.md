@@ -1,7 +1,7 @@
 # Suunnitelma: kaavakohdepohjat Arhon muodossa
 
-- Tila: **ehdotus 13.12.2026**, odottaa käyttäjän päätöksiä K-1–K-10 (luku 11). Kun ne on
-  tehty, päätös kirjataan ADR:ksi (ehdotus ADR-0026) ja toteutus alkaa osasta 5A (luku 9).
+- Tila: **hyväksytty 13.12.2026**: käyttäjä hyväksyi luvun 11 suositukset K-1–K-10. Päätös on
+  [ADR-0026](adr/0026-kaavakohdepohjat-arhon-muodossa.md); toteutus alkoi osasta 5A (luku 9).
 - Vaihe: toteutussuunnitelman vaiheen 6 Arho-yhteensopivuus tiedostomuodon kautta, ilman
   Arhoa ja ilman muutoksia Arhoon (ADR-0012). Kuten kaavamääräysryhmäkirjasto (ADR-0011),
   kaavakohdepohjakirjasto on valinnainen muoto; mikään toiminto ei edellytä Arhoa.
@@ -78,7 +78,7 @@ version: 3
 description: Kaavamääräysavustaja 0.8.0 · tietopohja TP-2026.12-1 · …
 library_type: plan_object
 plan_objects:
-  - type_of_underground: '01'        # RY_MaanalaisuudenLaji, koodiarvo (01 maanpäällinen)
+  - type_of_underground: '02'        # RY_MaanalaisuudenLaji, koodiarvo (02 maanpäällinen)
     layer_name: Aluevaraus           # Aluevaraus | Osa-alue | Viivat | Pisteet
     name: {fin: Työpaikkojen alue}   # kielistetty
     description: {fin: …}            # kielistetty, valinnainen
@@ -103,7 +103,7 @@ Havainnot Arhon koodista:
 | tyhjät arvot | `_clean_data` poistaa `None`, `""` ja `[]` | sama `clean()` kuin nyt |
 | `file_path` | Arho kirjoittaa kirjaston oman polun tiedostoon, mutta ei lue sitä | **ei kirjoiteta**: polku paljastaa koneen kansiorakenteen eikä ole tarpeen |
 | `version` | kokonaisluku, ei tulkita | kasvatetaan yhdellä, kun kirjasto tallennetaan muuttuneena |
-| `type_of_underground` | koodiarvo (`value`) koodistosta RY_MaanalaisuudenLaji; Arho vaatii sen kirjoittaessaan | oletus `01` (K-6); koodisto tietopohjaan (luku 7) |
+| `type_of_underground` | koodiarvo (`value`) koodistosta RY_MaanalaisuudenLaji; Arho vaatii sen kirjoittaessaan | oletus `02` maanpäällinen (K-6; `01` on koodistossa *maanalainen*); koodisto tietopohjaan (luku 7) |
 | `layer_name` | Arhon kohdetason nimi | avustajan kohdetyypit (ADR-0025) → `Aluevaraus`, `Osa-alue`, `Viivat`, `Pisteet`; nimet tietopohjaan dataksi |
 | `name`, `description` | kielistetty; vanha merkkijono luetaan suomenkielisenä | kirjoitetaan kielistettynä |
 | ryhmän kentät | `heading`, `letter_code`, `color_code`, `group_number`, `category`, `plan_regulations`, `plan_propositions`; tuntemattomat (esim. `geometry`) ohitetaan | nykyinen `group_dict()` sellaisenaan |
@@ -265,8 +265,16 @@ Osa 5A ei muuta käyttöliittymää, joten se ei häiritse avoimia kokeiluja T-3
 | K-3 | Mitä ladatuille ryhmille tehdään? | a) tarkistetaan (säännöt, valinnaisesti Syke), ei muunneta; b) ajetaan myös muunnos sanallisesta tekstistä ja näytetään erot | **a** |
 | K-4 | Säilytetäänkö kentät, joita avustaja ei tunne (esim. `subject_identifiers`, `regulation_number`)? | a) kyllä, sellaisinaan; b) ei, kerrotaan mitä jää pois | **a** |
 | K-5 | Tallennetaanko pohjat, joissa on Ryhdin sääntövirheitä? | a) kuten ryhmäkirjasto: ei oletuksena, valintaruudulla kyllä; b) aina varoituksin; c) ei koskaan | **a** (tuntematon koodi estää aina, luku 4) |
-| K-6 | Maanalaisuuden oletus | a) `01` maanpäällinen, valittavissa pohjittain; b) aina kysytään | **a** |
+| K-6 | Maanalaisuuden oletus | a) maanpäällinen, valittavissa pohjittain; b) aina kysytään | **a** (koodi `02`, ks. korjaus alla) |
 | K-7 | Pohjat muunnoksesta | a) yksi pohja kutakin (kohdetyyppi, ryhmä) -paria kohden, yhdistelmät käsin; b) myös päällekkäisten kohteiden yhdistelmät *Kaava aineistosta* -aineistosta | **a** |
 | K-8 | Pohjan nimi | a) kirjaintunnus ja otsikko (*TP Työpaikkojen alue*); b) pelkkä otsikko | **a** |
 | K-9 | Rekisteröidäänkö tallennettu kirjasto Arhoon (Arhon asetus `arho/user_plan_object_library_paths`), jos Arho on asennettu? | a) ei: käyttöohje neuvoo lisäämään kirjaston Arhon *Hallitse kirjastoja* -dialogissa; b) valinnainen painike | **a** (ei Arho-riippuvuutta eikä toisen lisäosan asetusten muuttamista) |
 | K-10 | Milloin aloitetaan? | a) osa 5A heti (ei vaikuta avoimiin kokeiluihin); b) vasta kokeilujen T-30–T-33 jälkeen | **a** |
+
+Käyttäjä hyväksyi kaikki suositukset 13.12.2026.
+
+**Korjaus 13.12.2026.** Koodiston RY_MaanalaisuudenLaji (haettu koodistopalvelusta 13.12.2026)
+koodi `01` on *Maanalainen* ja `02` *Maanpäällinen*. Luonnoksessa oletus oli väärin päin, ja
+samoin kaavan viennin oletuksessa (`rules_v1.yaml`, `kaava.oletukset.maanalaisuus`) ja
+synteettisessä testikaavassa, jotka merkitsivät kohteet maanalaisiksi. Ne korjattiin osassa 5A
+koodiin `02` (ADR-0026).

@@ -36,9 +36,36 @@
 #   (sallitut koordinaattijärjestelmät ja kaavan tietojen oletukset) ja kaavan_saannot
 #   (koko kaavaa koskevat säännöt R-23–R-29). Vakavuus 'arho' (Arho-huomio) on vain kaavan
 #   säännöissä: se perustuu Arhon koodiin, ei ole Ryhdin virhe eikä estä vientiä.
+# Versio 7 (13.12.2026, ADR-0026): kaavakohdepohjat. Uudet osat arho (kohdetasot, maanalaisuuden
+#   oletus) ja pohjien_saannot (R-30). Korjaus: kaava.oletukset.maanalaisuus on 02 (Maanpäällinen); 01 on koodistossa
+#   RY_MaanalaisuudenLaji Maanalainen.
 
-versio: 6
-paivitetty: 2026-12-06
+versio: 7
+paivitetty: 2026-12-13
+
+# Arhon kaavakohdepohjat (ADR-0026). GispoCoding/arho-qgis-plugin c7371a6 (8.12.2026, luettu
+# 13.12.2026): kohdetasojen nimet project/layers/plan_layers.py (PointLayer, LineLayer,
+# LandUseAreaLayer, OtherAreaLayer), joilla Arho suodattaa pohjat (layer_name); maanalaisuus on
+# koodiston RY_MaanalaisuudenLaji koodiarvo (type_of_underground).
+arho:
+  kohdetasot:
+    aluevaraus: Aluevaraus
+    osa-alue: Osa-alue
+    viiva: Viivat
+    piste: Pisteet
+  maanalaisuus_oletus: "02"
+
+# Kaavakohdepohjien omat säännöt (ADR-0026). Pohja tarkistetaan kuin yksi kaavakohde: lisäksi
+# käytetään kaavan sääntöjen R-23, R-24, R-26 ja R-29 metatietoja (core/templates.py).
+pohjien_saannot:
+  - tunnus: R-30
+    otsikko: Sama pohja vain kerran kirjastossa
+    lahde: "Arho (c7371a6, TemplateManager.save_plan_object_to_library): saman sisältöinen kohde ohitetaan (data_hash)"
+    vakavuus: arho
+    ryhti: []
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: duplicate_templates
+    voimassa: { alkaen: 2024-06-11 }
 
 # Kaavasuunnitelman vienti (ADR-0025). Koodit ovat URI-tunnuksia; kaavalaji luetaan koodistosta
 # RY_Kaavalaji (tietopohja), ei täältä.
@@ -77,7 +104,8 @@ kaava:
     # Synteettinen testikaava läpäisi Syken validoinnin näillä (vaihe 1); K-3 6.12.2026.
     elinkaari: http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03
     oikeusvaikutteisuus: http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1
-    maanalaisuus: http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/01
+    # 02 = Maanpäällinen (RY_MaanalaisuudenLaji; korjattu 13.12.2026, aiemmin 01 = Maanalainen)
+    maanalaisuus: http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/02
     mittakaava: 8000
     kunta: "837"
 

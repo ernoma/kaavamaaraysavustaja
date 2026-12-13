@@ -1,6 +1,6 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.12-2",
+ "tietopohja": "TP-2026.12-3",
  "codelists": {
   "kaavaelinkaari": {
    "uri": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari",
@@ -10579,6 +10579,59 @@
        "end": "2025-06-18"
       }
      }
+    }
+   }
+  },
+  "RY_MaanalaisuudenLaji": {
+   "uri": "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji",
+   "name": {
+    "fi": "Maanalaisuuden laji (kaava)",
+    "sv": "Typ av underjordiskhet (plan)"
+   },
+   "version": "2024-06-24",
+   "source": "codelists/RY_MaanalaisuudenLaji/2024-06-24.json",
+   "status": "VALID",
+   "extensions": {},
+   "codes": {
+    "01": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/01",
+     "name": {
+      "fi": "Maanalainen",
+      "sv": "Underjordisk"
+     },
+     "description": {
+      "fi": "Koskee pääosin maanpinnan alapuolista maankäyttöä ja rakentamista.",
+      "sv": "Gäller främst markanvändning och byggande under markytan.\n"
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 1,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "02": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/02",
+     "name": {
+      "fi": "Maanpäällinen",
+      "sv": "Ovan jord"
+     },
+     "description": {
+      "fi": "Koskee pääosin maanpinnan yläpuolista maankäyttöä ja rakentamista.",
+      "sv": "Gäller främst markanvändning och byggande ovanför markytan.\n"
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 2,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
     }
    }
   },

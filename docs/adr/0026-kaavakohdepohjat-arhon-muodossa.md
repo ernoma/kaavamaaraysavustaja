@@ -1,0 +1,71 @@
+# ADR-0026 Kaavakohdepohjat Arhon muodossa
+
+- Tila: hyväksytty 13.12.2026 (käyttäjän päätökset K-1–K-10 suunnitelman suositusten mukaan);
+  toteutus alkaa osasta 5A (ydin ja komentorivi, versio 0.8.0).
+- Lähde: [suunnitelma_kaavakohdepohjat.md](../suunnitelma_kaavakohdepohjat.md); Arhon lähdekoodi
+  `GispoCoding/arho-qgis-plugin` commit `c7371a6` (8.12.2026, luettu 13.12.2026); ADR-0011,
+  ADR-0012, ADR-0017, ADR-0024 ja ADR-0025.
+
+## Tausta
+
+Arhossa voi koota kaavamääräysryhmiä **kaavakohdepohjiksi**: pohjalla on kohdetaso, maanalaisuus,
+nimi, kuvaus ja yksi tai useampi kokonaisena upotettu ryhmä. Pohjat ovat YAML-kirjastossa
+(`format_version: 2`, `library_type: plan_object`, juuressa `plan_objects`). Avustaja tekee jo
+kaavamääräysryhmäkirjaston samassa muodossa (`exporters/arho_yaml.py`). Käyttäjä haluaa tehdä,
+tallentaa ja ladata pohjia avustajassa.
+
+## Päätös
+
+1. **Arhon kirjasto on pohjien ainoa tallennusmuoto.** Avustaja lukee muodot 1 ja 2 kuten Arho,
+   hylkää uudemman ja kirjoittaa aina muodon 2. Kirjaston omaa polkua (`file_path`, jonka Arho
+   kirjoittaa) ei kirjoiteta. Versio kasvaa yhdellä, kun muuttunut kirjasto tallennetaan.
+   Muunnosprojektin muoto ei muutu.
+2. **Kenttiä ei katoa (K-4).** Ladatun pohjan, ryhmän ja kaavamääräyksen kentät, joita avustaja
+   ei tunne, säilytetään. Muuttamaton pohja kirjoitetaan takaisin sellaisenaan.
+3. **Pohjat muunnoksesta (K-7, K-8):** yksi pohja kutakin (kohdetyyppi, ryhmä) -paria kohden;
+   nimi on kirjaintunnus ja otsikko. Kohdetyyppi tulee kaavan kohteista, käyttäjän versiosta tai
+   ryhmästä (`group_type_of`). Yhdistelmäpohjat käyttäjä kokoaa itse.
+4. **Kohdetyypit ja maanalaisuus ovat dataa.** Arhon kohdetasojen nimet (`Aluevaraus`,
+   `Osa-alue`, `Viivat`, `Pisteet`) ovat `rules_v1.yaml`:n osassa `arho`. Koodisto
+   RY_MaanalaisuudenLaji tuodaan tietopohjaan; oletus on `02` *Maanpäällinen* (K-6).
+   **Korjaus:** kaavan viennin oletus ja synteettinen testikaava käyttivät koodia `01`, joka on
+   koodistossa *Maanalainen*; ne vaihdetaan koodiin `02`.
+5. **Tarkistus (ADR-0024).** Ryhmät tarkistetaan nykyisillä säännöillä. Pohjat tarkistetaan
+   kaavan sääntöjen R-23, R-24, R-26, R-27 ja R-29 metatiedoilla pohjaa koskevin tarkistuksin
+   (pohja on yksi kaavakohde, jolla voi olla useita ryhmiä). Syken validointiin pohjista kootaan
+   synteettinen kaava, jossa on yksi kohde pohjaa kohden. Kahden pääkäyttötarkoituksen ryhmän
+   sääntöä ei lisätä ennen Syken koetta (T-35).
+6. **Tuntematon koodi estää tallennuksen**, koska Arho ei lataa kirjastoa lainkaan, jos yksikin
+   koodi puuttuu. Muut sääntövirheet noudattavat ryhmäkirjaston käytäntöä (K-5): pohja jätetään
+   pois, ellei käyttäjä valitse toisin.
+7. **Ladattuja ryhmiä ei muunneta eikä muokata pohjan sisällä** ensimmäisessä versiossa (K-2,
+   K-3); ne tarkistetaan.
+8. **Käyttöliittymä on oma välilehti *Kaavakohdepohjat* (K-1)** osassa 5B. Avustaja ei kirjoita
+   Arhon asetuksiin (K-9); käyttöohje neuvoo lisäämään kirjaston Arhossa.
+
+## Seuraukset
+
+- Uudet moduulit `core/arho_library.py` (lukija) ja `core/templates.py` (mallit, pohjat
+  muunnoksesta, tarkistus, kirjoitus); `exporters/arho_yaml.py` saa pohjakirjaston;
+  `kma pohjat tee` ja `kma pohjat tarkista`.
+- Tietopohja TP-2026.12-3 (koodisto RY_MaanalaisuudenLaji, `rules_v1.yaml` versio 7).
+- Kaavan Ryhti-JSONin kohteet ovat nyt maanpäällisiä (`02`). Syke hyväksyi aiemmin myös `01`:n;
+  muutos korjaa merkityksen, ei validointia.
+
+## Toteutus 5A (13.12.2026, versio 0.8.0)
+
+- `core/arho_library.py`: Arhon kirjastojen luku (muodot 1 ja 2, tyyppi, koodiarvot URI:ksi
+  koodistoversioineen, tuntemattomat koodit ongelmiksi).
+- `core/templates.py`: mallit `PlanObjectTemplate`, `TemplateGroup` ja `TemplateLibrary`;
+  `load_library`, `load_groups`, `library_from_project`, `check_library`, `save_library` ja
+  `synthetic_plan`. Ryhmien säännöt ajetaan tilassa *laadinta* (R-19 tarvitsee lähdeyksikön;
+  pohjat eivät muuta tekstiä).
+- `exporters/arho_yaml.py`: `template_group_dict`, `template_head`, `plan_object_library`.
+- `exporters/ryhti_json.py`: synteettisen kaavan runko yhteiseksi (`plan_frame`).
+- `kma pohjat tee` ja `kma pohjat tarkista [--syke]`.
+- Tietopohja TP-2026.12-3: koodisto RY_MaanalaisuudenLaji (versio 2024-06-24), `rules_v1.yaml`
+  versio 7 (osat `arho` ja `pohjien_saannot` R-30, maanalaisuuden korjaus).
+- Testit `tests/unit/test_templates.py` ja omatekoinen testikirjasto
+  `tests/data/kaavakohdepohjat.yaml` (Arhon kirjoitusjärjestys, tuntemattomia kenttiä).
+  Testikaavasta syntyy 38 pohjaa, jotka läpäisevät tarkistukset; avustajan oma kirjasto
+  säilyy edestakaisessa kierroksessa tavu tavulta samana.

@@ -43,7 +43,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-2"  # -12-2: kaavaelinkaari ja oikeusvaik_YK (nimet, palaute T-28 H5)
+KNOWLEDGE_VERSION = "TP-2026.12-3"  # -12-3: RY_MaanalaisuudenLaji ja Arhon kohdetasot (ADR-0026)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -828,6 +828,14 @@ def check_rule_codes(rules: dict[str, Any], codelists: dict[str, Any]) -> None:
             raise SystemExit(
                 f"knowledge/{RULES_FILE}: suureen_lisatiedot.lisaksi {code!r} ei ole koodistossa"
             )
+    underground = (rules.get("arho") or {}).get("maanalaisuus_oletus")
+    if underground is not None and underground not in (codelists.get("RY_MaanalaisuudenLaji") or {}).get(
+        "codes", {}
+    ):
+        raise SystemExit(
+            f"knowledge/{RULES_FILE}: arho.maanalaisuus_oletus {underground!r} ei ole koodistossa "
+            "RY_MaanalaisuudenLaji"
+        )
 
 
 def check_conflicts(data: dict[str, Any], rules: dict[str, Any], codelists: dict[str, Any]) -> None:
@@ -932,7 +940,14 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         plan_ids = [rule.get("tunnus") for rule in data.get("kaavan_saannot") or []]
         if len(plan_ids) != len(set(plan_ids)) or set(plan_ids) & set(ids) or None in plan_ids:
             fail("kaavan_saannot: tunnisteet puuttuvat tai toistuvat")
-        for rule in data.get("kaavan_saannot") or []:
+        template_ids = [rule.get("tunnus") for rule in data.get("pohjien_saannot") or []]
+        if (
+            len(template_ids) != len(set(template_ids))
+            or set(template_ids) & (set(ids) | set(plan_ids))
+            or None in template_ids
+        ):
+            fail("pohjien_saannot: tunnisteet puuttuvat tai toistuvat")
+        for rule in [*(data.get("kaavan_saannot") or []), *(data.get("pohjien_saannot") or [])]:
             if rule.get("vakavuus") not in (*SEVERITIES, ARHO_NOTE) or not rule.get("tarkistus"):
                 fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus puuttuu")
         plan = data.get("kaava")
@@ -943,6 +958,13 @@ def check_hand_maintained(relative: str, data: Any) -> None:
             or plan.get("viennin_oletus_srid") not in plan.get("viennin_srid", [])
         ):
             fail("kaava: sallitut_srid, viennin_srid, viennin_oletus_srid (listassa) ja oletukset")
+        arho = data.get("arho")
+        if arho is not None and (
+            not isinstance(arho, dict)
+            or set(arho.get("kohdetasot") or {}) != {"aluevaraus", "osa-alue", "viiva", "piste"}
+            or not isinstance(arho.get("maanalaisuus_oletus"), str)
+        ):
+            fail("arho: kohdetasot (aluevaraus, osa-alue, viiva, piste) ja maanalaisuus_oletus (koodiarvo)")
         for extra in data.get("ryhti_lisasaannot") or []:
             if not extra.get("tunnus") or not extra.get("viesti") or not extra.get("lahde"):
                 fail("ryhti_lisasaannot: tunnus, viesti ja lahde ovat pakollisia")

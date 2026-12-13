@@ -1,0 +1,59 @@
+format_version: 2
+name: Testin kaavakohdepohjat
+file_path: C:/Users/testaaja/kirjastot/kaavakohdepohjat.yaml
+version: 4
+description: Omatekoinen testikirjasto Arhon kirjoittamassa järjestyksessä (ADR-0026); ei kopioitu Arhosta.
+plan_objects:
+- type_of_underground: '02'
+  layer_name: Aluevaraus
+  name:
+    fin: TP Työpaikkojen alue ja kehittämisperiaate
+  description:
+    fin: Työpaikka-alue, jolla on kerrosala ja sanallinen kehittämisperiaate.
+  regulation_groups:
+  - heading:
+      fin: Työpaikkojen alue
+    letter_code: TP
+    group_number: 1
+    category: Aluevaraukset
+    plan_regulations:
+    - regulation_code: tyopaikkojenAlue
+      additional_information:
+      - type: paakayttotarkoitus
+      regulation_number: 1
+      subject_identifiers:
+      - testitunniste
+    - regulation_code: sallittuKerrosala
+      value_data_type: PositiveNumeric
+      numeric_value: 12000
+      unit: k-m2
+  - heading:
+      fin: Kehittämisperiaate
+    plan_regulations:
+    - regulation_code: sanallinenMaarays
+      value_data_type: LocalizedText
+      text_value:
+        fin: "Alueen   suunnittelussa  tulee\nottaa huomioon virkistysyhteydet – merkki merkiltä."
+      verbal_regulation_types:
+      - kehittamisperiaate
+      - virkistys
+    plan_propositions:
+    - value:
+        fin: Kevyen liikenteen yhteyksiä suositellaan parannettavan.
+- type_of_underground: '02'
+  layer_name: Pisteet
+  name: Tuulivoimala
+  regulation_groups:
+  - heading: Tuulivoimala
+    letter_code: tv
+    plan_regulations:
+    - regulation_code: sanallinenMaarays
+      value_data_type: LocalizedText
+      text_value:
+        fin: Tuulivoimalan sijainti on ohjeellinen.
+      additional_information:
+      - type: kayttotarkoituskohdistus
+        code_value: tuulivoimalaAlue
+      verbal_regulation_types:
+      - kehittamisperiaate
+library_type: plan_object

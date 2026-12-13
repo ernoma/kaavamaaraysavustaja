@@ -187,7 +187,7 @@ def synthetic_plan(
             {
                 "planObjectKey": object_key,
                 "lifeCycleStatus": lifecycle,
-                "undergroundStatus": URI + "RY_MaanalaisuudenLaji/code/01",
+                "undergroundStatus": URI + "RY_MaanalaisuudenLaji/code/02",  # Maanpäällinen
                 "geometry": {"srid": "3067", "geometry": geometry},
                 "name": {"fin": title},
             }
@@ -213,32 +213,32 @@ def synthetic_plan(
         plan_groups.insert(0, carrier)
         add_object(carrier["planRegulationGroupKey"], CARRIER_TITLE, _square(ORIGIN[0], ORIGIN[1], SIZE))
         reservations = 1
+    plan = plan_frame(namespace, lifecycle, reservations)
+    plan["planObjects"] = plan_objects
+    plan["planRegulationGroups"] = plan_groups
+    plan["planRegulationGroupRelations"] = relations
+    if general_groups:
+        plan["generalRegulationGroups"] = general_groups
+    return plan
+
+
+def plan_frame(namespace: uuid.UUID, lifecycle: str, reservations: int) -> dict[str, Any]:
+    """The synthetic plan without objects: its boundary covers ``reservations`` squares in a row."""
     area = {
         "srid": "3067",
-        "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-                [
-                    [ORIGIN[0], ORIGIN[1]],
-                    [ORIGIN[0] + SIZE * reservations, ORIGIN[1]],
-                    [ORIGIN[0] + SIZE * reservations, ORIGIN[1] + SIZE],
-                    [ORIGIN[0], ORIGIN[1] + SIZE],
-                    [ORIGIN[0], ORIGIN[1]],
-                ]
-            ],
-        },
+        "geometry": _square_row(ORIGIN[0], ORIGIN[1], SIZE, reservations),
     }
-    plan: dict[str, Any] = {
+    return {
         "planKey": str(uuid.uuid5(namespace, "plan")),
         "lifeCycleStatus": lifecycle,
         "legalEffectOfLocalMasterPlans": [URI + "oikeusvaik_YK/code/1"],
         "scale": 10000,
         "geographicalArea": area,
         "planDescription": "Kaavamääräysavustajan testikaava (synteettinen, ei oikea kaava)",
-        "planObjects": plan_objects,
-        "planRegulationGroups": plan_groups,
-        "planRegulationGroupRelations": relations,
     }
-    if general_groups:
-        plan["generalRegulationGroups"] = general_groups
-    return plan
+
+
+def _square_row(x0: float, y0: float, size: float, count: int) -> dict[str, Any]:
+    x1 = x0 + size * count
+    ring = [[x0, y0], [x1, y0], [x1, y0 + size], [x0, y0 + size], [x0, y0]]
+    return {"type": "Polygon", "coordinates": [ring]}

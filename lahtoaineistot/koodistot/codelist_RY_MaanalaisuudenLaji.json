@@ -1,0 +1,154 @@
+{
+  "id" : "8be08443-8f1f-49d1-8bf8-a2af6bee2bc9",
+  "codeValue" : "RY_MaanalaisuudenLaji",
+  "uri" : "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji",
+  "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji",
+  "codesUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/codes/",
+  "extensionsUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/extensions/",
+  "codes" : [ {
+    "id" : "adbf1d95-ce21-40c2-ae83-a82c13591e78",
+    "codeValue" : "01",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/01",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/codes/01",
+    "status" : "VALID",
+    "order" : 1,
+    "hierarchyLevel" : 1,
+    "created" : "2020-12-18T11:06:21.629Z",
+    "modified" : "2024-06-24T10:30:33.836Z",
+    "statusModified" : "2024-04-03T11:04:50.650Z",
+    "prefLabel" : {
+      "en" : "Underground",
+      "fi" : "Maanalainen",
+      "sv" : "Underjordisk"
+    },
+    "description" : {
+      "fi" : "Koskee pääosin maanpinnan alapuolista maankäyttöä ja rakentamista.",
+      "sv" : "Gäller främst markanvändning och byggande under markytan.\n"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/codes/01/members/"
+  }, {
+    "id" : "83c37279-295f-418b-84e6-6373db31526f",
+    "codeValue" : "02",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/RY_MaanalaisuudenLaji/code/02",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/codes/02",
+    "status" : "VALID",
+    "order" : 2,
+    "hierarchyLevel" : 1,
+    "created" : "2020-12-18T11:07:10.224Z",
+    "modified" : "2024-06-24T10:30:48.833Z",
+    "statusModified" : "2024-04-03T11:05:00.995Z",
+    "prefLabel" : {
+      "en" : "Above-ground ",
+      "fi" : "Maanpäällinen",
+      "sv" : "Ovan jord"
+    },
+    "description" : {
+      "fi" : "Koskee pääosin maanpinnan yläpuolista maankäyttöä ja rakentamista.",
+      "sv" : "Gäller främst markanvändning och byggande ovanför markytan.\n"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji/codes/02/members/"
+  } ],
+  "prefLabel" : {
+    "en" : "Type of underground (plan)",
+    "fi" : "Maanalaisuuden laji (kaava)",
+    "sv" : "Typ av underjordiskhet (plan)"
+  },
+  "definition" : {
+    "fi" : ""
+  },
+  "description" : {
+    "fi" : "Maanalaisuuden lajin avulla ilmaistaan koko kaavan tai sen sisältämien yksittäisten kaavamääräyskohteiden sijainti maanpinnan ylä- tai alapuolella. Koodisto on laadittu sovellettavaksi yleis- ja asemakaavoissa. ",
+    "sv" : "Med hjälp av typen av underjordiskhet anges om hela planen eller enskilda planbestämmelseobjekt som ingår i planen finns ovanför eller under markytan. Kodlistan har utarbetats för att tillämpas på general- och detaljplaner. "
+  },
+  "changeNote" : {
+    "fi" : "24.6.2024\nLisätty käännöksiä ruotsiksi.\n\n",
+    "sv" : "24.6.2024\nLade till översättningar till svenska."
+  },
+  "created" : "2020-12-11T06:10:07.848Z",
+  "modified" : "2024-06-24T10:31:21.159Z",
+  "contentModified" : "2024-06-24T10:30:48.833Z",
+  "statusModified" : "2024-04-03T11:04:29.745Z",
+  "status" : "VALID",
+  "infoDomains" : [ {
+    "id" : "b3e304bd-c4d7-4cbb-a8a8-3ed17265053b",
+    "codeValue" : "P2",
+    "uri" : "http://uri.suomi.fi/codelist/jupo/serviceclassification/code/P2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2018-01-01T00:00:00.000Z",
+    "modified" : "2018-01-01T00:00:00.000Z",
+    "prefLabel" : {
+      "en" : "Built environment",
+      "fi" : "Rakennettu ympäristö",
+      "sv" : "Bebyggd miljö"
+    },
+    "description" : {
+      "fi" : "Tässä palveluluokassa käsitellään julkiseen ja asumiskäyttöön tarkoitettuja rakennuksia sekä yleensä kiinteistöihin ja niiden käyttöön liittyvää kunnallista infrastruktuuria ja sen palveluja."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2/members/"
+  } ],
+  "languageCodes" : [ {
+    "id" : "1cc15c8d-256e-4235-b1cc-071e5b750a08",
+    "codeValue" : "en",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/en",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en",
+    "status" : "VALID",
+    "order" : 883,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:35:59.315Z",
+    "modified" : "2019-09-03T05:06:59.187Z",
+    "prefLabel" : {
+      "en" : "English",
+      "fi" : "englanti",
+      "sv" : "engelska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en/members/"
+  }, {
+    "id" : "931ea36d-b2e9-409b-bf86-87ff85708c75",
+    "codeValue" : "sv",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/sv",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv",
+    "status" : "VALID",
+    "order" : 1433,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:13.394Z",
+    "modified" : "2019-09-03T05:07:23.042Z",
+    "prefLabel" : {
+      "en" : "Swedish",
+      "fi" : "ruotsi",
+      "sv" : "svenska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv/members/"
+  }, {
+    "id" : "beda08b1-c3ac-4e82-af4b-cb269d36eaf9",
+    "codeValue" : "fi",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/fi",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi",
+    "status" : "VALID",
+    "order" : 1034,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:02.639Z",
+    "modified" : "2019-09-03T05:07:06.108Z",
+    "prefLabel" : {
+      "en" : "Finnish",
+      "fi" : "suomi",
+      "sv" : "finska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi/members/"
+  } ],
+  "organizations" : [ {
+    "id" : "85cd3d52-5b61-49be-ab18-c316bb5eb77f"
+  } ],
+  "cumulative" : false,
+  "feedbackChannel" : {
+    "fi" : "yhteentoimivuus.ym@gov.fi"
+  },
+  "codeRegistry" : {
+    "uri" : "http://uri.suomi.fi/codelist/rytj",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj"
+  },
+  "totalNrOfSearchHitsCodes" : 0,
+  "totalNrOfSearchHitsExtensions" : 0
+}

@@ -591,6 +591,35 @@ CSV-raportissa on sarakkeet `rakenteen_lahde`, `muokattu`, `muutokset` ja `risti
 `kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto ehdotukset.yaml]` kokoaa saman
 usealta muunnokselta ja kirjoittaa ehdotuksen hyväksytyiksi muunnoksiksi.
 
+### Kaavakohdepohjat Arhoon (komentorivi, versio 0.8.0)
+
+Arhon **kaavakohdepohja** on kaavakohde ilman geometriaa: kohdetaso (Aluevaraus, Osa-alue,
+Viivat, Pisteet), maanalaisuus, nimi, kuvaus ja yksi tai useampi kaavamääräysryhmä. Avustaja
+tekee pohjat Arhon kirjastomuodossa (ADR-0026). Telakan välilehti tulee myöhemmin (osa 5B); nyt
+pohjat tehdään komentorivillä:
+
+```powershell
+.\.venv\Scripts\kma pohjat tee work\kaava\<kaava>.kma.json --ulos work\pohjat.yaml
+.\.venv\Scripts\kma pohjat tarkista work\pohjat.yaml [--syke]
+```
+
+- `tee` tekee muunnoksesta (tekstimuunnos tai *Kaava aineistosta* / `kma kaava`) pohjan kutakin
+  kohdetyyppiä ja ryhmää kohden. Nimi on kirjaintunnus ja otsikko (esim. *TP Työpaikkojen
+  alue*), maanalaisuus *maanpäällinen*. Ryhmät, joissa on sääntövirheitä, jäävät pois, ellei
+  anneta `--myos-keskeneraiset`. Olemassa olevaa tiedostoa ei korvata ilman `--korvaa`.
+- `tarkista` lukee Arhon tai avustajan kirjaston ja tarkistaa jokaisen pohjan: ryhmien säännöt
+  sekä pohjaa koskevat säännöt (pohjassa on ryhmä, R-23; aluemaisella pohjalla pääkäyttötarkoitus
+  tai osa-alue, viivalla ja pisteellä ei, R-24; aluevarauksella pääkäyttötarkoitus, R-26) ja
+  Arho-huomiot (R-29, sama pohja kahdesti R-30). `--syke` validoi pohjat Syken testiympäristössä
+  synteettisenä kaavana, jossa on yksi kohde pohjaa kohden.
+- **Tuntematon koodi estää tallennuksen aina**, koska Arho ei lataa kirjastoa lainkaan, jos
+  yksikin koodi puuttuu.
+- Luettaessa ja tallennettaessa tietoa ei katoa: kentät, joita avustaja ei tunne, säilyvät, ja
+  muuttamaton pohja kirjoitetaan takaisin sellaisenaan. Kirjaston omaa polkua ei kirjoiteta
+  tiedostoon. Kun muuttunut kirjasto tallennetaan, sen versio kasvaa yhdellä.
+- Arhossa: *Hallitse kirjastoja* → *Kaavakohdepohjat* → lisää tiedosto. Pohjat näkyvät *Uusi
+  kaavakohde* -telakassa kohdetason mukaan.
+
 ## 9 Aiemman muunnoksen jatkaminen
 
 *1 Syöte → Avaa aiempi muunnos (*.kma.json)*: projekti avautuu ratkaisuineen, käyttäjän

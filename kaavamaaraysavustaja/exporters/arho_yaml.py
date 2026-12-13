@@ -13,6 +13,11 @@ format has no field for a period (e.g. of a temporary regulation), so a period i
 :func:`notes` tells it (ADR-0021); the Ryhti JSON has it.
 
 General regulations are not part of the library format (Arho enters them on the plan).
+
+Plan object templates (kaavakohdepohjat, ADR-0026) use the same group format inside each
+template (``plan_objects[].regulation_groups``); the format was checked again in Arho commit
+c7371a61b141848494f695c4b16ac83558a126de (8.12.2026). Reading, the templates themselves and
+keeping unknown fields are in :mod:`kaavamaaraysavustaja.core.templates`.
 """
 
 from __future__ import annotations
@@ -34,6 +39,7 @@ from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 
 FORMAT_VERSION = 2
 LIBRARY_TYPE = "regulation_group"
+PLAN_OBJECT_LIBRARY_TYPE = "plan_object"  # kaavakohdepohjat (ADR-0026, Arho commit c7371a6)
 ARHO_SOURCE_COMMIT = "fe456a8bac3e80df5b556ced9b667ba691ce7f72"
 GEOMETRY = {"alue": "Alue", "viiva": "Viiva", "piste": "Piste"}
 REGULATION_TYPE = "RY_Kaavamaarayslaji"
@@ -96,6 +102,51 @@ def group_dict(proposal: GroupProposal) -> dict[str, Any]:
         "plan_regulations": [regulation_dict(r) for r in proposal.regulations],
         "plan_propositions": [{"value": dict(rec.text)} for rec in proposal.recommendations],
     }
+
+
+def template_group_dict(proposal: GroupProposal) -> dict[str, Any]:
+    """A group inside a plan object template: as in the group library, without ``geometry``
+    (Arho's ``RegulationGroup.into_template_dict`` does not write it)."""
+    data = group_dict(proposal)
+    data.pop("geometry", None)
+    return clean(data)
+
+
+def template_head(
+    underground: str, layer_name: str, name: dict[str, str], description: dict[str, str]
+) -> dict[str, Any]:
+    """The fields of a plan object template before its groups, in Arho's order
+    (``PlanObject.into_template_dict``, commit c7371a6)."""
+    return clean(
+        {
+            "type_of_underground": underground,
+            "layer_name": layer_name,
+            "name": dict(name) or None,  # an empty text is left out like Arho's None
+            "description": dict(description) or None,
+        }
+    )
+
+
+def plan_object_library(
+    name: str,
+    version: int | None,
+    description: str,
+    plan_objects: list[dict[str, Any]],
+    extra: dict[str, Any],
+) -> dict[str, Any]:
+    """A plan object library (``library_type: plan_object``); ``extra`` are fields kept from a
+    file that was read (ADR-0026). The library's own path (``file_path``) is not written."""
+    return clean(
+        {
+            "format_version": FORMAT_VERSION,
+            "name": name,
+            "version": version,
+            "description": description,
+            "library_type": PLAN_OBJECT_LIBRARY_TYPE,
+            "plan_objects": plan_objects,
+            **extra,
+        }
+    )
 
 
 def library_groups(project: ConversionProject, *, include_incomplete: bool = False) -> list[GroupProposal]:

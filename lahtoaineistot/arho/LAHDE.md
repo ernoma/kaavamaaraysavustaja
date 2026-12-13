@@ -55,6 +55,29 @@ Samalla haettiin Syken julkisen validointirajapinnan kuvaus
 ([sykefi/Ryhti-rajapintakuvaukset](https://github.com/sykefi/Ryhti-rajapintakuvaukset),
 `OpenApi/Alueidenkäyttö/Avoin/`, commit `52b4a708cbadc2c0dff5c30cde09214fc54f1928`, CC BY 4.0).
 
+## Kaavakohdepohjat (osa 5A, versio 0.8.0, ADR-0026)
+
+Kaavakohdepohjakirjaston muoto (`library_type: plan_object`) tarkistettiin Arhon lähdekoodista
+commitissa `c7371a61b141848494f695c4b16ac83558a126de` (8.12.2026, monorepo: lisäosa kansiossa
+`plugin/`), luettu 13.12.2026 (GPL-2.0). Tiedostoja ei kopioitu säilöön; ne luettiin komennolla
+
+```
+gh api -H "Accept: application/vnd.github.raw" "repos/GispoCoding/arho-qgis-plugin/contents/plugin/arho_feature_template/<polku>?ref=c7371a61b141848494f695c4b16ac83558a126de"
+```
+
+polkuina `core/template_manager.py`, `core/models.py`,
+`resources/libraries/plan_objects/__init__.py`, `project/layers/plan_layers.py`,
+`project/layers/code_layers.py`, `gui/dialogs/manage_libraries.py`,
+`gui/dialogs/template_selection_form.py` ja `gui/docks/new_plan_object_dock.py` sekä
+`plugin/tests/test_library_format.py`. Havainnot: [suunnitelma_kaavakohdepohjat.md](../../docs/suunnitelma_kaavakohdepohjat.md)
+luvut 2 ja 3.
+
+Samalla haettiin koodisto RY_MaanalaisuudenLaji tiedostoon
+`../koodistot/codelist_RY_MaanalaisuudenLaji.json` koodistopalvelun rajapinnasta 13.12.2026
+(`https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/RY_MaanalaisuudenLaji?embedCodes=true&expand=code&pretty`,
+sama kysely kuin muissa koodistotiedostoissa; tavut tallennettu sellaisinaan). Koodit:
+`01` Maanalainen, `02` Maanpäällinen.
+
 ## Kirjastomuodon lähde (vaihe 1)
 
 Arho-viejä (`kaavamaaraysavustaja/exporters/arho_yaml.py`) noudattaa kirjastomuotoa

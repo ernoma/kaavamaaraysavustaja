@@ -14,7 +14,8 @@ DAY = date(2026, 11, 22)
 
 def test_manifest_checksums_match():
     manifest = load_manifest(verify=True)
-    assert manifest["tietopohja"] == "TP-2026.12-2"  # -12-2: kaavaelinkaari and oikeusvaik_YK (T-28 H5)
+    assert manifest["tietopohja"] == "TP-2026.12-3"  # -12-3: RY_MaanalaisuudenLaji (ADR-0026)
+    assert manifest["koodistot"]["RY_MaanalaisuudenLaji"]["versio"] == "2024-06-24"
     assert manifest["koodistot"]["kaavaelinkaari"]["versio"] == "2024-02-29"
     assert manifest["koodistot"]["oikeusvaik_YK"]["versio"] == "2025-09-23"
     assert manifest["koodistot"][REGULATION_TYPE]["versio"] == "2025-10-07"
