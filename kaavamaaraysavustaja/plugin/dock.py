@@ -60,9 +60,11 @@ from qgis.PyQt.QtWidgets import (
 
 from kaavamaaraysavustaja.core import editor, plan, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
+from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
 SETTINGS = "kaavamaaraysavustaja/telakka/"
+TITLE = "Kaavamääräysavustaja"
 MODES = [(value, text) for value, text in workflow.MODE_TEXT.items()]
 LEVELS = [("yleiskaava", "Yleiskaava"), ("asemakaava", "Asemakaava"), ("maakuntakaava", "Maakuntakaava")]
 LLMS = [("ei", "Ei kielimallia (sääntöpohjainen)"), ("claude", "Claude"), ("mistral", "Mistral")]
@@ -319,7 +321,7 @@ class _RegulationCard(QFrame):
 
 class AvustajaDock(QDockWidget):
     def __init__(self, iface=None, parent=None):
-        super().__init__("Kaavamääräysavustaja", parent)
+        super().__init__(TITLE, parent)
         self.setObjectName("KaavamaaraysavustajaDock")
         self.iface = iface
         self.settings = QgsSettings()
@@ -370,6 +372,13 @@ class AvustajaDock(QDockWidget):
         row.addWidget(self.cancel_button)
         layout.addLayout(row)
         layout.addWidget(self.status)
+        self.unsaved = _wrapped(f"<small><b>{UNSAVED}</b> kaavan muunnoksessa</small>")  # T-28 H6
+        self.unsaved.setToolTip(
+            "Tallenna kaavan näkymän työkalurivillä. Muutokset tallentuvat myös palautustiedostoon, joka "
+            "tarjotaan, jos QGIS suljetaan kesken."
+        )
+        self.unsaved.setVisible(False)
+        layout.addWidget(self.unsaved)
         self.setWidget(root)
 
         try:
@@ -388,6 +397,7 @@ class AvustajaDock(QDockWidget):
         from kaavamaaraysavustaja.plugin.plan_page import PlanPage  # ADR-0025, 4B
 
         self.plan_page = PlanPage(self)
+        self.plan_page.connect_qgis()  # removed in shutdown (T-28 H6)
         self.tabs.addTab(self.plan_page, "Kaava aineistosta")
         self.tabs.setTabToolTip(
             3,
@@ -606,6 +616,7 @@ class AvustajaDock(QDockWidget):
         self.policy_boxes[option.id] = combo
         self.policy_effects[option.id] = effect
         combo.currentIndexChanged.connect(lambda _=0, o=option: self._policy_changed(o))
+        combo.activated.connect(self._plan_changed)  # the user's choice only (T-28 H6)
         self._policy_changed(option, summary=False)
         return row
 
@@ -670,7 +681,22 @@ class AvustajaDock(QDockWidget):
             self, "Avaa muunnosprojekti", "", "Muunnosprojekti (*.kma.json)"
         )
         if path:
-            self.load_project(ConversionProject.load(Path(path)))
+            project = ConversionProject.load(Path(path))
+            if project.plan_source is not None:  # a plan: its own view, asks about unsaved changes
+                if self.plan_page.ask_save_changes():
+                    self.plan_page.open_project(project, Path(path))
+                return
+            self.load_project(project)
+
+    def show_unsaved(self, on: bool) -> None:
+        """ "• tallentamattomia muutoksia" in the dock's title and under the status (T-28 H6)."""
+        self.setWindowTitle(f"{TITLE} {UNSAVED}" if on else TITLE)
+        self.unsaved.setVisible(on)
+
+    def _plan_changed(self, *_args) -> None:
+        """A change in the plan (decisions, letter codes, versions, policies) for H6."""
+        if self.kb is not None and (self.is_plan() or self.plan_page.has_work()):
+            self.plan_page.changed()
 
     def is_plan(self) -> bool:
         """The shown conversion is a plan from spatial data (tab *Kaava aineistosta*)."""
@@ -745,6 +771,11 @@ class AvustajaDock(QDockWidget):
             or bool(self.plan_page.rows)
         )
 
+    def has_text_work(self) -> bool:
+        """Work of the text conversion (tab 1 Syöte) that a reset would discard."""
+        texts = [self.text.toPlainText(), self.heading.text(), self.letter_code.text(), *self._texts.values()]
+        return (self.project is not None and not self.is_plan()) or any(t.strip() for t in texts)
+
     def confirm_reset(self) -> bool:
         answer = QMessageBox.question(
             self,
@@ -764,7 +795,12 @@ class AvustajaDock(QDockWidget):
         if self.tasks:
             self.notify("Muunnos on käynnissä. Keskeytä tai odota se ensin.", warning=True)
             return False
-        if self.has_work() and not self.confirm_reset():
+        if self.plan_page.tracker.has_unsaved:  # the plan: Tallenna… / Älä tallenna / Peruuta (H6)
+            if not self.plan_page.ask_save_changes():
+                return False
+            if self.has_text_work() and not self.confirm_reset():
+                return False
+        elif self.has_work() and not self.confirm_reset():
             return False
         self._map_timer.stop()
         self.new_conversion()
@@ -1082,6 +1118,7 @@ class AvustajaDock(QDockWidget):
         self._letter_code_saved(unit.heading, code)
 
     def _letter_code_saved(self, heading: str | None, code: str) -> None:
+        self._plan_changed()
         if workflow.rerun_after_decision(self.run_settings()):
             self._saved_code = (heading, code)
             self.rerun_current()
@@ -1788,6 +1825,7 @@ class AvustajaDock(QDockWidget):
             return
         self.drafts.pop(unit.id, None)
         self.edit_basis.clear()
+        self._plan_changed()
         self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa ja Ryhti-JSONissa.")
         # In a plan the letter code has one place, letter_codes of all groups of the title (H3).
         if plan.record_edited_letter_code(self.project, self.plan_page.settings, unit, before):
@@ -1815,6 +1853,7 @@ class AvustajaDock(QDockWidget):
             return
         editor.restore(self.project, unit)
         self.drafts.pop(unit.id, None)
+        self._plan_changed()
         self._after_version(unit, "Avustajan ehdotus palautettu.")
 
     def use_stale_version(self) -> None:
@@ -2067,6 +2106,7 @@ class AvustajaDock(QDockWidget):
             self.notify(str(error), warning=True)
             return
         self.decisions = workflow.add_decision(self.decisions, decision)
+        self._plan_changed()
         self.basis.clear()
         self._show_json()
         if workflow.rerun_after_decision(self.run_settings()):
@@ -2129,6 +2169,7 @@ class AvustajaDock(QDockWidget):
         if q is None:
             return
         self.decisions = workflow.remove_decision(self.decisions, unit, q.kind)
+        self._plan_changed()
         self._update_counts("Aja uudelleen, jotta kysymys palaa avoimeksi.")
         self._question_selected()
         self._show_json()
@@ -2413,6 +2454,11 @@ class AvustajaDock(QDockWidget):
         s.setValue(SETTINGS + "vientikansio", self.export_dir.text())
 
     def shutdown(self) -> None:
-        """Plugin unload: running tasks are cancelled (a call in progress finishes)."""
+        """Plugin unload: running tasks are cancelled (a call in progress finishes); the QGIS
+        project's signals and the close filter are removed, and unsaved changes of the plan go
+        to the recovery file at once (T-28 H6)."""
         self._map_timer.stop()
         self.cancel_tasks()
+        if self.kb is not None:
+            self.plan_page.write_recovery_now()
+            self.plan_page.disconnect_qgis()

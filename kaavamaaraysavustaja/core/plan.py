@@ -995,6 +995,31 @@ def project_for_saving(
     return saved
 
 
+def unconverted_project(
+    kb: KnowledgeBase, settings: PlanSettings, decisions: list[Decision], overrides: dict[str, str]
+) -> ConversionProject:
+    """The state before the conversion as a project (T-28 H6): the layers, the plan form, the
+    letter codes, the decisions and the policy choices; no groups and no plan information
+    (``project.plan`` is None). The same format as a converted plan, so the recovery file and
+    *Tallenna* need no other format; :func:`settings_from_project` reads it back."""
+    from kaavamaaraysavustaja.core.model import Meta
+    from kaavamaaraysavustaja.core.policy import PolicyError, PolicyLibrary
+
+    source = copy.deepcopy(settings.source)
+    source.plan = dict(settings.plan)
+    source.letter_codes = dict(settings.letter_codes)
+    try:
+        choices = PolicyLibrary.load(kb.directory / kb.manifest["linjaukset"]).resolve(overrides)
+    except PolicyError:
+        choices = []
+    return ConversionProject(
+        meta=Meta(plan_level=str(settings.plan.get("kaavataso") or "yleiskaava"), mode="vooka"),
+        policy_choices=choices,
+        decisions=list(decisions),
+        plan_source=source,
+    )
+
+
 # -- the settings file: export and import (T-28 H4) ------------------------------------------------
 #
 # *Vie asetukset…* writes the present choices into the YAML that ``kma kaava`` reads

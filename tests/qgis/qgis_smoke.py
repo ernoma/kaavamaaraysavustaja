@@ -958,6 +958,8 @@ def main() -> int:
     QCoreApplication.setOrganizationName("KMA-savutesti")
     QCoreApplication.setApplicationName("KMA-savutesti")
     os.environ.setdefault("QGIS_AUTH_DB_DIR_PATH", tempfile.mkdtemp(prefix="kma_auth_"))
+    # the recovery files of the plan view (T-28 H6) not into the user's QGIS profile
+    os.environ["KMA_PALAUTUSKANSIO"] = tempfile.mkdtemp(prefix="kma_palautus_")
     offscreen_fonts_before_app()
     app = QgsApplication([], True)  # GUI-enabled widgets, no main window shown
     app.initQgis()

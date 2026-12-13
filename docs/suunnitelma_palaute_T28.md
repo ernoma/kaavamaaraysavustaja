@@ -1,6 +1,6 @@
 # Suunnitelma: kokeilun T-28 palaute (kaava testiaineistosta QGISissa)
 
-Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), H4 toteutettu (13.12.2026, versio 0.7.6), muut toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
+Tila: **päätökset tehty; H5 toteutettu (12.12.2026, versio 0.7.1), H2 toteutettu (13.12.2026, versio 0.7.2), H3 toteutettu (13.12.2026, versio 0.7.4), H4 toteutettu (13.12.2026, versio 0.7.6), H6 toteutettu (13.12.2026, versio 0.7.7), H1 toteuttamatta** (päätökset luvun lopussa). Palautteen antoi paikkatietoasiantuntija
 kokeilussa T-28 (versio 0.7.0). Suunnitelma noudattaa CLAUDE.md:tä:
 - logiikka on ytimessä ja testataan ilman QGISia;
 - muuttuva tieto on tietopohjassa;
@@ -338,7 +338,40 @@ avaus siirtyvät sinne H6:ssa.
 
 ## H6 Keskeneräisen työn säilyminen
 
-### Nykytila
+**Tila: toteutettu 13.12.2026 (versio 0.7.7).** Ytimessä `core/recovery.py`:
+- `ChangeTracker`: tila puhdas tai muuttunut, tallennettu polku ja viimeisin muutos.
+  Lomakkeiden täyttö ja avaus eivät ole muutoksia (`quiet`).
+- `write_recovery` ja `read_recovery`: palautustiedosto `<kaava>.palautus.json`. Kääre
+  sisältää kirjoitusajan (tarkka aikaleima tiedostossa), tallennetun projektin polun ja projektin
+  muuttumattomassa `.kma.json`-muodossa. Kirjoitus on atominen (`write_atomic`:
+  väliaikainen tiedosto ja `os.replace`).
+- `is_newer`, `latest_recovery` ja `remove_recovery`.
+- `project_summary`, `resume_question` ja `save_question` (yksikkömuodot).
+- `sidecar_path`, `qgis_entries` (vain polku) ja `offered_sidecar`.
+- `plan.unconverted_project`: tila ennen muunnosta samassa muodossa. Tämän vuoksi palautus ei
+  ole H4:n asetustiedosto: YAML ei säilyttäisi käyttäjän versioita eikä kielimallin vastauksia,
+  eikä aikaleima olisi dataa.
+
+Projektin muoto ei muuttunut. Testit: `tests/unit/test_recovery.py` ja savutestin osa H6.
+Kaavan näkymässä (`plugin/plan_page.py`):
+- *Tallenna* (nuolesta *Tallenna nimellä…*) ja *Avaa projekti…* ovat työkalurivillä 2 × 2
+  -ruudukossa, koska telakka on kapea.
+- `changed()` on yksi muutosilmoitus. Comboissa käytetään `activated`-signaalia ja
+  tekstikentissä `textEdited`-signaalia, jotka tulevat vain käyttäjän toimista.
+- QGIS-kytkennät: `writeProject`, `readProject`, `aboutToBeCleared` (palautus kirjoitetaan,
+  kun tasot ovat vielä olemassa), `cleared` ja tapahtumasuodatin `CloseGuard`. Ne irrotetaan
+  `dock.shutdown`issa.
+
+Poikkeamat suunnitelmasta:
+- Sulkiessa lisäosan kysymys tulee **ennen** QGISin kysymystä, koska tapahtumasuodatin
+  käsittelee sulkemisen ennen QGISia.
+- QGIS-projektia vaihdettaessa QGIS kysyy ensin. Jos vastaus tallentaa projektin, lisäosa ei
+  ilmoita mitään.
+
+Tekstimuunnos (1 Syöte) on ennallaan. Sille riittää nyt *Vie*. Palautus tarvitaan, jos
+pitkiä tekstimuunnoksia tehdään kokeilussa (ks. T-33).
+
+### Nykytila (ennen toteutusta)
 
 - *Tallenna projekti…* ja *Avaa projekti…* ovat vain vaiheessa *1 Tasot*.
 - Automaattista tallennusta ei ole. Telakan *Resetoi lomake* kysyy ennen tyhjennystä, mutta

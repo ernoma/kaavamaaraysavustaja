@@ -71,6 +71,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-30 | **Kokeile yhtä tallennuspainiketta (H2)** versiolla 0.7.3: ratkaise tulkintakysymyksiä tekstimuunnoksessa ja kaavan näkymässä painikkeella *Tallenna ratkaisu* (myös vaihtoehdolla *Valitsen kaavamääräyslajin itse*). Kirjaa, onko tilarivi selvä ja siirtyykö kortti oikeaan seuraavaan kysymykseen. | vaihe 4 (palaute T-28, H2) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H2; käyttöohje luku 7 |
 | T-31 | **Kokeile puuttuvaa kirjaintunnusta (H3)** versiolla 0.7.5 kaavan näkymässä ilman asetustiedoston tunnuksia: yhteenvedon *Anna puuttuvat kirjaintunnukset (N)*, Ehdotus-välilehden korostettu rivi ja ehdotus perusteineen, *Tallenna*, taulukon *Käytä ehdotuksia* ja Muokkaa-välilehden tunnus. Kirjaa, ovatko ehdotukset (esim. liitteen 4 rivi) oikeita ja onko selvää, että tunnus koskee kaikkia saman otsikon ryhmiä. | vaihe 4 (palaute T-28, H3) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H3; käyttöohje luku 7, *Kirjaintunnukset kaavan näkymässä* |
 | T-32 | **Kokeile asetusten vientiä ja tuontia (H4)** versiolla 0.7.6 (ohje alla): vie testikaavan asetukset, tuo ne tyhjään näkymään rasteilla, tuo pelkät kirjaintunnukset toiseen kaavaan (ristiriita ja tuntematon otsikko) ja aja viety tiedosto `kma kaava` -komennolla. Kirjaa, onko yhteenveto selvä ja jäävätkö omat valinnat voimaan. | vaihe 4 (palaute T-28, H4) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H4; käyttöohje luku 7, *Asetukset tiedostosta* |
+| T-33 | **Kokeile keskeneräisen työn säilymistä (H6)** versiolla 0.7.7 (ohje alla): *Tallenna* ja *Tallenna nimellä…* työkalurivillä, QGISin sulkeminen ilman tallennusta (kysymys ja *Peruuta*), QGIS suljettuna väkisin Tehtävienhallinnasta ja uudelleen avattuna (palautus ja *Jatka*), QGIS-projektin tallennus ja uudelleenavaus (muunnosprojekti tarjotaan) sekä QGIS-projektin vaihto. Kirjaa, olivatko kysymykset selviä ja oikeaan aikaan. | vaihe 4 (palaute T-28, H6) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H6; käyttöohje luvut 9 ja 11 |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -99,8 +100,9 @@ maakuntakaavan kokeiluja ei pyydetä.
    Rastita halutessasi *Validoi myös Syken testiympäristössä* (Syken avain API-avaimissa).
    Paina **Vie** ja sitten **Tarkista**. Tuloksena on kolme tiedostoa: `.ryhti.json`,
    `.kma.json` ja raportti.
-9. Paina **Tallenna projekti…** ja sulje telakka. Avaa telakka uudelleen ja paina
-   **Avaa projekti…**: tasot, ratkaisut ja kaavan tiedot palautuvat. Vie uudelleen samaan
+9. Paina työkalurivin **Tallenna** (versiosta 0.7.7 alkaen; aiemmin vaiheen 1 *Tallenna
+   projekti…*) ja sulje telakka. Avaa telakka uudelleen ja paina **Avaa projekti…**: tasot,
+   ratkaisut ja kaavan tiedot palautuvat. Vie uudelleen samaan
    kansioon, jolloin avustaja kysyy ennen kuin se korvaa tiedostoja; avaimet pysyvät samoina.
 10. Kirjaa havainnot. Vietyä `.ryhti.json`-tiedostoa voi käyttää Arhon latautumistestissä
     T-27.
@@ -142,6 +144,31 @@ maakuntakaavan kokeiluja ei pyydetä.
    lähdetasojen (3878), koska komentorivi ei muunna koordinaatteja.
 6. Kirjaa havainnot: oliko yhteenveto selvä, jäivätkö omat valinnat voimaan ja puuttuiko
    tiedostosta jotain.
+
+### T-33: keskeneräisen työn säilyminen (H6)
+
+1. Päivitä lisäosa versioon 0.7.7 ja käynnistä QGIS uudelleen. Lisää testiaineiston viisi
+   GeoPackagea projektiin ja tee kaava kuten T-28:n kohdissa 3–6 (tai **Tuo asetukset…**
+   tiedostosta `tests\data\kaava_asetukset.yaml` ja muunna).
+2. **Tallenna ja Tallenna nimellä**: paina työkalurivin **Tallenna**. Ensimmäisellä kerralla
+   kysytään nimi. Muuta kaavan kuvausta (vaihe 4 Kaava, *Tallenna kaavan tiedot*): telakan
+   alareunaan ja otsikkoon tulee *• tallentamattomia muutoksia*. Paina **Tallenna** uudelleen:
+   nimeä ei kysytä, ja merkintä häviää. Kokeile painikkeen nuolesta **Tallenna nimellä…**.
+3. **Sulkeminen ilman tallennusta**: tee muutos (esim. ratkaise kysymys) ja sulje QGIS.
+   Lisäosa kysyy *Tallennetaanko?* yhteenvetoineen. Valitse **Peruuta**: QGIS jää auki.
+4. **Väkisin suljettu QGIS**: tee muutos, odota pari sekuntia ja sulje QGIS
+   Tehtävienhallinnasta (*Lopeta tehtävä*). Käynnistä QGIS ja avaa telakka: se kysyy
+   *Edellinen kaava jäi kesken (…). Jatketaanko?* Valitse **Jatka**: tasot, ratkaisut,
+   kirjaintunnukset ja kaavan tiedot palautuvat. Tallenna. Kokeile myös **Näytä tiedosto**:
+   palautustiedoston kansio avautuu.
+5. **QGIS-projektin tallennus**: tallenna QGIS-projekti (esim. `hervanta.qgz`). Sen viereen
+   tulee `hervanta.kma.json`. Sulje QGIS (ei kysymyksiä), käynnistä se ja avaa QGIS-projekti:
+   telakka kysyy, avataanko muunnosprojekti. Kyllä palauttaa kaavan.
+6. **QGIS-projektin vaihto**: tee muutos ja avaa toinen QGIS-projekti; vastaa QGISin
+   kysymykseen *Älä tallenna*. Viestipalkki kertoo, että kaavan muutokset tallennettiin
+   palautustiedostoon.
+7. Kirjaa havainnot: olivatko kysymykset selviä ja oikeaan aikaan, löytyikö palautustiedosto
+   (käyttöohje luku 11) ja tuliko kysymyksiä liikaa (lisäosan ja QGISin kysymys peräkkäin).
 
 ## Vaihe 5 (kaavoittajien kanssa)
 

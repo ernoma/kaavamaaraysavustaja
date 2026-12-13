@@ -13,8 +13,8 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
-from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QBrush, QColor
+from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer, QUrl
+from qgis.PyQt.QtGui import QBrush, QColor, QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
@@ -22,23 +22,28 @@ from qgis.PyQt.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
+    QMessageBox,
     QPushButton,
     QRadioButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
     QTextBrowser,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import plan, workflow
+from kaavamaaraysavustaja.core import plan, recovery, workflow
 from kaavamaaraysavustaja.core.model import BoundarySource, ConversionProject, LayerSource, PlanSource
 from kaavamaaraysavustaja.linking import layers as qlayers
 
@@ -48,6 +53,37 @@ INTRO = (
     "kohteiden kaavamääräykset ryhmiksi, tarkista muunnos ja vie kaava Ryhti-JSONina. Vaiheet etenevät "
     "vasemmalta oikealle."
 )
+RECOVERY_DELAY_MS = 2000  # a change writes the recovery file after this pause (T-28 H6)
+PROJECT_FILTER = "Muunnosprojekti (*.kma.json);;Palautustiedosto (*.palautus.json)"
+
+
+def recovery_folder() -> Path:
+    """``<QGIS profile>/kaavamaaraysavustaja/palautus``; the smoke tests point it to a temporary
+    folder with ``KMA_PALAUTUSKANSIO``."""
+    import os
+
+    from qgis.core import QgsApplication
+
+    override = os.environ.get("KMA_PALAUTUSKANSIO")
+    if override:
+        return Path(override)
+    return Path(QgsApplication.qgisSettingsDirPath()) / "kaavamaaraysavustaja" / "palautus"
+
+
+class CloseGuard(QObject):
+    """Event filter of QGIS's main window: closing with unsaved changes in the plan asks
+    *Tallenna… / Älä tallenna / Peruuta*; *Peruuta* keeps QGIS open (T-28 H6, layer 4)."""
+
+    def __init__(self, page: PlanPage, window):
+        super().__init__(window)
+        self.page = page
+        self.window = window
+
+    def eventFilter(self, obj, event):  # noqa: N802 (Qt API name)
+        if obj is self.window and event.type() == QEvent.Type.Close and not self.page.ask_save_changes():
+            event.ignore()
+            return True
+        return False
 
 
 def _e(text) -> str:
@@ -121,8 +157,18 @@ class LayerRow(QGroupBox):
         form.addRow("Kohteen nimi", self.name)
         self.description = _field_combo(fields, chosen("description_field", None))
         form.addRow("Kohteen kuvaus", self.description)
+        # ``activated`` is the user's choice only: filling the combos is not a change (H6)
+        for combo in (
+            self.feature_type,
+            self.title,
+            self.text,
+            self.letter_code,
+            self.name,
+            self.description,
+        ):
+            combo.activated.connect(page.changed)
         remove = QPushButton("Poista taso")
-        remove.clicked.connect(lambda: page.remove_layer(self))
+        remove.clicked.connect(lambda: page.remove_layer(self, changed=True))
         form.addRow(remove)
 
     def to_source(self) -> LayerSource:
@@ -156,8 +202,41 @@ class PlanPage(QWidget):
         self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
         intro = _wrapped(f"<small>{_e(INTRO)}</small>")
         layout.addWidget(intro)
-        # The common tool row above the steps (T-28 H4; H6 adds saving and opening the project here).
-        tools = QHBoxLayout()
+        # Unsaved changes and the recovery file (T-28 H6, logic in core/recovery.py).
+        self.tracker = recovery.ChangeTracker()
+        self.recovery_written: Path | None = None
+        self._recovery_timer = QTimer(self)
+        self._recovery_timer.setSingleShot(True)
+        self._recovery_timer.setInterval(RECOVERY_DELAY_MS)
+        self._recovery_timer.timeout.connect(self.write_recovery_now)
+        self._close_guard: CloseGuard | None = None
+        self._qgis_connected = False
+        # The common tool row above the steps (T-28 H4 and H6), two rows for the narrow dock.
+        tools = QGridLayout()
+        self.save_button = QToolButton()
+        self.save_button.setText("Tallenna")
+        self.save_button.setToolTip(
+            "Tallenna kaavan muunnosprojekti (*.kma.json): tasot, ratkaisut, kirjaintunnukset ja kaavan tiedot. "
+            "Ensimmäisellä kerralla kysytään nimi; nuolesta Tallenna nimellä…"
+        )
+        self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.save_button.clicked.connect(self.save)
+        menu = QMenu(self.save_button)
+        self.save_as_action = menu.addAction("Tallenna nimellä…")
+        self.save_as_action.triggered.connect(self.save_as)
+        self.save_button.setMenu(menu)
+        self.buttons.append(self.save_button)
+        tools.addWidget(self.save_button, 0, 0)
+        tools.addWidget(
+            self._button(
+                "Avaa projekti…",
+                self.open_project_file,
+                "Avaa tallennettu kaava (*.kma.json) tai palautustiedosto (*.palautus.json).",
+            ),
+            0,
+            1,
+        )
         tools.addWidget(
             self._button(
                 "Tuo asetukset…",
@@ -165,7 +244,9 @@ class PlanPage(QWidget):
                 "Lue tasot, kaavan tiedot, linjaukset, ratkaisut ja kirjaintunnukset asetustiedostosta (YAML, "
                 "sama kuin kma kaava). Voit tuoda myös pelkät kirjaintunnukset toisesta kaavasta. Omia valintojasi "
                 "ei korvata.",
-            )
+            ),
+            1,
+            0,
         )
         tools.addWidget(
             self._button(
@@ -173,9 +254,14 @@ class PlanPage(QWidget):
                 self.export_settings_file,
                 "Kirjoita nykyiset valinnat asetustiedostoon (YAML), jota kma kaava lukee ja jonka voi tuoda "
                 "toiseen kaavaan.",
-            )
+            ),
+            1,
+            1,
         )
-        tools.addStretch(1)
+        tools.setColumnStretch(0, 1)
+        tools.setColumnStretch(1, 1)
+        for button in self.buttons[1:]:
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         layout.addLayout(tools)
         self.steps = QTabWidget()
         self.steps.addTab(_scroll(self._layers_step()), "1 Tasot")
@@ -210,16 +296,6 @@ class PlanPage(QWidget):
     def _layers_step(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        files = QHBoxLayout()
-        files.addWidget(
-            self._button("Avaa projekti…", self.open_project_file, "Avaa tallennettu kaava (*.kma.json).")
-        )
-        files.addWidget(
-            self._button(
-                "Tallenna projekti…", self.save_project_file, "Tallenna tasot, ratkaisut ja kaavan tiedot."
-            )
-        )
-        layout.addLayout(files)
         boundary = QGroupBox("Kaavan aluerajaus")
         form = QFormLayout(boundary)
         self.boundary = _combo()
@@ -229,6 +305,8 @@ class PlanPage(QWidget):
         form.addRow("Kaavan nimi", self.boundary_name)
         self.boundary_number = _combo()
         form.addRow("Kaavanumero", self.boundary_number)
+        for combo in (self.boundary, self.boundary_name, self.boundary_number):
+            combo.activated.connect(self.changed)
         form.addRow(
             _wrapped(
                 "<small>Aluerajaustasolla on oltava yksi kohde. Jos kohteita on useita, valitse kartalta "
@@ -319,7 +397,8 @@ class PlanPage(QWidget):
         if layer is not None and layer.id() == self.boundary.currentData():
             self.dock.notify("Aluerajaustaso ei ole kaavakohteiden taso.", warning=True)
             return
-        self.add_layer(layer)
+        if self.add_layer(layer) is not None:
+            self.changed()
 
     def add_all_layers(self) -> None:
         added = 0
@@ -328,16 +407,20 @@ class PlanPage(QWidget):
                 continue
             if "title" in plan.guess_fields(qlayers.field_names(layer)) and self.add_layer(layer):
                 added += 1
+        if added:
+            self.changed()
         self.dock.status.setText(
             f"Lisättiin {added} tasoa." if added else "Uusia tasoja, joilla on otsikkokenttä, ei löytynyt."
         )
 
-    def remove_layer(self, row: LayerRow) -> None:
+    def remove_layer(self, row: LayerRow, *, changed: bool = False) -> None:
         self.rows.remove(row)
         row.hide()
         row.setParent(None)
         row.deleteLater()
         self._update_hint()
+        if changed:
+            self.changed()
 
     def _update_hint(self) -> None:
         self.layers_hint.setText(
@@ -504,6 +587,7 @@ class PlanPage(QWidget):
             return
         decision = plan.merge_decision(view, button.property("option_id"))
         self.dock.decisions = plan.add_merge_decision(self.dock.decisions, decision)
+        self.changed()
         self.dock._update_counts("Muunna, jotta valinta vaikuttaa ryhmiin.")
         self.dock.status.setText("Valinta tallennettu. Paina Muunna ja tarkista, jotta se vaikuttaa ryhmiin.")
         units = self.project.units if self.project else self.grouping.units
@@ -597,6 +681,7 @@ class PlanPage(QWidget):
         self.dock.drafts = {}
         self.dock.set_project(result.project)
         self.after_project()
+        self.changed()  # a new conversion result is not saved yet
         self.dock.tabs.setCurrentWidget(self)
         self.steps.setCurrentIndex(2)
         if notice is not None:  # the conversion after Tuo asetukset…
@@ -719,6 +804,7 @@ class PlanPage(QWidget):
 
     def save_letter_codes(self) -> None:
         plan.set_letter_codes(self.settings, self.letter_codes_in_table())
+        self.changed()
         self.convert()
 
     def use_suggestions(self) -> None:
@@ -803,6 +889,12 @@ class PlanPage(QWidget):
         )
         layout.addWidget(self._button("Tallenna kaavan tiedot", self.save_form))
         layout.addStretch(1)
+        # the user's edits only (``textEdited``, ``activated``): filling the form is not a change
+        for line in (self.name, self.number, self.description, self.municipality):
+            line.textEdited.connect(self.changed)
+        for combo in (self.level, self.plan_type, self.lifecycle, self.legal):
+            combo.activated.connect(self.changed)
+        self.scale.valueChanged.connect(self.changed)  # filled with its signals blocked
         return page
 
     def _set_items(
@@ -852,7 +944,9 @@ class PlanPage(QWidget):
         self._set_codes(self.legal, form.legal_effects, form.legal_effect)
         self.legal.setEnabled(bool(form.legal_effects))
         self._show_code_conflicts(form)
+        self.scale.blockSignals(True)
         self.scale.setValue(form.scale)
+        self.scale.blockSignals(False)
         self.description.setText(form.description)
         self.description.setPlaceholderText(form.description_default)
         self.municipality.setText(form.municipality)
@@ -896,6 +990,7 @@ class PlanPage(QWidget):
 
     def save_form(self) -> None:
         self.store_form()
+        self.changed()
         project = self.project
         if project is None:
             self.dock.status.setText("Kaavan tiedot tallennettu; ne viedään, kun kaava on muunnettu.")
@@ -1096,57 +1191,380 @@ class PlanPage(QWidget):
     # ==================================================================================
     # Saving and opening (.kma.json)
 
-    def save_project_file(self) -> None:
-        project = self.project
-        if project is None:
-            self.dock.notify(
-                "Muunna ensin kaava: projekti tallentaa muunnoksen ja sen ratkaisut.", warning=True
-            )
-            return
-        self.store_form()
-        start = str(Path(self.folder.text() or ".") / f"{plan.suggested_plan_stem(project)}.kma.json")
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Tallenna kaavan projekti", start, "Muunnosprojekti (*.kma.json)"
-        )
-        if path:
-            self.save_project(Path(path))
+    # The tool row (T-28 H6): *Tallenna* remembers the file, *Tallenna nimellä…* asks for a name.
+    # Also before the conversion: the project then holds the layers and the choices only.
 
-    def save_project(self, path: Path) -> None:
-        if not path.name.endswith(".kma.json"):
-            path = path.with_name(path.name.removesuffix(".json") + ".kma.json")
-        plan.project_for_saving(self.project, self.settings, self.dock.decisions).save(path)
+    def current_state(self) -> ConversionProject:
+        """The present work as a project: the converted plan with the settings and all answers,
+        or before the conversion the layers, the plan form, decisions, letter codes and policies."""
+        self.store_form()
+        if self.project is not None:
+            return plan.project_for_saving(self.project, self.settings, self.dock.decisions)
+        try:
+            self.read_sources()
+        except plan.PlanError:  # no boundary layer chosen: the plan object layers only
+            self.settings.source = PlanSource(
+                None,
+                [row.to_source() for row in self.rows],
+                self.settings.source.plan,
+                self.settings.source.letter_codes,
+            )
+        return plan.unconverted_project(
+            self.kb, self.settings, list(self.dock.decisions), self.dock._overrides()
+        )
+
+    def has_work(self) -> bool:
+        """Something to save: layers, a conversion or decisions of the plan."""
+        return bool(self.rows) or self.project is not None or self.settings.source.boundary is not None
+
+    def _start_path(self) -> str:
+        if self.tracker.saved_path is not None:
+            return str(self.tracker.saved_path)
+        beside = recovery.sidecar_path(self._qgis_file())
+        if beside is not None:
+            return str(beside)
+        project = self.project
+        name = (
+            plan.suggested_plan_stem(project) if project else workflow.file_stem(self.name.text() or "kaava")
+        )
+        return str(Path(self.folder.text() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
+
+    def save(self) -> bool:
+        """*Tallenna*: to the remembered file; the first time the name is asked."""
+        if self.tracker.saved_path is None:
+            return self.save_as()
+        return self.save_project(self.tracker.saved_path) is not None
+
+    def save_as(self) -> bool:
+        path = self.ask_save_path()
+        return bool(path) and self.save_project(Path(path)) is not None
+
+    def ask_save_path(self) -> str:
+        """The dialog of *Tallenna nimellä…* (the smoke test replaces it)."""
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Tallenna kaavan projekti", self._start_path(), "Muunnosprojekti (*.kma.json)"
+        )
+        return path
+
+    def save_project_file(self) -> None:  # the name of earlier versions
+        self.save_as()
+
+    def save_project(self, path: Path) -> Path | None:
+        path = Path(path)
+        if not path.name.endswith(recovery.PROJECT_SUFFIX):
+            path = path.with_name(path.name.removesuffix(".json") + recovery.PROJECT_SUFFIX)
+        try:
+            recovery.save_project(self.current_state(), path)
+        except OSError as error:
+            self.dock.notify(f"Projektin tallennus epäonnistui: {error}", warning=True)
+            return None
+        self._saved(path)
         self.dock.status.setText(f"Projekti tallennettu: {path}")
+        return path
+
+    def _saved(self, path: Path | None) -> None:
+        """Saved or opened: clean, the recovery file is no longer needed."""
+        self._recovery_timer.stop()
+        self.tracker.mark_saved(path)
+        recovery.remove_recovery(self.recovery_written)
+        self.recovery_written = None
+        self.dock.show_unsaved(False)
 
     def open_project_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Avaa kaavan projekti", "", "Muunnosprojekti (*.kma.json)"
-        )
+        if not self.ask_save_changes():
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Avaa kaavan projekti", "", PROJECT_FILTER)
         if path:
-            self.open_project(ConversionProject.load(Path(path)))
+            self.open_path(Path(path))
 
-    def open_project(self, project: ConversionProject) -> None:
-        """A saved plan: the layers (added to the map if missing), the choices and the result."""
+    def open_path(self, path: Path) -> bool:
+        try:
+            project = recovery.load_project_file(path)
+        except (OSError, ValueError, recovery.RecoveryError) as error:
+            self.dock.notify(f"Projektia ei voi avata: {error}", warning=True)
+            return False
+        if path.name.endswith(recovery.RECOVERY_SUFFIX):  # a recovery opened by hand: unsaved work
+            item = recovery.read_recovery(path)
+            opened = self.open_project(project, item.saved_path, unsaved=True)
+            if opened:
+                self.recovery_written = path  # replaced by the next recovery, removed on saving
+            return opened
+        return self.open_project(project, path)
+
+    def open_project(
+        self, project: ConversionProject, path: Path | None = None, *, unsaved: bool = False
+    ) -> bool:
+        """A saved plan: the layers (added to the map if missing), the choices and the result.
+        A project saved before the conversion fills the layers and the choices only."""
         try:
             settings = plan.settings_from_project(project)
         except plan.PlanError as error:
             self.dock.notify(str(error), warning=True)
-            return
-        self.settings = settings
-        missing, added = self._show_sources(settings.source)
-        self.data, self.grouping = None, None
+            return False
         dock = self.dock
-        dock.previous = project
-        dock.decisions = list(project.decisions)
-        dock.drafts = {}
-        dock.restore_policies(project)
-        dock.set_project(project)
-        self.after_project()
-        dock.tabs.setCurrentWidget(self)
-        self.steps.setCurrentIndex(2)
+        with self.tracker.quiet():
+            self.settings = settings
+            missing, added = self._show_sources(settings.source)
+            self.data, self.grouping = None, None
+            dock.decisions = list(project.decisions)
+            dock.drafts = {}
+            dock.restore_policies(project)
+            if project.plan is not None:
+                dock.previous = project
+                dock.set_project(project)
+                self.after_project()
+                step = 2
+            else:  # saved before the conversion
+                dock.previous = None
+                if dock.is_plan():
+                    dock.project = None
+                    dock._fill_units()
+                self.fill_form()
+                step = 0
+            dock.tabs.setCurrentWidget(self)
+            self.steps.setCurrentIndex(step)
+        self._saved(path)
+        if unsaved:
+            self.changed()
         if missing:
             dock.notify("Tasoja ei löytynyt: " + "; ".join(missing), warning=True)
         elif added:
             dock.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
+        return True
+
+    # ==================================================================================
+    # Unfinished work (T-28 H6): changes, the recovery file and the QGIS project
+
+    def changed(self, *_args) -> None:
+        """The one "changed" notice: the dock and the QGIS project are marked, and the recovery
+        file is written after a pause. Filling the forms and opening are not changes."""
+        if not self.tracker.mark_changed():
+            return
+        self.dock.show_unsaved(True)
+        self._recovery_timer.start()
+        from qgis.core import QgsProject
+
+        QgsProject.instance().setDirty(True)
+
+    def write_recovery_now(self) -> Path | None:
+        """The recovery file to the profile folder (also at once, e.g. when the QGIS project
+        changes). An earlier recovery file under another plan name is removed."""
+        self._recovery_timer.stop()
+        if not self.tracker.has_unsaved:
+            return None
+        try:
+            path = recovery.write_recovery(
+                recovery_folder(),
+                self.current_state(),
+                saved_path=self.tracker.saved_path,
+                qgis_project=self._qgis_file() or None,
+            )
+        except (OSError, RuntimeError) as error:  # RuntimeError: a layer was deleted under the view
+            self.dock.notify(f"Palautustiedoston tallennus epäonnistui: {error}", warning=True)
+            return None
+        if self.recovery_written is not None and self.recovery_written != path:
+            recovery.remove_recovery(self.recovery_written)
+        self.recovery_written = path
+        return path
+
+    def pending_recovery(self) -> recovery.Recovery | None:
+        """A recovery newer than its saved project, when the view is empty."""
+        if self.has_work() or self.tracker.has_unsaved:
+            return None
+        return recovery.latest_recovery(recovery_folder())
+
+    def offer_recovery(self) -> str | None:
+        """When the dock opens: *Jatka / Aloita alusta / Näytä tiedosto*."""
+        item = self.pending_recovery()
+        if item is None:
+            return None
+        answer = self.resume_answer(item)
+        self.resolve_recovery(item, answer)
+        return answer
+
+    def resolve_recovery(self, item: recovery.Recovery, answer: str) -> None:
+        if answer == "jatka":
+            if self.open_project(item.project, item.saved_path, unsaved=True):
+                self.recovery_written = item.path
+                self.dock.status.setText(f"Kesken jäänyt kaava palautettu ({item.path.name}).")
+        elif answer == "alusta":
+            recovery.remove_recovery(item.path)
+            self.dock.status.setText("Palautustiedosto poistettu; aloitetaan alusta.")
+        elif answer == "nayta":
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(item.path.parent)))
+            self.dock.status.setText(
+                f"Palautustiedosto: {item.path}. Avaa se työkalurivin kohdasta Avaa projekti…"
+            )
+
+    def resume_answer(self, item: recovery.Recovery) -> str:
+        """The dialog (a wrapper: offscreen tests cannot run exec())."""
+        box = QMessageBox(
+            QMessageBox.Icon.Question, "Kaavamääräysavustaja", recovery.resume_question(item), parent=self
+        )
+        buttons = {
+            box.addButton("Jatka", QMessageBox.ButtonRole.AcceptRole): "jatka",
+            box.addButton("Aloita alusta", QMessageBox.ButtonRole.DestructiveRole): "alusta",
+            box.addButton("Näytä tiedosto", QMessageBox.ButtonRole.ActionRole): "nayta",
+        }
+        box.setInformativeText(f"Palautustiedosto: {item.path}")
+        box.exec()
+        return buttons.get(box.clickedButton(), "nayta")
+
+    def ask_save_changes(self) -> bool:
+        """Before closing QGIS, *Resetoi lomake* or opening another conversion project: unsaved
+        changes ask *Tallenna… / Älä tallenna / Peruuta*. Returns whether to go on."""
+        if not self.tracker.has_unsaved:
+            return True
+        answer = self.save_changes_answer(recovery.save_question(self.current_state()))
+        if answer == "tallenna":
+            return self.save()
+        if answer == "ala":
+            self.discard_changes()
+            return True
+        return False
+
+    def discard_changes(self) -> None:
+        """*Älä tallenna*: the changes and their recovery file are dropped."""
+        self._recovery_timer.stop()
+        recovery.remove_recovery(self.recovery_written)
+        self.recovery_written = None
+        self.tracker.mark_saved(self.tracker.saved_path)
+        self.dock.show_unsaved(False)
+
+    def save_changes_answer(self, text: str) -> str:
+        """The dialog (a wrapper: offscreen tests cannot run exec())."""
+        box = QMessageBox(QMessageBox.Icon.Warning, "Kaavamääräysavustaja", text, parent=self)
+        buttons = {
+            box.addButton("Tallenna…", QMessageBox.ButtonRole.AcceptRole): "tallenna",
+            box.addButton("Älä tallenna", QMessageBox.ButtonRole.DestructiveRole): "ala",
+            box.addButton("Peruuta", QMessageBox.ButtonRole.RejectRole): "peruuta",
+        }
+        box.exec()
+        return buttons.get(box.clickedButton(), "peruuta")
+
+    def open_sidecar_answer(self, path: Path) -> bool:
+        """The dialog (a wrapper): open the conversion project next to the QGIS project?"""
+        answer = QMessageBox.question(
+            self,
+            "Kaavamääräysavustaja",
+            f"QGIS-projektiin kuuluu kaavan muunnosprojekti {path.name}. Avataanko se?",
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    # -- the QGIS project ---------------------------------------------------------------
+
+    @staticmethod
+    def _qgis_file() -> str:
+        from qgis.core import QgsProject
+
+        return QgsProject.instance().fileName()
+
+    def connect_qgis(self) -> None:
+        """The QGIS project's signals and the close filter of the main window (removed in
+        :meth:`disconnect_qgis`, so reloading the plugin leaves nothing connected)."""
+        from qgis.core import QgsProject
+
+        if self._qgis_connected:
+            return
+        project = QgsProject.instance()
+        project.writeProject.connect(self.qgis_project_written)
+        project.readProject.connect(self.qgis_project_read)
+        project.aboutToBeCleared.connect(self.qgis_project_clearing)
+        project.cleared.connect(self.qgis_project_cleared)
+        self._qgis_connected = True
+        iface = self.dock.iface
+        window = iface.mainWindow() if iface is not None and hasattr(iface, "mainWindow") else None
+        if window is not None:
+            self._close_guard = CloseGuard(self, window)
+            window.installEventFilter(self._close_guard)
+
+    def disconnect_qgis(self) -> None:
+        from qgis.core import QgsProject
+
+        self._recovery_timer.stop()
+        if self._qgis_connected:
+            project = QgsProject.instance()
+            for signal, slot in (
+                (project.writeProject, self.qgis_project_written),
+                (project.readProject, self.qgis_project_read),
+                (project.aboutToBeCleared, self.qgis_project_clearing),
+                (project.cleared, self.qgis_project_cleared),
+            ):
+                try:
+                    signal.disconnect(slot)
+                except (TypeError, RuntimeError):
+                    pass
+            self._qgis_connected = False
+        if self._close_guard is not None:
+            self._close_guard.window.removeEventFilter(self._close_guard)
+            self._close_guard.deleteLater()
+            self._close_guard = None
+
+    def qgis_project_written(self, *_args) -> Path | None:
+        """The QGIS project is saved: the conversion project is saved next to it
+        (``<qgis-projekti>.kma.json``) and its path is written into the QGIS project, nothing
+        else. A file the user saved to elsewhere is updated too and stays the one *Tallenna*
+        uses."""
+        from qgis.core import QgsProject
+
+        qgis_file = self._qgis_file()
+        if not qgis_file or not (self.has_work() or self.tracker.has_unsaved):
+            return None
+        own = self.tracker.saved_path
+        beside = self.save_project(recovery.sidecar_path(qgis_file))
+        if beside is None:
+            return None
+        if own is not None and own.resolve() != beside.resolve():
+            self.save_project(own)
+        for key, value in recovery.qgis_entries(beside, qgis_file).items():
+            QgsProject.instance().writeEntry(recovery.QGIS_SCOPE, key, value)
+        self.dock.status.setText(f"QGIS-projektin mukana tallennettu kaavan muunnosprojekti: {beside}")
+        return beside
+
+    def qgis_project_clearing(self) -> Path | None:
+        """Another QGIS project is opened or a new one started (cannot be cancelled): unsaved
+        changes go to the recovery file while the layers are still there, and the user is told.
+        If QGIS's own question saved the project (writeProject), there is nothing to tell."""
+        if not self.tracker.has_unsaved:
+            return None
+        path = self.write_recovery_now()
+        if path is not None:
+            self.dock.notify(recovery.recovery_notice(path))
+            self.recovery_written = None  # kept: offered when the dock opens next time
+        self.tracker.reset()
+        self.dock.show_unsaved(False)
+        return path
+
+    def qgis_project_cleared(self) -> None:
+        """The layers are gone: the view is emptied."""
+        if self.has_work():
+            self.forget_plan()
+
+    def forget_plan(self) -> None:
+        dock = self.dock
+        if dock.is_plan() or self.rows:
+            dock.decisions = []
+            dock.drafts = {}
+        if dock.is_plan():
+            dock.project = dock.previous = None
+            dock._fill_units()
+            dock._update_counts()
+        self.reset()
+
+    def qgis_project_read(self, *_args) -> None:
+        """A QGIS project was opened: its conversion project is offered after the reading."""
+        QTimer.singleShot(0, self.offer_sidecar)
+
+    def offer_sidecar(self) -> Path | None:
+        from qgis.core import QgsProject
+
+        if self.has_work() or self.tracker.has_unsaved:
+            return None
+        entry, _ = QgsProject.instance().readEntry(recovery.QGIS_SCOPE, recovery.QGIS_KEY, "")
+        path = recovery.offered_sidecar(entry, self._qgis_file())
+        if path is None or not self.open_sidecar_answer(path):
+            return None
+        return path if self.open_path(path) else None
 
     def _show_sources(self, source: PlanSource) -> tuple[list[str], list[str]]:
         """The boundary and the layers of saved or imported settings in step 1 (a layer missing
@@ -1298,6 +1716,8 @@ class PlanPage(QWidget):
         dock.decisions = list(new.decisions)
         new.decisions = []  # the decision log is the dock's (build adds settings.decisions)
         self.settings = new
+        if notice.taken:
+            self.changed()
         if "linjaukset" in notice.taken:
             changeable = {o.id for o in dock.policy_opts if o.changeable}
             for policy, option in new.overrides.items():
@@ -1306,7 +1726,8 @@ class PlanPage(QWidget):
                     box.setCurrentIndex(box.findData(option))
         missing = []
         if "tasot" in notice.taken:
-            missing, _ = self._show_sources(new.source)
+            with self.tracker.quiet():
+                missing, _ = self._show_sources(new.source)
         if "kaava" in notice.taken or self.level.count():
             self.fill_form()
         if notice.details or missing:
@@ -1332,6 +1753,17 @@ class PlanPage(QWidget):
         return notice
 
     def reset(self) -> None:
+        """The view emptied (*Resetoi lomake*, another QGIS project): clean again. The recovery
+        file is not removed here: saving or *Älä tallenna* already did, and after a QGIS project
+        change it is offered next time."""
+        self._recovery_timer.stop()
+        self.tracker.reset()
+        self.recovery_written = None
+        self.dock.show_unsaved(False)
+        with self.tracker.quiet():
+            self._reset_views()
+
+    def _reset_views(self) -> None:
         for row in list(self.rows):
             self.remove_layer(row)
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))

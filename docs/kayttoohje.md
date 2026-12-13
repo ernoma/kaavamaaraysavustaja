@@ -598,6 +598,48 @@ versiot ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää s
 versiot ja tuloksen. Muokkaa-välilehden tallentamattomat muutokset hylätään uudelleenajossa
 (telakka kertoo sen), joten tallenna ennen kuin ajat uudelleen.
 
+### Kaavan tallennus, palautustiedosto ja QGIS-projekti (Kaava aineistosta, versio 0.7.7)
+
+Kaavan näkymän työkalurivillä vaiheiden yläpuolella ovat *Tallenna*, *Avaa projekti…*,
+*Tuo asetukset…* ja *Vie asetukset…*.
+
+- **Tallenna** kirjoittaa kaavan muunnosprojektin (`.kma.json`): tasot ja kentät, ratkaisut,
+  kirjaintunnukset, linjaukset, kaavan tiedot ja muunnoksen tuloksen. Ensimmäisellä kerralla
+  kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon kysymättä. Painikkeen nuolesta
+  *Tallenna nimellä…* kysyy uuden nimen. Tallentaa voi myös ennen muunnosta: silloin
+  projektissa ovat tasot ja valinnat, ja avaus palauttaa ne vaiheeseen 1 Tasot.
+- **Avaa projekti…** avaa `.kma.json`-projektin tai palautustiedoston (`.palautus.json`).
+  Jos kaavassa on tallentamattomia muutoksia, ensin kysytään, tallennetaanko ne.
+- **Tallentamattomat muutokset** näkyvät telakan otsikossa ja alareunassa merkintänä
+  *• tallentamattomia muutoksia*. Muutos merkitsee myös QGIS-projektin muuttuneeksi, joten QGIS
+  kysyy suljettaessa omaa tallennuskysymystään.
+- **Palautustiedosto.** Jokainen muutos (tasot ja kentät, lähes samojen valinta, ratkaisut,
+  kirjaintunnukset, käyttäjän versiot, linjaukset, kaavan tiedot ja muunnos) tallentuu noin
+  kahden sekunnin kuluttua hiljaa palautustiedostoon QGIS-profiilin kansioon:
+  `%APPDATA%\QGIS\QGIS3\profiles\default\kaavamaaraysavustaja\palautus\<kaavan nimi>.palautus.json`.
+  Tiedosto säilyy, vaikka QGIS kaatuisi tai se suljettaisiin väkisin. Kun avaat telakan ja
+  palautus on tallennettua projektia uudempi, telakka kysyy: *Edellinen kaava jäi kesken (12.12.
+  klo 14.05, 12 ratkaisua). Jatketaanko?* Vaihtoehdot ovat **Jatka** (kaava palautuu
+  tallentamattomana: tallenna se), **Aloita alusta** (palautustiedosto poistetaan) ja **Näytä
+  tiedosto** (kansio avautuu, tiedosto säilyy). Tallennus ja *Älä tallenna* poistavat
+  palautustiedoston.
+- **QGIS-projekti.** Kun tallennat QGIS-projektin (esim. `hervanta.qgz`), kaavan muunnosprojekti
+  tallentuu sen viereen (`hervanta.kma.json`), ja QGIS-projektiin kirjataan vain tämän tiedoston
+  polku: ei API-avaimia eikä muuta salaista. Jos olet tallentanut muunnosprojektin muualle,
+  myös se päivittyy. Kun avaat QGIS-projektin uudelleen, telakka kysyy, avataanko viereen
+  tallennettu muunnosprojekti.
+- **Sulkemiskysymys.** Kun suljet QGISin ja kaavassa on tallentamattomia muutoksia, lisäosa
+  kysyy: *Kaavan muunnoksessa on tallentamattomia muutoksia (12 ratkaisua, 5 kirjaintunnusta).
+  Tallennetaanko?* **Tallenna…** tallentaa (ensimmäisellä kerralla nimen kysyen), **Älä
+  tallenna** hylkää muutokset ja **Peruuta** jättää QGISin auki. Lisäosan kysymys tulee ennen
+  QGISin omaa kysymystä. Sama kysymys tulee *Resetoi lomake* -toiminnosta ja toista
+  muunnosprojektia avattaessa. Toisen QGIS-projektin avaamista tai uuden aloittamista ei voi
+  perua: jos et tallentanut QGIS-projektia QGISin omassa kysymyksessä, kaavan muutokset
+  tallennetaan palautustiedostoon, ja viestipalkki kertoo tiedoston nimen ja kansion.
+
+Tekstimuunnoksen (1 Syöte) tallennus on ennallaan: *Vie* kirjoittaa projektin, eikä sillä ole
+palautustiedostoa eikä sulkemiskysymystä.
+
 Versio 0.5.0 tallentaa projektin muodossa 5 (sääntötulokseen tulevat alatapaus ja ristiriidan
 tunnus), ja versio 0.4.0 muodossa 4; vanhemmat versiot eivät avaa uudempaa muotoa. Vanhemmat
 projektit avautuvat: **versioiden 0.3.4–0.3.6 muutosluettelot muuttuvat avattaessa käyttäjän
@@ -655,3 +697,11 @@ aikaväli on valinnainen, joten `arvo` voi puuttua.)
 - *Tekstistä ei löytynyt merkintää* tai *ohitettiin rivejä*: liitetyssä tekstissä otsikon on
   oltava omalla rivillään ISOIN KIRJAIMIN (luku 4). Voit käyttää myös syötettä *Yksi määräys*.
 - Virheen tarkemmat tiedot: *Näkymä → Paneelit → Lokiviestit*, välilehti *Kaavamääräysavustaja*.
+- *Kesken jäänyt kaava katosi* (esim. valitsit vahingossa *Aloita alusta* tai avasit toisen
+  kaavan): katso palautustiedostot käsin. Kansio on QGISissa *Asetukset → Käyttäjäprofiilit →
+  Avaa aktiivinen profiilikansio* ja siellä `kaavamaaraysavustaja\palautus\`, tavallisesti
+  `%APPDATA%\QGIS\QGIS3\profiles\default\kaavamaaraysavustaja\palautus\` (liitä osoite
+  Resurssienhallinnan osoiteriville). Tiedoston nimi on kaavan nimi, esim.
+  `Eteläinen_vaiheyleiskaava_2025-2029.palautus.json`. Avaa se kaavan näkymän työkalurivin
+  kohdasta *Avaa projekti…* (tiedostotyyppi *Palautustiedosto*) ja tallenna. Jos QGIS-projekti
+  on tallennettu, muunnosprojekti on myös QGIS-projektin vieressä (`<projekti>.kma.json`).

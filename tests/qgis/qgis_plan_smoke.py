@@ -294,9 +294,16 @@ def settings_file(dock, page, out: Path) -> None:
         f"viety tiedosto toimii kma kaava -komennossa: samat ryhmät ja tunnukset ({[x.message for x in errors][:2]})",
     )
 
-    # The view emptied (Resetoi lomake)
+    # The view emptied (Resetoi lomake): the plan's unsaved changes ask first (H6), Älä tallenna
+    asked = []
+    page.save_changes_answer = lambda text: asked.append(text) or "ala"
     dock.confirm_reset = lambda: True
     dock.reset_form()
+    check(
+        len(asked) == 1 and asked[0].startswith("Kaavan muunnoksessa on tallentamattomia muutoksia ("),
+        f"Resetoi lomake kysyy kaavan tallentamattomista muutoksista ({asked})",
+    )
+    del page.save_changes_answer
     check(
         dock.project is None and not page.rows and not dock.decisions and not page.settings.letter_codes,
         "näkymä tyhjennetty",
@@ -402,6 +409,186 @@ def settings_file(dock, page, out: Path) -> None:
         f"tuotu tunnus näkyy Ehdotus-välilehdellä ({dock.lc_basis.text()})",
     )
     dock.tabs.setCurrentWidget(page)
+
+
+def unfinished_work(plugin, iface, out: Path):
+    """H6 (T-28): Tallenna and Avaa on the tool row (the second save asks no name), a change
+    writes the recovery file and marks the QGIS project changed, closing QGIS asks (Peruuta
+    keeps it open, Älä tallenna closes), a new dock offers the recovery and Jatka restores it,
+    QgsProject.write saves the conversion project next to it and opening offers it, and
+    changing the QGIS project keeps the changes in the recovery file. Returns the new plugin."""
+    from qgis.PyQt.QtWidgets import QToolButton
+
+    from kaavamaaraysavustaja import classFactory
+    from kaavamaaraysavustaja.core import recovery
+    from kaavamaaraysavustaja.core.model import ConversionProject
+
+    dock = plugin.dock
+    page = dock.plan_page
+    folder = Path(os.environ["KMA_PALAUTUSKANSIO"])
+    qgis_project = QgsProject.instance()
+
+    # Tallenna on the tool row, not in step 1; the first time asks the name, the second does not
+    step1 = page.steps.widget(0)
+    check(
+        isinstance(page.save_button, QToolButton)
+        and not step1.isAncestorOf(page.save_button)
+        and [a.text() for a in page.save_button.menu().actions()] == ["Tallenna nimellä…"]
+        and not any(b.text().startswith("Tallenna projekti") for b in page.buttons),
+        "Tallenna ja Avaa työkalurivillä, Tallenna nimellä… valikossa",
+    )
+    asked = []
+    target = out / "tallennus" / "oma.kma.json"
+    page.ask_save_path = lambda: asked.append(1) or str(target)
+    page.tracker.reset()
+    check(page.save() and target.is_file() and len(asked) == 1, "ensimmäinen Tallenna kysyy nimen")
+    page.description.setText("Savutestin kaava H6")
+    page.save_form()
+    check(page.tracker.has_unsaved, "muutos: tallentamattomia muutoksia")
+    check(page.save() and len(asked) == 1, "toinen Tallenna ei kysy nimeä")
+    saved = ConversionProject.load(target)
+    check(
+        saved.plan_source.plan.get("kuvaus") == "Savutestin kaava H6" and not page.tracker.has_unsaved,
+        "toinen tallennus samaan tiedostoon, tila puhdas",
+    )
+    page.save_as_action.trigger()
+    check(len(asked) == 2, "Tallenna nimellä… kysyy nimen")
+    del page.ask_save_path
+
+    # A change: the dock and the QGIS project are marked, the recovery file is written (no pause here)
+    qgis_project.setDirty(False)
+    page.description.setText("Keskeneräinen")
+    page.save_form()
+    check(
+        qgis_project.isDirty()
+        and recovery.UNSAVED in dock.windowTitle()
+        and not dock.unsaved.isHidden()
+        and page._recovery_timer.isActive(),
+        f"muutos merkitsee telakan ja QGIS-projektin ({dock.windowTitle()})",
+    )
+    written = page.write_recovery_now()
+    item = recovery.read_recovery(written)
+    check(
+        written.parent == folder
+        and written.name == "Eteläinen_vaiheyleiskaava_2025-2029.palautus.json"
+        and item.saved_path == target
+        and recovery.is_newer(item)
+        and item.project.plan_source.plan.get("kuvaus") == "Keskeneräinen",
+        f"palautustiedosto kirjoitettu ({written})",
+    )
+
+    # Closing QGIS's main window: Peruuta keeps it open, Älä tallenna closes
+    window = iface.mainWindow()
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    window.show()
+    questions = []
+    page.save_changes_answer = lambda text: questions.append(text) or "peruuta"
+    check(not window.close() and window.isVisible(), "sulkeminen kysyy, Peruuta jättää ikkunan auki")
+    check(
+        questions and "Tallennetaanko?" in questions[0] and "ratkaisua" in questions[0],
+        f"kysymys: {questions[0] if questions else None}",
+    )
+    check(page.tracker.has_unsaved and written.exists(), "muutokset ja palautus säilyvät")
+    page.save_changes_answer = lambda text: questions.append(text) or "ala"
+    check(window.close() and not window.isVisible(), "Älä tallenna sulkee ikkunan")
+    check(not page.tracker.has_unsaved and not written.exists(), "Älä tallenna: palautus poistettu")
+    del page.save_changes_answer
+    questions.clear()
+    page.save_changes_answer = lambda text: questions.append(text) or "peruuta"
+    window.show()
+    check(window.close() and not questions, "ilman muutoksia sulkeminen ei kysy")
+    del page.save_changes_answer
+
+    # QGIS is closed by force: the recovery file stays; a new dock offers it and Jatka restores
+    page.description.setText("Kaatumisen jälkeen")
+    page.save_form()
+    rows, decisions = page.table.rowCount(), list(dock.decisions)
+    written = page.write_recovery_now()
+    plugin.unload()
+    check(
+        page._close_guard is None and not page._qgis_connected,
+        "unload irrottaa signaalit ja tapahtumasuodattimen",
+    )
+    check(written.exists(), "palautustiedosto säilyy telakan sulkemisen jälkeen")
+    plugin = classFactory(iface)
+    plugin.initGui()
+    plugin.toggle_dock(True)
+    dock = plugin.dock
+    dock.run_synchronously = True
+    page = dock.plan_page
+    offered = []
+    page.resume_answer = lambda item: offered.append(recovery.resume_question(item)) or "jatka"
+    QCoreApplication.processEvents()  # the offer is queued when the dock opens
+    check(
+        len(offered) == 1
+        and offered[0].startswith("Edellinen kaava jäi kesken (")
+        and "Jatketaanko?" in offered[0],
+        f"uusi telakka tarjoaa palautusta ({offered})",
+    )
+    check(
+        len(page.rows) == 4
+        and page.table.rowCount() == rows
+        and dock.decisions == decisions
+        and page.description.text() == "Kaatumisen jälkeen"
+        and dock.project is not None
+        and page.tracker.has_unsaved
+        and page.tracker.saved_path == target,
+        "Jatka palauttaa tasot, ryhmät, ratkaisut ja kaavan tiedot",
+    )
+    del page.resume_answer
+
+    # The QGIS project saved: the conversion project next to it, only its path into the QGIS project
+    qgs = out / "qgis" / "kaava.qgz"
+    qgs.parent.mkdir(parents=True, exist_ok=True)
+    check(qgis_project.write(str(qgs)), "QGIS-projekti tallennettu")
+    beside = out / "qgis" / "kaava.kma.json"
+    check(beside.is_file(), "muunnosprojekti QGIS-projektin vieressä")
+    check(
+        ConversionProject.load(beside).plan_source.plan.get("kuvaus") == "Kaatumisen jälkeen"
+        and ConversionProject.load(target).plan_source.plan.get("kuvaus") == "Kaatumisen jälkeen",
+        "sama tila myös käyttäjän omassa tiedostossa",
+    )
+    check(
+        qgis_project.entryList(recovery.QGIS_SCOPE, "") == [recovery.QGIS_KEY]
+        and qgis_project.readEntry(recovery.QGIS_SCOPE, recovery.QGIS_KEY, "")[0] == "kaava.kma.json",
+        "QGIS-projektiin vain muunnosprojektin polku",
+    )
+    check(not page.tracker.has_unsaved and not qgis_project.isDirty(), "tallennuksen jälkeen ei muutoksia")
+    check(not list(folder.glob("*.palautus.json")), "tallennus poisti palautustiedoston")
+
+    # Opening the QGIS project offers its conversion project
+    asked_open = []
+    page.open_sidecar_answer = lambda path: asked_open.append(path) or True
+    check(qgis_project.read(str(qgs)), "QGIS-projekti avattu")
+    QCoreApplication.processEvents()
+    check(asked_open == [beside], f"avaus tarjoaa muunnosprojektia ({asked_open})")
+    check(
+        len(page.rows) == 4
+        and page.table.rowCount() == rows
+        and dock.decisions == decisions
+        and not page.tracker.has_unsaved
+        and page.tracker.saved_path == beside,
+        "muunnosprojekti avattu QGIS-projektin vierestä",
+    )
+    del page.open_sidecar_answer
+
+    # Another QGIS project (cannot be cancelled): the changes go to the recovery file, the user is told
+    page.description.setText("Ennen projektin vaihtoa")
+    page.save_form()
+    qgis_project.clear()
+    QCoreApplication.processEvents()
+    left = list(folder.glob("*.palautus.json"))
+    check(
+        len(left) == 1
+        and "palautustiedostoon" in iface.messageBar().messages[-1]
+        and not page.rows
+        and not page.tracker.has_unsaved,
+        f"QGIS-projektin vaihto: muutokset palautustiedostoon ({iface.messageBar().messages[-1][:60]}…)",
+    )
+    item = recovery.latest_recovery(folder)
+    page.resolve_recovery(item, "alusta")
+    check(not left[0].exists(), "Aloita alusta poistaa palautustiedoston")
+    return plugin
 
 
 def run(out: Path) -> None:
@@ -550,8 +737,9 @@ def run(out: Path) -> None:
 
     # H4: the settings to a file and back
     check(
-        page.buttons[0].text() == "Tuo asetukset…" and page.buttons[1].text() == "Vie asetukset…",
-        "työkalurivi",
+        [b.text() for b in page.buttons[:4]]
+        == ["Tallenna", "Avaa projekti…", "Tuo asetukset…", "Vie asetukset…"],
+        f"työkalurivi ({[b.text() for b in page.buttons[:4]]})",
     )
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
@@ -622,6 +810,7 @@ def run(out: Path) -> None:
         dock.grab().save(str(out / f"kaava_{index + 1}.png"))
     check(dock.width() <= 370, f"kapea telakka ({dock.width()} px)")
     qgis_smoke.hide_offscreen(dock)
+    plugin = unfinished_work(plugin, iface, out)
     plugin.unload()
     print(f"Kaavan savutesti läpi. Tiedostot: {out}")
 
@@ -630,10 +819,12 @@ def main() -> int:
     QCoreApplication.setOrganizationName("KMA-savutesti")
     QCoreApplication.setApplicationName("KMA-savutesti")
     os.environ.setdefault("QGIS_AUTH_DB_DIR_PATH", tempfile.mkdtemp(prefix="kma_auth_"))
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="kma_kaava_"))
+    # The recovery files (T-28 H6) into the output folder, not into the user's QGIS profile.
+    os.environ["KMA_PALAUTUSKANSIO"] = str(out.resolve() / "palautus")
     qgis_smoke.offscreen_fonts_before_app()
     app = QgsApplication([], True)
     app.initQgis()
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="kma_kaava_"))
     try:
         qgis_smoke.offscreen_font(app)
         run(out)
