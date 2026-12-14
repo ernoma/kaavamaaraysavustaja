@@ -1,0 +1,17 @@
+# Rikotun testikaavan odotetut geometriavirheet (tools/make_broken_plan.py, ADR-0025 osa 4C).
+# Tarkistaa tests/qgis/qgis_geometry_smoke.py (QGIS) ja tallennetut Syken vastaukset
+# tests/data/syke_geometria/. Kontrollit (5 mm:n rako ja päällekkäisyys) eivät saa näkyä.
+# Aukolla (R-32) ei ole kohdetta: taso ja fid puuttuvat.
+virheet:
+  - { saanto: R-32, kuvaus: "2 m:n rako aluevarausten 2 ja 4 välissä" }
+  - { saanto: R-32, kuvaus: "aukko, jossa on vain selvitysalue (ei pääkäyttötarkoitusta)" }
+  - { saanto: R-33, taso: rikottu_aluevaraukset, fid: 2, kuvaus: "0,5 m päällekkäin aluevarauksen 3 kanssa" }
+  - { saanto: R-34, taso: rikottu_aluevaraukset, fid: 1, kuvaus: "1 m aluerajauksen yli" }
+  - { saanto: R-34, taso: rikottu_viivat, fid: 1, kuvaus: "viiva 5 m aluerajauksen yli" }
+  - { saanto: R-34, taso: rikottu_pisteet, fid: 1, kuvaus: "piste aluerajauksen ulkopuolella" }
+  - { saanto: R-35, taso: rikottu_osa_alueet, fid: 1, kuvaus: "itseään leikkaava osa-alue (rusetti)" }
+kontrollit:
+  - "5 mm:n rako aluevarausten 1 ja 2–3 välissä"
+  - "5 mm:n päällekkäisyys aluevarauksen 4 ja moniosaisen 5 välissä"
+moniosainen:
+  - { taso: rikottu_aluevaraukset, fid: 5, osia: 2 }

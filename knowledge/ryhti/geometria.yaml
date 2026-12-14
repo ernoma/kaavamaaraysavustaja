@@ -12,10 +12,17 @@
 # Kentät:
 #   toleranssi_m         leveys metreinä, josta alkaen Syke hylkää raon, päällekkäisyyden tai
 #                        ylityksen (osa, jonka leveys on pienempi, hyväksytään)
+#   leveyskerroin        avustajan paikallisen tarkistuksen (QGIS, osa 4C) varmuuskerroin:
+#                        aukko, päällekkäisyys tai ylitys on virhe, jos se ei häviä
+#                        sisäpuskurilla leveyskerroin × toleranssi / 2; viiva tai piste ylittää
+#                        rajan, jos se ei ole aluerajauksen puskurin leveyskerroin × toleranssi
+#                        sisällä. 0,9 × 1 cm: 9 mm:n osa hyväksytään kuten Sykessä.
 #   saannot              Ryhdin sääntö → mitä se tarkistaa, kaavalajit (RY_Kaavalaji-koodiarvot),
 #                        joilla Syke soveltaa sitä, ja kohdistus: mitä Syken havainnon kenttä
 #                        'instance' kertoo (kohteen indeksi planObjects[n] viedyssä kaavassa;
-#                        'classKey' on kohteen planObjectKey, kun se on mukana)
+#                        'classKey' on kohteen planObjectKey, kun se on mukana). Kaavalajissa,
+#                        joka on luettelossa ei_sovelleta, avustaja ei tarkista sääntöä (K-1);
+#                        muissa (myös ei_testattu ja asema- ja maakuntakaavat) tarkistaa.
 #   testit               Syken testiympäristön kokeet: päivä, kaavalaji, tapaus, tulos
 #
 # Toisto: python tools/syke_toleranssikoe.py [--kaavalaji 21] [--koko] (kehitysavain
@@ -23,10 +30,11 @@
 # vierekkäin 1000 m × 500 m:n aluerajauksessa (EPSG:3067), ryhmät ja kaavan tiedot testikaavasta
 # tests/data/kaava_asetukset.yaml; elinkaari 03 valmistelu.
 
-versio: 1
+versio: 2
 paivitetty: 2026-12-14
 
 toleranssi_m: 0.01
+leveyskerroin: 0.9
 
 saannot:
   quality/req-geom-spatialplan-area-reservation-cover:
@@ -70,6 +78,13 @@ saannot:
   quality/req-geom-is-valid-detail:
     tarkistaa: Geometria on kelvollinen (GEOS); viestissä raakavirhe, esim. "Self-intersection".
     kohdistus: kohde   # instance plan.planObjects[n].geometry.geometry, ei classKeytä
+    havainnot:
+      - tunnus: GH-03
+        kuvaus: >
+          Kun jokin geometria ei ole kelvollinen, Syke palauttaa vain tämän virheen eikä tarkista
+          peittävyyttä, päällekkäisyyttä eikä rajan ylityksiä. Topologiavirheet näkyvät Sykessä
+          vasta korjauksen jälkeen; avustajan oma tarkistus näyttää ne heti.
+        tapaukset: [rikottu_21, rikottu_korjattu_21]
   quality/req-geom-secondary-coordinates-not-allowed:
     tarkistaa: Ei peräkkäisiä toistuvia pisteitä (viejä poistaa ne pyöristyksen jälkeen).
     kohdistus: kohde   # instance plan.planObjects[n].geometry.geometry
@@ -144,3 +159,13 @@ testit:
     tulos: >
       peräkkäiset erilliset HTTP 422 area-reservation-cover, vierekkäiset peräkkäin HTTP 200
       (GH-02); kaavalajilla 22 molemmat HTTP 200. Neljä tasaleveää kaistaa (2–4 kpl) HTTP 200.
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: >
+      rikottu testikaava (tests/data/rikottu/, tools/record_syke_geometry.py): 2 m:n rako,
+      selvitysalueen aukko, 0,5 m:n päällekkäisyys, ylitykset (alue 1 m, viiva 5 m, piste),
+      itseleikkaava osa-alue, moniosainen aluevaraus jaettuna; 5 mm:n kontrollit
+    tulos: >
+      HTTP 422 vain req-geom-is-valid-detail (GH-03). Rusetti korjattuna (kaksi kolmiota):
+      area-reservation-cover, päällekkäisyys kummastakin kohteesta ja kolme ylitystä; ei
+      kontrolleista. Kaavalajilla 22 sama ilman peittävyyttä.

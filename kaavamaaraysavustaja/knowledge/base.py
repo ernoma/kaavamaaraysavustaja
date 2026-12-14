@@ -37,6 +37,9 @@ class KnowledgeBase:
     # rules/hakusanat.yaml (H1): search terms of regulation types by code value and the display
     # names of their sources: {"lahteet": {source: {...}}, "koodit": {code: [{sana, lahde, ...}]}}
     search_terms: dict[str, Any] = field(default_factory=dict)
+    # ryhti/geometria.yaml (T-26, ADR-0025 4C): the geometry tolerance, how Syke applies the
+    # geometry rules by plan type and its observations (GH-01, GH-02)
+    geometry: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def load(cls, directory: Path | None = None) -> KnowledgeBase:
@@ -69,6 +72,7 @@ class KnowledgeBase:
             value_types=read_yaml(manifest["arvotyypit"]) if manifest.get("arvotyypit") else {},
             conflicts={c["tunnus"]: c for c in conflicts},
             search_terms=read_yaml(manifest["hakusanat"]) if manifest.get("hakusanat") else {},
+            geometry=read_yaml(manifest["geometria"]) if manifest.get("geometria") else {},
         )
 
     @property

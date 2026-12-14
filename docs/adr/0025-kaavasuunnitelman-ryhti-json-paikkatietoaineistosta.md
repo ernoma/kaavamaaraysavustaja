@@ -92,6 +92,32 @@ ja jonka voi tuoda Arhoon *Tuo kaavasuunnitelma* -toiminnolla ilman muutoksia Ar
 - Rajattu pois (4C/4D): topologia, karttataso, linkitetty GeoPackage, Syken havaintojen
   kohdistus kohteisiin, Arho-kirjasto, ohje, yleismääräykset ja kaavateemat (K-7).
 
+## Toteutus 4C-1 (14.12.2026, versio 0.9.0)
+
+Geometria ja topologia, ydin ja tarkistukset ([suunnitelma](../suunnitelma_kaavasuunnitelma_4c_geometria.md),
+päätökset K-1–K-10):
+
+- Toleranssi ja Syken tapa soveltaa geometriasääntöjä kaavalajeittain ovat dataa
+  (`knowledge/ryhti/geometria.yaml`, kokeet T-26 14.12.2026): Syke hyväksyy alle 1 cm:n raon,
+  päällekkäisyyden ja ylityksen; peittävyyssääntöä ei sovelleta vaiheyleiskaavaan (22). Havainnot
+  GH-01 (moniosainen aluevaraus hylätään peittävyydessä), GH-02 (tulos riippuu kohteiden
+  järjestyksestä) ja GH-03 (virheellinen geometria estää topologian tarkistuksen).
+- Säännöt R-32–R-35 (`rules_v1.yaml` versio 9, osa `geometrian_saannot`, vakavuus virhe). Laskenta
+  QGISissa (`linking/geometry.py`, GEOS): sisäpuskuri 0,45 × toleranssi, ulkopuskuri 0,9 ×
+  toleranssi. Kaikki muu ytimessä (`core/geometry.py`) ja testataan CI:ssä.
+- Vienti (`exporters/ryhti_plan.py`): peittävyyden kaavalajeissa moniosainen aluevaraus viedään
+  osittain (ensimmäinen osa pitää avaimen, muut `uuid5(avain, "osa/n")`) ja aluevaraukset niin,
+  että jokainen koskettaa jotakin aiempaa. Muissa kaavalajeissa kohteet ja järjestys ennallaan.
+- K-10: viennin korjaus (`makeValid`, Structure) ehdotetaan kohteittain; hyväksytty korjaus
+  tallentuu projektiin (`PlanSource.geometry_fixes`, muoto 8) lähdegeometrian tarkistussummalla ja
+  vanhenee, kun lähde muuttuu. Lähdetasoa ei muuteta. Komentorivi ei korjaa.
+- Syken havainnot kohdistuvat kohteeseen (`classKey`, muuten `instance` → `planObjects[n]`);
+  peittävyyshavainnolla ei ole kohdetta. Vastauksen merkistö luetaan otsakkeesta.
+- Testiaineisto `tests/data/rikottu/` (`tools/make_broken_plan.py`), odotetut virheet
+  `odotetut.yaml`, Syken tallennetut vastaukset `tests/data/syke_geometria/`
+  (`tools/record_syke_geometry.py`) ja QGIS-savutesti `tests/qgis/qgis_geometry_smoke.py`.
+  Testikaava yleiskaavana (21) antaa vain Selvitysalueen 51 ha:n aukon kuten Sykekin.
+
 ## Seuraukset
 
 - Malliin tulevat `PlanSource`, `PlanInfo` ja `PlanFeature` (muotoversio 6); vanhat

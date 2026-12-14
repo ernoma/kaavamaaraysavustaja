@@ -2,7 +2,8 @@
 
 - Tila: **hyväksytty 14.12.2026**. Käyttäjä hyväksyi suositukset K-1–K-9; K-10:ssä viejä
   korjaa kelvottoman geometrian käyttäjän hyväksynnällä, ja ohjeena on myös QGISin työkalut
-  käsin korjaamiseen (luku 3.4, luku 11). Toteutus alkaa osasta 4C-1.
+  käsin korjaamiseen (luku 3.4, luku 11). Osa 4C-1 toteutettu 14.12.2026 (versio 0.9.0, ADR-0025
+  *Toteutus 4C-1*); seuraavaksi 4C-2 (telakka).
 - Vaihe: toteutussuunnitelman vaihe 4, [kaavasuunnitelman suunnitelman](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md)
   osa **4C** (luku 10): topologiatarkistukset, karttataso, kytketty GeoPackage ja Syken
   havaintojen kohdistus kohteisiin. Hyväksymiskriteeri: tahallaan rikotun aineiston virheet

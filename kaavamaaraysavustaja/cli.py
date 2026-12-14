@@ -403,6 +403,7 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
 
 
 def cmd_kaava(args: argparse.Namespace) -> int:
+    from kaavamaaraysavustaja.core import geometry
     from kaavamaaraysavustaja.core import plan as plan_log
     from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, blocking
     from kaavamaaraysavustaja.core.workflow import file_stem
@@ -450,10 +451,14 @@ def cmd_kaava(args: argparse.Namespace) -> int:
     )
     _print(
         f"Koordinaattijärjestelmä EPSG:{info.srid} (lähdetason). Komentorivi ei muunna koordinaatteja eikä "
-        "tarkista topologiaa: koordinaattijärjestelmän vaihto (esim. 3067 Arhoa varten) sekä aluevarausten "
-        "peittävyys ja leikkaaminen tehdään QGISissa; nyt topologia jää Syken validoinnin tarkistettavaksi."
+        "tarkista geometriaa: koordinaattijärjestelmän vaihto (esim. 3067 Arhoa varten) sekä aluevarausten "
+        "peittävyys, päällekkäisyys, rajan ylitykset ja kelvollisuus (R-32–R-35) tarkistetaan QGISissa; "
+        "komentorivillä ne jäävät Syken validoinnin (--syke) tarkistettaviksi. Komentorivi ei korjaa geometrioita."
     )
-    for note in result.notes:
+    note = geometry.cover_note(kb, project)
+    if note:
+        _print(f"  {note}")
+    for note in [*result.notes, *geometry.export_objects(kb, project)[1]]:
         _print(f"  avustaja: {note}")
     s = report.summary(project)
     group_errors = [
@@ -483,7 +488,7 @@ def cmd_kaava(args: argparse.Namespace) -> int:
         _print(f"  {label}: {path}")
     failed = bool(errors or group_errors or s["tekstimuutokset"] or schema_errors)
     if args.syke:
-        failed |= _syke_plan(args, plan, info, kb)
+        failed |= _syke_plan(args, plan, project, kb)
     return EXIT_ERROR if failed else EXIT_OK
 
 
@@ -502,9 +507,13 @@ def _plan_schema_check(kb, plan) -> list[str]:
     return errors
 
 
-def _syke_plan(args: argparse.Namespace, plan: dict, info, kb) -> bool:
-    """The whole plan to Syke's validation (no filtering: geometries are real). True = failed."""
+def _syke_plan(args: argparse.Namespace, plan: dict, project, kb) -> bool:
+    """The whole plan to Syke's validation (no filtering: geometries are real), the findings
+    mapped to the layer and feature (plan 4C chapter 4). True = failed."""
+    from kaavamaaraysavustaja.core import geometry
     from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+
+    info = project.plan
 
     key = api_key()
     if not key:
@@ -519,8 +528,9 @@ def _syke_plan(args: argparse.Namespace, plan: dict, info, kb) -> bool:
     _print(
         f"Syke ({args.ymparisto}, kaavalaji {plan_type}): HTTP {result.status}, havaintoja {len(result.findings)}."
     )
-    for finding in result.findings:
-        _print(f"  {finding.rule}: {kb.ryhti_message(finding.rule) or finding.message}")
+    for issue in geometry.syke_issues(kb, project, plan, result.findings):
+        rule = f"{issue.rule_id} " if issue.rule_id.startswith("R-") else ""
+        _print(f"  {rule}({issue.target}): {issue.message} [Ryhti {', '.join(issue.ryhti)}]")
     if args.tallenna:
         args.tallenna.write_text(
             json.dumps({"http": result.status, "vastaus": result.body}, ensure_ascii=False, indent=1) + "\n",

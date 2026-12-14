@@ -1,0 +1,23 @@
+{
+ "http": 422,
+ "vastaus": {
+  "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/422",
+  "title": "One or more validation errors occurred.",
+  "status": 422,
+  "detail": "Validation failed: \r\n -- plan.planObjects[7].geometry.geometry: plan.planObjects[7].geometry.geometry Severity: Error",
+  "errors": [
+   {
+    "ruleId": "quality__req_geom_is_valid_detail",
+    "message": "Geometry is invalid: Self-intersection",
+    "localizedMessage": {
+     "fi": "Geometria ei ole kelvollinen: Self-intersection",
+     "sv": "Geometria ei ole kelvollinen: Self-intersection",
+     "en": "Geometry is invalid: Self-intersection"
+    },
+    "instance": "plan.planObjects[7].geometry.geometry"
+   }
+  ],
+  "warnings": [],
+  "traceId": "00-793cc65586b4f451639b72acdba4bca3-4ed2a1e4aeaaede0-00"
+ }
+}

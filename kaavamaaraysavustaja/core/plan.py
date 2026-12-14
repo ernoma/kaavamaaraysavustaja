@@ -1678,8 +1678,9 @@ def checks_html(lines: list[CheckLine]) -> str:
             out.append(f"<li><b>{e(line.target)}</b>: {e(line.message)}<br><small>{e(rule)}</small></li>")
         out.append("</ul>")
     out.append(
-        "<p><small>Aluevarausten peittävyyttä ja leikkaamista sekä kohteiden sijaintia kaava-alueen sisällä ei "
-        "vielä tarkisteta tässä: ne tarkistaa Syken validointi viennin yhteydessä.</small></p>"
+        "<p><small>Aluevarausten peittävyys ja päällekkäisyys, kohteiden sijainti aluerajauksen sisällä ja "
+        "geometrioiden kelvollisuus eivät kuulu näihin sääntöihin: ne tarkistaa geometriatarkistus (säännöt "
+        "R-32–R-35) ja Syken validointi viennin yhteydessä.</small></p>"
     )
     return "".join(out)
 
@@ -2228,12 +2229,17 @@ def plan_notes(project: ConversionProject) -> list[str]:
     return list(project.provenance[0].details.get("kaavan_huomautukset") or [])
 
 
-def plan_report(kb: KnowledgeBase, project: ConversionProject) -> str:
+def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None) -> str:
+    """The report; ``geometry`` (``core.geometry.GeometryCheck``) adds the geometry check when it
+    is up to date."""
+    from kaavamaaraysavustaja.core import geometry as geo
     from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine
     from kaavamaaraysavustaja.exporters import report, ryhti_plan
 
+    if geometry is not None and geo.is_stale(kb, project, geometry):
+        geometry = None
     results = PlanRuleEngine(kb).check(project)
-    return ryhti_plan.report_markdown(kb, project, results, plan_notes(project)) + report.markdown(
+    return ryhti_plan.report_markdown(kb, project, results, plan_notes(project), geometry) + report.markdown(
         project, kb
     )
 
@@ -2252,7 +2258,13 @@ def existing_plan_exports(directory: Path, stem: str) -> list[Path]:
 
 
 def export_plan(
-    kb: KnowledgeBase, project: ConversionProject, directory: Path, stem: str, *, overwrite: bool = False
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    directory: Path,
+    stem: str,
+    *,
+    overwrite: bool = False,
+    geometry=None,
 ):
     """``<kaava>.kma.json``, ``<kaava>.ryhti.json`` and ``<kaava>_raportti.md``. Existing files are
     kept unless ``overwrite``: a running number is added (``_2``). Returns a
@@ -2271,7 +2283,7 @@ def export_plan(
     plan = ryhti_plan.plan_json(kb, project)
     project.save(paths["projekti"])
     paths["ryhti"].write_text(json.dumps(plan, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    paths["markdown"].write_text(plan_report(kb, project), encoding="utf-8")
+    paths["markdown"].write_text(plan_report(kb, project, geometry), encoding="utf-8")
     return workflow.ExportResult(paths, used, requested, replaced)
 
 
@@ -2339,14 +2351,28 @@ def validation_html(validation: PlanValidation) -> str:
 
 @dataclass
 class SykePlanResult:
+    """Syke's validation of the whole plan; ``issues`` are the findings mapped to the layer and
+    feature (``core.geometry.GeometryIssue``, plan 4C chapter 4)."""
+
     status: int
-    findings: list[str]
+    issues: list
     plan_type: str
     env: str
+    cover_note: str | None = None  # Syke does not check the cover for the plan type (K-1)
+
+    @property
+    def findings(self) -> list[str]:
+        """The findings as lines of text."""
+        return [
+            f"{issue.target}: {issue.message} (Ryhdin sääntö {', '.join(issue.ryhti)})"
+            if issue.layer is not None
+            else f"{issue.message} (Ryhdin sääntö {', '.join(issue.ryhti)})"
+            for issue in self.issues
+        ]
 
     @property
     def accepted(self) -> bool:
-        return self.status == 200 and not self.findings
+        return self.status == 200 and not self.issues
 
 
 def syke_plan(
@@ -2359,22 +2385,25 @@ def syke_plan(
     info = project.plan
     if info is None or info.plan_type is None:
         raise PlanError("Muunna ensin kaava.")
+    from kaavamaaraysavustaja.core import geometry
+
     plan = ryhti_plan.plan_json(kb, project)
     plan_type = info.plan_type.uri.rsplit("/", 1)[-1]
     result = validate_plan(plan, key=key, plan_type=plan_type, area=info.municipality or "837", env=env)
-    findings = [f"{kb.ryhti_message(f.rule) or f.message} (Ryhdin sääntö {f.rule})" for f in result.findings]
-    return SykePlanResult(result.status, findings, plan_type, env)
+    issues = geometry.syke_issues(kb, project, plan, result.findings)
+    return SykePlanResult(result.status, issues, plan_type, env, geometry.cover_note(kb, project))
 
 
 def syke_plan_html(result: SykePlanResult) -> str:
     import html
 
     where = "testiympäristö" if result.env == "test" else "tuotanto"
+    note = f"<p><small>{html.escape(result.cover_note)}</small></p>" if result.cover_note else ""
     if result.accepted:
-        return f"<p>✔ <b>Syke ({where}) hyväksyi kaavan:</b> ei havaintoja (HTTP 200).</p>"
+        return f"<p>✔ <b>Syke ({where}) hyväksyi kaavan:</b> ei havaintoja (HTTP 200).</p>" + note
     head = (
         f"<p>✖ <b>Syke ({where}) ei hyväksynyt kaavaa</b> (HTTP {result.status}, havaintoja "
-        f"{len(result.findings)}).</p>"
+        f"{len(result.issues)}).</p>"
     )
     items = "".join(f"<li>{html.escape(f)}</li>" for f in result.findings)
-    return head + (f"<ul>{items}</ul>" if items else "")
+    return head + (f"<ul>{items}</ul>" if items else "") + note

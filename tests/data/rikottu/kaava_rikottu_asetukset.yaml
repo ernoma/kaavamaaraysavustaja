@@ -1,0 +1,27 @@
+# Tahallaan rikottu testikaava geometriatarkistuksia varten (ADR-0025 osa 4C). Tasot tekee
+# tools/make_broken_plan.py; odotetut virheet: odotetut.yaml. Polut ovat suhteessa tähän tiedostoon.
+versio: 1
+aluerajaus:
+  tiedosto: kaavarajaus.gpkg
+  nimikentta: kaavan_nimi
+  numerokentta: kunnan_kaava_nro
+kohdetasot:
+  - tiedosto: rikottu_aluevaraukset.gpkg
+    kohdetyyppi: aluevaraus
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: rikottu_osa_alueet.gpkg
+    kohdetyyppi: osa-alue
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: rikottu_viivat.gpkg
+    kohdetyyppi: viiva
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+  - tiedosto: rikottu_pisteet.gpkg
+    kohdetyyppi: piste
+    otsikkokentta: kaavamaarays_otsikko
+    tekstikentta: kaavamaarays_teksti
+kaava:
+  kaavalaji: "21"
+  mittakaava: 10000

@@ -28,7 +28,9 @@ from typing import Any
 # information (``plan``) and the plan objects (``features``). Older files load without them.
 # 7 (0.7.0, ADR-0025 4B): the dock's plan settings are saved with the layers (``plan_source``:
 # ``plan`` = the plan information form and the export coordinate system, ``letter_codes``).
-FORMAT_VERSION = 7
+# 8 (0.9.0, ADR-0025 4C): geometry fixes the user approved for the export (``plan_source.
+# geometry_fixes``, K-10). Older files load without them.
+FORMAT_VERSION = 8
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -451,6 +453,26 @@ class PlanSource:
     # coordinate system …) and the letter codes by folded title for groups without one (4B).
     plan: dict[str, Any] = field(default_factory=dict)
     letter_codes: dict[str, str] = field(default_factory=dict)
+    # Fixes of invalid geometries the user approved for the export (4C, K-10); the source layer
+    # is not changed.
+    geometry_fixes: list[GeometryFix] = field(default_factory=list)
+
+
+@dataclass
+class GeometryFix:
+    """An approved fix of an invalid geometry (``QgsGeometry.makeValid`` in QGIS, K-10).
+
+    Applies to the export only while the source geometry is the same (``source_sha``: sha256 of
+    the cleaned source geometry, ``core.geometry.geometry_sha``); otherwise it has expired and is
+    asked again. ``geometry`` is GeoJSON in the export coordinate system."""
+
+    key: str  # planObjectKey
+    source_sha: str
+    geometry: dict[str, Any]
+    area_before: float | None = None
+    area_after: float | None = None
+    parts_before: int = 1
+    parts_after: int = 1
 
 
 @dataclass

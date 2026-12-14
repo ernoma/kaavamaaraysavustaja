@@ -1,0 +1,68 @@
+{
+ "http": 422,
+ "vastaus": {
+  "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/422",
+  "title": "One or more validation errors occurred.",
+  "status": 422,
+  "detail": "Validation failed: \r\n -- planObjects[0].geometryData: The specified condition was not met for 'geometryData'. Severity: Error\r\n -- planObjects[1]: The specified condition was not met for ''. Severity: Error\r\n -- planObjects[2]: The specified condition was not met for ''. Severity: Error\r\n -- planObjects[8].geometryData: The specified condition was not met for 'geometryData'. Severity: Error\r\n -- planObjects[10].geometryData: The specified condition was not met for 'geometryData'. Severity: Error",
+  "errors": [
+   {
+    "ruleId": "quality__req_geom_spatialplan_spatialplanobject_prohibited_cutting",
+    "message": "Plan objects must not fall outside the geographical area of the Plan class.",
+    "localizedMessage": {
+     "fi": "Kaavakohteet eivät saa mennä Kaava-luokan aluerajauksen ulkopuolelle.",
+     "sv": "Planobjekten får inte gå utanför områdesavgränsningen för Plan-klassen.",
+     "en": "Plan objects must not fall outside the geographical area of the Plan class."
+    },
+    "instance": "planObjects[0].geometryData",
+    "classKey": "a8c33320-c3c0-58ff-bfa9-55a1e5718088"
+   },
+   {
+    "ruleId": "quality__req_geom_spatialplanobject_spatialplanregulationtype_area_reservation_prohibited_cutting",
+    "message": "Area reservations with the value mainpurposeofuse in the additional information type code list must not intersect with each other. Area reservations do not form a connected topological surface.",
+    "localizedMessage": {
+     "fi": "Lisätiedonlaji-koodiston arvolla paakayttotarkoitus olevat aluevaraukset eivät saa leikata toisiaan. Aluevaraukset eivät muodosta eheää yhtenäistä topologista pintaa.",
+     "sv": "Områdesreserveringarna med värdet huvudsakligt användningssyfte som Typ av tilläggsinformation får inte korsa varandra. Områdesreserveringarna bildar inte en enhetlig topologisk yta.",
+     "en": "Area reservations with the value mainpurposeofuse in the additional information type code list must not intersect with each other. Area reservations do not form a connected topological surface."
+    },
+    "instance": "planObjects[1]",
+    "classKey": "e47637ad-60ea-5998-b2dc-276976dee282"
+   },
+   {
+    "ruleId": "quality__req_geom_spatialplan_spatialplanobject_prohibited_cutting",
+    "message": "Plan objects must not fall outside the geographical area of the Plan class.",
+    "localizedMessage": {
+     "fi": "Kaavakohteet eivät saa mennä Kaava-luokan aluerajauksen ulkopuolelle.",
+     "sv": "Planobjekten får inte gå utanför områdesavgränsningen för Plan-klassen.",
+     "en": "Plan objects must not fall outside the geographical area of the Plan class."
+    },
+    "instance": "planObjects[10].geometryData",
+    "classKey": "772aa93d-80ef-5add-831d-48337135cf49"
+   },
+   {
+    "ruleId": "quality__req_geom_spatialplanobject_spatialplanregulationtype_area_reservation_prohibited_cutting",
+    "message": "Area reservations with the value mainpurposeofuse in the additional information type code list must not intersect with each other. Area reservations do not form a connected topological surface.",
+    "localizedMessage": {
+     "fi": "Lisätiedonlaji-koodiston arvolla paakayttotarkoitus olevat aluevaraukset eivät saa leikata toisiaan. Aluevaraukset eivät muodosta eheää yhtenäistä topologista pintaa.",
+     "sv": "Områdesreserveringarna med värdet huvudsakligt användningssyfte som Typ av tilläggsinformation får inte korsa varandra. Områdesreserveringarna bildar inte en enhetlig topologisk yta.",
+     "en": "Area reservations with the value mainpurposeofuse in the additional information type code list must not intersect with each other. Area reservations do not form a connected topological surface."
+    },
+    "instance": "planObjects[2]",
+    "classKey": "26b48232-f7fb-5fb6-bf26-7b2e18251a26"
+   },
+   {
+    "ruleId": "quality__req_geom_spatialplan_spatialplanobject_prohibited_cutting",
+    "message": "Plan objects must not fall outside the geographical area of the Plan class.",
+    "localizedMessage": {
+     "fi": "Kaavakohteet eivät saa mennä Kaava-luokan aluerajauksen ulkopuolelle.",
+     "sv": "Planobjekten får inte gå utanför områdesavgränsningen för Plan-klassen.",
+     "en": "Plan objects must not fall outside the geographical area of the Plan class."
+    },
+    "instance": "planObjects[8].geometryData",
+    "classKey": "b8521f40-519b-5890-ae7f-fff5e012ae85"
+   }
+  ],
+  "warnings": [],
+  "traceId": "00-b9355a74282d010ec8e7fa1a199e643a-4b58db3695909fff-00"
+ }
+}

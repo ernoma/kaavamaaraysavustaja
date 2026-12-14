@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-9"  # -12-9: geometriatoleranssit (T-26, Syke 14.12.2026)
+KNOWLEDGE_VERSION = "TP-2026.12-10"  # -12-10: geometrian säännöt R-32–R-35 (osa 4C-1)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -90,6 +90,8 @@ HAND_MAINTAINED = [
 ]
 SEVERITIES = ("virhe", "varoitus", "huomio", "ristiriita")
 ARHO_NOTE = "arho"  # Arho-huomio: only plan-level rules (kaavan_saannot, ADR-0025)
+# The geometry checks computed in QGIS (linking/geometry.py, ADR-0025 part 4C).
+GEOMETRY_CHECKS = ("aukot", "paallekkaisyydet", "rajan_ylitykset", "kelvollisuus")
 CONFLICT = "ristiriita"
 CONFLICT_KEYS = {"tunnus", "otsikko", "kuvaus", "saanto", "tapaus", "ryhti", "koodisto", "avustaja", "viesti"}
 PROMPT_PLACEHOLDERS = [
@@ -1037,6 +1039,18 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         for rule in [*(data.get("kaavan_saannot") or []), *(data.get("pohjien_saannot") or [])]:
             if rule.get("vakavuus") not in (*SEVERITIES, ARHO_NOTE) or not rule.get("tarkistus"):
                 fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus puuttuu")
+        geometry_ids = [rule.get("tunnus") for rule in data.get("geometrian_saannot") or []]
+        if (
+            len(geometry_ids) != len(set(geometry_ids))
+            or set(geometry_ids) & (set(ids) | set(plan_ids) | set(template_ids))
+            or None in geometry_ids
+        ):
+            fail("geometrian_saannot: tunnisteet puuttuvat tai toistuvat")
+        for rule in data.get("geometrian_saannot") or []:
+            if rule.get("vakavuus") not in SEVERITIES or rule.get("tarkistus") not in GEOMETRY_CHECKS:
+                fail(f"{rule.get('tunnus')}: vakavuus tai tarkistus ({', '.join(GEOMETRY_CHECKS)}) puuttuu")
+            if not rule.get("ryhti"):
+                fail(f"{rule.get('tunnus')}: Ryhdin säännöt (ryhti) ovat pakollisia (ADR-0024)")
         plan = data.get("kaava")
         if plan is not None and (
             not isinstance(plan, dict)
@@ -1083,6 +1097,9 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         tolerance = data.get("toleranssi_m")
         if not isinstance(tolerance, (int, float)) or tolerance <= 0:
             fail("toleranssi_m on positiivinen luku (metreinä)")
+        factor = data.get("leveyskerroin")
+        if not isinstance(factor, (int, float)) or not 0 < factor <= 1:
+            fail("leveyskerroin on luku väliltä (0, 1]")
         if not isinstance(data.get("saannot"), dict) or not data["saannot"]:
             fail("'saannot' on sanakirja Ryhdin sääntö → tiedot")
         for rule, item in data["saannot"].items():
@@ -1114,6 +1131,23 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         for model, price in (data.get("mallit") or {}).items():
             if not all(isinstance(price.get(k), (int, float)) for k in ("syote", "tuloste")):
                 fail(f"{model}: syote- ja tulostehinta puuttuu")
+
+
+def check_geometry_rules(rules: dict[str, Any], geometry: dict[str, Any], messages: bytes) -> None:
+    """The Ryhti rules of the geometry rules and of ryhti/geometria.yaml are known rule ids."""
+    import csv
+    import io
+
+    def key(rule_id: str) -> str:
+        return "".join(rule_id.split()).lower()
+
+    known = {key(row["Sääntö_ID_en"]) for row in csv.DictReader(io.StringIO(messages.decode("utf-8")))}
+    known |= {key(extra["tunnus"]) for extra in rules.get("ryhti_lisasaannot") or []}
+    used = [r for rule in rules.get("geometrian_saannot") or [] for r in rule.get("ryhti") or []]
+    used += list(geometry.get("saannot") or {})
+    unknown = sorted({r for r in used if key(r) not in known})
+    if unknown:
+        raise SystemExit(f"Tuntemattomat Ryhdin säännöt (geometria): {', '.join(unknown)}")
 
 
 # --------------------------------------------------------------------------------------
@@ -1198,6 +1232,7 @@ def build(root: Path = ROOT) -> BuildResult:
     # e) validation messages (copied as such from Arho)
     messages = (root / MESSAGES_SOURCE).read_bytes()
     sources[MESSAGES_SOURCE] = sha256_bytes(messages)
+    check_geometry_rules(hand[RULES_FILE], hand[GEOMETRY_FILE], messages)
     files[knowledge + MESSAGES_FILE] = messages
 
     # h) value types and units: Arho's configuration + the assistant's additions (ADR-0021)

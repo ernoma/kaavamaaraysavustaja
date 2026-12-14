@@ -1,7 +1,9 @@
 """The whole plan (Ryhti ``Plan``) from spatial data (ADR-0025, plan chapter 4.6).
 
 The plan boundary, one plan object per source feature (a multi-part feature stays one object,
-K-9), the regulation groups of the present conversion (:func:`ryhti_json.group_json`) and the
+K-9, except a multi-part area reservation where Syke checks the cover: one object per part, GH-01),
+the area reservations in an order in which each touches an earlier one (GH-02), approved fixes
+of invalid geometries (K-10; ``core.geometry``), the regulation groups of the present conversion (:func:`ryhti_json.group_json`) and the
 object–group relations. No general regulations and no planning themes yet (K-7). An object gets
 a name only from a name field (K-6). Coordinates are rounded to millimetres and points repeated
 after rounding are removed (Ryhti ``req-geom-secondary-coordinates-not-allowed``). The geometries
@@ -11,47 +13,24 @@ exports in the source system.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from kaavamaaraysavustaja.core.geometry import (
+    DECIMALS,
+    clean_geometry,
+    cover_note,
+    export_objects,
+    report_lines,
+)
 from kaavamaaraysavustaja.core.model import FEATURE_TYPES, ConversionProject, RuleResult
 from kaavamaaraysavustaja.core.rules.plan_checks import is_exported
 from kaavamaaraysavustaja.exporters.ryhti_json import group_json
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 
-DECIMALS = 3  # millimetres in a metric system
+if TYPE_CHECKING:
+    from kaavamaaraysavustaja.core.geometry import GeometryCheck
 
-
-def _clean_sequence(points: list[list[float]], decimals: int, closed: bool) -> list[list[float]]:
-    out: list[list[float]] = []
-    for point in points:
-        rounded = [round(float(c), decimals) for c in point[:2]]
-        if not out or out[-1] != rounded:
-            out.append(rounded)
-    if closed and out and out[0] != out[-1]:
-        out.append(list(out[0]))
-    return out
-
-
-def clean_geometry(geometry: dict[str, Any] | None, decimals: int = DECIMALS) -> dict[str, Any] | None:
-    """Round to millimetres and drop points that repeat after rounding."""
-    if geometry is None:
-        return None
-    kind, coords = geometry["type"], geometry["coordinates"]
-    if kind == "Point":
-        cleaned: Any = [round(float(c), decimals) for c in coords[:2]]
-    elif kind == "MultiPoint":
-        cleaned = [[round(float(c), decimals) for c in p[:2]] for p in coords]
-    elif kind == "LineString":
-        cleaned = _clean_sequence(coords, decimals, False)
-    elif kind == "MultiLineString":
-        cleaned = [_clean_sequence(line, decimals, False) for line in coords]
-    elif kind == "Polygon":
-        cleaned = [_clean_sequence(ring, decimals, True) for ring in coords]
-    elif kind == "MultiPolygon":
-        cleaned = [[_clean_sequence(ring, decimals, True) for ring in polygon] for polygon in coords]
-    else:
-        raise ValueError(f"Geometriatyyppiä {kind} ei viedä Ryhti-JSONiin")
-    return {"type": kind, "coordinates": cleaned}
+__all__ = ["DECIMALS", "clean_geometry", "plan_json", "report_markdown"]
 
 
 def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
@@ -76,12 +55,14 @@ def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
     for number, data in enumerate(groups, 1):  # also over a number saved in the proposal
         data["groupNumber"] = number
     objects, relations = [], []
-    for feature in project.features:
+    exported_objects, _ = export_objects(kb, project)
+    for export in exported_objects:
+        feature = export.feature
         item: dict[str, Any] = {
-            "planObjectKey": feature.key,
+            "planObjectKey": export.key,
             "lifeCycleStatus": info.lifecycle,
             "undergroundStatus": info.underground,
-            "geometry": {"srid": feature.srid, "geometry": clean_geometry(feature.geometry)},
+            "geometry": {"srid": feature.srid, "geometry": export.geometry},
         }
         if feature.name:
             item["name"] = {"fin": feature.name}
@@ -91,7 +72,7 @@ def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
         if feature.unit_id in types:
             relations.append(
                 {
-                    "planObjectKey": feature.key,
+                    "planObjectKey": export.key,
                     "planRegulationGroupKey": exported[feature.unit_id].proposal.key,
                 }
             )
@@ -124,7 +105,11 @@ SEVERITY_TEXT = {
 
 
 def report_markdown(
-    kb: KnowledgeBase, project: ConversionProject, results: list[RuleResult], notes: list[str]
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    results: list[RuleResult],
+    notes: list[str],
+    geometry: GeometryCheck | None = None,
 ) -> str:
     info = project.plan
     if info is None:
@@ -164,10 +149,21 @@ def report_markdown(
         ]
     else:
         lines.append("- Ei havaintoja.")
-    lines.append(
-        "- Topologiaa (aluevarausten peittävyys ja leikkaaminen, kohteet kaava-alueen sisällä) ei tarkistettu: "
-        "se tehdään QGISissa tai Syken validoinnissa."
-    )
+    lines.append("")
+    if geometry is not None:
+        lines += report_lines(geometry)
+    else:
+        lines += [
+            "## Geometria ja topologia",
+            "",
+            "- Geometriaa (aluevarausten peittävyys ja päällekkäisyys, kohteet aluerajauksen sisällä, kelvollisuus) "
+            "ei tarkistettu tässä viennissä: tarkista se QGISissa (Kaava-telakka) tai Syken validoinnissa.",
+        ]
+        note = cover_note(kb, project)
+        lines += [f"- {note}", ""] if note else [""]
+    _, export_notes = export_objects(kb, project)
+    notes = [*notes, *export_notes]
+    lines.pop()
     if notes:
         lines += ["", "## Avustajan muutokset ja huomautukset", ""]
         lines += [f"- {note}" for note in notes]

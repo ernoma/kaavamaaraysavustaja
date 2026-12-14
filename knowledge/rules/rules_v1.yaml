@@ -41,8 +41,11 @@
 #   RY_MaanalaisuudenLaji Maanalainen.
 # Versio 8 (14.12.2026, ADR-0026 osa 5C): pohjasääntö R-31 (kaavakohteella yksi pääkäyttötarkoituksen
 #   ryhmä; Syken testiympäristö 14.12.2026, T-35) ja sen Ryhti-tunniste ryhti_lisasaannot-osaan.
+# Versio 9 (14.12.2026, ADR-0025 osa 4C): geometrian säännöt R-32–R-35 (osa geometrian_saannot).
+#   Ne tarkistetaan QGISissa (linking/geometry.py) vietävistä geometrioista; toleranssi ja
+#   kaavalajit, joilla Syke soveltaa peittävyyssääntöä, ovat tiedostossa ryhti/geometria.yaml (T-26).
 
-versio: 8
+versio: 9
 paivitetty: 2026-12-14
 
 # Arhon kaavakohdepohjat (ADR-0026). GispoCoding/arho-qgis-plugin c7371a6 (8.12.2026, luettu
@@ -205,6 +208,65 @@ kaavan_saannot:
     ryhti: []
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: arho_not_imported_values
+    voimassa: { alkaen: 2024-06-11 }
+
+# Kaavan geometrian säännöt (ADR-0025 osa 4C, suunnitelma_kaavasuunnitelma_4c_geometria.md).
+# Tarkistetaan QGISissa vietävistä geometrioista (viennin koordinaatisto, millimetripyöristys,
+# hyväksytyt korjaukset). 'tarkistus' on QGIS-laskennan nimi (linking/geometry.py:
+# aukot, paallekkaisyydet, rajan_ylitykset, kelvollisuus). Toleranssi ja peittävyyssäännön
+# kaavalajit: ryhti/geometria.yaml. Vakavuus virhe: Syke hylkää kaavan (14.12.2026, T-26).
+geometrian_saannot:
+  - tunnus: R-32
+    otsikko: Aluevaraukset peittävät kaava-alueen
+    lahde: >
+      Ryhti req-geom-spatialplan-area-reservation-cover; Syken testiympäristö 14.12.2026 (T-26):
+      rako 10 mm hylätään kaavalajeilla 21, 23 ja 25, vaiheyleiskaavassa (22) sääntöä ei sovelleta
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-spatialplan-area-reservation-cover
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: aukot
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-33
+    otsikko: Aluevaraukset eivät ole päällekkäin
+    lahde: >
+      Ryhti req-geom-spatialplanobject-spatialplanregulationtype-area-reservation-prohibited-cutting;
+      Syken testiympäristö 14.12.2026 (T-26): päällekkäisyys 10 mm hylätään kaikilla kaavalajeilla
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-spatialplanobject-spatialplanregulationtype-area-reservation-prohibited-cutting
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: paallekkaisyydet
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-34
+    otsikko: Kaavakohde on aluerajauksen sisällä
+    lahde: >
+      Ryhti req-geom-spatialplan-spatialplanobject-prohibited-cutting; Syken testiympäristö
+      14.12.2026 (T-26): aluevaraus tai viiva 10 mm rajan yli hylätään
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-spatialplan-spatialplanobject-prohibited-cutting
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: rajan_ylitykset
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-35
+    otsikko: Geometria on kelvollinen
+    lahde: >
+      Ryhti req-geom-is-valid-detail, req-geom-self-intersection-prohibited,
+      req-geom-area-prohibited-cutting, req-geom-unity-area ja req-geom-linestring-prohibited-cutting;
+      Syken testiympäristö 14.12.2026 (T-26): itseleikkaava alue hylätään (is-valid-detail)
+    vakavuus: virhe
+    ryhti:
+      - quality/req-geom-is-valid-detail
+      - quality/req-geom-self-intersection-prohibited
+      - quality/req-geom-area-prohibited-cutting
+      - quality/req-geom-unity-area
+      - quality/req-geom-linestring-prohibited-cutting
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: kelvollisuus
     voimassa: { alkaen: 2024-06-11 }
 
 # Ryhdin sääntötunnisteet, jotka Syken validointipalvelu palauttaa mutta joita ei ole Arhon

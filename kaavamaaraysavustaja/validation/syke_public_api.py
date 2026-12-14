@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -33,6 +34,7 @@ ENV_KEY = "RYHTI_API_KEY"
 # triggers but that say nothing about the regulation groups (plan 6.11 point 3).
 PLAN_LEVEL_RULE_PREFIXES = ("lifecycle/",)
 PLAN_LEVEL_RULE_PARTS = ("spatialplan-area-reservation-cover", "geographicarea", "spatialplancase")
+OBJECT_INDEX = re.compile(r"planObjects\[(\d+)\]")
 
 
 @dataclass
@@ -41,6 +43,23 @@ class SykeFinding:
     rule: str  # normalised, e.g. quality/req-planregulationgroup-letteridentifier-not-null
     message: str
     details: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def instance(self) -> str:
+        """Where in the sent plan, e.g. ``planObjects[1].geometryData`` ("" = the whole plan)."""
+        return str(self.details.get("instance") or "")
+
+    @property
+    def class_key(self) -> str | None:
+        """The key of the object (``planObjectKey``) when Syke gives it."""
+        value = self.details.get("classKey")
+        return str(value) if value else None
+
+    @property
+    def object_index(self) -> int | None:
+        """The index into ``planObjects`` of the sent plan, from ``instance``."""
+        match = OBJECT_INDEX.search(self.instance)
+        return int(match.group(1)) if match else None
 
     @property
     def plan_level(self) -> bool:
@@ -122,6 +141,17 @@ def parse_findings(body: Any) -> list[SykeFinding]:
     return found
 
 
+def decode_body(data: bytes, charset: str | None) -> str:
+    """The response text: the declared character set, else UTF-8; Latin-1 when that fails (a
+    response decoded with the wrong set garbles the Finnish messages)."""
+    for encoding in (charset or "utf-8", "utf-8"):
+        try:
+            return data.decode(encoding)
+        except (LookupError, UnicodeDecodeError):
+            continue
+    return data.decode("latin-1")
+
+
 def validate_plan(
     plan: dict[str, Any],
     *,
@@ -146,9 +176,11 @@ def validate_plan(
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            status, text = response.status, response.read().decode("utf-8", "replace")
+            status = response.status
+            text = decode_body(response.read(), response.headers.get_content_charset())
     except urllib.error.HTTPError as error:
-        status, text = error.code, error.read().decode("utf-8", "replace")
+        status = error.code
+        text = decode_body(error.read(), error.headers.get_content_charset() if error.headers else None)
     except urllib.error.URLError as error:
         raise SykeError(f"Yhteysvirhe: {error.reason} (tarkista välityspalvelin: HTTPS_PROXY)") from error
     if status in (401, 403):
