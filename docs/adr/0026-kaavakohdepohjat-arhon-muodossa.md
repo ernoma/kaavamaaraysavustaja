@@ -34,7 +34,8 @@ tallentaa ja ladata pohjia avustajassa.
    kaavan sääntöjen R-23, R-24, R-26, R-27 ja R-29 metatiedoilla pohjaa koskevin tarkistuksin
    (pohja on yksi kaavakohde, jolla voi olla useita ryhmiä). Syken validointiin pohjista kootaan
    synteettinen kaava, jossa on yksi kohde pohjaa kohden. Kahden pääkäyttötarkoituksen ryhmän
-   sääntöä ei lisätä ennen Syken koetta (T-35).
+   sääntöä ei lisätä ennen Syken koetta (T-35). **Tulos 14.12.2026:** Syke hylkää kohteen, jolla on
+   kaksi pääkäyttötarkoituksen ryhmää; sääntö R-31 lisättiin (osa 5C).
 6. **Tuntematon koodi estää tallennuksen**, koska Arho ei lataa kirjastoa lainkaan, jos yksikin
    koodi puuttuu. Muut sääntövirheet noudattavat ryhmäkirjaston käytäntöä (K-5): pohja jätetään
    pois, ellei käyttäjä valitse toisin.
@@ -111,3 +112,50 @@ tallentaa ja ladata pohjia avustajassa.
   tuntemattoman arvon ennalleen, kun muuta kenttää muokataan, ja hylätty lomake ei muuta mitään.
 - Telakka: napit pysyvät pois käytöstä koko taustatyön ajan, tarkistus päivittyy kaavatason
   vaihtuessa, ja valintaluettelon valinnat säilyvät, kun se täytetään uudelleen.
+
+## Toteutus 5C (14.12.2026, versio 0.8.8)
+
+- **Syke-koe T-35 (Syken testiympäristö 14.12.2026, kaavalaji 21, synteettinen kaava
+  synthetic_planilla).** Toistettava ajo: `kma pohjat tarkista <kirjasto> --syke --tallenna
+  <vastaus.json>` testikirjastoilla 	ests/data/pohjat_t35_kaksi_paakayttotarkoitusta.yaml
+  (aluevarauspohja, ryhmät *C Keskustatoimintojen alue* ja *TP Työpaikkojen alue*, kummassakin
+  pääkäyttötarkoitus) ja 	ests/data/pohjat_t35_vertailu.yaml (yksi pääkäyttötarkoitus ja
+  sanallinen ryhmä). Tulos: kaksi pääkäyttötarkoitusta **HTTP 422**, yksi havainto
+  quality/req-planobject-multiple-principalintendeduse-not-allowed (*Vain yksi
+  kaavamääräysryhmä, jolla on pääkäyttötarkoitus, on sallittu kullekin kaavakohteelle*);
+  vertailu **HTTP 200** ilman havaintoja. Peruste on Ryhdin oma sääntö, eikä koodisto sano
+  toisin, joten kyse ei ole Ryhdin ja koodiston ristiriidasta (istiriidat.yaml ennallaan).
+  Arvaus …area-reservation-prohibited-cutting (suunnitelman luku 4) ei ollut oikea sääntö.
+- **Sääntö R-31** (ules_v1.yaml versio 8, pohjien_saannot; vakavuus virhe, kaikki
+  kaavatasot): pohjassa enintään yksi ryhmä, jolla on lisätieto paakayttotarkoitus
+  (	emplates.main_use_group_labels, _plan_rule_findings). Ryhdin sääntötunniste on osassa
+  yhti_lisasaannot, koska se puuttuu Arhon viestiluettelosta. 	ype_advice näyttää R-31:n
+  pohjan alla. Pohja, jossa on R-31-virhe, jää tallennuksesta pois, ellei käyttäjä valitse
+  keskeneräisiä (K-5). Kaavan viennissä (kma kaava) kohteella on aina yksi ryhmä, joten
+  sääntöä ei tarvita kaavan säännöissä. Tietopohja TP-2026.12-8.
+- **Korjaus: Syke ei lukenut kirjastosta luettujen pohjien kaavaa.** Lukija antoi määräyksille
+  ja suosituksille avaimet muotoa `<ryhmän UUID>/r1`, ja Syke hylkäsi koko sanoman
+  (`quality/req-json-deserialization-failure`: *could not be converted to System.Guid*).
+  Avaimet ovat nyt UUID:itä (rho_library._sub_key). Muunnoksesta tehdyissä pohjissa vikaa ei
+  ollut. Skeematesti ei huomannut vikaa, koska jsonschema ei tarkista ormat: uuid -muotoa;
+  uusi testi tarkistaa avaimet.
+- **Korjaus: synteettisen kaavan kohteet pysyvät kaava-alueella.** Muut kuin aluevarauskohteet
+  siirtyivät 5 m pohjaa kohden, joten testikaavan 38 pohjan kaavassa 21 kohdetta ylitti kaavan
+  rajan (`…spatialplan-spatialplanobject-prohibited-cutting`). Siirtymä kiertää nyt 12
+  paikan välillä (INNER_POSITIONS). Testikaavan pohjista jää yksi kaavatason havainto
+  (`…area-reservation-cover`), koska pohja *Selvitysalue* on aluevaraus ilman
+  pääkäyttötarkoitusta (R-26-varoitus): Ryhti ei laske sitä aluevaraukseksi. Telakka suodattaa
+  kaavatason havainnot kuten ennen. Säilön testikirjasto 	ests/data/kaavakohdepohjat.yaml
+  läpäisee Syken (HTTP 200, 14.12.2026).
+- **Sama ryhmä monessa pohjassa (suunnitelman luku 10; käyttäjä valitsi 14.12.2026).** *Lisää
+  ryhmä…* tunnistaa kirjaston ryhmät, joilla on sama kirjaintunnus ja suomenkielinen otsikko
+  mutta eri sisältö (	emplate_dock.other_versions), ja kysyy: *Kyllä* korvaa ne kaikissa
+  pohjissa samalle paikalle ja lisää ryhmän nykyiseen pohjaan
+  (eplace_group_everywhere), *Ei* lisää vain nykyiseen, *Peruuta* ei lisää. Ryhmää ei
+  edelleenkään muokata pohjassa (K-2).
+- **Arho-testi T-36 (käyttäjä 14.12.2026):** kirjasto latautui Arhoon, pohjat ja ryhmät olivat
+  oikein ja edestakainen kierros onnistui. Korjattavaa ei löytynyt. T-37: välilehteä kokeiltiin
+  yhdellä pohjalla, ja se toimi.
+- Testit: 	est_templates.py (R-31 molemmat tapaukset, UUID-avaimet, kohteet kaava-alueella),
+  	est_template_dock.py (R-31:n ohje, eri sisältöiset ryhmät ja korvaus), QGIS-savutesti
+  (kysymys esitetään, *Peruuta* ei muuta).

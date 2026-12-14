@@ -1,0 +1,30 @@
+format_version: 2
+name: T-35 vertailu
+version: 1
+description: Syke-koe T-35 (ADR-0026, osa 5C), vertailu. Aluevarauspohja, jossa on yksi pääkäyttötarkoitus ja sanallinen ryhmä. Omatekoinen.
+library_type: plan_object
+plan_objects:
+- type_of_underground: '02'
+  layer_name: Aluevaraus
+  name:
+    fin: TP Työpaikkojen alue ja kehittämisperiaate
+  regulation_groups:
+  - heading:
+      fin: Työpaikkojen alue
+    letter_code: TP
+    group_number: 1
+    category: Aluevaraukset
+    plan_regulations:
+    - regulation_code: tyopaikkojenAlue
+      additional_information:
+      - type: paakayttotarkoitus
+  - heading:
+      fin: Kehittämisperiaate
+    group_number: 2
+    plan_regulations:
+    - regulation_code: sanallinenMaarays
+      value_data_type: LocalizedText
+      text_value:
+        fin: Alueen suunnittelussa tulee ottaa huomioon virkistysyhteydet.
+      verbal_regulation_types:
+      - kehittamisperiaate

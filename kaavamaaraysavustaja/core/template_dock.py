@@ -8,7 +8,8 @@ in :mod:`core.templates` (part 5A); this module adds what the tab needs on top o
   for the check (error, warning, Ryhti–code list conflict, Arho note),
 - the sources of *Lisää ryhmä…*: the text conversion, the conversion *Kaava aineistosta* and a
   loaded group or template library; a group is copied whole into the template (Arho embeds
-  groups) and is not edited there (K-2, K-3),
+  groups) and is not edited there (K-2, K-3); a group with the same letter code and title but
+  other content elsewhere in the library can be replaced in every template (osa 5C),
 - a new template, a copy and removing one; the template's properties,
 - changing the feature type with a new check at once: the assistant never removes additional
   information itself but tells what has to change,
@@ -344,13 +345,13 @@ def _group_infos(group: TemplateGroup) -> set[str]:
 
 
 def type_advice(template: PlanObjectTemplate) -> list[str]:
-    """What has to change for the template's feature type (R-23, R-24, R-26), group by group.
-    The assistant does not remove additional information itself: a group is changed in its
-    source and added again, or replaced by another group (K-2)."""
+    """What has to change for the template's feature type (R-23, R-24, R-26) and its main use
+    groups (R-31), group by group. The assistant does not remove additional information or groups
+    itself: a group is changed in its source and added again, or replaced by another group (K-2)."""
     kind = template.feature_type
     advice = []
     for rule_id, message, _case in templates._plan_rule_findings(template):
-        if rule_id in ("R-23", "R-24", "R-26"):
+        if rule_id in ("R-23", "R-24", "R-26", "R-31"):
             advice.append(f"{message} ({rule_id})")
     fix = (
         "Ryhmää ei muokata pohjassa: muuta ryhmää lähteessään (esim. Muokkaa-välilehdellä) ja lisää se "
@@ -486,6 +487,63 @@ def add_group(template: PlanObjectTemplate, choice: GroupChoice) -> TemplateGrou
     group = copy.deepcopy(choice.group)
     template.groups.append(group)
     return group
+
+
+@dataclass
+class OtherVersions:
+    """Groups of the library with the same letter code and title as a group being added, but
+    other content: Arho embeds groups, so a change to one template does not reach the others
+    (plan chapter 10). *Lisää ryhmä…* asks whether to replace them all (osa 5C, 14.12.2026)."""
+
+    label: str
+    places: list[tuple[int, int]]  # (template index, group index) in library.templates
+    template_labels: list[str]
+
+    @property
+    def question(self) -> str:
+        names = ", ".join(self.template_labels)
+        count = _count(len(self.template_labels), "pohjassa", "pohjassa")
+        return (
+            f"Ryhmä {self.label} on kirjastossa jo {count} eri sisältöisenä: {names}.\n\n"
+            "Korvataanko se lisättävällä ryhmällä kaikissa näissä pohjissa?\n"
+            "Kyllä: korvaa kaikissa ja lisää tähän pohjaan. Ei: lisää vain tähän pohjaan. "
+            "Peruuta: älä lisää."
+        )
+
+
+def _same_group(a: GroupProposal, b: GroupProposal) -> bool:
+    """The same group by its identity (letter code and Finnish title), whatever its content."""
+    return (a.letter_code or "", a.title.get("fin", "")) == (b.letter_code or "", b.title.get("fin", ""))
+
+
+def other_versions(library: TemplateLibrary, choice: GroupChoice) -> OtherVersions | None:
+    """The groups of the library like ``choice`` by letter code and title but with other content
+    (as Arho writes it); None when there are none."""
+    proposal = choice.group.proposal
+    content = arho_yaml.template_group_dict(proposal)
+    places = [
+        (t_index, g_index)
+        for t_index, template in enumerate(library.templates)
+        for g_index, group in enumerate(template.groups)
+        if _same_group(group.proposal, proposal) and arho_yaml.template_group_dict(group.proposal) != content
+    ]
+    if not places:
+        return None
+    labels = list(dict.fromkeys(library.templates[t].label for t, _ in places))
+    return OtherVersions(choice.label, places, labels)
+
+
+def replace_group_everywhere(
+    library: TemplateLibrary, template: PlanObjectTemplate, choice: GroupChoice, other: OtherVersions
+) -> int:
+    """*Kyllä*: every other version is replaced by a copy of the chosen group in its place, and
+    the group is added to ``template`` unless it replaced one there. Returns the replaced count."""
+    for t_index, g_index in other.places:
+        library.templates[t_index].groups[g_index] = copy.deepcopy(choice.group)
+    content = arho_yaml.template_group_dict(choice.group.proposal)
+    if not any(arho_yaml.template_group_dict(g.proposal) == content for g in template.groups):
+        add_group(template, choice)
+    return len(other.places)
 
 
 def remove_group(template: PlanObjectTemplate, number: int) -> TemplateGroup:

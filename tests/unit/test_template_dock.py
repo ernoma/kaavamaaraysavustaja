@@ -202,6 +202,57 @@ def test_type_change_tells_what_to_change_and_removes_nothing(kb, library):
     assert template_dock.type_advice(area) == []
 
 
+def _changed_tp(library):
+    """The group TP of the test library with other content (one regulation less)."""
+    group = copy.deepcopy(library.templates[0].groups[0])
+    group.raw = group.snapshot = None
+    group.proposal.regulations = group.proposal.regulations[:1]
+    return template_dock.GroupChoice(group.label, "Tekstimuunnos: testi", group)
+
+
+def test_other_versions_of_a_group_are_found(kb, library):
+    """Plan chapter 10: the same group (letter code, title) embedded with other content."""
+    copied = template_dock.copy_template(library, 0)
+    choice = _changed_tp(library)
+    other = template_dock.other_versions(library, choice)
+    assert other.places == [(0, 0), (copied, 0)]
+    assert other.template_labels == [library.templates[0].label, library.templates[copied].label]
+    assert "eri sisältöisenä" in other.question and "Kyllä: korvaa kaikissa" in other.question
+    same = template_dock.GroupChoice("TP", "Avoin kirjasto", library.templates[0].groups[0])
+    assert template_dock.other_versions(library, same) is None  # the same content is no question
+
+
+def test_replace_group_everywhere(kb, library):
+    copied = template_dock.copy_template(library, 0)
+    point = library.templates[2]
+    choice = _changed_tp(library)
+    other = template_dock.other_versions(library, choice)
+    assert template_dock.replace_group_everywhere(library, point, choice, other) == 2
+    for index in (0, copied):
+        groups = library.templates[index].groups
+        assert len(groups) == 2 and len(groups[0].proposal.regulations) == 1  # in its place
+        assert groups[0] is not choice.group
+    assert [g.label for g in point.groups] == ["tv Tuulivoimala", "TP Työpaikkojen alue"]  # added here
+    assert library.templates[0].changed
+    # Replacing in the template itself does not add the group twice
+    again = _changed_tp(library)
+    again.group.proposal.regulations = []
+    other = template_dock.other_versions(library, again)
+    template_dock.replace_group_everywhere(library, library.templates[0], again, other)
+    assert len(library.templates[0].groups) == 2
+
+
+def test_second_main_use_group_is_advised_against(kb, root):
+    """R-31 (T-35): adding a second main use group tells what to do; nothing is removed."""
+    library = templates.load_library(kb, root / "tests/data/pohjat_t35_kaksi_paakayttotarkoitusta.yaml")
+    (two,) = library.templates
+    advice = template_dock.type_advice(two)
+    assert len(advice) == 1 and "(R-31)" in advice[0] and "vain yksi" in advice[0]
+    assert len(two.groups) == 2
+    template_dock.remove_group(two, 1)
+    assert template_dock.type_advice(two) == []
+
+
 # --------------------------------------------------------------------------------------
 # Groups and their sources
 

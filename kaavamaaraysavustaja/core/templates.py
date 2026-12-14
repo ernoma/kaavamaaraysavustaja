@@ -12,7 +12,7 @@ which is their only storage: the conversion project does not change.
   named by letter code and title (K-7, K-8).
 - Checks (:func:`check_library`): the group rules as in a conversion, and for each template the
   plan-level rules R-23, R-24, R-26 and R-29 as for one plan object with several groups, plus the
-  template rule R-30 (``rules_v1.yaml``, ``pohjien_saannot``). A code missing from the knowledge
+  template rules R-30 and R-31 (``rules_v1.yaml``, ``pohjien_saannot``). A code missing from the knowledge
   base blocks saving always, because Arho then refuses the whole library.
 - Syke: :func:`synthetic_plan` makes a synthetic plan with one object per template.
 
@@ -44,6 +44,7 @@ from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 UNDERGROUND = "RY_MaanalaisuudenLaji"
 TEMPLATE_MODE = "laadinta"  # the source-text rule R-19 needs the source unit; templates keep text as read
 ERROR = "virhe"
+INNER_POSITIONS = 12  # synthetic plan: offsets 0–55 m keep a 100 m square or a 120 m line inside 200 m
 
 
 class TemplateError(ValueError):
@@ -488,6 +489,14 @@ def _infos(template: PlanObjectTemplate) -> set[str]:
     return {i for g in template.groups for r in g.proposal.regulations for i in info_values(r)}
 
 
+def main_use_group_labels(template: PlanObjectTemplate) -> list[str]:
+    """The groups of a template with the additional information main use (R-31: Ryhti allows
+    one per plan object, Syke 14.12.2026)."""
+    return [
+        g.label for g in template.groups if any(MAIN_USE in info_values(r) for r in g.proposal.regulations)
+    ]
+
+
 def _plan_rule_findings(template: PlanObjectTemplate) -> Iterator[tuple[str, str, str]]:
     """(rule id, message, case) of the plan-level rules for one template."""
     kinds = {MAIN_USE, SUB_AREA} & _infos(template)
@@ -524,6 +533,15 @@ def _plan_rule_findings(template: PlanObjectTemplate) -> Iterator[tuple[str, str
             "Pohja on osa-alue, mutta sen ryhmässä on pääkäyttötarkoitus: kohde olisi aluevaraus, joka leikkaa "
             "muita aluevarauksia. Vaihda lisätiedoksi osa-alue tai kohdetyypiksi aluevaraus.",
             "osa_alue_paakayttotarkoituksella",
+        )
+    main_use_groups = main_use_group_labels(template)
+    if len(main_use_groups) > 1:
+        yield (
+            "R-31",
+            f"Pohjassa on {len(main_use_groups)} ryhmää, joilla on pääkäyttötarkoitus "
+            f"({', '.join(main_use_groups)}): kaavakohteella voi olla vain yksi. Jätä pohjaan yksi niistä "
+            "tai tee kustakin oma pohja.",
+            "",
         )
     for group in template.groups:
         proposal = group.proposal
@@ -661,15 +679,19 @@ def synthetic_plan(
     lifecycle = rj.DEFAULT_LIFECYCLE
     groups: dict[str, GroupProposal] = {}
     objects, relations = [], []
-    reservations = 0
+    reservations = inner = 0
     for index, template in enumerate(templates):
         if template.feature_type == "aluevaraus":
             geometry = rj._square(rj.ORIGIN[0] + rj.SIZE * reservations, rj.ORIGIN[1], rj.SIZE)
             reservations += 1
         else:
+            # Inside the first square: the offset cycles, or objects after about 35 templates
+            # would cross the plan boundary (Syke 14.12.2026, ...spatialplanobject-prohibited-cutting).
             geometry = rj._inner_geometry(
-                {"osa-alue": "alue"}.get(template.feature_type, template.feature_type), index
+                {"osa-alue": "alue"}.get(template.feature_type, template.feature_type),
+                inner % INNER_POSITIONS,
             )
+            inner += 1
         key = str(uuid.uuid5(namespace, f"pohja/{index}"))
         underground = template.underground or default_underground(kb)
         objects.append(

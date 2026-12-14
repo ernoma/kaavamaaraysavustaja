@@ -1,6 +1,7 @@
 """Plan object templates (kaavakohdepohjat) in Arho's format (ADR-0026, plan chapter 8)."""
 
 import copy
+import uuid
 
 import pytest
 import yaml
@@ -12,6 +13,8 @@ from kaavamaaraysavustaja.core.ingest import parse
 from kaavamaaraysavustaja.exporters import arho_yaml
 
 LIBRARY = "tests/data/kaavakohdepohjat.yaml"
+T35_TWO = "tests/data/pohjat_t35_kaksi_paakayttotarkoitusta.yaml"  # Syke-koe T-35
+T35_COMPARISON = "tests/data/pohjat_t35_vertailu.yaml"
 VERBAL = "Alueen   suunnittelussa  tulee\nottaa huomioon virkistysyhteydet – merkki merkiltä."
 
 
@@ -225,6 +228,26 @@ def test_unknown_code_blocks_saving_always(kb, root, tmp_path):
     assert result.left_out[0][0] is library.templates[1]
 
 
+def test_two_main_use_groups_in_one_template_is_an_error(kb, root):
+    """T-35 (Syke 14.12.2026): Ryhti rejects a plan object with two main use groups (R-31)."""
+    library = templates.load_library(kb, root / T35_TWO)
+    (check,) = templates.check_library(kb, library)
+    found = [r for r in check.results if r.rule_id == "R-31"]
+    assert [(r.severity, r.ryhti_rules) for r in found] == [
+        ("virhe", ["quality/req-planobject-multiple-principalintendeduse-not-allowed"])
+    ]
+    assert "C Keskustatoimintojen alue, TP Työpaikkojen alue" in found[0].message
+    assert not check.savable() and check.savable(include_incomplete=True)
+    assert kb.ryhti_message("quality/req-planobject-multiple-principalintendeduse-not-allowed")
+
+
+def test_one_main_use_group_and_a_verbal_group_pass(kb, root):
+    """T-35 comparison (Syke 14.12.2026: HTTP 200): no R-31, and no rule errors."""
+    for path in (T35_COMPARISON, LIBRARY):
+        checks = templates.check_library(kb, templates.load_library(kb, root / path))
+        assert not [r for c in checks for r in c.results if r.rule_id == "R-31" or r.severity == "virhe"]
+
+
 def test_duplicate_template_is_an_arho_note(kb, library):
     library.templates.append(copy.deepcopy(library.templates[1]))
     library.templates[-1].raw = None
@@ -247,6 +270,36 @@ def test_synthetic_plan_passes_the_schema(kb, library):
     assert {o["undergroundStatus"].rsplit("/", 1)[-1] for o in data["planObjects"]} == {"02"}
     first = data["planObjects"][0]["planObjectKey"]
     assert sum(r["planObjectKey"] == first for r in data["planRegulationGroupRelations"]) == 2
+
+
+def test_synthetic_plan_objects_stay_inside_the_plan(kb, library):
+    """Syke 14.12.2026: with 38 templates, objects after about 35 crossed the plan boundary."""
+    point = library.templates[1]
+    data = templates.synthetic_plan(kb, [library.templates[0]] + [point] * 40)
+    (ring,) = data["geographicalArea"]["geometry"]["coordinates"]
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+    for item in data["planObjects"]:
+        geometry = item["geometry"]["geometry"]
+        coords = geometry["coordinates"]
+        points = coords[0] if geometry["type"] == "Polygon" else [coords]
+        assert all(min(xs) <= x <= max(xs) and min(ys) <= y <= max(ys) for x, y in points)
+
+
+def test_synthetic_plan_keys_are_uuids(kb, library):
+    """Ryhti reads every key as a GUID: Syke refused ``<group key>/r1`` (14.12.2026, T-35)."""
+    data = templates.synthetic_plan(kb, library.templates)
+    keys = [
+        item[name]
+        for group in data["planRegulationGroups"]
+        for name, items in (
+            ("planRegulationKey", group.get("planRegulations") or []),
+            ("planRecommendationKey", group.get("planRecommendations") or []),
+        )
+        for item in items
+    ] + [g["planRegulationGroupKey"] for g in data["planRegulationGroups"]]
+    assert len(keys) == 8  # 4 regulations, 1 recommendation, 3 groups
+    for key in keys:
+        uuid.UUID(key)
 
 
 def test_cli_tee_and_tarkista(kb, root, tmp_path, capsys):

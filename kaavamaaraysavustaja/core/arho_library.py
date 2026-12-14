@@ -210,6 +210,12 @@ def regulation_from(
     )
 
 
+def _sub_key(seed: str, part: str) -> str:
+    """A regulation or recommendation key: a UUID like the group key, because Ryhti reads the
+    keys as GUIDs (Syke refused ``<group key>/r1`` on 14.12.2026, T-35)."""
+    return str(uuid.uuid5(NAMESPACE, f"{seed}/{part}"))
+
+
 def group_from(kb: KnowledgeBase, data: Any, seed: str, where: str) -> ReadGroup:
     """``RegulationGroup.from_template_dict`` as :class:`GroupProposal` (kind ``kaavakohde``)."""
     problems: list[str] = []
@@ -221,13 +227,17 @@ def group_from(kb: KnowledgeBase, data: Any, seed: str, where: str) -> ReadGroup
     label = " ".join(x for x in (raw.get("letter_code"), title.get("fin")) if x) or where
     regulations = [
         regulation_from(
-            kb, item if isinstance(item, dict) else {}, f"{key}/r{n}", problems, f"{label}, määräys {n}"
+            kb,
+            item if isinstance(item, dict) else {},
+            _sub_key(seed, f"r{n}"),
+            problems,
+            f"{label}, määräys {n}",
         )
         for n, item in enumerate(raw.get("plan_regulations") or [], 1)
     ]
     recommendations = [
         Recommendation(
-            f"{key}/s{n}", localized((item or {}).get("value") if isinstance(item, dict) else item)
+            _sub_key(seed, f"s{n}"), localized((item or {}).get("value") if isinstance(item, dict) else item)
         )
         for n, item in enumerate(raw.get("plan_propositions") or [], 1)
     ]

@@ -39,9 +39,11 @@
 # Versio 7 (13.12.2026, ADR-0026): kaavakohdepohjat. Uudet osat arho (kohdetasot, maanalaisuuden
 #   oletus) ja pohjien_saannot (R-30). Korjaus: kaava.oletukset.maanalaisuus on 02 (Maanpäällinen); 01 on koodistossa
 #   RY_MaanalaisuudenLaji Maanalainen.
+# Versio 8 (14.12.2026, ADR-0026 osa 5C): pohjasääntö R-31 (kaavakohteella yksi pääkäyttötarkoituksen
+#   ryhmä; Syken testiympäristö 14.12.2026, T-35) ja sen Ryhti-tunniste ryhti_lisasaannot-osaan.
 
-versio: 7
-paivitetty: 2026-12-13
+versio: 8
+paivitetty: 2026-12-14
 
 # Arhon kaavakohdepohjat (ADR-0026). GispoCoding/arho-qgis-plugin c7371a6 (8.12.2026, luettu
 # 13.12.2026): kohdetasojen nimet project/layers/plan_layers.py (PointLayer, LineLayer,
@@ -65,6 +67,19 @@ pohjien_saannot:
     ryhti: []
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: duplicate_templates
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-31
+    otsikko: Kaavakohteella enintään yksi pääkäyttötarkoituksen ryhmä
+    lahde: >
+      Ryhti req-planobject-multiple-principalintendeduse-not-allowed. Syken testiympäristö 14.12.2026
+      (T-35, tests/data/pohjat_t35_*.yaml): aluevaraus, jolla kaksi ryhmää ja kummassakin
+      pääkäyttötarkoitus, HTTP 422; vertailu (yksi pääkäyttötarkoitus ja sanallinen ryhmä) HTTP 200.
+    vakavuus: virhe
+    ryhti:
+      - quality/req-planobject-multiple-principalintendeduse-not-allowed
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: single_main_use_group
     voimassa: { alkaen: 2024-06-11 }
 
 # Kaavasuunnitelman vienti (ADR-0025). Koodit ovat URI-tunnuksia; kaavalaji luetaan koodistosta
@@ -199,6 +214,9 @@ ryhti_lisasaannot:
   - tunnus: quality/req-codevalue-is-not-valid
     viesti: Koodiarvo ei ole voimassa.
     lahde: "Syken testiympäristö 30.11.2026: poistunut koodi muuArkeologinenKohde, HTTP 422"
+  - tunnus: quality/req-planobject-multiple-principalintendeduse-not-allowed
+    viesti: Vain yksi kaavamääräysryhmä, jolla on pääkäyttötarkoitus, on sallittu kullekin kaavakohteelle.
+    lahde: "Syken testiympäristö 14.12.2026: kaavakohteella kaksi pääkäyttötarkoituksen ryhmää, HTTP 422 (T-35, R-31)"
 
 # Lisätiedon lajien arvot. Arvotyyppi, yksikkö ja koodisto tulevat Arhon asetuksista
 # (lahtoaineistot/arho/additional_information.yaml, ADR-0021). Tietopohjan rakentaja yhdistää ne

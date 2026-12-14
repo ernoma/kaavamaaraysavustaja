@@ -641,13 +641,25 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
   kokonaisena, kuten Arho tekee. Ryhmää ei muokata pohjassa: muuta sitä lähteessään (esim.
   *Muokkaa*-välilehdellä) ja lisää uudelleen, tai poista ryhmä (**Poista ryhmä**) ja lisää toinen.
   ↑ ja ↓ vaihtavat järjestystä.
+- **Sama ryhmä monessa pohjassa** (versio 0.8.8): Arho kopioi ryhmän jokaiseen pohjaan, joten
+  muutos yhteen pohjaan ei näy muissa. Kun lisäät ryhmän, jolla on sama kirjaintunnus ja otsikko
+  kuin kirjaston jonkin pohjan ryhmällä mutta eri sisältö (esim. muutettu *Muokkaa*-välilehdellä),
+  avustaja kertoo pohjat ja kysyy: **Kyllä** korvaa vanhan ryhmän kaikissa näissä pohjissa samalle
+  paikalle ja lisää ryhmän tähän pohjaan, **Ei** lisää sen vain tähän pohjaan, **Peruuta** ei lisää.
+- **Vain yksi pääkäyttötarkoitus** (versio 0.8.8): pohjassa saa olla vain yksi ryhmä, jolla on
+  pääkäyttötarkoitus. Ryhti hylkää kohteen, jolla on kaksi (Syken testiympäristö 14.12.2026,
+  sääntö R-31). Yhdistelmäpohjaan (esim. aluevaraus ja suojelumääräys) lisätään siksi yksi
+  aluevarausryhmä ja muita ryhmiä ilman pääkäyttötarkoitusta. Pohjan alla kerrotaan, mitkä ryhmät
+  ovat ristiriidassa.
 - **Tarkistus**-rivi kertoo pohjan tilan; **Näytä** näyttää tuloksen selkokielellä.
 - **Tallenna** kirjoittaa kirjaston tiedostoonsa; ensimmäisellä kerralla kysytään nimi, ja
   nuolesta on **Tallenna nimellä…**. Olemassa olevaa tiedostoa ei korvata kysymättä. Tuntematon
   koodi tai kohdetaso estää pohjan tallennuksen aina. Pohja, jossa on Ryhdin sääntövirheitä, jää
   pois tiedostosta, ellei rastia **Myös keskeneräiset**; pois jätetty pohja jää telakkaan.
 - **Tarkista Sykellä** lähettää pohjat yhtenä synteettisenä kaavana Syken testiympäristön
-  validointiin (avain: *Avaimet…*).
+  validointiin (avain: *Avaimet…*). Versiota 0.8.8 vanhemmissa Syke hylkäsi kirjastosta luettujen
+  pohjien kaavan JSON-virheenä (määräysten tunnisteet eivät olleet UUID-muotoisia), ja yli 35
+  pohjan kaavassa osa kohteista meni kaava-alueen ulkopuolelle; molemmat on korjattu.
 - Keskeneräinen kirjasto säilyy kuten kaavan muunnos (luku 9): muutokset tallentuvat
   palautustiedostoon `kaavakohdepohjat.pohjapalautus.json` profiilin kansioon
   `kaavamaaraysavustaja\palautus\`, QGISin sulkeminen kysyy *Tallenna… / Älä tallenna /
@@ -669,7 +681,8 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
   jääneen ryhmän syyn. Olemassa olevaa tiedostoa ei korvata ilman `--korvaa`.
 - `tarkista` lukee Arhon tai avustajan kirjaston ja tarkistaa jokaisen pohjan: ryhmien säännöt
   sekä pohjaa koskevat säännöt (pohjassa on ryhmä, R-23; aluemaisella pohjalla pääkäyttötarkoitus
-  tai osa-alue, viivalla ja pisteellä ei, R-24; aluevarauksella pääkäyttötarkoitus, R-26) ja
+  tai osa-alue, viivalla ja pisteellä ei, R-24; aluevarauksella pääkäyttötarkoitus, R-26;
+  enintään yksi pääkäyttötarkoituksen ryhmä, R-31) ja
   Arho-huomiot (R-29, sama pohja kahdesti R-30). `--syke` validoi pohjat Syken testiympäristössä
   synteettisenä kaavana, jossa on yksi kohde pohjaa kohden.
 - **Tuntematon koodi estää tallennuksen aina**, koska Arho ei lataa kirjastoa lainkaan, jos

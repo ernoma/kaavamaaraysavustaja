@@ -626,17 +626,37 @@ class TemplatesPage(QWidget):
         if not chosen:
             return
         choices = self.group_choices()  # the dialog may have read another library
-        problems, added = [], 0
+        problems, added, replaced = [], 0, 0
         for index in chosen:
-            if 0 <= index < len(choices):
-                try:
-                    template_dock.add_group(template, choices[index])
+            if not 0 <= index < len(choices):
+                continue
+            choice = choices[index]
+            other = template_dock.other_versions(self.library, choice)
+            answer = self.ask_replace(other.question) if other is not None else "tama"
+            try:
+                if answer == "kaikki":
+                    replaced += template_dock.replace_group_everywhere(self.library, template, choice, other)
                     added += 1
-                except template_dock.DockError as error:
-                    problems.append(str(error))
-        if added:
+                elif answer == "tama":
+                    template_dock.add_group(template, choice)
+                    added += 1
+            except template_dock.DockError as error:
+                problems.append(str(error))
+        if added or replaced:
             self.changed()
-        self._say(f"Pohjaan lisätty {added} ryhmää." + (" " + " ".join(problems) if problems else ""))
+        text = f"Pohjaan lisätty {added} ryhmää."
+        if replaced:
+            text += f" Eri sisältöinen ryhmä korvattu {replaced} kohdassa kirjastossa."
+        self._say(text + (" " + " ".join(problems) if problems else ""))
+
+    def ask_replace(self, text: str) -> str | None:
+        """Kyllä → ``kaikki`` (replace in every template), Ei → ``tama`` (this template only),
+        Peruuta → None. The smoke test replaces this."""
+        buttons = (
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
+        )
+        answer = QMessageBox.question(self, "Kaavamääräysavustaja", text, buttons)
+        return {QMessageBox.StandardButton.Yes: "kaikki", QMessageBox.StandardButton.No: "tama"}.get(answer)
 
     def choose_groups(self, choices: list[template_dock.GroupChoice]) -> list[int]:
         """The dialog of *Lisää ryhmä…* (the smoke test replaces it)."""

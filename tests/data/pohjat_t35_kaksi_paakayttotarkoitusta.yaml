@@ -1,0 +1,29 @@
+format_version: 2
+name: T-35 kaksi pääkäyttötarkoitusta
+version: 1
+description: Syke-koe T-35 (ADR-0026, osa 5C). Aluevarauspohja, jossa on kaksi ryhmää ja kummassakin oma pääkäyttötarkoitus. Omatekoinen.
+library_type: plan_object
+plan_objects:
+- type_of_underground: '02'
+  layer_name: Aluevaraus
+  name:
+    fin: C+TP Keskustatoimintojen ja työpaikkojen alue
+  regulation_groups:
+  - heading:
+      fin: Keskustatoimintojen alue
+    letter_code: C
+    group_number: 1
+    category: Aluevaraukset
+    plan_regulations:
+    - regulation_code: keskustatoimintojenAlue
+      additional_information:
+      - type: paakayttotarkoitus
+  - heading:
+      fin: Työpaikkojen alue
+    letter_code: TP
+    group_number: 2
+    category: Aluevaraukset
+    plan_regulations:
+    - regulation_code: tyopaikkojenAlue
+      additional_information:
+      - type: paakayttotarkoitus

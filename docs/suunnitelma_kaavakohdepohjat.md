@@ -124,7 +124,7 @@ vaiheen 1 `synthetic_plan`, joka on läpäissyt Syken validoinnin), ja ajaa nyky
 | Ryhmäkohtaiset säännöt R-01… (sama kuin nyt muunnoksessa) | Ryhti, koodistot | kuten nyt |
 | Pohjassa on vähintään yksi ryhmä (R-23) | `req-spatialplanobject-spatialplanregulationgroup-not-empty` | virhe |
 | Kohdetyypin vaatimukset: aluemaisen pohjan ryhmissä pääkäyttötarkoitus tai osa-alue, viivalla ja pisteellä ei (R-24); aluevarauksella pääkäyttötarkoitus, osa-alueella ei (R-26) | kuten ADR-0025 | virhe / varoitus |
-| Aluevarauspohjassa enintään yksi pääkäyttötarkoituksen ryhmä | **todennettava Sykessä** (T-35): kaksi aluevarausta samalla kohteella lienee `…area-reservation-prohibited-cutting`-säännön vastainen, mutta peruste kirjataan vasta kokeen jälkeen | sääntö lisätään vasta kokeen tuloksen mukaan |
+| Pohjassa enintään yksi pääkäyttötarkoituksen ryhmä (R-31) | `req-planobject-multiple-principalintendeduse-not-allowed`: Syken testiympäristö 14.12.2026 (T-35) hylkäsi kohteen, jolla on kaksi pääkäyttötarkoituksen ryhmää (HTTP 422), ja hyväksyi vertailun, jossa on yksi pääkäyttötarkoitus ja sanallinen ryhmä (HTTP 200); ajo `kma pohjat tarkista tests\data\pohjat_t35_*.yaml --syke` | virhe |
 | Koodi on koodistossa ja voimassa; poistunut koodi | koodisto; tunnetut ristiriidat `ristiriidat.yaml` | virhe / `ristiriita` |
 | Värikoodi, aikaväli eivät siirry (R-29), ryhmä useammalle kohdetyypille (R-27) | Arho | `arho` |
 | Kaksi samaa pohjaa kirjastossa | Arho ohittaa saman sisällön (`data_hash`) | `arho` |
@@ -231,7 +231,7 @@ Logiikka on ytimessä, joten se testataan CI:ssä ja on käytettävissä ilman Q
   (Arhosta ei kopioida tiedostoja; Arhossa ei ole oletuskirjastoa).
 - Golden: testikaavan (`tests/data/kaava_asetukset.yaml`) pohjat tallennettuna.
 - Syke: synteettinen kaava pohjista testiympäristössä (päivä ja tulos kirjataan) ja kahden
-  pääkäyttötarkoituksen koe (T-35).
+  pääkäyttötarkoituksen koe (T-35, tehty 14.12.2026: hylätään, sääntö R-31).
 - QGIS-savutesti: välilehti avautuu, kirjasto latautuu ja tallentuu.
 - Arhon latautumistesti on käyttäjän tehtävä (T-36).
 
@@ -241,7 +241,7 @@ Logiikka on ytimessä, joten se testataan CI:ssä ja on käytettävissä ilman Q
 |---|---|---|
 | 5A | ydin ja CLI: lukija, kirjoittaja, mallit, pohjat muunnoksesta, tarkistukset, tietopohja | 0.8.0 |
 | 5B | telakan välilehti *Kaavakohdepohjat*, käyttöohjeen luku, kokeiluohje (T-37) | 0.8.6 (toteutettu 13.12.2026) |
-| 5C | Syke-kokeet (T-35) ja niiden mukainen sääntö; Arho-testin (T-36) havainnot | 0.8.x |
+| 5C | Syke-kokeet (T-35) ja niiden mukainen sääntö; Arho-testin (T-36) havainnot | 0.8.8 (toteutettu 14.12.2026: R-31; Syke-korjaukset; ryhmän korvaus kaikissa pohjissa; T-36 ilman korjattavaa) |
 
 Osa 5A ei muuta käyttöliittymää, joten se ei häiritse avoimia kokeiluja T-30–T-33.
 
@@ -251,8 +251,8 @@ Osa 5A ei muuta käyttöliittymää, joten se ei häiritse avoimia kokeiluja T-3
 |---|---|
 | Arhon muoto muuttuu (`format_version` 3) | lukija hylkää uudemman selkeästi kuten Arho; lähdecommit kirjattu; muutos tarkistetaan ennen julkaisua |
 | Yksi tuntematon koodi estää koko kirjaston latautumisen Arhossa | tallennus estetään, jos koodi puuttuu tietopohjan koodistosta; poistuneet koodit näytetään ristiriitoina |
-| Arhon koodistotaulu on eri versiota kuin avustajan tietopohja | kuvaukseen tietopohjan tunnus; Arho-testissä (T-36) tarkistetaan uusimmat koodit |
-| Ryhmä upotetaan moneen pohjaan, ja muutos yhteen ei näy muissa | sama ryhmä tunnistetaan sisällöstä, ja muutoksen yhteydessä kysytään, koskeeko se kaikkia pohjia, joissa ryhmä on |
+| Arhon koodistotaulu on eri versiota kuin avustajan tietopohja | kuvaukseen tietopohjan tunnus; Arho-testi (T-36) onnistui 14.12.2026; toistetaan, kun koodisto tai Arho päivittyy |
+| Ryhmä upotetaan moneen pohjaan, ja muutos yhteen ei näy muissa | *Lisää ryhmä…* tunnistaa saman kirjaintunnuksen ja otsikon ryhmän eri sisällöllä ja kysyy, korvataanko se kaikissa pohjissa (osa 5C, 0.8.8) |
 | Edestakaisessa kierroksessa katoaa tietoa | alkuperäinen sanakirja säilytetään; testi |
 | Arhon tallentama kirjasto sisältää käyttäjän polun (`file_path`) | avustaja ei kirjoita sitä; testiaineistoon ei tallenneta Arhon kirjoittamia tiedostoja tarkistamatta |
 

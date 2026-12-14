@@ -186,7 +186,27 @@ def run(out: Path) -> None:
     check("✖" not in page.check_label.text(), f"pohja läpäisee säännöt ({page.check_label.text()})")
     page.add_groups()
     check(len(new.groups) == 1 and "on jo pohjassa" in dock.status.text(), "samaa ryhmää ei lisätä kahdesti")
-    del page.choose_groups
+    # The same group (letter code, title) with other content: asked whether to replace it everywhere
+    import copy
+
+    tp = page.library.templates[0].groups[0]
+    other = copy.deepcopy(tp)
+    other.raw = other.snapshot = None
+    other.proposal.regulations = other.proposal.regulations[:1]
+    page.sources.append(template_dock.GroupChoice(other.label, "Savutesti: muutettu", other))
+    asked = []
+    page.ask_replace = lambda text: asked.append(text) or None  # Peruuta
+    page.choose_groups = lambda found: [n for n, c in enumerate(found) if c.source == "Savutesti: muutettu"]
+    page.add_groups()
+    check(
+        len(asked) == 1
+        and "eri sisältöisenä" in asked[0]
+        and len(new.groups) == 1
+        and len(tp.proposal.regulations) == 2,
+        "eri sisältöinen samanniminen ryhmä: kysytään korvataanko kaikissa (Peruuta ei muuta)",
+    )
+    page.sources.pop()
+    del page.choose_groups, page.ask_replace
 
     # Feature type changed: checked at once, the assistant tells what to change and removes nothing
     page.current = 0
