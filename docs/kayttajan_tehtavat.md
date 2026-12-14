@@ -193,21 +193,26 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-34 | **Päätä kaavakohdepohjien kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): sijainti telakassa, ryhmien muokkaus pohjassa, ladattujen ryhmien käsittely, tuntemattomien kenttien säilytys, virheellisten pohjien tallennus, maanalaisuuden oletus, pohjat muunnoksesta, nimeäminen, rekisteröinti Arhoon ja aloitusajankohta. | ennen osaa 5A | tehty 13.12.2026: kaikki suositukset hyväksytty ([ADR-0026](adr/0026-kaavakohdepohjat-arhon-muodossa.md)) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 11 |
 | T-35 | **Syke-koe: kaksi pääkäyttötarkoituksen ryhmää samalla aluevarauksella.** Tekoäly valmistelee synteettisen kaavan ja ajon; tarvitset Syken avaimen (`RYHTI_API_KEY`). Tulos ja päivä kirjataan, ja sen mukaan päätetään pohjasääntö. | osa 5C | avoin: voi aloittaa versiolla 0.8.0 (`kma pohjat tarkista --syke`) | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 4 |
 | T-36 | **Kaavakohdepohjakirjaston latautumistesti Arhossa**: lisää avustajan tallentama kirjasto Arhon *Hallitse kirjastoja* → *Kaavakohdepohjat* -dialogissa, piirrä kohde kustakin kohdetyypistä *Uusi kaavakohde* -telakan pohjalla ja tarkista ryhmät. Tallenna lisäksi Arhossa yksi kohde kirjastoon ja avaa kirjasto avustajassa (edestakainen kierros, `kma pohjat tarkista`). Kirjaston saa testikaavasta komennoilla `kma kaava tests\data\kaava_asetukset.yaml --ulos work\kaava` ja `kma pohjat tee work\kaava\<kaava>.kma.json --ulos work\pohjat.yaml`. | osa 5C / vaihe 6 | avoin: voi aloittaa versiolla 0.8.0 | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luvut 2 ja 8 |
-| T-37 | **Kokeile *Kaavakohdepohjat*-välilehteä** QGISissa: pohjat testikaavan muunnoksesta, yhdistelmäpohja, tallennus, uudelleenavaus ja tarkistus. Kirjaa epäselvät kohdat. | osa 5B | avoin: versio 0.8.6, ohje alla | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 5; käyttöohjeen luku 8 (*Kaavakohdepohjat*) |
+| T-37 | **Kokeile *Kaavakohdepohjat*-välilehteä** QGISissa: pohjat testikaavan muunnoksesta, yhdistelmäpohja, tallennus, uudelleenavaus ja tarkistus. Kirjaa epäselvät kohdat. | osa 5B | avoin: versio 0.8.7 (korjattu: keskeneräiset ryhmät luettelossa valitsemattomina), ohje alla | [suunnitelma_kaavakohdepohjat.md](suunnitelma_kaavakohdepohjat.md) luku 5; käyttöohjeen luku 8 (*Kaavakohdepohjat*) |
 
 ### T-37: Kaavakohdepohjat-välilehti (osa 5B)
 
 Arhoa ei tarvita. Kokeilu tehdään yleiskaavan testiaineistolla; Syke-tarkistus on valinnainen.
 
-1. Päivitä lisäosa versioon 0.8.6 (`python tools\package_plugin.py` tai säilöstä) ja käynnistä
+1. Päivitä lisäosa versioon 0.8.7 (`python tools\package_plugin.py` tai säilöstä) ja käynnistä
    QGIS uudelleen. Avaa telakka: viimeisenä on välilehti **Kaavakohdepohjat**.
 2. **Pohjat kaavan muunnoksesta**: tee kaava testiaineistosta *Kaava aineistosta* -välilehdellä
    (T-28:n kohdat 3–6 tai **Tuo asetukset…** tiedostosta `tests\data\kaava_asetukset.yaml` ja
-   muunna). Siirry *Kaavakohdepohjat*-välilehdelle ja paina **Tee pohjat muunnoksesta…**.
-   Luettelossa on pohja kutakin kohdetyyppiä ja ryhmää kohden (nimi kirjaintunnus ja otsikko);
-   ryhmät, joissa on sääntövirheitä, eivät ole valmiiksi valittuina. Valitse muutama ja paina
-   OK. Uusi kirjasto syntyy, ja pohjat näkyvät kohdetyypeittäin (Aluevaraus, Osa-alue, Viivat,
-   Pisteet) merkkeineen (✔, ✖, ⚠, ⇄, Ⓐ, ⛔; selitys vihjeessä).
+   muunna). Jätä osa kysymyksistä ratkaisematta. Siirry *Kaavakohdepohjat*-välilehdelle ja paina
+   **Tee pohjat muunnoksesta…**. Luettelossa on pohja jokaisesta kohdetyypin ja ryhmän
+   yhdistelmästä (nimi kirjaintunnus ja otsikko), myös keskeneräisistä. Keskeneräiset eivät
+   ole valmiiksi valittuina, ja syy on suluissa (esim. *1 sääntövirhe*, *ei vielä
+   kaavamääräyksiä*). Valitse muutama ja paina OK. Uusi kirjasto syntyy, ja pohjat näkyvät
+   kohdetyypeittäin (Aluevaraus, Osa-alue, Viivat, Pisteet) merkkeineen (✔, ✖, ⚠, ⇄, Ⓐ, ⛔;
+   selitys vihjeessä). Ratkaise sitten pari kysymystä (**Ratkaise kysymykset ja muokkaa
+   ryhmiä →**, *2 Ehdotus*) ja paina **Tee pohjat muunnoksesta…** uudelleen. Nyt valmiiksi
+   valittuina ovat vain uudet valmiit pohjat; kirjastossa jo olevilla lukee *sama pohja on jo
+   kirjastossa*.
 3. **Yhdistelmäpohja**: valitse aluevarauspohja ja paina **Lisää ryhmä…**. Valitse
    suojelumääräys tai muu sanallinen ryhmä (lähde näkyy rivillä) ja paina OK. Kokeile ↑ ↓ ja
    **Poista ryhmä**. Ryhmää ei voi muokata pohjassa.

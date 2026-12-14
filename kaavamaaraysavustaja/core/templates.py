@@ -182,6 +182,25 @@ def _group(kb: KnowledgeBase, data: Any, seed: str, where: str, source: str) -> 
     )
 
 
+def head_problems(kb: KnowledgeBase, template: PlanObjectTemplate) -> list[str]:
+    """An unknown object layer or underground status, from the template as it is now: fixing
+    them in the dock removes the block (they are not stored when reading)."""
+    where = template.label
+    found = []
+    if not template.feature_type:
+        found.append(
+            f"{where}: kohdetaso {template.layer_name or '(puuttuu)'} ei ole Arhon kaavakohdetaso "
+            f"({', '.join(layer_names(kb).values())})."
+        )
+    if not template.underground:
+        found.append(f"{where}: maanalaisuus (type_of_underground) puuttuu; Arho vaatii sen tallentaessaan.")
+    elif kb.code(UNDERGROUND, template.underground) is None:
+        found.append(
+            f"{where}: maanalaisuuden koodia {template.underground} ei ole koodistossa {UNDERGROUND}."
+        )
+    return found
+
+
 def template_from_dict(kb: KnowledgeBase, data: Any, seed: str) -> PlanObjectTemplate:
     raw = data if isinstance(data, dict) else {}
     by_layer = {v: k for k, v in layer_names(kb).items()}
@@ -190,17 +209,7 @@ def template_from_dict(kb: KnowledgeBase, data: Any, seed: str) -> PlanObjectTem
     problems = [] if isinstance(data, dict) else [f"{where}: pohja ei ole avain–arvo-pareja."]
     layer = str(raw.get("layer_name") or "")
     feature_type = by_layer.get(layer, "")
-    if not feature_type:
-        problems.append(
-            f"{where}: kohdetaso {layer or '(puuttuu)'} ei ole Arhon kaavakohdetaso ({', '.join(by_layer)})."
-        )
     underground = str(raw.get("type_of_underground") or "")
-    if not underground:
-        problems.append(
-            f"{where}: maanalaisuus (type_of_underground) puuttuu; Arho vaatii sen tallentaessaan."
-        )
-    elif kb.code(UNDERGROUND, underground) is None:
-        problems.append(f"{where}: maanalaisuuden koodia {underground} ei ole koodistossa {UNDERGROUND}.")
     groups = [
         _group(kb, item, f"{seed}/g{n}", f"{where}, ryhmä {n}", "kirjasto")
         for n, item in enumerate(raw.get("regulation_groups") or [], 1)
@@ -321,6 +330,25 @@ def library_data(
 # Templates from a conversion (K-7, K-8)
 
 
+def template_units(project: ConversionProject) -> list[SourceUnit]:
+    """The plan object groups of a conversion that can become templates. As the exported groups
+    (no duplicates, no rejected groups), but also a group without any regulation yet (e.g. its
+    regulation type is still a question): it is offered as incomplete, not left out unseen."""
+    return [
+        u
+        for u in project.units
+        if u.proposal is not None
+        and u.proposal.kind == "kaavakohde"
+        and u.duplicates_of is None
+        and u.proposal.status != "hylatty"
+    ]
+
+
+def is_empty(proposal: GroupProposal) -> bool:
+    """No regulation and no recommendation (Ryhti rejects such a group, R-09)."""
+    return not (proposal.regulations or proposal.recommendations)
+
+
 def _types_of(project: ConversionProject, unit: SourceUnit) -> list[str]:
     if project.features:
         found = {f.feature_type for f in project.features if f.unit_id == unit.id}
@@ -337,17 +365,19 @@ def _types_of(project: ConversionProject, unit: SourceUnit) -> list[str]:
 def templates_from_project(
     kb: KnowledgeBase, project: ConversionProject, *, include_incomplete: bool = False
 ) -> tuple[list[PlanObjectTemplate], list[str]]:
-    """(templates, notes): one template per (feature type, group) of a conversion."""
-    from kaavamaaraysavustaja.exporters.ryhti_json import exported_units
-
+    """(templates, notes): one template per (feature type, group) of a conversion. Groups with
+    rule errors or without regulations only with ``include_incomplete`` (K-5)."""
     templates, notes = [], []
-    for unit in exported_units(project):
+    for unit in template_units(project):
         proposal = unit.proposal
-        if proposal is None or proposal.kind != "kaavakohde":
-            continue
         label = group_label(proposal)
-        if proposal.results(ERROR) and not include_incomplete:
-            notes.append(f"{label}: ei pohjaa, koska ryhmässä on sääntövirheitä ({unit.id}).")
+        if not include_incomplete and (proposal.results(ERROR) or is_empty(proposal)):
+            why = (
+                "ryhmässä ei ole vielä kaavamääräyksiä"
+                if is_empty(proposal)
+                else "ryhmässä on sääntövirheitä"
+            )
+            notes.append(f"{label}: ei pohjaa, koska {why} ({unit.id}).")
             continue
         kinds = _types_of(project, unit)
         if not kinds:
@@ -439,9 +469,10 @@ def _unit_for(group: TemplateGroup) -> SourceUnit:
 
 
 def unknown_codes(kb: KnowledgeBase, template: PlanObjectTemplate) -> list[str]:
-    """What keeps Arho from loading the library: problems found when reading (the reader checks
-    every code) and, for groups from a conversion, codes missing from the knowledge base."""
-    found = list(template.problems)
+    """What keeps Arho from loading the library: an unknown layer or underground status, problems
+    found when reading (the reader checks every code) and, for groups from a conversion, codes
+    missing from the knowledge base."""
+    found = list(template.problems) + head_problems(kb, template)
     for group in template.groups:
         found += group.problems
         if group.raw is None:
@@ -513,6 +544,16 @@ def _plan_rule_findings(template: PlanObjectTemplate) -> Iterator[tuple[str, str
             )
 
 
+def content_key(template: PlanObjectTemplate) -> str:
+    """The content as Arho compares it (data_hash), not the spelling of the file (R-30)."""
+    return repr(
+        {
+            **template.head(),
+            "groups": [arho_yaml.template_group_dict(g.proposal) for g in template.groups],
+        }
+    )
+
+
 def check_library(
     kb: KnowledgeBase, library: TemplateLibrary, *, plan_level: str = "yleiskaava"
 ) -> list[TemplateCheck]:
@@ -533,13 +574,7 @@ def check_library(
             rule = rules.get(rule_id)
             if rule is not None and plan_level in rule.get("kaavatasot", [plan_level]):
                 check.results.append(_result(rule, message, f"pohja {template.label}", case))
-        # The content as Arho compares it (data_hash), not the spelling of the file.
-        same = repr(
-            {
-                **template.head(),
-                "groups": [arho_yaml.template_group_dict(g.proposal) for g in template.groups],
-            }
-        )
+        same = content_key(template)
         rule = rules.get("R-30")
         if same in seen and rule is not None:
             check.results.append(

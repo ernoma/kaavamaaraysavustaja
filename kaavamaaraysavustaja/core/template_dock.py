@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from kaavamaaraysavustaja.core import arho_library, recovery, templates
-from kaavamaaraysavustaja.core.model import FEATURE_TYPES, ConversionProject, RuleResult
+from kaavamaaraysavustaja.core.model import FEATURE_TYPES, ConversionProject, GroupProposal, RuleResult
 from kaavamaaraysavustaja.core.rules.checks import MAIN_USE, SUB_AREA, info_values
 from kaavamaaraysavustaja.core.templates import (
     PlanObjectTemplate,
@@ -314,24 +314,28 @@ def template_form(template: PlanObjectTemplate) -> TemplateForm:
 
 def set_properties(kb: KnowledgeBase, template: PlanObjectTemplate, form: TemplateForm) -> bool:
     """Name, description, feature type and underground status from the form. Other languages of
-    a read name or description are kept. Returns whether anything changed."""
+    a read name or description are kept. An empty feature type or underground status in the form
+    keeps the template's own (an unknown layer or code read from a file stays until the user
+    chooses another). Nothing changes when the form is refused. Returns whether anything changed."""
     before = (template.head(), template.feature_type)
     name = form.name.strip()
     if not name:
         raise DockError("Anna pohjalle nimi: Arho näyttää pohjat nimen mukaan.")
+    feature_type = form.feature_type or template.feature_type
+    if feature_type != template.feature_type and feature_type not in templates.layer_names(kb):
+        raise DockError(f"Tuntematon kohdetyyppi {feature_type}.")
+    underground = form.underground or template.underground
+    if underground != template.underground and kb.code(templates.UNDERGROUND, underground) is None:
+        raise DockError(f"Maanalaisuuden koodia {underground} ei ole koodistossa {templates.UNDERGROUND}.")
     template.name = {**template.name, "fin": name}
     description = form.description.strip()
     if description:
         template.description = {**template.description, "fin": description}
     else:
         template.description = {k: v for k, v in template.description.items() if k != "fin"}
-    if form.feature_type != template.feature_type:
-        templates.set_feature_type(kb, template, form.feature_type)
-    if kb.code(templates.UNDERGROUND, form.underground) is None:
-        raise DockError(
-            f"Maanalaisuuden koodia {form.underground} ei ole koodistossa {templates.UNDERGROUND}."
-        )
-    template.underground = form.underground
+    if feature_type != template.feature_type:
+        templates.set_feature_type(kb, template, feature_type)
+    template.underground = underground
     return (template.head(), template.feature_type) != before
 
 
@@ -390,28 +394,33 @@ def project_source(project: ConversionProject) -> str:
     return f"Tekstimuunnos: {project.meta.title}"
 
 
-def choices_from_project(project: ConversionProject | None) -> list[GroupChoice]:
-    """The plan object groups of a conversion (those with rule errors too, marked)."""
-    from kaavamaaraysavustaja.exporters.ryhti_json import exported_units
+EMPTY_GROUP = "ei vielä kaavamääräyksiä"
 
+
+def group_note(proposal: GroupProposal) -> str:
+    """Why a group of a conversion is incomplete: no regulations yet (e.g. the regulation type
+    is still a question) or the number of rule errors; empty when it is complete."""
+    if templates.is_empty(proposal):
+        return EMPTY_GROUP
+    errors = len(proposal.results("virhe"))
+    return _count(errors, "sääntövirhe", "sääntövirhettä") if errors else ""
+
+
+def choices_from_project(project: ConversionProject | None) -> list[GroupChoice]:
+    """The plan object groups of a conversion; incomplete ones too (rule errors, no regulations
+    yet), marked."""
     if project is None:
         return []
     source = project_source(project)
-    found = []
-    for unit in exported_units(project):
-        proposal = unit.proposal
-        if proposal is None or proposal.kind != "kaavakohde":
-            continue
-        errors = len(proposal.results("virhe"))
-        found.append(
-            GroupChoice(
-                templates.group_label(proposal),
-                source,
-                TemplateGroup(copy.deepcopy(proposal), unit.id),
-                _count(errors, "sääntövirhe", "sääntövirhettä") if errors else "",
-            )
+    return [
+        GroupChoice(
+            templates.group_label(unit.proposal),
+            source,
+            TemplateGroup(copy.deepcopy(unit.proposal), unit.id),
+            group_note(unit.proposal),
         )
-    return found
+        for unit in templates.template_units(project)
+    ]
 
 
 def choices_from_groups(groups: list[TemplateGroup], source: str) -> list[GroupChoice]:
@@ -498,20 +507,50 @@ def move_group(template: PlanObjectTemplate, number: int, step: int) -> int:
 @dataclass
 class Candidate:
     template: PlanObjectTemplate
-    checked: bool  # preselected: no rule errors in the group
-    note: str = ""
+    checked: bool  # preselected: complete and not yet in the library
+    note: str = ""  # why it is not preselected
 
 
-def candidates(kb: KnowledgeBase, project: ConversionProject) -> tuple[list[Candidate], list[str]]:
-    """One template per (feature type, group), K-7; groups with rule errors are offered
-    unchecked. Notes tell what got no template (no feature type)."""
-    made, notes = templates.templates_from_project(kb, project, include_incomplete=True)
+def _candidate_problems(check: TemplateCheck) -> list[str]:
+    """What keeps a template from a conversion from being preselected: the group has no
+    regulations yet, rule errors (the conversion's, as on the tab *2 Ehdotus*, and the template's
+    own, as the list of this tab marks them ✖) or an unknown code (⛔)."""
+    proposals = [g.proposal for g in check.template.groups]
     found = []
-    for template in made:
-        errors = sum(len(g.proposal.results("virhe")) for g in template.groups)
-        found.append(
-            Candidate(template, not errors, _count(errors, "sääntövirhe", "sääntövirhettä") if errors else "")
+    if any(templates.is_empty(p) for p in proposals):
+        found.append(EMPTY_GROUP)
+    else:
+        own = {r.rule_id for r in check.errors}
+        errors = len(check.errors) + sum(
+            1 for p in proposals for r in p.results("virhe") if r.rule_id not in own
         )
+        if errors:
+            found.append(_count(errors, "sääntövirhe", "sääntövirhettä"))
+    if check.blocking:
+        found.append("tuntematon koodi estää tallennuksen")
+    return found
+
+
+def candidates(
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    library: TemplateLibrary | None = None,
+    *,
+    plan_level: str = "yleiskaava",
+) -> tuple[list[Candidate], list[str]]:
+    """One template per (feature type, group), K-7. Every group of the conversion is offered,
+    also an incomplete one (rule errors, no regulations yet because the regulation type is still
+    a question); those and templates already in the open library are not preselected. Notes tell
+    what got no template (no feature type)."""
+    made, notes = templates.templates_from_project(kb, project, include_incomplete=True)
+    checks = templates.check_library(kb, TemplateLibrary("ehdokkaat", templates=made), plan_level=plan_level)
+    present = {templates.content_key(t) for t in (library.templates if library is not None else [])}
+    found = []
+    for check in checks:
+        problems = _candidate_problems(check)
+        if templates.content_key(check.template) in present:
+            problems.append("sama pohja on jo kirjastossa")
+        found.append(Candidate(check.template, not problems, "; ".join(problems)))
     return found, notes
 
 

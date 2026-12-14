@@ -95,3 +95,19 @@ tallentaa ja ladata pohjia avustajassa.
 - Kokeilu: tehtävä T-37. Osaan 5C jäävät Syke-koe kahdesta pääkäyttötarkoituksesta (T-35) ja
   sen mukainen sääntö, Arhon latautumistestin (T-36) havainnot sekä riskiluettelon kysymys
   ryhmän muutoksesta kaikkiin pohjiin, joissa se on (ryhmiä ei vielä muokata pohjassa).
+
+## Korjaukset (14.12.2026, versio 0.8.7)
+
+- Pohjat muunnoksesta: ryhmät valitaan viennin tapaan (`templates.template_units`: ei
+  kaksoiskappaleita eikä hylättyjä), mutta mukana ovat myös ryhmät, joilla ei vielä ole
+  kaavamääräyksiä (kaavamääräyslaji on yhä kysymys). Ennen ne jäivät luettelosta pois
+  huomaamatta, koska `exported_units` ohittaa tyhjät ryhmät. Valmiiksi valittuina ovat vain
+  valmiit pohjat. Valitsematta ovat ryhmät, joissa on muunnoksen tai pohjan tarkistuksen
+  sääntövirheitä, tyhjät ryhmät, estetyt pohjat ja kirjastossa jo olevat pohjat (sama sisältö,
+  `content_key`, kuten R-30). Syy kerrotaan rivillä. Ilman keskeneräisiä (`kma pohjat tee`)
+  huomautus kertoo, miksi pohjaa ei tehty.
+- Tuntematon kohdetaso tai maanalaisuuskoodi tarkistetaan pohjan nykytilasta (`head_problems`),
+  eikä sitä tallenneta luettaessa. Oikean arvon valinta poistaa eston. Lomake jättää
+  tuntemattoman arvon ennalleen, kun muuta kenttää muokataan, ja hylätty lomake ei muuta mitään.
+- Telakka: napit pysyvät pois käytöstä koko taustatyön ajan, tarkistus päivittyy kaavatason
+  vaihtuessa, ja valintaluettelon valinnat säilyvät, kun se täytetään uudelleen.

@@ -9,11 +9,13 @@ or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m
 
 The tab opens; the test library (``tests/data/kaavakohdepohjat.yaml``) loads and its templates
 are grouped by Arho's layer; a group library gives its groups to *Lisää ryhmä…*; templates are
-made from a text conversion (chosen with check boxes); a new template gets a group, its feature
-type is changed and checked again at once (nothing removed, the advice shown); the library is
-saved (incomplete templates only when chosen, an existing file not replaced without asking),
-read again and saved to its own file; closing asks, and after a forced close a new dock offers
-the recovery. No network, no API key; the recovery file goes into the output folder.
+made from a text conversion (chosen with check boxes; a template already in the library is not
+preselected again); the buttons stay disabled while a task runs; a new template gets a group,
+its feature type is changed and checked again at once (nothing removed, the advice shown); the
+library is saved (incomplete templates only when chosen, an existing file not replaced without
+asking); an unknown layer is kept until a type is chosen, which removes the block; the saved
+library is read again and saved to its own file; closing asks, and after a forced close a new
+dock offers the recovery. No network, no API key; the recovery file goes into the output folder.
 """
 
 from __future__ import annotations
@@ -125,7 +127,41 @@ def run(out: Path) -> None:
         offered and len(page.library.templates) == 3, f"yksi valittu pohja lisätty ({len(offered)} tarjottu)"
     )
     check(page.tracker.has_unsaved and "tallentamattomia" in page.heading.text(), "muutos merkitty")
+    again = []
+    page.choose_candidates = lambda found, notes: again.extend(found) or []
+    page.templates_from_conversion()
+    check(
+        len(again) == len(offered) and not again[0].checked and "jo kirjastossa" in again[0].note,
+        f"kirjastossa jo oleva pohja ei ole valmiiksi valittu ({again[0].note})",
+    )
+    check(len(page.library.templates) == 3, "mitään ei lisätty, kun mitään ei valittu")
     del page.choose_candidates
+
+    # The dialog: rows preselected as offered; filled again (another library read), the rows
+    # chosen so far stay chosen
+    from qgis.PyQt.QtCore import Qt
+
+    from kaavamaaraysavustaja.plugin.templates_page import ChoiceDialog
+
+    rows = [("a", "", True), ("b", "", False), ("c", "", False)]
+    dialog = ChoiceDialog(page, "Testi", "", rows)
+    check(dialog.chosen() == [0], "valmiiksi valitut rivit valittuina, muut valitsematta")
+    dialog.items.item(2).setCheckState(Qt.CheckState.Checked)
+    dialog.fill([*rows, ("d", "", False)])
+    check(dialog.chosen() == [0, 2], "uudelleen täytettäessä valinnat säilyvät")
+    dialog.deleteLater()
+
+    # While a task runs the buttons stay disabled, also when the list is shown again
+    page.set_busy(True)
+    page.refresh()
+    check(
+        not page.save_button.isEnabled()
+        and not page.new_button.isEnabled()
+        and not page.syke_button.isEnabled(),
+        "työn aikana napit pysyvät pois käytöstä",
+    )
+    page.set_busy(False)
+    check(page.save_button.isEnabled() and page.new_button.isEnabled(), "työn jälkeen napit käytössä")
 
     # Uusi pohja: a point with a group of the group library
     page.add_template()
@@ -190,6 +226,7 @@ def run(out: Path) -> None:
     expected = sum(1 for c in page.checks if c.savable())
     target = out / "tallennus" / "omat_pohjat.yaml"
     target.parent.mkdir(parents=True, exist_ok=True)
+    target.unlink(missing_ok=True)  # an earlier run into the same folder
     page.ask_save_path = lambda: str(target.with_suffix(""))
     check(page.save_as() and target.is_file(), "Tallenna nimellä… kirjoittaa kirjaston (.yaml lisätään)")
     saved = templates.load_library(dock.kb, target)
@@ -217,9 +254,37 @@ def run(out: Path) -> None:
     )
     del page.ask_save_path, page.confirm_overwrite
 
+    # An unknown layer: shown empty and kept when the name is edited; choosing a type removes the block
+    odd = yaml.safe_load(library_file.read_text(encoding="utf-8"))
+    odd["plan_objects"][1]["layer_name"] = "Tuntematon"
+    odd_file = out / "kirjastot" / "tuntematon_taso.yaml"
+    odd_file.write_text(yaml.safe_dump(odd, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    page.ask_open_path = lambda: str(odd_file)
+    page.open_library_file()
+    page.current = 1
+    page.show_template()
+    point = page.template()
+    check(
+        page.type_combo.currentIndex() == -1 and "⛔" in page.check_label.text(),
+        f"tuntematon kohdetaso: ei valintaa, estää tallennuksen ({page.check_label.text()})",
+    )
+    page.name_field.setText("Tuulivoimala uusi")
+    page._form_edited()
+    check(
+        point.layer_name == "Tuntematon" and point.label == "Tuulivoimala uusi",
+        "nimen muokkaus ei vaihda tasoa",
+    )
+    page.type_combo.setCurrentIndex(page.type_combo.findData("piste"))
+    check(
+        point.layer_name == "Pisteet" and "⛔" not in page.check_label.text(),
+        f"kohdetyypin valinta poistaa eston ({page.check_label.text()})",
+    )
+    page.save_changes_answer = lambda text: "ala"  # opening the next library: do not save this one
+
     # Reopen the saved library: nothing changed, the version stays when saved again
     page.ask_open_path = lambda: str(target)
     page.open_library_file()
+    del page.save_changes_answer
     check(len(page.library.templates) == 5 and not page.tracker.has_unsaved, "tallennettu kirjasto avautuu")
     check(page.save() and templates.load_library(dock.kb, target).version == 6, "muuttumaton tallennus")
 

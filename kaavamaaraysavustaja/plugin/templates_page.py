@@ -84,6 +84,12 @@ def _combo() -> QComboBox:
     return combo
 
 
+def _placeholder(combo: QComboBox, text: str) -> None:
+    """The text shown when nothing is chosen (Qt 5.15 and later)."""
+    if hasattr(combo, "setPlaceholderText"):
+        combo.setPlaceholderText(text)
+
+
 class ChoiceDialog(QDialog):
     """A list with check boxes (*Tee pohjat muunnoksesta…*, *Lisää ryhmä…*)."""
 
@@ -116,11 +122,13 @@ class ChoiceDialog(QDialog):
         self.resize(520, 420)
 
     def fill(self, rows: list[tuple[str, str, bool]]) -> None:
+        """The rows; when filled again (another library read), the rows chosen so far stay chosen."""
+        kept = {self.items.item(n).text() for n in self.chosen()}
         self.items.clear()
         for text, tooltip, checked in rows:
             item = QListWidgetItem(text)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+            item.setCheckState(Qt.CheckState.Checked if checked or text in kept else Qt.CheckState.Unchecked)
             item.setToolTip(tooltip)
             self.items.addItem(item)
 
@@ -144,6 +152,7 @@ class TemplatesPage(QWidget):
         self.sources: list[template_dock.GroupChoice] = []  # groups of loaded libraries
         self.current: int | None = None  # index of the template shown
         self.buttons: list[QWidget] = []
+        self.busy = False
         self._filling = False
         self.tracker = recovery.ChangeTracker()
         self.recovery_written: Path | None = None
@@ -306,10 +315,10 @@ class TemplatesPage(QWidget):
         return (level.currentData() if level is not None else None) or "yleiskaava"
 
     def set_busy(self, busy: bool) -> None:
-        for button in self.buttons:
-            button.setEnabled(not busy)
-        if not busy:
-            self._update_buttons()
+        """While a task runs (a conversion, Syke) the buttons stay disabled, also when the form is
+        edited meanwhile (``_update_buttons`` would enable them)."""
+        self.busy = busy
+        self._update_buttons()
 
     def template(self):
         if self.library is None or self.current is None or self.current >= len(self.library.templates):
@@ -401,9 +410,13 @@ class TemplatesPage(QWidget):
                 self.template_box.setTitle(f"Pohja: {template.label}")
                 self.name_field.setText(form.name)
                 self.description_field.setText(form.description)
-                self.type_combo.setCurrentIndex(max(0, self.type_combo.findData(form.feature_type)))
-                self.underground_combo.setCurrentIndex(
-                    max(0, self.underground_combo.findData(form.underground))
+                # An unknown layer or code read from a file shows empty (-1) and stays as it is until
+                # the user chooses another: editing the name must not change it unseen.
+                self.type_combo.setCurrentIndex(self.type_combo.findData(form.feature_type))
+                self.underground_combo.setCurrentIndex(self.underground_combo.findData(form.underground))
+                _placeholder(self.type_combo, f"{template.layer_name or '(puuttuu)'}: valitse kohdetyyppi")
+                _placeholder(
+                    self.underground_combo, f"{form.underground or '(puuttuu)'}: valitse maanalaisuus"
                 )
                 for n, group in enumerate(template.groups, 1):
                     item = QListWidgetItem(f"{n}. {group.label}")
@@ -425,6 +438,13 @@ class TemplatesPage(QWidget):
         self._update_buttons()
 
     def _update_buttons(self) -> None:
+        if self.busy:
+            for button in self.buttons:
+                button.setEnabled(False)
+            self.save_as_action.setEnabled(False)
+            return
+        for button in self.buttons:  # those not handled below (Avaa, Uusi kirjasto, Tee pohjat…)
+            button.setEnabled(True)
         has_library = self.library is not None
         has_template = self.template() is not None
         for button in (self.save_button, self.new_button, self.syke_button):
@@ -564,8 +584,8 @@ class TemplatesPage(QWidget):
         form = template_dock.TemplateForm(
             self.name_field.text(),
             self.description_field.text(),
-            self.type_combo.currentData(),
-            self.underground_combo.currentData(),
+            self.type_combo.currentData() or "",  # nothing chosen: the template keeps its own
+            self.underground_combo.currentData() or "",
         )
         before = template.feature_type
         try:
@@ -667,7 +687,7 @@ class TemplatesPage(QWidget):
         if project is None:
             self._say("Muunna ensin määräykset (1 Syöte tai Kaava aineistosta).", warning=True)
             return
-        found, notes = template_dock.candidates(self.kb, project)
+        found, notes = template_dock.candidates(self.kb, project, self.library, plan_level=self.plan_level())
         if not found:
             self._say("Muunnoksesta ei saa pohjia. " + " ".join(notes), warning=True)
             return
@@ -704,9 +724,12 @@ class TemplatesPage(QWidget):
             )
             for c in found
         ]
+        incomplete = sum(1 for c in found if not c.checked)
         intro = (
-            "Pohja kutakin kohdetyyppiä ja ryhmää kohden; nimi on kirjaintunnus ja otsikko. Ryhmät, joissa on "
-            "sääntövirheitä, eivät ole valmiiksi valittuina."
+            "Pohja kutakin kohdetyyppiä ja ryhmää kohden; nimi on kirjaintunnus ja otsikko. Valmiiksi valittuina "
+            "ovat valmiit pohjat, joita ei vielä ole kirjastossa. Keskeneräiset (sääntövirheitä tai ei vielä "
+            "kaavamääräyksiä) ja kirjastossa jo olevat ovat luettelossa valitsemattomina; syy on suluissa."
+            + (f" Valitsemattomia {incomplete}/{len(found)}." if incomplete else "")
             + (f" Ei pohjaa: {' '.join(notes)}" if notes else "")
         )
         dialog = ChoiceDialog(self, "Tee pohjat muunnoksesta", intro, rows)

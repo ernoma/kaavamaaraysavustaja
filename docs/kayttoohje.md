@@ -625,11 +625,17 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
   **Poista** muokkaavat luetteloa.
 - **Tee pohjat muunnoksesta…** tekee nykyisestä muunnoksesta (tekstimuunnos tai *Kaava
   aineistosta*) pohjan kutakin kohdetyyppiä ja ryhmää kohden, ja valitset rasteilla, mitkä
-  lisätään. Nimi on kirjaintunnus ja otsikko. Ryhmät, joissa on sääntövirheitä, eivät ole
-  valmiiksi valittuina. Ilman avointa kirjastoa syntyy uusi.
+  lisätään. Nimi on kirjaintunnus ja otsikko. Luettelossa ovat kaikki ryhmät (versiosta 0.8.7).
+  Keskeneräiset eivät ole valmiiksi valittuina: ryhmät, joissa on sääntövirheitä, ja ryhmät,
+  joilla ei vielä ole kaavamääräyksiä (kaavamääräyslaji ratkaisematta). Kirjastossa jo olevat
+  pohjat eivät myöskään ole valittuina. Syy näkyy rivillä suluissa. Kun ratkaiset kysymyksiä
+  *2 Ehdotus* -välilehdellä ja teet pohjat uudelleen, valmiiksi valittuina ovat vain uudet
+  valmiit pohjat. Ilman avointa kirjastoa syntyy uusi.
 - **Pohja**: nimi, kuvaus, kohdetyyppi ja maanalaisuus (oletus *02 Maanpäällinen*). Kohdetyypin
   vaihto tarkistaa pohjan heti uudelleen, ja pohjan alla kerrotaan, mitä pitää muuttaa (esim.
-  pisteellä ei saa olla pääkäyttötarkoitusta). Avustaja ei poista lisätietoja itse.
+  pisteellä ei saa olla pääkäyttötarkoitusta). Avustaja ei poista lisätietoja itse. Jos
+  kirjastossa on tuntematon kohdetaso tai maanalaisuuskoodi (⛔), kenttä on tyhjä ja arvo säilyy
+  nimeä muokattaessa. Kun valitset oikean arvon, tallennuksen esto poistuu.
 - **Ryhmät**: **Lisää ryhmä…** näyttää ryhmät lähteineen: nykyinen muunnos, avattu kirjasto ja
   luetut ryhmä- tai pohjakirjastot (dialogin *Avaa kirjasto…*). Ryhmä kopioidaan pohjaan
   kokonaisena, kuten Arho tekee. Ryhmää ei muokata pohjassa: muuta sitä lähteessään (esim.
@@ -658,8 +664,9 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
 
 - `tee` tekee muunnoksesta (tekstimuunnos tai *Kaava aineistosta* / `kma kaava`) pohjan kutakin
   kohdetyyppiä ja ryhmää kohden. Nimi on kirjaintunnus ja otsikko (esim. *TP Työpaikkojen
-  alue*), maanalaisuus *maanpäällinen*. Ryhmät, joissa on sääntövirheitä, jäävät pois, ellei
-  anneta `--myos-keskeneraiset`. Olemassa olevaa tiedostoa ei korvata ilman `--korvaa`.
+  alue*), maanalaisuus *maanpäällinen*. Ryhmät, joissa on sääntövirheitä tai joilla ei vielä ole
+  kaavamääräyksiä, jäävät pois, ellei anneta `--myos-keskeneraiset`. Tuloste kertoo kunkin pois
+  jääneen ryhmän syyn. Olemassa olevaa tiedostoa ei korvata ilman `--korvaa`.
 - `tarkista` lukee Arhon tai avustajan kirjaston ja tarkistaa jokaisen pohjan: ryhmien säännöt
   sekä pohjaa koskevat säännöt (pohjassa on ryhmä, R-23; aluemaisella pohjalla pääkäyttötarkoitus
   tai osa-alue, viivalla ja pisteellä ei, R-24; aluevarauksella pääkäyttötarkoitus, R-26) ja

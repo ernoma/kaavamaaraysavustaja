@@ -518,6 +518,8 @@ class AvustajaDock(QDockWidget):
         from kaavamaaraysavustaja.plugin.templates_page import TemplatesPage  # ADR-0026, 5B
 
         self.templates_page = TemplatesPage(self)
+        # The checks depend on the plan level (code memberships): check again when it changes.
+        self.level.currentIndexChanged.connect(lambda _=0: self.templates_page.refresh())
         self.tabs.addTab(self.templates_page, "Kaavakohdepohjat")
         self.tabs.setTabToolTip(
             4,

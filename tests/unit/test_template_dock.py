@@ -20,6 +20,17 @@ def plan_project(kb, root):
     return plan.build(kb, settings, plan.read_sources(settings)).project
 
 
+@pytest.fixture(scope="module")
+def incomplete_plan(kb, root):
+    """The test plan without decisions and letter codes, as before the questions are answered:
+    groups with a main use lack the letter code (R-11), and groups whose regulation type is still
+    a question have no regulations yet (R-09)."""
+    settings = plan.load_settings(root / "tests/data/kaava_asetukset.yaml")
+    settings.decisions = []
+    settings.letter_codes = {}
+    return plan.build(kb, settings, plan.read_sources(settings)).project
+
+
 @pytest.fixture
 def library(kb, root):
     return templates.load_library(kb, root / LIBRARY)
@@ -92,6 +103,41 @@ def test_unknown_layer_is_its_own_section(kb, root, tmp_path):
     data["plan_objects"][1]["layer_name"] = "Tuntematon"
     library = templates.load_library(kb, write(tmp_path / "pohjat.yaml", data))
     assert [h for h, _ in section_rows(kb, library)] == ["Aluevaraus", template_dock.UNKNOWN_TYPE]
+
+
+def test_fixing_an_unknown_layer_or_underground_code_removes_the_block(kb, root, tmp_path):
+    data = yaml.safe_load((root / LIBRARY).read_text(encoding="utf-8"))
+    data["plan_objects"][0]["type_of_underground"] = "99"
+    data["plan_objects"][1]["layer_name"] = "Tuntematon"
+    library = templates.load_library(kb, write(tmp_path / "pohjat.yaml", data))
+    assert all(c.blocking for c in templates.check_library(kb, library))
+    area, point = library.templates
+
+    # The form shows nothing for an unknown value: editing the name keeps the layer and the code
+    form = template_dock.template_form(point)
+    assert form.feature_type == ""
+    form.name = "Tuulivoimala uusi"
+    template_dock.set_properties(kb, point, form)
+    assert (point.layer_name, point.feature_type) == ("Tuntematon", "")
+    form = template_dock.template_form(area)
+    form.name = "TP uusi nimi"
+    assert template_dock.set_properties(kb, area, form)  # not refused because of the code
+    assert area.underground == "99"
+
+    # Choosing a type and a code removes the block (it is not stored when reading)
+    form = template_dock.template_form(point)
+    form.feature_type = "piste"
+    template_dock.set_properties(kb, point, form)
+    form = template_dock.template_form(area)
+    form.underground = "02"
+    template_dock.set_properties(kb, area, form)
+    assert not any(c.blocking for c in templates.check_library(kb, library))
+
+    # A refused form changes nothing
+    before = copy.deepcopy(area.head())
+    with pytest.raises(template_dock.DockError):
+        template_dock.set_properties(kb, area, template_dock.TemplateForm("Toinen", "x", "piste", "98"))
+    assert area.head() == before and area.feature_type == "aluevaraus"
 
 
 # --------------------------------------------------------------------------------------
@@ -228,6 +274,49 @@ def test_candidates_with_rule_errors_are_unchecked(kb, text_project):
         errors = any(g.proposal.results("virhe") for g in candidate.template.groups)
         assert candidate.checked == (not errors)
         assert ("sääntövirh" in candidate.note) == errors
+
+
+def test_incomplete_groups_are_offered_unchecked(kb, incomplete_plan):
+    """Groups with rule errors and groups without regulations yet (the regulation type is still a
+    question) are in the list, not preselected; the note tells why."""
+    units = templates.template_units(incomplete_plan)
+    empty = {u.id for u in units if templates.is_empty(u.proposal)}
+    errors = {u.id for u in units if u.proposal.results("virhe") and u.id not in empty}
+    assert empty and errors  # the test plan has both kinds
+
+    found, notes = template_dock.candidates(kb, incomplete_plan)
+    assert len(found) == len(units) == 38 and notes == []  # one template per group, none left out
+    for candidate in found:
+        unit_id = candidate.template.groups[0].source
+        if unit_id in empty:
+            assert candidate.note == template_dock.EMPTY_GROUP
+        elif unit_id in errors:
+            assert "sääntövirhe" in candidate.note
+        assert candidate.checked == (not candidate.note)
+    assert sum(c.checked for c in found) == len(found) - len(empty) - len(errors)
+
+    # Lisää ryhmä… offers them too, marked
+    choices = template_dock.choices_from_project(incomplete_plan)
+    assert len(choices) == len(units)
+    assert {c.group.source for c in choices if c.note == template_dock.EMPTY_GROUP} == empty
+
+    # Without include_incomplete (kma pohjat tee) a note tells why each got no template
+    made, notes = templates.templates_from_project(kb, incomplete_plan)
+    assert len(made) == len(found) - len(empty) - len(errors)
+    assert sum("ei ole vielä kaavamääräyksiä" in n for n in notes) == len(empty)
+    assert sum("sääntövirheitä" in n for n in notes) == len(errors)
+
+
+def test_templates_already_in_the_library_are_not_preselected(kb, plan_project):
+    found, _ = template_dock.candidates(kb, plan_project)
+    library = templates.new_library("Uusi")
+    template_dock.add_candidates(library, [c for c in found if c.template.feature_type == "piste"])
+    again, _ = template_dock.candidates(kb, plan_project, library)
+    assert len(again) == len(found)
+    for candidate in again:
+        present = candidate.template.feature_type == "piste"
+        assert candidate.checked == (not present)
+        assert ("jo kirjastossa" in candidate.note) == present
 
 
 # --------------------------------------------------------------------------------------
