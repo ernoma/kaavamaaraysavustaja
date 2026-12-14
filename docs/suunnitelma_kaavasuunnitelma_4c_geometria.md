@@ -1,7 +1,8 @@
 # Suunnitelma: kaavasuunnitelman osa 4C, geometria ja topologia
 
-- Tila: **luonnos 14.12.2026**, odottaa käyttäjän vastauksia kysymyksiin K-1–K-10 (luku 11) ja
-  hyväksyntää. Koodia ei ole tehty.
+- Tila: **hyväksytty 14.12.2026**. Käyttäjä hyväksyi suositukset K-1–K-9; K-10:ssä viejä
+  korjaa kelvottoman geometrian käyttäjän hyväksynnällä, ja ohjeena on myös QGISin työkalut
+  käsin korjaamiseen (luku 3.4, luku 11). Toteutus alkaa osasta 4C-1.
 - Vaihe: toteutussuunnitelman vaihe 4, [kaavasuunnitelman suunnitelman](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md)
   osa **4C** (luku 10): topologiatarkistukset, karttataso, kytketty GeoPackage ja Syken
   havaintojen kohdistus kohteisiin. Hyväksymiskriteeri: tahallaan rikotun aineiston virheet
@@ -105,8 +106,7 @@ kaavan.
 | R-32 | Aluevaraukset peittävät kaava-alueen: aukot (aluerajaus − pääkäyttötarkoituksen aluevarausten yhdiste). Viesti kertoo, jos aukossa on aluevaraustason kohde ilman pääkäyttötarkoitusta (R-26), kuten testikaavan *Selvitysalue*. | `req-geom-spatialplan-area-reservation-cover` | `geometria.yaml`: 21, 23, 25 (ja 24 oletuksena, K-1) | virhe |
 | R-33 | Aluevaraukset (pääkäyttötarkoitus) eivät ole päällekkäin; pari kerrallaan | `…area-reservation-prohibited-cutting` (ja 21:ssä myös cover) | kaikki | virhe |
 | R-34 | Kaavakohde (alue, viiva, piste) ei ulotu aluerajauksen ulkopuolelle | `req-geom-spatialplan-spatialplanobject-prohibited-cutting` | kaikki | virhe |
-| R-35 | Kelvollinen geometria: itseleikkaus, reiän tai renkaan leikkaus, reikä ulkorenkaan ulkopuolella, sisäosa ei yhtenäinen, liian vähän pisteitä viennin pyöristyksen jälkeen | `req-geom-is-valid-detail`, `req-geom-self-intersection-prohibited`, `req-geom-area-prohibited-cutting`, `req-geom-unity-area`, `req-geom-linestring-prohibited-cutting` | kaikki | virhe |
-| R-36 | Moniosainen aluevaraus (GH-01), jos K-3 = b | `req-geom-spatialplan-area-reservation-cover` (Syken havainto 14.12.2026) | kuten R-32 | virhe |
+| R-35 | Kelvollinen geometria: itseleikkaus, reiän tai renkaan leikkaus, reikä ulkorenkaan ulkopuolella, sisäosa ei yhtenäinen, liian vähän pisteitä viennin pyöristyksen jälkeen. Korjattavissa viennissä käyttäjän hyväksynnällä (luku 3.4) | `req-geom-is-valid-detail`, `req-geom-self-intersection-prohibited`, `req-geom-area-prohibited-cutting`, `req-geom-unity-area`, `req-geom-linestring-prohibited-cutting` | kaikki | virhe |
 
 Kaikki tarkistetaan **vietävistä geometrioista** (viennin koordinaatisto, millimetripyöristys ja
 toistuvien pisteiden poisto tehtynä), jotta tarkistus koskee täsmälleen sitä, mitä Syke saa.
@@ -136,10 +136,38 @@ tietopohjaan (`leveyskerroin`). Kapeat alle toleranssin raot eivät näy käytt�
   ytimessä yhteisistä pisteistä (pyöristetyt koordinaatit, stdlib), ja QGIS-osa tarkentaa sen
   geometrialla (kohteet koskettavat ilman yhteistä pistettä). Järjestyksellä ei ole merkitystä
   Ryhdille eikä Arholle; avaimet pysyvät.
-- **Moniosainen aluevaraus (GH-01, K-3):** suositus on, että viejä jakaa vain peittävyyssäännön
+- **Moniosainen aluevaraus (GH-01, K-3 = a):** viejä jakaa vain peittävyyssäännön
   kaavalajeissa (21, 23, 24, 25) moniosaisen aluevarauksen osiin, joista kukin on oma kaavakohde
   samalla ryhmällä. Ensimmäinen osa pitää kohteen avaimen, ja muut saavat avaimen
   `uuid5(…, taso/fid/osa n)`. Raportti ja telakka kertovat jaosta. Lähdetasoa ei muuteta.
+  Tämä on poikkeus pääsuunnitelman päätökseen K-9, ja se poistetaan, kun Syke korjaa GH-01:n.
+
+### 3.4 Kelvottomien geometrioiden korjaus viennissä (K-10)
+
+Kelvottoman geometrian (R-35) voi korjata kahdella tavalla, ja telakka kertoo molemmat:
+
+1. **Viejä korjaa käyttäjän hyväksynnällä.** *5 Geometria* -välilehdellä R-35-rivin kohdalla
+   (ja yhteisesti kaikille) on *Korjaa viennissä…*. Avustaja laskee korjauksen QGISissa
+   (`QgsGeometry.makeValid`, menetelmä *Structure*, joka säilyttää pinta-alan; vanhemmassa
+   GEOSissa *Linework*) vietävästä geometriasta ja näyttää ennen hyväksyntää kohteittain, mitä
+   muuttuu: pinta-ala ennen ja jälkeen, osien määrä ja korjattu geometria väliaikaisella
+   karttatasolla. Tuloksesta otetaan vain kohdetyypin geometriat (aluekohteesta alueet,
+   viivasta viivat); jos korjaus muuttaa geometriatyyppiä, kadottaa osan tai muuttaa
+   pinta-alaa yli toleranssin verran (leveys × piiri), se merkitään selvästi, eikä sitä tarjota
+   oletuksena hyväksyttäväksi. Hyväksyntä tallentuu projektiin kohteen avaimella ja geometrian
+   tiivisteellä (`PlanSource.geometry_fixes`, projektin muoto 8); jos lähdegeometria muuttuu,
+   hyväksyntä raukeaa ja kysytään uudelleen. Korjaus tehdään vain vietävään geometriaan,
+   **lähdetasoa ei muuteta**. Korjattu kohde tarkistetaan uudelleen (R-32–R-35), ja raportti
+   luettelee korjatut kohteet. Jos korjaus jakaa aluevarauksen moniosaiseksi, siihen
+   sovelletaan luvun 3.3 jakoa.
+2. **Käsin QGISissa.** Viesti ja käyttöohje neuvovat QGISin työkalut: *Tarkista kelvollisuus*
+   (Processing `qgis:checkvalidity`) virheiden löytämiseen, *Korjaa geometriat*
+   (`native:fixgeometries`) uudeksi tasoksi ja *Geometrian tarkistin* (Geometry Checker)
+   lähdetason korjaamiseen kohde kohteelta; sen jälkeen *Tarkista geometriat* uudelleen.
+
+Komentorivi (`kma kaava`) ei korjaa, koska ydin ei laske geometriaa (K-7). Se käyttää
+projektiin tallennettuja korjauksia vain, jos ne on tehty QGISissa; muuten se kertoo
+kelvottomuudesta Syken havaintona.
 
 ## 4 Syken havaintojen kohdistus
 
@@ -188,6 +216,8 @@ Komentorivi (`kma kaava --syke`) tulostaa saman: *taso/fid* ja viesti.
 - **Rivin valinta** valitsee kohteen sen lähdetasolla (`select_features`) ja kohdistaa kartan
   virheen sijaintiin (aukon, päällekkäisyyden tai ylityksen osa; kelvottomuuden piste);
   kaava-alueen rivi kohdistaa virheen osaan.
+- **Korjaa viennissä…** R-35-riveillä (luku 3.4): esikatselu, muutokset kohteittain ja
+  hyväksyntä; ohjeteksti QGISin työkaluista käsin korjaamiseen.
 - **Väliaikainen karttataso** (K-9): QGIS-projektiin ryhmä *Ryhti-tarkistus* ja siihen
   muistitasot *alueet* (aukot, päällekkäisyydet, ylittävät osat), *viivat* (ylittävät viivan
   osat) ja *pisteet* (kelvottomuuden sijainnit, rajan ulkopuolella olevat pisteet), vain
@@ -223,16 +253,16 @@ taustasäikeessä.
 | Tiedosto | Muutos |
 |---|---|
 | `knowledge/ryhti/geometria.yaml` | tehty (T-26); 4C-1:ssä `leveyskerroin` |
-| `knowledge/rules/rules_v1.yaml` | versio 9: osa `geometrian_saannot` (R-32–R-35, R-36 jos K-3 = b) |
+| `knowledge/rules/rules_v1.yaml` | versio 9: osa `geometrian_saannot` (R-32–R-35) |
 | `tools/build_knowledge.py` | `geometria.yaml` tehty; uuden osan tarkistus (tunnukset uniikkeja kaikissa osissa, Ryhdin tunnisteet viestiluettelossa tai `ryhti_lisasaannot`issa) |
 | `knowledge/base.py` | `kb.geometry` |
-| `core/geometry.py` (uusi) | `GeometryIssue` (sääntö, vakavuus, taso, fid, avain, mitta, sijainti, lähde), `RawIssue` → `GeometryIssue` (vakavuus säännöstä, selkokielinen viesti), sovellettavat säännöt kaavalajin mukaan, Syken havaintojen kohdistus (luku 4), luettelon järjestys, yhteenveto, HTML ja raportin osa, naapuruus yhteisistä pisteistä ja vientijärjestys (GH-02), moniosaisen aluevarauksen jako (GH-01, K-3), tiiviste |
+| `core/geometry.py` (uusi) | `GeometryIssue` (sääntö, vakavuus, taso, fid, avain, mitta, sijainti, lähde), `RawIssue` → `GeometryIssue` (vakavuus säännöstä, selkokielinen viesti), sovellettavat säännöt kaavalajin mukaan, Syken havaintojen kohdistus (luku 4), luettelon järjestys, yhteenveto, HTML ja raportin osa, naapuruus yhteisistä pisteistä ja vientijärjestys (GH-02), moniosaisen aluevarauksen jako (GH-01, K-3), korjausten hyväksyntä ja voimassaolo tiivisteellä (K-10), tiiviste |
 | `core/plan.py` | `SykePlanResult` säilyttää havainnot rakenteisina ja kohdistettuina; `checks_html`in "ei vielä tarkisteta" -lause korvataan geometriarivillä; telakan tila (viimeisin tulos ja tiiviste) |
-| `core/model.py` | ei muotomuutosta, jos tulosta ei tallenneta projektiin (suositus: lasketaan uudelleen) |
+| `core/model.py` | `PlanSource.geometry_fixes` (hyväksytyt korjaukset: kohteen avain, lähdegeometrian tiiviste, korjattu GeoJSON), projektin muoto 8; tarkistuksen tulosta ei tallenneta (lasketaan uudelleen) |
 | `exporters/ryhti_plan.py` | vientijärjestys, jako (K-3), raportin geometriaosa (paikallinen tulos, jos annettu, muuten nykyinen lause), kaavalajin peittävyyshuomautus |
 | `validation/syke_public_api.py` | `instance`, `class_key`, `object_index`; merkistön käsittely |
-| `linking/geometry.py` (uusi, QGIS) | `run_checks(boundary, features, main_use_keys, tolerance, rules, should_stop)` → raakatulokset (`validateGeometry` GEOS-menetelmällä, `unaryUnion`, `difference`, `intersection`, `QgsSpatialIndex` parien hakuun, puskurit); `neighbours(...)` vientijärjestykseen; `issue_layers(issues, crs)` muistitasot (pääsäie); `zoom_to_issue` |
-| `plugin/plan_page.py` | välilehti *5 Geometria* (luku 5), automaattiset ajot, Syke-rivit, Vienti 6:ksi |
+| `linking/geometry.py` (uusi, QGIS) | `run_checks(boundary, features, main_use_keys, tolerance, rules, should_stop)` → raakatulokset (`validateGeometry` GEOS-menetelmällä, `unaryUnion`, `difference`, `intersection`, `QgsSpatialIndex` parien hakuun, puskurit); `neighbours(...)` vientijärjestykseen; `fix_geometry(geojson)` → korjattu GeoJSON ja muutokset (K-10); `issue_layers(issues, crs)` muistitasot (pääsäie); `zoom_to_issue` |
+| `plugin/plan_page.py` | välilehti *5 Geometria* (luku 5), automaattiset ajot, Syke-rivit, *Korjaa viennissä…* -dialogi, Vienti 6:ksi |
 | `cli.py` | `kma kaava --syke` tulostaa kohdistetut havainnot (taso/fid) ja kaavalajin peittävyyshuomautuksen; viejän järjestys ja jako koskevat myös komentoriviä; paikallista topologiaa ei (K-7) |
 | `docs/kayttoohje.md`, ADR-0025 | luku *Geometriatarkistus*; *Toteutus 4C* |
 
@@ -259,11 +289,13 @@ Uusia riippuvuuksia ei tarvita: QGIS sisältää GEOSin.
   (`tests/data/syke_geometria/*.json`, 14.12.2026: leikkaus, raja, kelvollisuus, peittävyys
   ilman instancea), kaavalajin mukainen soveltaminen (22 vs. 21), raakatuloksesta viestiksi ja
   vakavuudeksi, luettelon järjestys ja yhteenveto, vientijärjestys (GH-02: neljän kaistan
-  tapaus), moniosaisen jako ja avaimet (K-3), merkistö, rakentajan tarkistukset ja
+  tapaus), moniosaisen jako ja avaimet (K-3), korjausten hyväksynnän tallennus ja raukeaminen
+  (K-10), projektin muodon 7 → 8 lataus, merkistö, rakentajan tarkistukset ja
   `kb.geometry`.
 - **QGIS-savutesti** (`tests/qgis/qgis_plan_smoke.py` laajennettuna tai oma
   `qgis_geometry_smoke.py`): rikottu aineisto → odotetut virheet täsmälleen (ei vääriä
-  hälytyksiä 5 mm:stä), muistitasot syntyvät, rivin valinta valitsee oikean kohteen;
+  hälytyksiä 5 mm:stä), muistitasot syntyvät, rivin valinta valitsee oikean kohteen,
+  itseleikkaavan osa-alueen korjaus hyväksytään ja R-35 poistuu (lähdetaso ennallaan);
   testiaineisto kaavalajilla 22 ilman virheitä ja kaavalajilla 21 täsmälleen yksi aukko
   (*Selvitysalue*).
 - **Syke (live, `-m live`):** rikottu aineisto → Syken havainnot kohdistuvat samoihin kohteisiin
@@ -273,8 +305,8 @@ Uusia riippuvuuksia ei tarvita: QGIS sisältää GEOSin.
 
 | Osa | Sisältö | Hyväksymiskriteeri | Versio | Arvio |
 |---|---|---|---|---|
-| **4C-1 Ydin ja tarkistukset** | `geometria.yaml` (tehty), säännöt R-32–R-35(36), `core/geometry.py`, `linking/geometry.py`, Syken kohdistus, vientijärjestys ja jako, rikottu testiaineisto, yksikkötestit, `kma kaava --syke` kohteittain | rikotun aineiston odotetut virheet löytyvät QGISin Pythonilla (savutesti ilman telakkaa) ja Syken havainnot kohdistuvat komentorivillä | 0.9.0 | 3–4 pv |
-| **4C-2 Telakka** | välilehti *5 Geometria*, muistitasot, rivin valinta ja kohdistus, automaattiset ajot, Syke-rivit, Vienti-yhteenveto, raportti, käyttöohje, ADR-0025 *Toteutus 4C*, savutesti | paikkatietoasiantuntija löytää rikotun aineiston virheet ja paikantaa ne kartalla (T-45) | 0.9.1 | 3–4 pv |
+| **4C-1 Ydin ja tarkistukset** | `geometria.yaml` (tehty), säännöt R-32–R-35, `core/geometry.py`, `linking/geometry.py` (myös korjauksen laskenta), Syken kohdistus, vientijärjestys ja jako, rikottu testiaineisto, yksikkötestit, `kma kaava --syke` kohteittain | rikotun aineiston odotetut virheet löytyvät QGISin Pythonilla (savutesti ilman telakkaa) ja Syken havainnot kohdistuvat komentorivillä | 0.9.0 | 3–4 pv |
+| **4C-2 Telakka** | välilehti *5 Geometria*, muistitasot, *Korjaa viennissä…*, rivin valinta ja kohdistus, automaattiset ajot, Syke-rivit, Vienti-yhteenveto, raportti, käyttöohje, ADR-0025 *Toteutus 4C*, savutesti | paikkatietoasiantuntija löytää rikotun aineiston virheet ja paikantaa ne kartalla (T-45) | 0.9.1 | 3–4 pv |
 
 Kytketty GeoPackage siirtyy osaan 4D (K-5).
 
@@ -287,6 +319,7 @@ Kytketty GeoPackage siirtyy osaan 4D (K-5).
 | Suuri aineisto (tuhansia kohteita) hidastaa | `QgsTask`, `QgsSpatialIndex`, yhdiste kerran; keskeytys (`should_stop`) |
 | Millimetripyöristys tekee kelvottomaksi (esim. hyvin kapea piikki) | tarkistetaan pyöristetyt geometriat; virhe näkyy R-35:nä |
 | Kohdistus indeksillä menee pieleen, jos vienti ja validointi eroavat | sama `plan_json`-olio ja avainjärjestys; `classKey` ensisijainen |
+| Viejän korjaus (K-10) muuttaa geometriaa tavalla, jota käyttäjä ei odota | esikatselu ja muutokset kohteittain ennen hyväksyntää; tyyppiä tai pinta-alaa muuttavat korjaukset merkitään eikä niitä hyväksytä oletuksena; hyväksyntä raukeaa lähteen muuttuessa; lähdetaso ennallaan |
 | Moniosaisen jako (K-3) muuttaa kohdemäärää Arhossa | vain peittävyyssäännön kaavalajeissa ja kerrotaan; poistetaan, kun Syke korjaa GH-01:n |
 
 ## 11 Kysymykset käyttäjälle
@@ -303,3 +336,7 @@ Kytketty GeoPackage siirtyy osaan 4D (K-5).
 | K-8 | Osa-alue, joka ei ole minkään aluevarauksen päällä (pääsuunnitelma 4.5 kohta 5) | a) jätetään pois (ei Ryhdin perustetta); b) huomiona | **a** |
 | K-9 | Tarkistustason säilyvyys | a) väliaikaiset muistitasot, korvataan uudella ajolla; b) tallennetaan viennin mukana GeoPackageksi | **a** |
 | K-10 | Kelvottomat geometriat (R-35) | a) ei automaattista korjausta: ohjeeksi QGISin *Korjaa geometriat* tai *Geometrian tarkistin*; b) viejä korjaa (`makeValid`) käyttäjän hyväksynnällä | **a** (korjaus ei ole yksiselitteinen) |
+
+**Päätökset 14.12.2026:** käyttäjä hyväksyi suositukset K-1–K-9. **K-10: b** – viejä korjaa
+kelvottoman geometrian käyttäjän hyväksynnällä, ja käyttäjälle annetaan ohjeeksi QGISin
+työkalut, jos hän haluaa korjata käsin (luku 3.4). Koska K-3 = a, sääntöä R-36 ei tehdä.
