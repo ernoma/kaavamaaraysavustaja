@@ -1,10 +1,10 @@
 # Tietopohjan manifesti (generoitu: python tools/build_knowledge.py).
 # 'tiedostot' = knowledge/-kansion tiedostot tarkistussummineen (eheystarkistus),
 # 'lahteet' = lähdeaineistot, joista tietopohja on rakennettu.
-# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, kehotteet ja hinnasto ovat käsin
-# ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =
+# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, geometria, kehotteet ja hinnasto
+# ovat käsin ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =
 # vakiomääräysluettelo (liite 4) ehdotusten lähteenä.
-tietopohja: TP-2026.12-8
+tietopohja: TP-2026.12-9
 voimassa_alkaen: '2026-11-22'
 rakentaja: tools/build_knowledge.py
 katja:
@@ -66,6 +66,7 @@ hinnasto: llm/hinnasto.yaml
 linjaukset: org/tampere/linjaukset.yaml
 hyvaksytyt: org/tampere/hyvaksytyt.yaml
 ristiriidat: ryhti/ristiriidat.yaml
+geometria: ryhti/geometria.yaml
 lahteet:
   lahtoaineistot/arho/additional_information.yaml: b605ca5e0522eba18eebe3507acfd7e284f1f21f00ab41fd30796ea388d90349
   lahtoaineistot/arho/kaavamaaraykset.yaml: 2008a30722e9439f9a46aa48c80f764ae5c1ede5149f2f86bc22af724bc55974
@@ -87,11 +88,11 @@ tiedostot:
   codelists/RY_Kaavamaarayslaji/2025-10-07.json: b6bf880867500f0ee720270a72388b490ad5e7b886c80e09361f0da5c6db86e8
   codelists/RY_MaanalaisuudenLaji/2024-06-24.json: 0d7a6b4d6117450dc477cd29ef7f12be29523d569af444c7fcc4da8748eb5d92
   codelists/RY_Sanallisen_Kaavamaarayksen_Laji/2024-06-25.json: 5e8628e7b089c73d82a3cef76e461f1207cf7ace6b34d2023199c7b56e76a37c
-  codelists/index.json: 34d865d63f599bb0c1162e483b0dfbcbce2d282ae1f3ec8d4ae294a6bfcdc1bf
+  codelists/index.json: 83f6a13cedcb9806d881524c4f9a75038209efa0b6f06dfe6c89484153c7f208
   codelists/kaavaelinkaari/2024-02-29.json: 5578d33e9b00e3119979647561b5c0ae5282acea4590bcd5a15d60c10de4993e
   codelists/oikeusvaik_YK/2025-09-23.json: acc6aaab1db53db86f80dac9a3ec79482e70c7bfd4383eb197aca3d7698dd303
   katja/annex4_corrections.yaml: 12cd9ecc81f00c77734d6511ca7c16dc9aa24741432c91d00d94299ded954ead
-  katja/annex4_katja-ii_393-2025.yaml: 98ff81c7f9943064c6d242b68cef71a70b62cf50167992a68c372f8be831e0bb
+  katja/annex4_katja-ii_393-2025.yaml: 8f0697396506a8c0badad0bf1610efc0cea8b15919a1737560c203dbe07cd5c8
   llm/hinnasto.yaml: 7c0866c7c9098e063429bbfb7c551c75e1b6b2265d6cd735643f5d7439cf55f2
   org/tampere/hyvaksytyt.yaml: 72717b94f8bbbcdbc015ce1ff683f6f10a15bd91906f9cb3071ea8835270fe58
   org/tampere/linjaukset.yaml: 48c299b44c5fe77db945192745eb27f8d6165d26f76a295672996dca6db7d3e0
@@ -128,10 +129,11 @@ tiedostot:
   prompts/v5/konteksti.md: fbfa535c707d450e8fe7dc20b6c639b90492a756219bf88e91d111275a18b5d0
   prompts/v5/kysymystyypit.yaml: 9d87bd58be2b5bf40ba97ea5dc9fa59f984f34b59e64191783364f21c802ddd3
   prompts/v5/laadintaohje.md: cc3b57dffbb425e973874dda0afcac1b3fcecfbbebfd88e334f76caa3acec2e6
-  rules/arvotyypit.yaml: 01cbae0cde6def2392b2731f8ffc93dbcafd3a53517f8816a62a97f77b75c93d
-  rules/hakusanat.yaml: 51d2141f0773f20a091c9f6ad2543a9e70c53abb1eef10f32b705790430cca6e
+  rules/arvotyypit.yaml: dbb08a1a089b3d87a66a82a78093cc1f804a63090618abb6c3c541294297f88b
+  rules/hakusanat.yaml: d440a6bc4e1337c547c732be66fff3a419251fc561687bf5e533ac22408ab37a
   rules/rules_v1.yaml: d3e95a5172fd380fe11ac8bdee1da3127f468a0dcb79df8e9b3aef449cab843e
   rules/sanasto_v1.yaml: 3e11e739d78cfaea588f8bf98689db97943181ed61e862b5d3e52de1e2d3efa6
+  ryhti/geometria.yaml: e99adbaa5c4b871890106fb5c8493be8fdaa9278d49c97426efb7decf0b0e00f
   ryhti/ristiriidat.yaml: 8e334bc4356c7456b38ae3d79bc7b8cfe8edf22111f9af5b6f50854d16a3ce88
   ryhti/schema_2026-release-11.json: 458e4c36a60652318dc088dfa4144c6a2e0ba41333646d67efc2e6533ea70742
   ryhti/validation_messages.csv: 65a2c282ab237ef1183505776e6229a547882f297d15b0d10506d8cf8abec237

@@ -64,7 +64,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 | # | Tehtävä | Milloin | Tila | Ohje / tulos |
 |---|---|---|---|---|
 | T-09 | Toimita tai osoita voimassa olevan yleiskaavan vektoriaineisto (taso ja kenttä, jossa merkintätunnus on). Ratkaisee myös K1:n (osa-alue vai aluevaraus) päällekkäisyydellä. | vaihe 4 | tehty 6.12.2026: testiaineisto (aluerajaus ja neljä kohdetasoa) `tests/data/` (K-8) | [suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md) luku 2 |
-| T-26 | Tarvittaessa **Syken toleranssikokeet**: jos testiaineiston kaava ei läpäise Syken peittävyys- tai leikkaussääntöjä (`req-geom-spatialplan-area-reservation-cover`, `…-area-reservation-prohibited-cutting`), validoi kaava, johon on tehty pieni rako ja pieni päällekkäisyys, ja kirjaa tulos. Tarvitset Syken avaimen (`RYHTI_API_KEY`). Tekoäly valmistelee aineistot ja ajon. | vaihe 4 (4A–4C) | avoin | suunnitelma luku 3.2; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
+| T-26 | Tarvittaessa **Syken toleranssikokeet**: jos testiaineiston kaava ei läpäise Syken peittävyys- tai leikkaussääntöjä (`req-geom-spatialplan-area-reservation-cover`, `…-area-reservation-prohibited-cutting`), validoi kaava, johon on tehty pieni rako ja pieni päällekkäisyys, ja kirjaa tulos. Tarvitset Syken avaimen (`RYHTI_API_KEY`). Tekoäly valmistelee aineistot ja ajon. | vaihe 4 (4A–4C) | tehty 14.12.2026 (tekoäly ajoi kehitysavaimella Syken testiympäristössä): toleranssi noin 1 cm (9 mm hyväksytään, 10 mm hylätään) raoille, päällekkäisyyksille ja rajan ylityksille; peittävyyssääntö koskee kaavalajeja 21, 23 ja 25, ei vaiheyleiskaavaa 22; havainnot GH-01 (moniosainen aluevaraus) ja GH-02 (kohteiden järjestys). Kirjattu `knowledge/ryhti/geometria.yaml` (TP-2026.12-9). Toisto: `python tools\syke_toleranssikoe.py [--kaavalaji 21] [--koko]` | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 2 |
 | T-27 | **Arhon latautumistesti**: luo tai valitse Arhossa kaava-asia ja tuo avustajan viemä `<kaava>.ryhti.json` (koordinaattijärjestelmä 3067) *Tuo kaavasuunnitelma* -toiminnolla. Tarkista, että kohteet ovat oikeilla tasoilla (aluevaraus, osa-alue, viiva, piste) ja ryhmät oikean tyyppisiä. Tampereen Arho-ympäristö. | vaihe 4 (4D) / vaihe 6 | avoin: voi aloittaa 10.12.2026 (4B valmis, vienti 3067:ssä; tiedosto syntyy T-28:ssa) | suunnitelma luvut 7.1 ja 9; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
 | T-28 | **Kokeilu: kaava testiaineistosta QGISissa** ilman kehittäjää (ohje alla). Kirjaa, mikä vaihe oli epäselvä tai hidas, ja palauta viety `.ryhti.json`, raportti ja havainnot. | vaihe 4 (4B) | tehty 12.12.2026: kuusi havaintoa, suunnitelma [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) | ohje alla; [ADR-0025](adr/0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) |
 | T-29 | **Rakennetun ympäristön pääsanaston lisenssi**: tarkista sanastot.suomi.fi:stä sanaston *Rakennetun ympäristön pääsanasto* (`https://iri.suomi.fi/terminology/rakymp/`) käyttöehdot (esim. CC BY 4.0) ja kirjaa ne tähän. Vasta sitten sanaston JSON-LD-vienti (tallennettu 12.12.2026 kansioon `kaavamaaraysavustaja_testailua`) voidaan lisätä julkiseen säilöön hakusanojen lähteeksi. | vaihe 4 (palaute T-28, H1) | tehty 12.12.2026: Yhteentoimivuusalustan sisältöjä saa ladata omaan käyttöön ilman käyttöoikeuksien hakemista; säilöön vain hakuun tarvittavat termit lähdeviitteineen | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1 |
@@ -77,6 +77,9 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-40 | **Kokeile kaavamääräyslajin hakua (H1)** versiolla 0.8.5 (pääsanaston ja YSOn synonyymit sekä alakoodit hakutuloksissa): kaavan näkymän K5-kortissa *Valitsen kaavamääräyslajin itse* → ehdotukset otsikon perusteella; hae "loma", "RA", "työpaikka", "keskuspuisto"; Muokkaa-välilehden *Lisää kaavamääräys*. Kirjaa, löytyikö oikea koodi ja onko osuman syy ymmärrettävä. | vaihe 4 (palaute T-28, H1) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1; käyttöohje luku 7 |
 | T-41 | **YSO-kytkentä uudelleen korjatulla työkalulla (H1)**: aja `python tools\link_terms.py yso --korvaa`. Työkalu ei enää kytke yläkäsitettä alakäsitteen kautta (esim. *erityisalueet* koodille Hautausmaa), ja alakäsitteet ovat omassa kentässään `alakasitteet`. Tarkista tiedosto `lahtoaineistot/yso/koodit_yso.yaml` uudelleen. Komento `git diff lahtoaineistot/yso/koodit_yso.yaml` näyttää muutokset edelliseen tarkistettuun versioon; myös aiemmat poistosi on tehtävä uudelleen. Kerro tekoälylle, niin se merkitsee tarkistuksen ja rakentaa tietopohjan. Siihen asti käytössä on edellinen tarkistettu tiedosto. | vaihe 4 (palaute T-28, H1) | tehty 13.12.2026: ajettu ja tarkistettu; tietopohja TP-2026.12-7 tekoälyn tekemänä | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1; `tools/link_terms.py` |
 | T-42 | **Kysy kaavoittajalta: liittyvät kaavamääräyslajit otsikoille (H1)**. Ehdotetaanko otsikolle *elinkeinojen alue* myös *palvelujen aluetta*, ja onko muita vastaavia otsikko–kaavamääräyslaji-pareja? Haku näyttää jo koodiston alakoodit: haku "työpaikka" näyttää työpaikkojen alueen alla toimitilojen alueen ja sen alla palvelujen alueen. Otsikon perusteella tehdyt ehdotukset eivät näytä alakoodeja. Jos kaavoittaja haluaa parin ehdotuksiin, tekoäly lisää sen hakusanastoon (`knowledge/rules/sanasto_v1.yaml`, `hakusanat`), esim. *elinkeinojen alue* → `palvelujenAlue`. | vaihe 5 (kaavoittajat) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1 |
+| T-43 | **Ilmoita Sykelle peittävyystarkistuksen havainnoista GH-01 ja GH-02** (Ryhdin tuki tai Syken yhteyshenkilö): yleiskaavassa (kaavalaji 21) moniosainen aluevaraus saa peittävyysvirheen (`req-geom-spatialplan-area-reservation-cover`), vaikka aluevaraukset peittävät kaava-alueen, ja samat aluevaraukset hylätään tai hyväksytään kohteiden järjestyksen mukaan. Kysy samalla, onko toleranssi tarkoituksella 1 cm (sääntöjen kuvaus: 0,5 mm) ja onko tarkoitus, ettei sääntöä sovelleta vaiheyleiskaavaan. Tekoäly valmistelee viestin ja toistettavat esimerkit (`python tools\syke_toleranssikoe.py --kaavalaji 21 --tapaukset jarjestys` ja `--tapaukset moniosainen`; pyynnöt ja vastaukset `work\t26\`). Kirjaa vastaus tähän. | osa 4C (ei estä toteutusta) | avoin | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 2; `knowledge/ryhti/geometria.yaml` |
+| T-44 | **Päätä osan 4C kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): peittävyys vaiheyleiskaavassa, toleranssi, moniosainen aluevaraus, vientijärjestys, kytketty GeoPackage, välilehti ja ajoitus, komentorivi, osa-alueet ilman aluevarausta, tarkistustason säilyvyys ja kelvottomien geometrioiden korjaus. | ennen osaa 4C-1 | avoin | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 11 |
+| T-45 | **Kokeile geometriatarkistusta QGISissa** (osa 4C-2, versio 0.9.1; ohje alla): tahallaan rikottu testikaava ja testiaineisto yleiskaavana. Kirjaa, löytyivätkö virheet, pystyitkö paikantamaan ne kartalla ja olivatko viestit ymmärrettäviä. | osa 4C-2 | odottaa toteutusta | ohje alla; [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luvut 5 ja 8 |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -174,6 +177,32 @@ maakuntakaavan kokeiluja ei pyydetä.
    palautustiedostoon.
 7. Kirjaa havainnot: olivatko kysymykset selviä ja oikeaan aikaan, löytyikö palautustiedosto
    (käyttöohje luku 11) ja tuliko kysymyksiä liikaa (lisäosan ja QGISin kysymys peräkkäin).
+
+### T-45: geometriatarkistus QGISissa (osa 4C-2)
+
+Ohje tarkentuu toteutuksen yhteydessä; vaiheet vastaavat suunnitelman lukuja 5 ja 8.
+
+1. Päivitä lisäosa versioon 0.9.1 ja käynnistä QGIS uudelleen.
+2. **Rikottu testikaava:** lisää projektiin kansion `tests\data\rikottu\` GeoPackaget ja tuo
+   asetukset tiedostosta `tests\data\rikottu\kaava_rikottu_asetukset.yaml` (**Tuo asetukset…**).
+   Kokoa ja muunna. Välilehti **5 Geometria** täyttyy itsestään muunnoksen jälkeen.
+3. Vertaa luetteloa tiedostoon `tests\data\rikottu\odotetut.yaml`: aukko, päällekkäisyys,
+   aluevaraus ja viiva rajan yli, piste rajan ulkopuolella, itseleikkaava osa-alue ja moniosainen
+   aluevaraus. 5 mm:n raon ja päällekkäisyyden ei pidä näkyä.
+4. Valitse kukin rivi: kohde valittuna lähdetasolla ja kartta kohdistettuna virheeseen.
+   Tarkista ryhmä *Ryhti-tarkistus* tasoluettelossa (alueet, viivat, pisteet) ja kokeile
+   valintaruutua *Näytä virheet kartalla*.
+5. Korjaa yksi virhe lähdetasolla (esim. siirrä viivan päätepiste rajan sisäpuolelle), tallenna
+   taso ja paina **Tarkista geometriat**: rivi poistuu. Kokeile myös, että luettelo kertoo
+   vanhentuneesta tuloksesta, kun tasoa muokataan ennen uutta tarkistusta.
+6. **Syke:** vie kaava Syken validoinnilla (välilehti 6 Vienti). Syken havainnot tulevat samaan
+   luetteloon lähteenä *Syke* ja kohdistuvat samoihin kohteisiin.
+7. **Testiaineisto yleiskaavana:** tee testikaava (`tests\data\kaava_asetukset.yaml`) ja vaihda
+   kohdassa 4 Kaava kaavalajiksi *Yleiskaava*: luetteloon tulee aukko *Selvitysalueen*
+   kohdalle (aluevaraus ilman pääkäyttötarkoitusta). Vaiheyleiskaavana aukkoa ei näytetä, ja
+   välilehti kertoo miksi.
+8. Kirjaa havainnot: olivatko viestit ymmärrettäviä ilman sääntötunnuksia, oliko karttataso
+   selvä ja oliko automaattinen ajo oikeaan aikaan (vai hidas suurella aineistolla).
 
 ## Vaihe 5 (kaavoittajien kanssa)
 

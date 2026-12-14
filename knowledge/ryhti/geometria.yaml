@@ -1,0 +1,146 @@
+# Ryhdin geometria- ja topologiasääntöjen toleranssit ja soveltaminen (käsin ylläpidettävä;
+# ADR-0024, ADR-0025, käyttäjän tehtävä T-26).
+#
+# Ryhti ei julkaise peittävyyden ja leikkaamisen toleranssia. Ryhdin viestiluettelossa
+# (validation_messages.csv, req-geom-spatialplan-area-reservation-cover) lukee "Validointi sallii
+# 0.5mm alueiden päällekkäisyyden", mutta Syken testiympäristö hyväksyi kokeissa 9 mm:n raon,
+# päällekkäisyyden ja ylityksen ja hylkäsi 10 mm:n. ADR-0024:n mukaan ratkaisee validointipalvelun
+# hyväksymä muoto: avustajan paikallinen tarkistus käyttää tässä kirjattua rajaa. Tämä ei ole
+# Ryhdin ja koodiston ristiriita (koodisto ei sano toleranssista mitään), joten sitä ei ole
+# tiedostossa ristiriidat.yaml.
+#
+# Kentät:
+#   toleranssi_m         leveys metreinä, josta alkaen Syke hylkää raon, päällekkäisyyden tai
+#                        ylityksen (osa, jonka leveys on pienempi, hyväksytään)
+#   saannot              Ryhdin sääntö → mitä se tarkistaa, kaavalajit (RY_Kaavalaji-koodiarvot),
+#                        joilla Syke soveltaa sitä, ja kohdistus: mitä Syken havainnon kenttä
+#                        'instance' kertoo (kohteen indeksi planObjects[n] viedyssä kaavassa;
+#                        'classKey' on kohteen planObjectKey, kun se on mukana)
+#   testit               Syken testiympäristön kokeet: päivä, kaavalaji, tapaus, tulos
+#
+# Toisto: python tools/syke_toleranssikoe.py [--kaavalaji 21] [--koko] (kehitysavain
+# RYHTI_API_KEY; vastaukset work/t26/). Synteettinen kaava: kaksi aluevarausta (pääkäyttötarkoitus)
+# vierekkäin 1000 m × 500 m:n aluerajauksessa (EPSG:3067), ryhmät ja kaavan tiedot testikaavasta
+# tests/data/kaava_asetukset.yaml; elinkaari 03 valmistelu.
+
+versio: 1
+paivitetty: 2026-12-14
+
+toleranssi_m: 0.01
+
+saannot:
+  quality/req-geom-spatialplan-area-reservation-cover:
+    tarkistaa: >
+      Aluevaraukset (pääkäyttötarkoitus) peittävät kaava-alueen: ei aukkoja, ei päällekkäisyyttä
+      eikä ylitystä aluerajauksen yli (sama leveysraja).
+    kaavalajit: ["21", "23", "25"]
+    ei_sovelleta: ["22"]
+    ei_testattu: ["24"]
+    huomautus: >
+      Vaiheyleiskaavassa (22) Syke ei sovella sääntöä: puolet kaava-alueesta ilman aluevarausta
+      hyväksyttiin. Kuntien yhteistä yleiskaavaa (24) ei voitu kokeilla yhdellä kunnalla
+      (quality/req-municipality-common-localmasterlplan-administrativeareaid).
+    kohdistus: ei   # instance on tyhjä: aukkoa ei voi kohdistaa Syken vastauksesta
+    # Syken toiminta, joka ei seuraa säännön kuvauksesta (14.12.2026, kaavalaji 21). Ryhti
+    # ratkaisee (ADR-0024), joten avustajan on otettava nämä huomioon viennissä:
+    havainnot:
+      - tunnus: GH-01
+        kuvaus: >
+          Aluevaraus, jossa on kaksi tai useampia erillisiä osia (MultiPolygon), saa
+          peittävyysvirheen, vaikka aluevaraukset peittävät kaava-alueen tarkasti; kohteiden
+          järjestys ei auta. Yksiosainen MultiPolygon hyväksytään.
+        tapaukset: [moniosainen, moniosainen_taytteen_jalkeen, moniosainen_yksi_osa]
+      - tunnus: GH-02
+        kuvaus: >
+          Samat neljä aluevarausta hylätään tai hyväksytään kohteiden järjestyksen mukaan: jos
+          kaksi erillistä (toisiaan koskematonta) aluevarausta ovat kaavan kohdeluettelossa
+          peräkkäin, Syke antaa peittävyysvirheen; jos jokainen kohde koskettaa jotakin aiempaa,
+          kaava hyväksytään. Testikaava hyväksyttiin myös käänteisessä järjestyksessä.
+          Todennäköisesti Syke yhdistää aluevaraukset järjestyksessä ja menettää moniosaisen
+          välituloksen osia; ilmoitetaan Sykelle (T-43).
+        tapaukset: [jarjestys_erilliset_perakkain, jarjestys_vierekkaiset_perakkain]
+  quality/req-geom-spatialplanobject-spatialplanregulationtype-area-reservation-prohibited-cutting:
+    tarkistaa: Aluevaraukset (pääkäyttötarkoitus) eivät ole päällekkäin.
+    kaavalajit: ["21", "22", "23", "25"]
+    kohdistus: kohde   # instance planObjects[n] kummastakin päällekkäisestä kohteesta, classKey = planObjectKey
+  quality/req-geom-spatialplan-spatialplanobject-prohibited-cutting:
+    tarkistaa: Kaavakohde (alue, viiva tai piste) ei ulotu aluerajauksen ulkopuolelle.
+    kaavalajit: ["21", "22", "23", "25"]
+    kohdistus: kohde   # instance planObjects[n].geometryData, classKey = planObjectKey
+  quality/req-geom-is-valid-detail:
+    tarkistaa: Geometria on kelvollinen (GEOS); viestissä raakavirhe, esim. "Self-intersection".
+    kohdistus: kohde   # instance plan.planObjects[n].geometry.geometry, ei classKeytä
+  quality/req-geom-secondary-coordinates-not-allowed:
+    tarkistaa: Ei peräkkäisiä toistuvia pisteitä (viejä poistaa ne pyöristyksen jälkeen).
+    kohdistus: kohde   # instance plan.planObjects[n].geometry.geometry
+
+testit:
+  - paiva: 2026-12-14
+    kaavalaji: "22"
+    tapaus: rako, päällekkäisyys ja aluevarauksen ylitys 0,1–9 mm (500 m:n reuna)
+    tulos: HTTP 200
+  - paiva: 2026-12-14
+    kaavalaji: "22"
+    tapaus: päällekkäisyys 10 mm ja 100 mm (myös 2 m:n reunalla)
+    tulos: HTTP 422 area-reservation-prohibited-cutting, instance planObjects[0] ja planObjects[1]
+  - paiva: 2026-12-14
+    kaavalaji: "22"
+    tapaus: aluevaraus tai viiva aluerajauksen yli 10 mm ja 100 mm
+    tulos: HTTP 422 spatialplan-spatialplanobject-prohibited-cutting, instance planObjects[n].geometryData
+  - paiva: 2026-12-14
+    kaavalaji: "22"
+    tapaus: rako 10 mm – 100 m, puolet kaava-alueesta ilman aluevarausta, 10 m:n reikä
+    tulos: HTTP 200 (peittävyyssääntöä ei sovelleta)
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: rako, päällekkäisyys ja ylitys 0,1–9 mm
+    tulos: HTTP 200
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: rako 10 mm – 100 m (myös 2 m:n reunalla), puolet puuttuu, 10 m:n reikä
+    tulos: HTTP 422 area-reservation-cover, instance tyhjä
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: päällekkäisyys tai aluevarauksen ylitys 10 mm
+    tulos: HTTP 422 area-reservation-cover ja leikkaussääntö (päällekkäisyys) tai prohibited-cutting (ylitys)
+  - paiva: 2026-12-14
+    kaavalaji: "23"
+    tapaus: puolet kaava-alueesta ilman aluevarausta
+    tulos: HTTP 422 area-reservation-cover
+  - paiva: 2026-12-14
+    kaavalaji: "25"
+    tapaus: puolet kaava-alueesta ilman aluevarausta
+    tulos: HTTP 422 area-reservation-cover
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: itseleikkaava aluevaraus (rusetti)
+    tulos: HTTP 422 req-geom-is-valid-detail "Self-intersection", instance plan.planObjects[0].geometry.geometry
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: toistuva piste aluevarauksessa
+    tulos: HTTP 422 req-geom-secondary-coordinates-not-allowed
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: >
+      koko testikaava (tests/data/kaava_asetukset.yaml): aluevaraus Selvitysalue ilman
+      pääkäyttötarkoitusta (R-26) jättää 51 ha:n aukon; lisäksi kolme alle 0,2 m²:n kapeaa aukkoa
+      ja 1,5 m² aluerajauksen yli
+    tulos: HTTP 422 area-reservation-cover (kaavalajilla 22 HTTP 200)
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: koko testikaava, Selvitysalueen kohde siirretty pääkäyttötarkoituksen ryhmään
+    tulos: HTTP 200 (kapeat aukot ja ylitys ovat toleranssin sisällä); myös kohteet käänteisessä järjestyksessä HTTP 200
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: >
+      aluevaraus kahdesta erillisestä osasta (MultiPolygon) ja välissä toinen aluevaraus, joka
+      täyttää aukon; moniosainen ensin tai täytteen jälkeen
+    tulos: HTTP 422 area-reservation-cover (GH-01); yksiosainen MultiPolygon HTTP 200; kaavalajilla 22 HTTP 200
+  - paiva: 2026-12-14
+    kaavalaji: "21"
+    tapaus: >
+      neljä kaistaa 200, 100, 200 ja 500 m kahdella ryhmällä; järjestys a(0–200), a(300–500),
+      b(200–300), b(500–1000) tai a, b, a, b vasemmalta oikealle
+    tulos: >
+      peräkkäiset erilliset HTTP 422 area-reservation-cover, vierekkäiset peräkkäin HTTP 200
+      (GH-02); kaavalajilla 22 molemmat HTTP 200. Neljä tasaleveää kaistaa (2–4 kpl) HTTP 200.

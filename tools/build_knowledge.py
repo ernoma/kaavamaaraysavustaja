@@ -20,6 +20,8 @@ Outputs (plan chapter 6.6):
   additions (``rules_v1.yaml``, ``lisatietojen_arvot``), ADR-0021
 * ``knowledge/ryhti/ristiriidat.yaml`` (hand-maintained, checked) – known Ryhti–code list
   conflicts, each tied to a rule case with the severity ``ristiriita`` (ADR-0024)
+* ``knowledge/ryhti/geometria.yaml`` (hand-maintained, checked) – geometry tolerances and the
+  plan types on which Syke applies the geometry rules, with dated tests (T-26)
 * ``knowledge/manifest.yaml`` – versions and sha256 checksums
 
 The build is deterministic (no timestamps), so ``--check`` can run in CI. ``openpyxl`` is
@@ -43,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-8"  # -12-8: pohjasääntö R-31 (T-35, Syke 14.12.2026)
+KNOWLEDGE_VERSION = "TP-2026.12-9"  # -12-9: geometriatoleranssit (T-26, Syke 14.12.2026)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -57,6 +59,8 @@ VOCABULARY_FILE = "rules/sanasto_v1.yaml"
 POLICY_FILE = "org/tampere/linjaukset.yaml"
 APPROVED_FILE = "org/tampere/hyvaksytyt.yaml"
 CONFLICTS_FILE = "ryhti/ristiriidat.yaml"
+# Geometry tolerances and how Syke applies the geometry rules (T-26, ADR-0024, ADR-0025).
+GEOMETRY_FILE = "ryhti/geometria.yaml"
 # Active prompt version; earlier versions stay in the knowledge base for traceability.
 PROMPTS_DIR = "prompts/v5"
 PROMPT_NAMES = ["kehote.yaml", "jarjestelmaohje.md", "konteksti.md", "kysymystyypit.yaml", "esimerkit.yaml"]
@@ -80,6 +84,7 @@ HAND_MAINTAINED = [
     POLICY_FILE,
     APPROVED_FILE,
     CONFLICTS_FILE,
+    GEOMETRY_FILE,
     *PROMPT_FILES,
     PRICING_FILE,
 ]
@@ -1074,6 +1079,26 @@ def check_hand_maintained(relative: str, data: Any) -> None:
         fail("'ryhmat' on lista")
     elif relative == CONFLICTS_FILE and not isinstance(data.get("ristiriidat"), list):
         fail("'ristiriidat' on lista")
+    elif relative == GEOMETRY_FILE:
+        tolerance = data.get("toleranssi_m")
+        if not isinstance(tolerance, (int, float)) or tolerance <= 0:
+            fail("toleranssi_m on positiivinen luku (metreinä)")
+        if not isinstance(data.get("saannot"), dict) or not data["saannot"]:
+            fail("'saannot' on sanakirja Ryhdin sääntö → tiedot")
+        for rule, item in data["saannot"].items():
+            if not rule.startswith("quality/") or not isinstance(item, dict) or not item.get("tarkistaa"):
+                fail(f"{rule}: Ryhdin sääntötunniste (quality/…) ja 'tarkistaa' ovat pakollisia")
+            if item.get("kohdistus") not in ("kohde", "ei"):
+                fail(f"{rule}: kohdistus on kohde tai ei")
+            for key in ("kaavalajit", "ei_sovelleta", "ei_testattu"):
+                if not all(isinstance(v, str) for v in item.get(key) or []):
+                    fail(f"{rule}: {key} on lista koodiarvoja merkkijonoina")
+        tests = data.get("testit")
+        if not isinstance(tests, list) or not tests:
+            fail("'testit' (paiva, kaavalaji, tapaus, tulos) puuttuvat")
+        for test in tests:
+            if not {"paiva", "kaavalaji", "tapaus", "tulos"} <= set(test):
+                fail(f"testi {test}: paiva, kaavalaji, tapaus ja tulos ovat pakollisia")
     elif relative.endswith("kysymystyypit.yaml"):
         types = [k.get("tyyppi") for k in data.get("kysymystyypit", [])]
         if types != [f"K{n}" for n in range(1, 16)]:
@@ -1266,6 +1291,7 @@ def build(root: Path = ROOT) -> BuildResult:
         "linjaukset": POLICY_FILE,
         "hyvaksytyt": APPROVED_FILE,
         "ristiriidat": CONFLICTS_FILE,
+        "geometria": GEOMETRY_FILE,
         "lahteet": dict(sorted(sources.items())),
         "tiedostot": {
             path.removeprefix(knowledge): sha256_bytes(content)
@@ -1277,8 +1303,8 @@ def build(root: Path = ROOT) -> BuildResult:
         "# Tietopohjan manifesti (generoitu: python tools/build_knowledge.py).\n"
         "# 'tiedostot' = knowledge/-kansion tiedostot tarkistussummineen (eheystarkistus),\n"
         "# 'lahteet' = lähdeaineistot, joista tietopohja on rakennettu.\n"
-        "# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, kehotteet ja hinnasto ovat käsin\n"
-        "# ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =\n"
+        "# saannot, sanasto, linjaukset, hyvaksytyt, ristiriidat, geometria, kehotteet ja hinnasto\n"
+        "# ovat käsin ylläpidettäviä. Vaatimukset: Ryhti, koodistot ja kaavatietomalli (ADR-0024); 'katja' =\n"
         "# vakiomääräysluettelo (liite 4) ehdotusten lähteenä.\n"
     )
     files[knowledge + "manifest.yaml"] = yaml_bytes(manifest, manifest_header)

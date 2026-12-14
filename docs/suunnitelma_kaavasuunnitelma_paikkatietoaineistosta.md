@@ -146,6 +146,12 @@ Peittävyyden ja leikkaamisen toleranssia Ryhti ei kerro. Se selvitetään Syken
 testiaineistolla (pieni rako ja pieni päällekkäisyys), ja tulos kirjataan tietopohjaan
 (`knowledge/ryhti/`) päivämäärineen kuten ristiriidat (ADR-0024).
 
+**Tulos 14.12.2026 (T-26):** toleranssi on noin 1 cm leveys (9 mm hyväksytään, 10 mm
+hylätään), peittävyyssääntöä ei sovelleta vaiheyleiskaavaan, ja Syken peittävyystarkistus
+reagoi moniosaisiin aluevarauksiin ja kohteiden järjestykseen. Ks.
+[`knowledge/ryhti/geometria.yaml`](../knowledge/ryhti/geometria.yaml) ja osan 4C suunnitelma
+[suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md).
+
 ### 3.3 Arho: mitä tuonti edellyttää
 
 Arhon taustapalvelun deserialisoija (`deserializer.py`, `cd05b8c`) määrää, miten Ryhti-JSON
@@ -429,7 +435,7 @@ Syke-validointi.
 |---|---|---|---|
 | **4A Ydin ja CLI** | malli, ryhmittely ja lähes samat, kohdetyypin vaatimukset, uudet säännöt, `Plan`-viejä ja -skeema, GPKG-lukija, `kma kaava` | testiaineiston kaava läpäisee skeeman, paikalliset säännöt ja Syken validoinnin komentoriviltä | 1,5–2 vk |
 | **4B Telakan näkymä** | vaiheet 4.1–4.4 ja 4.6–4.7 QGISissa nykyisen telakan päälle, koordinaattijärjestelmän valinta ja muunnos viennissä, kohteiden valinta kartalla | paikkatietoasiantuntija tekee testiaineistosta validoidun kaavan QGISissa ilman kehittäjää | 1,5–2 vk |
-| **4C Geometria** | topologiatarkistukset, karttataso, kytketty GeoPackage, Syken löydösten kohdistus kohteisiin | tahallaan rikotun aineiston virheet löytyvät ja ne voi paikantaa kartalla | 1 vk |
+| **4C Geometria** | topologiatarkistukset, karttataso, kytketty GeoPackage, Syken löydösten kohdistus kohteisiin; tarkennettu suunnitelma [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) (14.12.2026; kytketty GeoPackage ehdotetaan 4D:hen) | tahallaan rikotun aineiston virheet löytyvät ja ne voi paikantaa kartalla | 1 vk |
 | **4D Arho** | Arho-huomiot, kirjasto ja ryhmän kohteiden valinta, ohje, Gispo-ehdotus | tiedosto latautuu Tampereen Arhoon (käyttäjän testi) | 0,5–1 vk + käyttäjän testi |
 
 Yhteensä noin 4,5–6 kehitysviikkoa (toteutussuunnitelman vaiheen 4 arvio 3–5 vk + Arho-osa).
@@ -469,4 +475,5 @@ Ryhdin teemoista osittain tai kokonaan.
 | K-10 | Milloin vaihe 4 aloitetaan? | **nyt**, ennen vaiheen 3 käyttöliittymäpalautetta |
 
 Kaikki kysymykset on ratkaistu. Avoimia ovat vain Syken toleranssikokeet (luku 3.2) ja Arhon
-latautumistesti (käyttäjän tehtävä, luku 9).
+latautumistesti (käyttäjän tehtävä, luku 9). Toleranssikokeet tehtiin 14.12.2026 (luku 3.2);
+niistä seuraavat osan 4C kysymykset ovat sen omassa suunnitelmassa.
