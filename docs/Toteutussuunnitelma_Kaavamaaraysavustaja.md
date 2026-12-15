@@ -974,7 +974,7 @@ Linjauksia L-01–L-07 käytetään vaiheissa 2–4 suositelluin oletuksin, ja k
 Seuraavaksi vaiheissa 3 ja 4, ilman kaavasuunnittelijoita ja kaavoittajia:
 
 1. Avoimet kokeilut ja niiden palaute (`docs/kayttajan_tehtavat.md`: T-21, T-23, T-30–T-33, T-37, T-40 ja T-47). Palaute ohjaa jatkoa (ADR-0016), ja kokeiluissa kirjataan myös, mikä olisi kaavasuunnittelijalle epäselvää (ADR-0027).
-2. Kaavoitusteemat (L-14) yleismääräysten jälkeen ([suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md) luku 10, K-7).
+2. Teemoittainen lähtöaineisto ja kaavoitusteemat (L-14): Tampereen vaiheyleiskaavan luonnoksen useat teemakartat yhdeksi Ryhti-kaavaksi, kopiot yhdistettynä ja teemat kansallisina kaavoitusteemoina ([suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md), luonnos 15.12.2026; päätökset T-49, tasojen nimet T-50).
 3. Vaiheen 3 hyväksymiskriteeri: koko koosteen muunnos QGISissa ilman kehittäjän apua ja käsittelyajan mittaus. Sitä ennen koosteen käsikorjaukset ja normalisointien tarkistus (T-04, T-05).
 4. Osa 4D: kaavan Ryhti-JSONin latautumistesti Arhossa (T-27) ja kytketty GeoPackage (osan 4C K-5). Kaavakohdepohjien latautuminen Arhoon on jo todettu (T-36).
 5. Sykelle ilmoitus peittävyystarkistuksen havainnoista GH-01–GH-03 (T-43).
