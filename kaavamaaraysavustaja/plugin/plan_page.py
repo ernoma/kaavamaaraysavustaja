@@ -360,12 +360,31 @@ class PlanPage(QWidget):
         form.addRow("Kaavan nimi", self.boundary_name)
         self.boundary_number = _combo()
         form.addRow("Kaavanumero", self.boundary_number)
-        for combo in (self.boundary, self.boundary_name, self.boundary_number):
+        self.general_title = _combo()
+        self.general_title.setToolTip(
+            "Yleismääräysten otsikko (esim. YLEISMÄÄRÄYKSET). Ilman otsikkoa ryhmän otsikoksi tulee "
+            f"{plan.GENERAL_TITLE}."
+        )
+        form.addRow("Yleismääräysten otsikko", self.general_title)
+        self.general_text = _combo()
+        self.general_text.setToolTip(
+            "Kaavan yleismääräysten teksti: siitä tulee yksi yleismääräysryhmä, joka koskee koko kaava-aluetta. "
+            f"{NONE} = kaavalla ei ole yleismääräyksiä."
+        )
+        form.addRow("Yleismääräysten teksti", self.general_text)
+        for combo in (
+            self.boundary,
+            self.boundary_name,
+            self.boundary_number,
+            self.general_title,
+            self.general_text,
+        ):
             combo.activated.connect(self.changed)
         form.addRow(
             _wrapped(
                 "<small>Aluerajaustasolla on oltava yksi kohde. Jos kohteita on useita, valitse kartalta "
-                "yksi.</small>"
+                "yksi. Yleismääräysten kentät päätellään nimestä (yleismääräys ja otsikko tai teksti); "
+                "valitse ne itse, jos nimet ovat muut.</small>"
             )
         )
         layout.addWidget(boundary)
@@ -437,6 +456,28 @@ class PlanPage(QWidget):
                 combo.addItem(name, name)
             guess = old if old in fields else next((f for f in fields if word in f.lower()), None)
             combo.setCurrentIndex(max(0, combo.findData(guess)) if guess else 0)
+        # K-4: guessed for a new boundary layer; the same layer keeps the choice, also (ei valittu)
+        same = layer is not None and layer.id() == getattr(self, "_general_layer", None)
+        self._general_layer = layer.id() if layer is not None else None
+        guessed = plan.guess_general_fields(fields)
+        for combo, key in ((self.general_title, "title"), (self.general_text, "text")):
+            old = combo.currentData()
+            combo.clear()
+            combo.addItem(NONE, None)
+            for name in fields:
+                combo.addItem(name, name)
+            guess = old if (same or old in fields) else guessed.get(key)
+            guess = guess if guess in fields else None
+            combo.setCurrentIndex(max(0, combo.findData(guess)) if guess else 0)
+
+    def _set_general_fields(self, source: BoundarySource) -> None:
+        """The general regulation fields of saved settings; ``None`` keeps the guess."""
+        for combo, chosen in (
+            (self.general_title, source.general_title_field),
+            (self.general_text, source.general_text_field),
+        ):
+            if chosen is not None:
+                combo.setCurrentIndex(max(0, combo.findData(chosen)) if chosen else 0)
 
     def add_layer(self, layer, source: LayerSource | None = None) -> LayerRow | None:
         if layer is None or any(r.layer.id() == layer.id() for r in self.rows):
@@ -492,7 +533,12 @@ class PlanPage(QWidget):
             raise plan.PlanError("Valitse kaavan aluerajauksen taso.")
         path, name = qlayers.layer_identity(layer)
         boundary = BoundarySource(
-            path, name, self.boundary_name.currentData(), self.boundary_number.currentData()
+            path,
+            name,
+            self.boundary_name.currentData(),
+            self.boundary_number.currentData(),
+            general_title_field=self.general_title.currentData() or "",  # "" = chosen: none
+            general_text_field=self.general_text.currentData() or "",
         )
         self.settings.source = PlanSource(
             boundary,
@@ -562,13 +608,16 @@ class PlanPage(QWidget):
             units, features = self.grouping.units, self.grouping.features
         else:
             return
+        boundary = self.data.boundary if self.data is not None else None
+        source = self.settings.source.boundary
         rows = plan.group_rows(units, features)
-        self.table.setRowCount(len(rows))
-        for n, row in enumerate(rows):
+        general = plan.general_rows(units, boundary, source)
+        self.table.setRowCount(len(rows) + len(general))
+        for n, row in enumerate([*rows, *general]):
             values = [
                 f"{row.letter_code} {row.title}".strip(),
                 plan.TYPE_LABELS.get(row.feature_type, row.feature_type),
-                str(row.count),
+                row.count_text,
                 row.text,
                 row.status,
             ]
@@ -587,6 +636,7 @@ class PlanPage(QWidget):
         )
         missing = plan.missing_titles(features)
         text = f"<b>{len([r for r in rows if r.count])} kaavamääräysryhmää</b>, kohteita {sum(counts.values())} ({by_type})."
+        text += f"<br><small>{_e(plan.general_text(units, boundary, source))}</small>"
         if missing:
             text += (
                 f"<br>✖ Kohteilta puuttuu kaavamääräyksen otsikko, joten ne jäisivät ilman ryhmää: "
@@ -668,8 +718,17 @@ class PlanPage(QWidget):
             if self.dock.iface is not None and hasattr(self.dock.iface, "mapCanvas")
             else None
         )
-        count = qlayers.select_features(plan.features_of(features, unit_id), self.layer_map(), canvas)
-        self.dock.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
+        general = self.table.item(items[0].row(), 1).text() == plan.TYPE_LABELS[plan.GENERAL_TYPE]
+        if general:  # the whole plan area: the boundary on the map
+            layer = self._layer(self.boundary.currentData())
+            fids = (list(layer.selectedFeatureIds()) or list(layer.allFeatureIds())) if layer else []
+            if layer is not None:
+                name = qlayers.key_name(layer)
+                qlayers.select_features({name: fids}, {name: layer}, canvas)
+            self.dock.status.setText(f"Yleismääräykset koskevat koko kaava-aluetta (ryhmä {unit_id}).")
+        else:
+            count = qlayers.select_features(plan.features_of(features, unit_id), self.layer_map(), canvas)
+            self.dock.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
         if self.project is not None:  # the same group on the tab 2 Ehdotus
             for n in range(self.dock.units.count()):
                 if self.dock.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id:
@@ -946,9 +1005,11 @@ class PlanPage(QWidget):
         self.municipality.setToolTip("Kuntanumero (esim. 837 Tampere); Syken validointi käyttää sitä.")
         form.addRow("Kunta", self.municipality)
         layout.addLayout(form)
+        self.general_info = _wrapped()
+        layout.addWidget(self.general_info)
         layout.addWidget(
             _wrapped(
-                "<small>Nimi ja numero tulevat aluerajaustasolta. Yleismääräyksiä ja kaavoitusteemoja ei vielä "
+                "<small>Nimi, numero ja yleismääräykset tulevat aluerajaustasolta. Kaavoitusteemoja ei vielä "
                 "viedä. Kaavan nimi annetaan Arhossa myös tuontidialogissa.</small>"
             )
         )
@@ -1015,6 +1076,11 @@ class PlanPage(QWidget):
         self.description.setText(form.description)
         self.description.setPlaceholderText(form.description_default)
         self.municipality.setText(form.municipality)
+        units = self.project.units if self.project else (self.grouping.units if self.grouping else [])
+        self.general_info.setText(
+            f"<small><b>Yleismääräykset:</b> "
+            f"{_e(plan.general_text(units, boundary, self.settings.source.boundary))}</small>"
+        )
 
     def _fill_plan_types(self, form: plan.PlanForm) -> None:
         self._set_items(self.plan_type, form.plan_types, form.plan_type)
@@ -1906,6 +1972,7 @@ class PlanPage(QWidget):
             b = source.boundary
             self.boundary_name.setCurrentIndex(max(0, self.boundary_name.findData(b.name_field)))
             self.boundary_number.setCurrentIndex(max(0, self.boundary_number.findData(b.number_field)))
+            self._set_general_fields(b)
         for layer, layer_source in layers:
             self.add_layer(layer, layer_source)
         return missing, added

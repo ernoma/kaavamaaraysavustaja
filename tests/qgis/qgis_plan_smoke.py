@@ -658,6 +658,15 @@ def run(out: Path) -> None:
         == ("kaavan_nimi", "kunnan_kaava_nro"),
         "aluerajauksen nimi- ja numerokenttä arvataan",
     )
+    check(
+        (page.general_title.currentData(), page.general_text.currentData())
+        == ("yleismaaraykset_otsikko", "yleismaaraykset_teksti"),
+        "yleismääräysten otsikko- ja tekstikenttä arvataan (K-4)",
+    )
+    page.general_text.setCurrentIndex(0)  # (ei valittu) survives Päivitä tasot
+    page.refresh_layers()
+    check(page.general_text.currentData() is None, "valinta (ei valittu) säilyy, kun tasot päivitetään")
+    page.general_text.setCurrentIndex(page.general_text.findData("yleismaaraykset_teksti"))
     page.add_all_layers()
     check(
         sorted(r.layer.name() for r in page.rows) == sorted(LAYERS[1:]), "Lisää kaikki lisää neljä kohdetasoa"
@@ -679,6 +688,17 @@ def run(out: Path) -> None:
     check(page.data is not None and len(page.data.features) == 38, "38 kohdetta luettu QGIS-tasoilta")
     check(page.data.features[0].srid == "3067", "kohteet muunnettu EPSG:3067:ään")
     check(page.table.rowCount() > 30, f"ryhmätaulukossa {page.table.rowCount()} ryhmää")
+    last = page.table.rowCount() - 1
+    check(
+        page.table.item(last, 1).text() == "Yleismääräys"
+        and page.table.item(last, 2).text() == "koko kaava-alue"
+        and page.table.item(last, 0).text() == "YLEISMÄÄRÄYKSET",
+        "taulukon viimeisellä rivillä yleismääräykset (koko kaava-alue)",
+    )
+    check(
+        "Yleismääräysryhmä YLEISMÄÄRÄYKSET" in page.groups_summary.text(),
+        "yhteenveto kertoo yleismääräyksistä",
+    )
     check(
         len(page.merge_groups) == 1 and page.merge_groups[0][0].heading == MIXED, "lähes samat: kysymys K16"
     )
@@ -725,6 +745,20 @@ def run(out: Path) -> None:
         layer.selectedFeatureCount() == 1 and iface.canvas.extent is not None,
         "rivin kohteet valitaan kartalla",
     )
+    general = [u for u in project.units if u.kind == "yleismaarays"]
+    check(len(general) == 1 and general[0].proposal.kind == "yleismaarays", "yleismääräysryhmä muunnettu")
+    row = next(n for n in range(page.table.rowCount()) if page.table.item(n, 1).text() == "Yleismääräys")
+    page.table.selectRow(row)
+    boundary_layer = page._layer(page.boundary.currentData())
+    check(
+        boundary_layer.selectedFeatureCount() == 1 and "koko kaava-aluetta" in dock.status.text(),
+        "yleismääräysrivi valitsee aluerajauksen kartalla",
+    )
+    check(
+        dock.units.currentItem() is not None
+        and dock.units.currentItem().data(Qt.ItemDataRole.UserRole) == general[0].id,
+        "yleismääräysryhmä valittuna välilehdellä 2 Ehdotus",
+    )
     dock.rerun_current()
     check(
         dock.project is not project and dock.project.plan is not None,
@@ -735,6 +769,10 @@ def run(out: Path) -> None:
     # 4 Kaava
     page.steps.setCurrentIndex(3)
     check(page.plan_type.currentText() == "Vaiheyleiskaava", "kaavalaji ehdotetaan nimestä (Vaiheyleiskaava)")
+    check(
+        "Yleismääräysryhmä YLEISMÄÄRÄYKSET aluerajauksen kentistä" in page.general_info.text(),
+        "kaavan tiedoissa yleismääräysten lähde",
+    )
     check(
         page.scale.value() == 8000 and page.lifecycle.currentText() == "03 Valmistelu",
         "oletukset tietopohjasta",
@@ -811,6 +849,12 @@ def run(out: Path) -> None:
         [o["planObjectKey"] for o in again["planObjects"]]
         == [o["planObjectKey"] for o in plan_json["planObjects"]],
         "kohteiden avaimet pysyvät",
+    )
+    check(
+        [g["generalRegulationGroupKey"] for g in again.get("generalRegulationGroups", [])]
+        == [g["generalRegulationGroupKey"] for g in plan_json.get("generalRegulationGroups", [])]
+        and len(plan_json.get("generalRegulationGroups", [])) == 1,
+        "yleismääräysryhmä viedään, avain pysyy",
     )
     check("ei virheitä" in dock.status.text(), f"tarkistus: {dock.status.text()}")
     page.srid.setCurrentIndex(page.srid.findData("3878"))

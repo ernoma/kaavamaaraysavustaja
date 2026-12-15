@@ -81,6 +81,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-44 | **Päätä osan 4C kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): peittävyys vaiheyleiskaavassa, toleranssi, moniosainen aluevaraus, vientijärjestys, kytketty GeoPackage, välilehti ja ajoitus, komentorivi, osa-alueet ilman aluevarausta, tarkistustason säilyvyys ja kelvottomien geometrioiden korjaus. | ennen osaa 4C-1 | tehty 14.12.2026: suositukset K-1–K-9 hyväksytty; K-10: viejä korjaa käyttäjän hyväksynnällä, ja ohjeeksi QGISin työkalut käsin korjaamiseen | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 11 |
 | T-45 | **Kokeile geometriatarkistusta QGISissa** (osa 4C-2, versio 0.9.1; ohje alla): tahallaan rikottu testikaava ja testiaineisto yleiskaavana. Kirjaa, löytyivätkö virheet, pystyitkö paikantamaan ne kartalla ja olivatko viestit ymmärrettäviä. | osa 4C-2 | tehty 15.12.2026 (versio 0.9.1): kokeiltu ohjeen mukaan, toimi hyvin; ei korjattavaa | ohje alla; [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luvut 5 ja 8 |
 | T-46 | **Päätä yleismääräysten kysymykset K-1–K-9** (suositukset suunnitelman luvussa 6): lähde (aluerajaustason kentät vai erillinen taulu), pilkkominen, puuttuva otsikko, kenttien arvaus, muokkaus, osaa alueista koskeva kysymys, kaavakohdepohjat, testiaineisto ja ryhmänumerot. Kerro myös, voitko toimittaa testikaavan todelliset yleismääräykset (K-8) ja saako ne julkaista säilössä. | ennen osaa Y1 | tehty 15.12.2026: suositukset K-1–K-9 hyväksytty | [suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](suunnitelma_yleismaaraykset_paikkatietoaineistosta.md) luku 6 |
+| T-47 | **Kokeile yleismääräyksiä QGISissa** (osa Y2, versio 0.10.1; ohje alla): testikaava yleismääräyksineen telakassa ilman kehittäjää. Kirjaa, löytyivätkö kentät, oliko rivi *Yleismääräys* selvä ja tuliko vientiin oikea ryhmä. | osa Y2 | odottaa | ohje alla; käyttöohjeen luku *Yleismääräykset aluerajaustasolta* |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -212,6 +213,28 @@ Arhoa ei tarvita. Käyttöohjeen luku 8, *Kaavan geometria*. Kohdan 7 Syke-vient
    välilehti kertoo miksi.
 9. Kirjaa havainnot: olivatko viestit ymmärrettäviä ilman sääntötunnuksia, oliko karttataso
    selvä ja oliko automaattinen ajo oikeaan aikaan (vai hidas suurella aineistolla).
+
+### T-47: yleismääräykset QGISissa (osa Y2)
+
+Arhoa ei tarvita. Kohdan 6 Syke-vienti tarvitsee avaimen. Testiaineiston yleismääräysteksti on
+synteettinen (kolme kappaletta: hulevedet, viheryhteydet, melu).
+
+1. Päivitä lisäosa versioon 0.10.1 ja käynnistä QGIS uudelleen.
+2. Lisää projektiin testiaineiston tasot (`tests\data\kaavarajaus.gpkg` ja kaavakohdetasot) ja
+   avaa *Kaava aineistosta* → *1 Tasot*. Tarkista, että *Yleismääräysten otsikko* ja
+   *Yleismääräysten teksti* päätellään (`yleismaaraykset_otsikko`, `yleismaaraykset_teksti`).
+3. Kokoa kaavamääräykset. Vaiheessa *2 Määräykset* taulukon viimeinen rivi on
+   *YLEISMÄÄRÄYKSET*, kohdetyyppi *Yleismääräys*, kohteita *koko kaava-alue*. Valitse rivi:
+   aluerajaus valitaan kartalla.
+4. Muunna. Avaa ryhmä välilehdellä *2 Ehdotus* → *Muokkaa*: kolme sanallista määräystä
+   (linjaus L-03 kappaleittain) ja niiden sanallisen määräyksen lajit. Muuta jotain ja tallenna.
+5. Kohdassa *4 Kaava* lomakkeen alla kerrotaan yleismääräysryhmä ja kentät. Vie kaava: raportin
+   luku *Yleismääräykset* ja Ryhti-JSONin `generalRegulationGroups`.
+6. Vie Syken validoinnilla: ei havaintoja yleismääräyksistä.
+7. Valitse tekstikenttään *(ei valittu)*, kokoa ja muunna: riviä ei ole, ja yhteenveto kertoo
+   miksi. Tallenna asetukset ja tuo ne uudelleen: valinta säilyy.
+8. Kirjaa havainnot: olivatko kenttien nimet ja rivin merkintä selviä, ja tarvitaanko
+   yleismääräyksille muuta lähdettä kuin aluerajaustaso.
 
 ## Vaihe 5 (kaavoittajien kanssa)
 

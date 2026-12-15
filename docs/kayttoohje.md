@@ -409,7 +409,16 @@ päättää, pilkotaanko teksti kappaleittain, ja osaa alueista koskevasta lause
 - Ilman otsikkoa ryhmän otsikoksi tulee *Yleismääräykset*. Tyhjä tai hylätty ryhmä jätetään
   viennistä pois, ja siitä tulee varoitus R-36.
 - Kaavakohdepohjiin yleismääräykset eivät tule, koska Arhon kirjastoissa ei ole yleismääräyksiä.
-- Telakan vaiheeseen *1 Tasot* tulee kenttien valinta seuraavassa versiossa (osa Y2).
+- **Telakassa** (*Kaava aineistosta*):
+  - *1 Tasot*: aluerajauksen kohdassa on kentät *Yleismääräysten otsikko* ja *Yleismääräysten
+    teksti*. Ne päätellään nimestä, kun valitset aluerajaustason. Valitse *(ei valittu)*
+    tekstikenttään, jos kaavalla ei ole yleismääräyksiä. Valinta tallentuu projektiin ja
+    asetuksiin.
+  - *2 Määräykset*: taulukon viimeinen rivi on yleismääräysryhmä (kohdetyyppi *Yleismääräys*,
+    kohteita *koko kaava-alue*). Kun valitset rivin, aluerajaus valitaan kartalla ja ryhmä
+    välilehdellä *2 Ehdotus*. Yhteenveto kertoo, mistä kentistä yleismääräykset tulevat.
+  - *3 Muunnos*: ryhmää muokataan välilehdellä *2 Ehdotus* → *Muokkaa* kuten muitakin ryhmiä.
+  - *4 Kaava*: lomakkeen alla kerrotaan yleismääräysryhmä ja sen lähdekentät.
 
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 

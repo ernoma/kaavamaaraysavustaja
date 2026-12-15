@@ -2,7 +2,9 @@
 
 - Tila: **hyväksytty 15.12.2026**: käyttäjä hyväksyi suositukset K-1–K-9 (tehtävä T-46).
   **Osa Y1 toteutettu 15.12.2026** (versio 0.10.0, ADR-0025 *Toteutus Y1*); Syken testiympäristö
-  hyväksyi testikaavan yleismääräyksineen 15.12.2026 (HTTP 200, ei havaintoja). Seuraavaksi Y2.
+  hyväksyi testikaavan yleismääräyksineen 15.12.2026 (HTTP 200, ei havaintoja). **Osa Y2
+  toteutettu 15.12.2026** (versio 0.10.1, ADR-0025 *Toteutus Y2*); kokeilu on käyttäjän tehtävä
+  T-47.
 - Tausta: kaavasuunnitelman paikkatietoaineistosta (ADR-0025) ensimmäinen versio ei vie
   yleismääräyksiä (päätös K-7, 6.12.2026). Saman päätöksen mukaan yleismääräykset tulevat
   myöhemmin **aluerajaustason mukana (otsikko- ja tekstikentät)**, ja niiden jälkeen

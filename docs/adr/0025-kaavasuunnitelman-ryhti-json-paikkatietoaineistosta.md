@@ -168,6 +168,19 @@ käyttäjän päätökset K-1–K-9, T-46). Kaavoitusteemat eivät vielä ole mu
 - Telakan kenttävalinnat ja taulukon rivi tulevat osassa Y2. Siihen asti telakka päättelee kentät
   nimestä.
 
+## Toteutus Y2: yleismääräykset telakassa (15.12.2026, versio 0.10.1)
+
+- *1 Tasot*: aluerajauksen kohdassa kentät *Yleismääräysten otsikko* ja *Yleismääräysten teksti*.
+  Ne päätellään, kun aluerajaustaso vaihtuu; saman tason valinta säilyy (myös *(ei valittu)*,
+  joka tallennetaan `""`:nä). Tallennetut ja tuodut asetukset palauttavat valinnan.
+- *2 Määräykset*: `plan.general_rows` antaa taulukkoon yleismääräysrivin (kohdetyyppi
+  *Yleismääräys*, kohteita *koko kaava-alue*) jo ennen muunnosta; rivin valinta valitsee
+  aluerajauksen kartalla. `plan.general_text` kertoo yhteenvedossa ja kohdassa *4 Kaava*, mistä
+  kentistä ryhmä tulee tai miksi sitä ei ole.
+- Muokkaus kuten tekstimuunnoksessa (K-5): ryhmä on välilehdellä *2 Ehdotus*.
+- QGIS-savutesti kattaa päättelyn, rivin, karttavalinnan, kohdan 4 tekstin ja avaimen pysyvyyden
+  uudelleenviennissä.
+
 ## Seuraukset
 
 - Malliin tulevat `PlanSource`, `PlanInfo` ja `PlanFeature` (muotoversio 6); vanhat

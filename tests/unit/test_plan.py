@@ -238,6 +238,38 @@ def test_check_boundary_guesses_only_fields_not_chosen():
         plan.check_boundary(plan.BoundarySource("r", general_text_field="puuttuu"), "rajaus", "alue", [], 1)
 
 
+def test_general_rows_before_and_after_the_conversion(settings, data, result):
+    source = settings.source.boundary
+    grouping = plan.group_features(data.features)
+    (before,) = plan.general_rows(grouping.units, data.boundary, source)  # step 2 before converting
+    assert (before.unit_id, before.title, before.status) == ("u039", "YLEISMÄÄRÄYKSET", "uusi ryhmä")
+    assert before.feature_type == plan.GENERAL_TYPE and before.count_text == plan.WHOLE_PLAN
+    assert plan.TYPE_LABELS[before.feature_type] == "Yleismääräys"
+    (after,) = plan.general_rows(result.project.units, data.boundary, source)
+    assert after.unit_id == "u039" and after.status != "uusi ryhmä"
+    rows = plan.group_rows(result.project.units, result.project.features)
+    assert all(r.feature_type != plan.GENERAL_TYPE for r in rows)  # not among the object groups
+    assert rows[0].count_text == str(rows[0].count)
+
+
+def test_general_rows_without_title():
+    rows = plan.general_rows([], boundary(title=None), source())
+    assert rows[0].title == plan.GENERAL_TITLE and "ei otsikkoa" in rows[0].status
+
+
+def test_general_text(settings, data, result):
+    fields = settings.source.boundary
+    text = plan.general_text(result.project.units, data.boundary, fields)
+    assert text.startswith("Yleismääräysryhmä YLEISMÄÄRÄYKSET aluerajauksen kentistä yleismaaraykset_otsikko")
+    assert plan.general_text([], None, fields).startswith("Yleismääräykset luetaan")  # not read yet
+    assert plan.general_text([], boundary(text=""), source()).startswith(
+        "Ei yleismääräyksiä: aluerajauksen kenttä"
+    )
+    assert plan.general_text([], boundary(), source(text_field="")).startswith(
+        "Ei yleismääräyksiä: valitse vaiheessa 1 Tasot"
+    )
+
+
 def test_general_fields_in_the_settings_file(tmp_path, settings):
     assert settings.source.boundary.general_title_field == "yleismaaraykset_otsikko"
     assert settings.source.boundary.general_text_field == "yleismaaraykset_teksti"

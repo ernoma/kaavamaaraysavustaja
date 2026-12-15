@@ -1057,7 +1057,15 @@ def build(
 # in ``plugin/plan_page.py`` and the QGIS layers are read in ``linking/layers.py`` into the
 # same ``SourceData`` as :func:`read_sources`.
 
-TYPE_LABELS = {"aluevaraus": "Aluevaraus", "osa-alue": "Osa-alue", "viiva": "Viiva", "piste": "Piste"}
+GENERAL_TYPE = "yleismaarays"  # the general regulations in the table of step 2 (no feature type)
+WHOLE_PLAN = "koko kaava-alue"
+TYPE_LABELS = {
+    "aluevaraus": "Aluevaraus",
+    "osa-alue": "Osa-alue",
+    "viiva": "Viiva",
+    "piste": "Piste",
+    GENERAL_TYPE: "Yleismääräys",
+}
 SEVERITY_ORDER = ("virhe", "varoitus", "huomio", "ristiriita", "arho")
 SEVERITY_HEADINGS = {
     "virhe": "Virheet: Ryhti hylkää kaavan, kunnes ne on korjattu",
@@ -1580,11 +1588,15 @@ class GroupRow:
 
     unit_id: str
     title: str
-    feature_type: str
+    feature_type: str  # or GENERAL_TYPE for the general regulations
     count: int
     text: str  # the beginning of the regulation text
     status: str
     letter_code: str = ""
+
+    @property
+    def count_text(self) -> str:
+        return WHOLE_PLAN if self.feature_type == GENERAL_TYPE else str(self.count)
 
 
 def _start(text: str, limit: int = 90) -> str:
@@ -1636,6 +1648,59 @@ def group_rows(units: list[SourceUnit], features: list[PlanFeature]) -> list[Gro
             )
         )
     return rows
+
+
+def general_rows(
+    units: list[SourceUnit], boundary: Boundary | None, source: BoundarySource | None
+) -> list[GroupRow]:
+    """The general regulations in the table of step 2: the converted group or, before the
+    conversion, the group that the boundary's fields will give."""
+    from kaavamaaraysavustaja.core import workflow
+
+    found = [u for u in units if u.kind == "yleismaarays"]
+    if not found:
+        unit, _ = general_unit(boundary, source, len(units) + 1)
+        found = [unit] if unit is not None else []
+    rows = []
+    for unit in found:
+        parts = []
+        if unit.proposal is not None:
+            parts.append(workflow.STATUS_TEXT[workflow.unit_status(unit)])
+        no_title = source is not None and (
+            not source.general_title_field or (boundary is not None and not boundary.general_title)
+        )
+        if unit.heading == GENERAL_TITLE and no_title:
+            parts.append(f"ei otsikkoa: otsikoksi {GENERAL_TITLE}")
+        rows.append(
+            GroupRow(
+                unit.id,
+                unit.heading or GENERAL_TITLE,
+                GENERAL_TYPE,
+                0,
+                _start(unit.normalized_text),
+                "; ".join(parts) or "uusi ryhmä",
+            )
+        )
+    return rows
+
+
+def general_text(units: list[SourceUnit], boundary: Boundary | None, source: BoundarySource | None) -> str:
+    """What the plan gets as general regulations (steps 2 and 4), in plain language."""
+    if source is None or not source.general_text_field:
+        return (
+            "Ei yleismääräyksiä: valitse vaiheessa 1 Tasot aluerajauksen yleismääräysten tekstikenttä, jos "
+            "kaavalla on yleismääräyksiä."
+        )
+    rows = general_rows(units, boundary, source)
+    fields = general_fields_text(source)
+    if not rows:
+        if boundary is None:
+            return f"Yleismääräykset luetaan aluerajauksen kentistä {fields}, kun kokoat kaavamääräykset."
+        return f"Ei yleismääräyksiä: aluerajauksen kenttä {source.general_text_field} on tyhjä."
+    return (
+        f"Yleismääräysryhmä {rows[0].title} aluerajauksen kentistä {fields}: koskee koko kaava-aluetta, ei "
+        "liity kaavakohteisiin."
+    )
 
 
 def missing_titles(features: list[PlanFeature]) -> list[str]:
