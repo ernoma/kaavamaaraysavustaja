@@ -4,6 +4,10 @@ aluerajaus:
   tiedosto: kaavarajaus.gpkg
   nimikentta: kaavan_nimi
   numerokentta: kunnan_kaava_nro
+  # Yleismääräykset (15.12.2026): synteettinen testiteksti, ei kaavan todellisia määräyksiä
+  # (kenttä testiaineiston_lahde; tools/add_test_general_regulations.py).
+  yleismaaraysotsikkokentta: yleismaaraykset_otsikko
+  yleismaaraystekstikentta: yleismaaraykset_teksti
 kohdetasot:
   - tiedosto: kaava_aluevaraukset.gpkg
     kohdetyyppi: aluevaraus

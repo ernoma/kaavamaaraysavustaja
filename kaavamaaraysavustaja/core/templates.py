@@ -389,6 +389,12 @@ def templates_from_project(
             continue
         for kind in kinds:
             templates.append(new_template(kb, label, kind, [proposal], source=unit.id))
+    general = [u for u in project.units if u.proposal is not None and u.proposal.kind == "yleismaarays"]
+    if general:
+        notes.append(
+            f"Yleismääräysryhmät ({len(general)}) eivät tule pohjiin: Arhon kirjastoissa ei ole yleismääräyksiä, "
+            "vaan ne annetaan kaavalle."
+        )
     return templates, notes
 
 

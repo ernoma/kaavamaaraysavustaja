@@ -336,7 +336,8 @@ def test_incomplete_groups_are_offered_unchecked(kb, incomplete_plan):
     assert empty and errors  # the test plan has both kinds
 
     found, notes = template_dock.candidates(kb, incomplete_plan)
-    assert len(found) == len(units) == 38 and notes == []  # one template per group, none left out
+    assert len(found) == len(units) == 38  # one template per group, none left out
+    assert [n for n in notes if "Yleismääräysryhmät (1) eivät tule pohjiin" not in n] == []  # K-7
     for candidate in found:
         unit_id = candidate.template.groups[0].source
         if unit_id in empty:

@@ -385,6 +385,32 @@ sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yam
 
 Viety tiedosto toimii myös komentorivillä: `kma kaava <tiedosto> --ulos <kansio>`.
 
+### Yleismääräykset aluerajaustasolta
+
+Kaavan yleismääräykset luetaan aluerajaustason kentistä: yksi otsikkokenttä ja yksi
+tekstikenttä, joista tulee yksi yleismääräysryhmä koko kaava-alueelle. Ryhmää ei liitetä
+kaavakohteisiin. Teksti muunnetaan kuten tekstimuunnoksen *YLEISMÄÄRÄYKSET*-lohko: linjaus L-03
+päättää, pilkotaanko teksti kappaleittain, ja osaa alueista koskevasta lauseesta kysytään (L-05).
+
+- Kentät päätellään nimestä, jos niitä ei ole valittu: nimessä *yleismääräys* ja *otsikko* tai
+  *teksti* (esim. `yleismaaraykset_otsikko`, `yleismaaraykset_teksti`). Raportin luku
+  *Yleismääräykset* kertoo käytetyt kentät, ja komentorivi kertoo, mitkä kentät se päätteli.
+- Asetustiedostossa kentät ovat `aluerajaus`-kohdassa:
+
+  ```yaml
+  aluerajaus:
+    tiedosto: kaavarajaus.gpkg
+    nimikentta: kaavan_nimi
+    numerokentta: kunnan_kaava_nro
+    yleismaaraysotsikkokentta: yleismaaraykset_otsikko
+    yleismaaraystekstikentta: yleismaaraykset_teksti   # '' = ei yleismääräyksiä
+  ```
+
+- Ilman otsikkoa ryhmän otsikoksi tulee *Yleismääräykset*. Tyhjä tai hylätty ryhmä jätetään
+  viennistä pois, ja siitä tulee varoitus R-36.
+- Kaavakohdepohjiin yleismääräykset eivät tule, koska Arhon kirjastoissa ei ole yleismääräyksiä.
+- Telakan vaiheeseen *1 Tasot* tulee kenttien valinta seuraavassa versiossa (osa Y2).
+
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 
 *2 Ehdotus* → valitse yksikkö → välilehti **Muokkaa**. Välilehti on Arhon

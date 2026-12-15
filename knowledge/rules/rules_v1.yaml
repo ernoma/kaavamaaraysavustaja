@@ -210,6 +210,19 @@ kaavan_saannot:
     tarkistus: arho_not_imported_values
     voimassa: { alkaen: 2024-06-11 }
 
+  - tunnus: R-36
+    otsikko: Yleismääräysryhmässä on kaavamääräys tai kaavasuositus
+    lahde: >
+      Ryhti req-generalregulationgroup-spatialplanregulation-spatialplanrecommendation-not-empty:
+      tyhjä tai hylätty yleismääräysryhmä jätetään viennistä pois, ja siitä kerrotaan
+      (suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
+    vakavuus: varoitus
+    ryhti:
+      - quality/req-generalregulationgroup-spatialplanregulation-spatialplanrecommendation-not-empty
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: general_groups_exported
+    voimassa: { alkaen: 2024-06-11 }
+
 # Kaavan geometrian säännöt (ADR-0025 osa 4C, suunnitelma_kaavasuunnitelma_4c_geometria.md).
 # Tarkistetaan QGISissa vietävistä geometrioista (viennin koordinaatisto, millimetripyöristys,
 # hyväksytyt korjaukset). 'tarkistus' on QGIS-laskennan nimi (linking/geometry.py:

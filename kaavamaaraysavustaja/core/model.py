@@ -30,7 +30,9 @@ from typing import Any
 # ``plan`` = the plan information form and the export coordinate system, ``letter_codes``).
 # 8 (0.9.0, ADR-0025 4C): geometry fixes the user approved for the export (``plan_source.
 # geometry_fixes``, K-10). Older files load without them.
-FORMAT_VERSION = 8
+# 9 (0.10.0): the general regulations of a plan from the boundary layer (``plan_source.boundary.
+# general_title_field`` and ``general_text_field``). Older files load without them.
+FORMAT_VERSION = 9
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -418,12 +420,17 @@ class Meta:
 
 @dataclass
 class BoundarySource:
-    """The layer of the plan boundary (aluerajaus) and its fields."""
+    """The layer of the plan boundary (aluerajaus) and its fields.
+
+    The general regulations of the plan come from its title and text fields (one general
+    regulation group). ``None`` = guess the field from its name, ``""`` = none chosen."""
 
     path: str
     layer: str | None = None
     name_field: str | None = None
     number_field: str | None = None
+    general_title_field: str | None = None
+    general_text_field: str | None = None
 
 
 @dataclass

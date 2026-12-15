@@ -32,16 +32,26 @@ GEOJSON_TYPES = {
 NOT_IMPORTED_TYPES = ("TimePeriodDateOnly", "Identifier")
 
 
-def is_exported(unit: SourceUnit) -> bool:
-    """A group of plan objects that goes to the plan (no general regulations yet, K-7)."""
+def _goes_to_plan(unit: SourceUnit, kind: str) -> bool:
     proposal = unit.proposal
     return bool(
         proposal
-        and proposal.kind == "kaavakohde"
+        and proposal.kind == kind
         and (proposal.regulations or proposal.recommendations)
         and unit.duplicates_of is None
         and proposal.status != "hylatty"
     )
+
+
+def is_exported(unit: SourceUnit) -> bool:
+    """A group of plan objects that goes to the plan (``planRegulationGroups``)."""
+    return _goes_to_plan(unit, "kaavakohde")
+
+
+def is_exported_general(unit: SourceUnit) -> bool:
+    """A general regulation group that goes to the plan (``generalRegulationGroups``): not
+    linked to plan objects."""
+    return _goes_to_plan(unit, "yleismaarays")
 
 
 @dataclass
@@ -266,6 +276,27 @@ def arho_not_imported_values(ctx: PlanContext) -> Iterator[Finding]:
                 f"Ryhmän {unit.heading} arvot ({', '.join(skipped)}) eivät siirry Arhoon tuonnissa.",
                 f"ryhmä {unit.id}",
             )
+
+
+@plan_check
+def general_groups_exported(ctx: PlanContext) -> Iterator[Finding]:
+    """R-36: a general regulation group goes to the plan only with a regulation or a
+    recommendation; an empty or rejected one is left out and the user is told."""
+    for unit in ctx.project.units:
+        proposal = unit.proposal
+        if proposal is None or proposal.kind != "yleismaarays" or is_exported_general(unit):
+            continue
+        why = (
+            "se on hylätty"
+            if proposal.status == "hylatty"
+            else "siinä ei ole kaavamääräyksiä eikä suosituksia"
+        )
+        if unit.duplicates_of is not None:
+            why = f"se on yhdistetty ryhmään {unit.duplicates_of}"
+        yield Finding(
+            f"Yleismääräysryhmää {unit.heading or ''} ei viedä kaavaan: {why}.".replace("  ", " "),
+            f"ryhmä {unit.id}",
+        )
 
 
 class PlanRuleEngine:

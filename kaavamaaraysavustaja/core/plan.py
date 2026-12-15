@@ -73,7 +73,16 @@ KEY_ROOT = "kaavamaaraysavustaja/kaava/"
 NEAR_RATIO = 0.95
 NEAR_MAX_CHANGED = 20
 
-BOUNDARY_FIELDS = {"tiedosto", "taso", "nimikentta", "numerokentta"}
+BOUNDARY_FIELDS = {
+    "tiedosto",
+    "taso",
+    "nimikentta",
+    "numerokentta",
+    "yleismaaraysotsikkokentta",
+    "yleismaaraystekstikentta",
+}
+# The title of the general regulation group when the boundary gives none (K-3).
+GENERAL_TITLE = "Yleismääräykset"
 LAYER_FIELDS = {
     "tiedosto",
     "taso",
@@ -149,6 +158,8 @@ class Boundary:
     geometry: dict[str, Any] | None
     srid: str
     had_z: bool = False
+    general_title: str | None = None  # the general regulations of the plan (K-1)
+    general_text: str | None = None
 
 
 @dataclass
@@ -185,6 +196,13 @@ def _text(value: Any) -> str | None:
         return None
     text = str(value)
     return text if text.strip() else None
+
+
+def _chosen(data: dict[str, Any], key: str) -> str | None:
+    """A field that may be left out on purpose: missing → ``None`` (guessed), empty → ``""``."""
+    if key not in data:
+        return None
+    return _text(data[key]) or ""
 
 
 def _unknown(section: str, data: dict[str, Any], known: set[str]) -> None:
@@ -237,6 +255,8 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
             layer=_text(boundary_data.get("taso")),
             name_field=_text(boundary_data.get("nimikentta")),
             number_field=_text(boundary_data.get("numerokentta")),
+            general_title_field=_chosen(boundary_data, "yleismaaraysotsikkokentta"),
+            general_text_field=_chosen(boundary_data, "yleismaaraystekstikentta"),
         )
     layers = []
     items = data.get("kohdetasot")
@@ -353,20 +373,64 @@ def layer_geometry(kind: str) -> str | None:
 _layer_geometry = layer_geometry
 
 
+GENERAL_FIELD_STEM = "yleismaaray"  # yleismääräys, yleismääräykset
+
+
+def guess_general_fields(columns: list[str]) -> dict[str, str]:
+    """The general regulation fields of the boundary from their names (K-4): *yleismääräys* and
+    *otsikko* → the title; *yleismääräys* and *teksti* (or another *yleismääräys* field) → the
+    text."""
+    found: dict[str, str] = {}
+
+    def plain(name: str) -> str:
+        return match.fold(name).replace("ä", "a").replace("ö", "o")
+
+    folded = [(c, plain(c)) for c in columns if GENERAL_FIELD_STEM in plain(c)]
+    title = next((c for c, f in folded if "otsikko" in f), None)
+    if title:
+        found["title"] = title
+    text = next((c for c, f in folded if "teksti" in f and c != title), None)
+    text = text or next((c for c, f in folded if c != title), None)
+    if text:
+        found["text"] = text
+    return found
+
+
 def check_boundary(
     source: BoundarySource, name: str, geometry: str | None, columns: list[str], count: int
-) -> None:
-    """The boundary layer: an area with one feature (or one chosen) and its fields."""
+) -> list[str]:
+    """The boundary layer: an area with one feature (or one chosen) and its fields. The general
+    regulation fields not chosen (``None``) are guessed from their names; returns what was
+    guessed (K-4)."""
     if count != 1:
         raise PlanError(
             f"Aluerajaustasolla {name} on oltava yksi kohde; nyt {count}. Valitse kartalta yksi kohde, jos "
             "tasolla on useita."
         )
-    for wanted in (source.name_field, source.number_field):
+    notes = []
+    guessed = guess_general_fields(columns)
+    if source.general_text_field is None and "text" in guessed:
+        source.general_text_field = guessed["text"]
+        notes.append(
+            f"Aluerajaustason {name} yleismääräysten tekstikenttä: {source.general_text_field} (päätelty nimestä)."
+        )
+    if source.general_title_field is None and source.general_text_field and "title" in guessed:
+        source.general_title_field = guessed["title"]
+        notes.append(
+            f"Aluerajaustason {name} yleismääräysten otsikkokenttä: {source.general_title_field} "
+            "(päätelty nimestä)."
+        )
+    for wanted in (
+        source.name_field,
+        source.number_field,
+        source.general_title_field,
+        source.general_text_field,
+    ):
         if wanted and wanted not in columns:
             raise PlanError(f"Aluerajaustasolla {name} ei ole kenttää {wanted}.")
     if geometry != "alue":
         raise PlanError(f"Aluerajaustason {name} geometrian on oltava alue; nyt {geometry or 'tuntematon'}.")
+    return notes
 
 
 def boundary_of(
@@ -376,12 +440,17 @@ def boundary_of(
     srid: str,
     had_z: bool,
 ) -> Boundary:
+    def value(field_name: str | None) -> str | None:
+        return _text(attributes.get(field_name)) if field_name else None
+
     return Boundary(
-        name=_text(attributes.get(source.name_field)) if source.name_field else None,
-        number=_text(attributes.get(source.number_field)) if source.number_field else None,
+        name=value(source.name_field),
+        number=value(source.number_field),
         geometry=geometry,
         srid=srid,
         had_z=had_z,
+        general_title=value(source.general_title_field),
+        general_text=value(source.general_text_field),
     )
 
 
@@ -461,7 +530,7 @@ def read_sources(settings: PlanSettings) -> SourceData:
             raise PlanError(f"Aluerajaus: {error}") from error
         digest.update(Path(source.boundary.path).read_bytes())
         rows = [row for row in rows if row.geometry]
-        check_boundary(
+        warnings += check_boundary(
             source.boundary, layer.name, layer_geometry(layer.geometry_type), layer.columns, len(rows)
         )
         row = rows[0]
@@ -828,6 +897,45 @@ def plan_info(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
 
 
 # --------------------------------------------------------------------------------------
+# The general regulations of the plan (suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
+
+
+def general_fields_text(source: BoundarySource) -> str:
+    fields = [f for f in (source.general_title_field, source.general_text_field) if f]
+    return ", ".join(fields) or "–"
+
+
+def general_unit(
+    boundary: Boundary | None, source: BoundarySource | None, number: int
+) -> tuple[SourceUnit | None, list[str]]:
+    """One general regulation group from the title and text of the boundary (K-1): converted as
+    the general regulations of a text (L-03 splits it, L-05 asks about a part of the areas). No
+    text → no group; no title → :data:`GENERAL_TITLE` (K-3)."""
+    if boundary is None or source is None or not source.general_text_field:
+        return None, []
+    text, title = boundary.general_text, boundary.general_title
+    if not (text or "").strip():
+        if title:
+            return None, [
+                f"Aluerajauksella on yleismääräysten otsikko ({title}) mutta ei tekstiä kentässä "
+                f"{source.general_text_field}: yleismääräyksiä ei viedä."
+            ]
+        return None, []
+    notes = []
+    if not (title or "").strip():
+        title = GENERAL_TITLE
+        where = f"kentässä {source.general_title_field}" if source.general_title_field else "valittuna"
+        notes.append(f"Yleismääräysten otsikkoa ei ole {where}: otsikoksi tulee {GENERAL_TITLE}.")
+    unit = single_unit(title, text or "", kind="yleismaarays", unit_id=f"u{number:03d}")
+    return unit, notes
+
+
+def general_units(project: ConversionProject) -> list[SourceUnit]:
+    """The general regulation units of a plan project."""
+    return [u for u in project.units if u.kind == "yleismaarays"]
+
+
+# --------------------------------------------------------------------------------------
 # The whole: group, convert, fit to the feature types, ask, check
 
 
@@ -862,6 +970,7 @@ def build(
     grouping = group_features(data.features)
     if not grouping.units:
         raise PlanError("Kohteista ei koottu yhtään kaavamääräysryhmää (otsikot puuttuvat).")
+    general, general_notes = general_unit(data.boundary, settings.source.boundary, len(grouping.units) + 1)
     choices = PolicyLibrary.load(kb.directory / kb.manifest["linjaukset"]).resolve(settings.overrides)
     plan_level = str(settings.plan.get("kaavataso") or "yleiskaava")
     document = SourceDocument(
@@ -872,7 +981,7 @@ def build(
     )
     project = convert_units(
         kb,
-        grouping.units,
+        [*grouping.units, *([general] if general else [])],
         choices,
         plan_level=plan_level,
         mode="vooka",
@@ -884,9 +993,20 @@ def build(
     settings.source.plan = dict(settings.plan)
     settings.source.letter_codes = dict(settings.letter_codes)
     project.plan_source, project.plan, project.features = settings.source, info, grouping.features
-    notes = list(data.warnings) + list(grouping.problems)
+    notes = list(data.warnings) + list(grouping.problems) + general_notes
     for unit in project.units:
-        feature_type = grouping.types[unit.id]
+        feature_type = grouping.types.get(unit.id)
+        if feature_type is None:  # the general regulations: no objects, no feature type
+            if unit.proposal is not None and settings.source.boundary is not None:
+                unit.proposal.rationale.append(
+                    Rationale(
+                        "Yleismääräykset aluerajaustasolta "
+                        f"(kentät {general_fields_text(settings.source.boundary)}).",
+                        "saanto",
+                        "korkea",
+                    )
+                )
+            continue
         unit.proposal.geometry_types = [GEOMETRY_OF_TYPE[feature_type]]
         if unit.proposal.status != "muokattu":
             notes += apply_feature_type(kb, unit, feature_type)
@@ -922,6 +1042,9 @@ def build(
     info.key = str(uuid.uuid5(ns, "plan"))
     for feature in project.features:
         feature.key = feature_key(ns, feature.layer, feature.fid)
+    for n, unit in enumerate(general_units(project), 1):  # the same key on a new export
+        if unit.proposal is not None:
+            unit.proposal.key = str(uuid.uuid5(ns, f"yleismaarays/{n}"))
     if notes:
         project.provenance[0].details["kaavan_huomautukset"] = notes
     return PlanResult(project, notes, grouping)
@@ -1093,6 +1216,13 @@ def _boundary_item(source: BoundarySource, base: Path) -> dict[str, Any]:
         ("numerokentta", source.number_field),
     ):
         if value:
+            item[key] = value
+    # The general regulation fields also when none was chosen on purpose ("" is not guessed).
+    for key, value in (
+        ("yleismaaraysotsikkokentta", source.general_title_field),
+        ("yleismaaraystekstikentta", source.general_text_field),
+    ):
+        if value is not None:
             item[key] = value
     return item
 
@@ -1604,7 +1734,7 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
     Arho notes (severity ``arho``) are their own class: they rest on Arho's code, not on Ryhti,
     and do not block the export (ADR-0025)."""
     from kaavamaaraysavustaja.core import workflow
-    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, is_exported
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, is_exported, is_exported_general
 
     g = workflow.glossary(kb)
     titles = dict(g.rules)
@@ -1613,7 +1743,7 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
     )
     lines = []
     for unit in project.units:
-        if not is_exported(unit):
+        if not (is_exported(unit) or is_exported_general(unit)):
             continue
         for result in unit.proposal.rule_results:
             lines.append(

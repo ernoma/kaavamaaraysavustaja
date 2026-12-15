@@ -53,9 +53,55 @@ def test_plan_structure(plan_json, project):
     assert plan_json["geographicalArea"]["srid"] == "3878"
     assert plan_json["geographicalArea"]["geometry"]["type"] == "MultiPolygon"
     assert len(plan_json["planObjects"]) == 38
-    assert "generalRegulationGroups" not in plan_json  # K-7
     assert "planThemes" not in str(plan_json.keys())
     assert plan_json["legalEffectOfLocalMasterPlans"]
+
+
+def test_general_regulation_group(kb, settings, data, plan_json, project):
+    (group,) = plan_json["generalRegulationGroups"]
+    (unit,) = plan.general_units(project)
+    assert group["generalRegulationGroupKey"] == unit.proposal.key
+    assert group["titleOfPlanRegulation"] == {"fin": "YLEISMÄÄRÄYKSET"}
+    assert group["groupNumber"] == len(plan_json["planRegulationGroups"]) + 1  # K-9
+    (regulation,) = group["planRegulations"]  # L-03 default: not split
+    assert regulation["value"]["text"]["fin"] == unit.raw_text  # VOOKA: the text untouched
+    keys = {r["planRegulationGroupKey"] for r in plan_json["planRegulationGroupRelations"]}
+    assert unit.proposal.key not in keys  # not linked to plan objects
+    again = plan.general_units(fresh(kb, settings, data))[0]
+    assert again.proposal.key == unit.proposal.key  # the same key on a new export
+
+
+def test_general_regulations_split_by_policy(kb, settings, data):
+    split = copy.deepcopy(settings)
+    split.overrides = {"L-03": "kappaleittain"}
+    project = plan.build(kb, split, data).project
+    (group,) = ryhti_plan.plan_json(kb, project)["generalRegulationGroups"]
+    assert len(group["planRegulations"]) == 3  # K-2: as in the text conversion
+
+
+def test_no_general_regulations_without_the_field(kb, settings, data):
+    none = copy.deepcopy(settings)
+    none.source.boundary.general_text_field = ""
+    project = plan.build(kb, none, data).project
+    assert "generalRegulationGroups" not in ryhti_plan.plan_json(kb, project)
+    report = plan.plan_report(kb, project)
+    assert "Ei yleismääräyksiä" in report
+
+
+def test_empty_general_group_is_left_out_and_told(kb, settings, data):
+    project = fresh(kb, settings, data)
+    (unit,) = plan.general_units(project)
+    unit.proposal.status = "hylatty"
+    assert "generalRegulationGroups" not in ryhti_plan.plan_json(kb, project)
+    found = [r for r in PlanRuleEngine(kb).check(project) if r.rule_id == "R-36"]
+    assert len(found) == 1 and found[0].severity == "varoitus" and "hylätty" in found[0].message
+    assert not blocking(found)
+
+
+def test_report_has_the_general_regulations(kb, project):
+    report = plan.plan_report(kb, project)
+    assert "## Yleismääräykset" in report and "yleismaaraykset_teksti" in report
+    assert "yleismääräysryhmiä 1" in report
 
 
 def test_one_object_per_source_feature_multipart_kept(plan_json):

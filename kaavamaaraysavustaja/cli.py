@@ -446,8 +446,8 @@ def cmd_kaava(args: argparse.Namespace) -> int:
         f"tietopohja {kb.version}."
     )
     _print(
-        f"Kaavakohteita {len(plan['planObjects'])}, kaavamääräysryhmiä {groups} "
-        f"({len(project.units)} määräysyksiköstä)."
+        f"Kaavakohteita {len(plan['planObjects'])}, kaavamääräysryhmiä {groups}, yleismääräysryhmiä "
+        f"{len(plan.get('generalRegulationGroups') or [])} ({len(project.units)} määräysyksiköstä)."
     )
     _print(
         f"Koordinaattijärjestelmä EPSG:{info.srid} (lähdetason). Komentorivi ei muunna koordinaatteja eikä "

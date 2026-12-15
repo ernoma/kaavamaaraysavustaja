@@ -170,7 +170,86 @@ def test_fid_3_and_15_are_separate_groups_with_a_question(result):
 
 def test_every_feature_has_a_group(result):
     assert all(f.unit_id for f in result.project.features)
-    assert len(result.project.units) == 14 + 1 + 9 + 6 + 8
+    assert len(result.project.units) == 14 + 1 + 9 + 6 + 8 + 1  # + the general regulations
+
+
+# --------------------------------------------------------------------------------------
+# General regulations from the boundary layer (suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
+
+
+def boundary(title="YLEISMÄÄRÄYKSET", text="Hulevedet on viivytettävä."):
+    return plan.Boundary("Kaava", "1", SQUARE, "3067", general_title=title, general_text=text)
+
+
+def source(title_field="ym_otsikko", text_field="ym_teksti"):
+    return plan.BoundarySource("r.gpkg", general_title_field=title_field, general_text_field=text_field)
+
+
+def test_general_regulations_of_the_test_plan(result):
+    (unit,) = plan.general_units(result.project)
+    assert unit.id == "u039" and unit.heading == "YLEISMÄÄRÄYKSET"
+    assert unit.proposal.kind == "yleismaarays"
+    assert all(f.unit_id != unit.id for f in result.project.features)  # no plan objects
+    assert any("aluerajaustasolta" in r.claim for r in unit.proposal.rationale)
+    assert unit.normalized_text.startswith("Kaava-alueen suunnittelussa")
+
+
+def test_general_unit_from_the_boundary():
+    unit, notes = plan.general_unit(boundary(), source(), 5)
+    assert unit.id == "u005" and unit.kind == "yleismaarays" and notes == []
+    assert unit.heading == "YLEISMÄÄRÄYKSET" and unit.normalized_text == "Hulevedet on viivytettävä."
+
+
+def test_general_unit_without_title_gets_the_default():  # K-3
+    unit, notes = plan.general_unit(boundary(title=None), source(), 1)
+    assert unit.heading == plan.GENERAL_TITLE and "ym_otsikko" in notes[0]
+    unit, notes = plan.general_unit(boundary(title=None), source(title_field=""), 1)
+    assert unit.heading == plan.GENERAL_TITLE and "valittuna" in notes[0]
+
+
+def test_no_general_unit_without_text():
+    assert plan.general_unit(boundary(text=None), source(), 1)[0] is None
+    assert plan.general_unit(boundary(), source(text_field=""), 1) == (None, [])
+    assert plan.general_unit(boundary(), source(text_field=None), 1) == (None, [])
+    unit, notes = plan.general_unit(boundary(text="  "), source(), 1)
+    assert unit is None and "ei tekstiä" in notes[0]
+
+
+def test_guess_general_fields():  # K-4
+    columns = ["kaavan_nimi", "yleismaaraykset_otsikko", "yleismaaraykset_teksti", "muu"]
+    assert plan.guess_general_fields(columns) == {
+        "title": "yleismaaraykset_otsikko",
+        "text": "yleismaaraykset_teksti",
+    }
+    assert plan.guess_general_fields(["Yleismääräys"]) == {"text": "Yleismääräys"}
+    assert plan.guess_general_fields(["kaavan_nimi", "teksti"]) == {}
+
+
+def test_check_boundary_guesses_only_fields_not_chosen():
+    columns = ["yleismaaraykset_otsikko", "yleismaaraykset_teksti"]
+    guessed = plan.BoundarySource("r.gpkg")
+    notes = plan.check_boundary(guessed, "rajaus", "alue", columns, 1)
+    assert guessed.general_text_field == "yleismaaraykset_teksti"
+    assert guessed.general_title_field == "yleismaaraykset_otsikko" and len(notes) == 2
+    chosen = plan.BoundarySource("r.gpkg", general_title_field="", general_text_field="")
+    assert plan.check_boundary(chosen, "rajaus", "alue", columns, 1) == []
+    assert chosen.general_text_field == ""  # none chosen on purpose: not guessed
+    with pytest.raises(plan.PlanError, match="ei ole kenttää puuttuu"):
+        plan.check_boundary(plan.BoundarySource("r", general_text_field="puuttuu"), "rajaus", "alue", [], 1)
+
+
+def test_general_fields_in_the_settings_file(tmp_path, settings):
+    assert settings.source.boundary.general_title_field == "yleismaaraykset_otsikko"
+    assert settings.source.boundary.general_text_field == "yleismaaraykset_teksti"
+    path = tmp_path / "a.yaml"
+    path.write_text(
+        "aluerajaus: {tiedosto: r.gpkg, yleismaaraystekstikentta: ''}\nkohdetasot: [{tiedosto: x.gpkg}]\n",
+        encoding="utf-8",
+    )
+    read = plan.load_settings(path).source.boundary
+    assert read.general_text_field == "" and read.general_title_field is None
+    text = plan.settings_to_yaml(plan.load_settings(path), [], {}, tmp_path / "b.yaml")
+    assert "yleismaaraystekstikentta: ''" in text and "yleismaaraysotsikkokentta" not in text
 
 
 def test_feature_type_sets_geometry(result):

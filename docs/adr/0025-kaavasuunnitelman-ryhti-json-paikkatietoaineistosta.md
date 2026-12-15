@@ -140,6 +140,34 @@ Telakan välilehti **5 Geometria**; Vienti on nyt *6 Vienti*:
 - QGIS-savutesti `tests/qgis/qgis_geometry_smoke.py` kokeilee välilehden rikotulla kaavalla:
   luettelo, tasot, valinta, korjaus, vienti, tallennus ja avaus. Kokeilu käyttäjällä: T-45.
 
+## Toteutus Y1: yleismääräykset (15.12.2026, versio 0.10.0)
+
+Päätös K-7 täydentyy: yleismääräykset tulevat aluerajaustasolta
+([suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](../suunnitelma_yleismaaraykset_paikkatietoaineistosta.md),
+käyttäjän päätökset K-1–K-9, T-46). Kaavoitusteemat eivät vielä ole mukana.
+
+- `BoundarySource` saa kentät `general_title_field` ja `general_text_field` (muotoversio 9;
+  asetustiedostossa `yleismaaraysotsikkokentta` ja `yleismaaraystekstikentta`). `None` = päätellään
+  nimestä (`guess_general_fields`, *yleismääräys* + *otsikko* / *teksti*), `""` = ei valittu.
+- `plan.general_unit` tekee aluerajauksen tekstistä yhden yksikön (`kind: yleismaarays`), joka
+  muunnetaan samassa ajossa kuin kohteiden ryhmät: pilkkominen L-03:n ja osaa alueista koskeva
+  kysymys L-05:n mukaan. Ilman otsikkoa otsikko on *Yleismääräykset* (K-3).
+- Avain `uuid5(kaavan nimiavaruus, "yleismaarays/<n>")`, joten uudelleenvienti antaa saman
+  avaimen. `ryhti_plan.plan_json` kirjoittaa `generalRegulationGroups`; ei kytkentöjä
+  kohteisiin; ryhmänumerot jatkavat kaavamääräysryhmien numerointia (K-9).
+- `plan_checks.is_exported_general`; uusi kaavan sääntö R-36 (varoitus): tyhjä tai hylätty
+  yleismääräysryhmä jätetään pois ja siitä kerrotaan (Ryhti
+  `req-generalregulationgroup-spatialplanregulation-spatialplanrecommendation-not-empty`).
+  Ryhmän omat sääntötulokset näkyvät kaavan tarkistuksissa.
+- Raportissa luku *Yleismääräykset*; kaavakohdepohjat kertovat, ettei yleismääräyksiä viedä
+  pohjiin (K-7).
+- Testikaavan aluerajaukselle synteettinen yleismääräysteksti
+  (`tools/add_test_general_regulations.py`, kenttä `testiaineiston_lahde`; K-8).
+- **Syken testiympäristö 15.12.2026:** testikaava yleismääräyksineen (vaiheyleiskaava 22) HTTP 200,
+  ei havaintoja.
+- Telakan kenttävalinnat ja taulukon rivi tulevat osassa Y2. Siihen asti telakka päättelee kentät
+  nimestä.
+
 ## Seuraukset
 
 - Malliin tulevat `PlanSource`, `PlanInfo` ja `PlanFeature` (muotoversio 6); vanhat
