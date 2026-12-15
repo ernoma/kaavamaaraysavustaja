@@ -203,6 +203,16 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+LF_SUFFIXES = (".yaml", ".yml", ".md")  # text eol=lf in .gitattributes
+
+
+def source_bytes(path: Path) -> bytes:
+    """A source file's bytes as the repository has them: YAML and Markdown with LF line ends,
+    so that a CRLF working copy on Windows gives the same checksums as CI on Linux."""
+    data = path.read_bytes()
+    return data.replace(b"\r\n", b"\n") if path.suffix.lower() in LF_SUFFIXES else data
+
+
 def json_bytes(data: Any) -> bytes:
     return (json.dumps(data, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
 
@@ -1172,7 +1182,7 @@ def build(root: Path = ROOT) -> BuildResult:
     # by the name as a string: Path sorts case-insensitively on Windows, so the order (and the
     # index checksum) would differ from CI on Linux
     for path in sorted(root.glob(CODELIST_SOURCES), key=lambda p: p.name):
-        data = path.read_bytes()
+        data = source_bytes(path)
         sources[rel(root, path)] = sha256_bytes(data)
         raw = json.loads(data)
         name = raw["codeValue"]
@@ -1184,7 +1194,7 @@ def build(root: Path = ROOT) -> BuildResult:
 
     # d) OpenAPI -> JSON Schema (also used to recognise code lists not in the knowledge base)
     openapi_path = root / OPENAPI_SOURCE
-    openapi_data = openapi_path.read_bytes()
+    openapi_data = source_bytes(openapi_path)
     sources[OPENAPI_SOURCE] = sha256_bytes(openapi_data)
     openapi = json.loads(openapi_data)
     files[knowledge + SCHEMA_FILE] = json_bytes(
@@ -1193,12 +1203,12 @@ def build(root: Path = ROOT) -> BuildResult:
 
     # b, c) annex 4 + quality report
     corrections_path = root / knowledge / CORRECTIONS_FILE
-    corrections_data = corrections_path.read_bytes()
+    corrections_data = source_bytes(corrections_path)
     corrections = yaml.safe_load(corrections_data)["korjaukset"]
     files[knowledge + CORRECTIONS_FILE] = corrections_data
     annex_path = single(root, ANNEX_SOURCE)
     annex_source = rel(root, annex_path)
-    sources[annex_source] = sha256_bytes(annex_path.read_bytes())
+    sources[annex_source] = sha256_bytes(source_bytes(annex_path))
     checker = CodeChecker(index["codelists"], openapi_code_uris(openapi))
     annex, findings, row_counts = read_annex(annex_path, checker, corrections)
     annex_doc = {
@@ -1222,7 +1232,7 @@ def build(root: Path = ROOT) -> BuildResult:
     # g) hand-maintained rules, vocabulary, policies and approved conversions
     hand: dict[str, Any] = {}
     for relative in HAND_MAINTAINED:
-        data = (root / knowledge / relative).read_bytes()
+        data = source_bytes(root / knowledge / relative)
         parsed = data.decode("utf-8") if relative.endswith(".md") else yaml.safe_load(data)
         check_hand_maintained(relative, parsed)
         hand[relative] = parsed
@@ -1232,7 +1242,7 @@ def build(root: Path = ROOT) -> BuildResult:
     check_conflicts(hand[CONFLICTS_FILE], hand[RULES_FILE], index["codelists"])
 
     # e) validation messages (copied as such from Arho)
-    messages = (root / MESSAGES_SOURCE).read_bytes()
+    messages = source_bytes(root / MESSAGES_SOURCE)
     sources[MESSAGES_SOURCE] = sha256_bytes(messages)
     check_geometry_rules(hand[RULES_FILE], hand[GEOMETRY_FILE], messages)
     files[knowledge + MESSAGES_FILE] = messages
@@ -1240,7 +1250,7 @@ def build(root: Path = ROOT) -> BuildResult:
     # h) value types and units: Arho's configuration + the assistant's additions (ADR-0021)
     configs = {}
     for source in (ARHO_INFO_SOURCE, ARHO_REGULATION_SOURCE):
-        data = (root / source).read_bytes()
+        data = source_bytes(root / source)
         sources[source] = sha256_bytes(data)
         configs[source] = yaml.safe_load(data)
     value_types = build_value_types(
@@ -1281,7 +1291,7 @@ def build(root: Path = ROOT) -> BuildResult:
     for source, path in TERM_LINK_SOURCES.items():
         link_path = root / path
         if link_path.exists():
-            data = link_path.read_bytes()
+            data = source_bytes(link_path)
             sources[path] = sha256_bytes(data)
             links[source] = yaml.safe_load(data)
         else:
