@@ -794,7 +794,7 @@ def run(out: Path) -> None:
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
 
-    # 5 Vienti
+    # 6 Vienti
     exports = out / "vienti"
     page.folder.setText(str(exports))
     check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")

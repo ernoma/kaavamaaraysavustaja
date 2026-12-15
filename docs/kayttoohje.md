@@ -363,7 +363,7 @@ sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yam
   kysyy ennen kuin korvaa sen. Tilarivi kertoo, mitä vietiin, esim. "Asetukset viety:
   kaava_asetukset.yaml (7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa)". Viennin
   koordinaattijärjestelmää ja vientikansiota ei viedä: `kma kaava` käyttää lähdetasojen
-  järjestelmää, ja QGISissa järjestelmä valitaan vaiheessa *5 Vienti*. Tiedostossa ei ole
+  järjestelmää, ja QGISissa järjestelmä valitaan vaiheessa *6 Vienti*. Tiedostossa ei ole
   API-avaimia.
 - **Tuo asetukset…** lukee tiedoston ja näyttää yhteenvedon, jossa on rasti jokaiselle osalle
   (tasot, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset). Tiedostossa voi olla myös vain
@@ -565,6 +565,49 @@ Jokaisen ryhmän alla on kohta **Syke ja paikallinen tarkistus** (ADR-0024):
 
 Komentorivillä `kma validate <projekti>.kma.json --syke` tulostaa saman vertailun, ja
 `kma validate` ilman Sykeä luettelee ristiriidat erikseen sääntövirheistä.
+
+### Kaavan geometria (Kaava aineistosta, välilehti 5 Geometria, versio 0.9.1)
+
+Ryhti hylkää kaavan, jos sen geometriassa on virheitä. Välilehti **5 Geometria** tarkistaa
+vietävät geometriat ennen kuin lähetät kaavan Ryhtiin (ADR-0025, osa 4C):
+
+| Sääntö | Tarkistus |
+|---|---|
+| R-32 | aluevaraukset peittävät kaava-alueen (ei aukkoja). Ei vaiheyleiskaavassa: Ryhti ei sovella sääntöä siihen, ja välilehti kertoo sen |
+| R-33 | aluevaraukset eivät ole päällekkäin |
+| R-34 | kohteet ovat aluerajauksen sisällä |
+| R-35 | geometria on kelvollinen (esim. ei itseleikkausta) |
+
+Raja on sama kuin Syken testiympäristössä: alle 1 cm:n rako, päällekkäisyys tai ylitys
+hyväksytään. Tarkistus tehdään itsestään **muunnoksen jälkeen** ja **ennen vientiä**, ja
+**Tarkista geometriat** tekee sen heti.
+
+- **Luettelo**: kohde (`taso/fid`, aukolle *(aluerajaus)*), kuvaus ja lähde (*avustaja* tai
+  *Syke*). Virherivit ovat punaisia. Kun valitset rivin, kohde valitaan lähdetasolla, kartta
+  siirtyy virheeseen ja rivin koko kuvaus ja sääntö näkyvät luettelon alla.
+- **Kartta**: *Näytä virheet kartalla* lisää projektin alkuun ryhmän **Ryhti-tarkistus**, jossa
+  ovat väliaikaiset tasot *alueet* (aukot, päällekkäisyydet, ylittävät osat), *viivat* ja
+  *pisteet* (esim. itseleikkauksen kohta). Uusi tarkistus korvaa tasot. Tasoja ei tallenneta
+  projektiin, ja ne poistuvat, kun tyhjennät ruudun.
+- **Moniosainen aluevaraus**: Ryhti hylkää sen peittävyystarkistuksessa (GH-01), joten vienti
+  jakaa sen osiin. Välilehti kertoo, mitkä kohteet jaettiin. Lähdetasoa ei muuteta.
+- **Korjaa viennissä…** (kelvottomat geometriat, R-35): näet muutokset kohteittain (pinta-ala ja
+  osien määrä ennen ja jälkeen), ja korjatut geometriat näkyvät kartalla tasolla
+  *korjausehdotukset*. Suositellut korjaukset on valmiiksi valittu; jos pinta-ala muuttuu enemmän kuin
+  1 cm:n kaistale reunalla tai osia katoaa, tarkista korjaus ennen kuin hyväksyt sen. Hyväksytty korjaus
+  tallentuu projektiin ja käytetään jokaisessa viennissä. **Lähdetasoa ei muuteta.** Kun kohteen
+  geometria muuttuu lähdetasolla, hyväksyntä raukeaa ja korjaus kysytään uudelleen.
+- **Korjaus käsin QGISissa**: Processing-työkalu *Tarkista kelvollisuus* (`qgis:checkvalidity`)
+  näyttää virheet, *Korjaa geometriat* (`native:fixgeometries`) tekee korjatun tason, ja
+  *Geometrian tarkistin* (Vektori → Geometrian tarkistin) korjaa lähdetason kohde kohteelta.
+  Kun olet muuttanut lähdetasoa, **kokoa ja muunna kaava uudelleen** (*2 Määräykset*). Tarkistus
+  käyttää muunnoksessa luettuja geometrioita.
+- **Syke**: kun viet kaavan Syken validoinnilla (*6 Vienti*), Syken geometriahavainnot tulevat
+  samaan luetteloon lähteenä *Syke* ja kohdistuvat samoihin kohteisiin. Jos Syke löytää
+  kelvottoman geometrian, se ei tarkista topologiaa lainkaan (GH-03): korjaa ensin R-35.
+
+*6 Vienti* -välilehden yhteenvedossa on rivi *Geometria: virheitä N (ks. 5 Geometria)*. Rivi on
+linkki välilehdelle, ja sama osa on raportissa (*Geometria ja topologia*).
 
 ### Muokkauksesta oppiminen
 

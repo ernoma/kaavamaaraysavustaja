@@ -654,6 +654,7 @@ class GeometryCheck:
     cover_checked: bool
     notes: list[str] = field(default_factory=list)
     syke: list[GeometryIssue] = field(default_factory=list)
+    checked: str = ""  # when, "15.12.2026 12.05"
 
     @property
     def all_issues(self) -> list[GeometryIssue]:
@@ -694,7 +695,14 @@ def run_check(
         plan_type=plan_type_value(project),
         cover_checked="aukot" in data.checks,
         notes=[*([note] if note else []), *notes],
+        checked=_now(),
     )
+
+
+def _now() -> str:
+    from datetime import datetime
+
+    return datetime.now().strftime("%d.%m.%Y %H.%M")
 
 
 def is_stale(kb: KnowledgeBase, project: ConversionProject, check: GeometryCheck) -> bool:
@@ -933,3 +941,184 @@ def expired_fixes(project: ConversionProject) -> list[GeometryFix]:
     """Approved fixes whose source geometry has changed (or whose feature is gone)."""
     current = {f.key: geometry_sha(clean_geometry(f.geometry)) for f in project.features}
     return [f for f in fixes_by_key(project).values() if current.get(f.key) != f.source_sha]
+
+
+# --------------------------------------------------------------------------------------
+# The dock's tab 5 Geometria (plan 4C chapter 5): rows, status, map layers, Syke rows
+
+PLAN_AREA = "(aluerajaus)"
+CHECK_LAYER_GROUP = "Ryhti-tarkistus"
+MAP_LAYERS = {"alueet": "Polygon", "viivat": "LineString", "pisteet": "Point"}
+MAP_FIELDS = ("saanto", "vakavuus", "taso", "fid", "kuvaus", "maara")
+
+
+@dataclass(frozen=True)
+class IssueRow:
+    """A row of the list: severity · layer · feature · description · source."""
+
+    severity: str
+    layer: str
+    feature: str
+    text: str
+    source: str
+    tooltip: str
+    index: int  # into ``GeometryCheck.all_issues``
+    fixable: bool
+
+    @property
+    def target(self) -> str:
+        """One column for a narrow dock: ``taso/fid`` or ``(aluerajaus)``."""
+        return self.layer if self.feature == "–" else f"{self.layer}/{self.feature.removeprefix('fid ')}"
+
+
+def issue_rows(check: GeometryCheck) -> list[IssueRow]:
+    rows = []
+    for n, issue in enumerate(check.all_issues):
+        rule = f"{issue.title} ({issue.rule_id})" if issue.title else issue.rule_id
+        tooltip = f"{rule}. Ryhdin sääntö: {', '.join(issue.ryhti)}" if issue.ryhti else rule
+        if issue.fixable:
+            tooltip += ". Korjaa viennissä… korjaa geometrian vientiin; lähdetasoa ei muuteta."
+        rows.append(
+            IssueRow(
+                severity=issue.severity,
+                layer=issue.layer or PLAN_AREA,
+                feature=f"fid {issue.fid}" if issue.fid is not None else "–",
+                text=issue.message,
+                source=issue.source,
+                tooltip=tooltip,
+                index=n,
+                fixable=issue.fixable,
+            )
+        )
+    return rows
+
+
+def status_text(check: GeometryCheck | None, stale: bool = False) -> str:
+    """The text above the list (plain text, lines)."""
+    if check is None:
+        return (
+            "Geometriaa ei ole vielä tarkistettu. Tarkistus tehdään muunnoksen jälkeen ja ennen vientiä, tai "
+            "paina Tarkista geometriat."
+        )
+    lines = [*[n for n in check.notes if n.startswith("Kaavalaji")]]
+    errors, warnings = check.count("virhe"), check.count("varoitus")
+    text = f"Virheitä {errors}, varoituksia {warnings}."
+    if errors:
+        text += " Ryhti hylkää kaavan, kunnes virheet on korjattu."
+    lines.append(text)
+    lines.append(f"Tarkistettu {check.checked}, koordinaatisto EPSG:{check.srid}." if check.checked else "")
+    if stale:
+        lines.append(
+            "Kohteet tai ryhmät ovat muuttuneet tarkistuksen jälkeen: tarkista geometriat uudelleen."
+        )
+    lines += [n for n in check.notes if not n.startswith("Kaavalaji")]
+    return "\n".join(line for line in lines if line)
+
+
+def export_line(check: GeometryCheck | None, stale: bool = False) -> str:
+    """The line of the Vienti summary."""
+    if check is None:
+        return "Geometria: ei tarkistettu (ks. 5 Geometria)."
+    if stale:
+        return "Geometria: tarkistus vanhentunut (ks. 5 Geometria)."
+    return f"Geometria: virheitä {check.count('virhe')} (ks. 5 Geometria)."
+
+
+def is_geometry_issue(issue: GeometryIssue) -> bool:
+    """A Syke finding that belongs to the geometry list (the rules req-geom-…)."""
+    return any("req-geom" in rule_key(r) for r in issue.ryhti) or issue.rule_id in {
+        "R-32",
+        "R-33",
+        "R-34",
+        "R-35",
+    }
+
+
+def with_syke(check: GeometryCheck, syke: Iterable[GeometryIssue]) -> GeometryCheck:
+    """Syke's geometry findings into the list (they replace those of an earlier validation)."""
+    check.syke = [i for i in syke if is_geometry_issue(i)]
+    return check
+
+
+def fixable_issues(check: GeometryCheck) -> list[GeometryIssue]:
+    """The local R-35 issues the export can fix, one per object."""
+    seen, out = set(), []
+    for issue in check.issues:
+        if issue.fixable and issue.key and issue.key not in seen:
+            seen.add(issue.key)
+            out.append(issue)
+    return out
+
+
+def map_layer_kind(geometry: dict[str, Any] | None) -> str | None:
+    kind = (geometry or {}).get("type", "").removeprefix("Multi")
+    return next((name for name, base in MAP_LAYERS.items() if base == kind), None)
+
+
+def map_rows(check: GeometryCheck) -> dict[str, list[dict[str, Any]]]:
+    """The temporary map layers (K-9): layer name → features {geometry, fields}; only the
+    issues with a location (a gap, overlap or overflowing part, the point of invalidity)."""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for issue in check.all_issues:
+        geometries = _split_collection(issue.location)
+        for geometry in geometries:
+            kind = map_layer_kind(geometry)
+            if kind is None:
+                continue
+            out.setdefault(kind, []).append(
+                {
+                    "geometry": geometry,
+                    "saanto": issue.rule_id,
+                    "vakavuus": issue.severity,
+                    "taso": issue.layer or PLAN_AREA,
+                    "fid": "" if issue.fid is None else str(issue.fid),
+                    "kuvaus": issue.message,
+                    "maara": round(issue.measure, 3),
+                }
+            )
+    return out
+
+
+def _split_collection(geometry: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not geometry:
+        return []
+    if geometry.get("type") == "GeometryCollection":
+        return [g for part in geometry.get("geometries") or [] for g in _split_collection(part)]
+    return [geometry]
+
+
+def location_box(issue: GeometryIssue, project: ConversionProject, margin: float = 20.0):
+    """Where to zoom for a row: the issue's location, else its feature, with a margin (metres)."""
+    box = bbox(issue.location) if issue.location else None
+    if box is None and issue.layer is not None:
+        feature = next((f for f in project.features if f.layer == issue.layer and f.fid == issue.fid), None)
+        box = bbox(feature.geometry) if feature else None
+    if box is None:
+        return None
+    x0, y0, x1, y1 = box
+    return x0 - margin, y0 - margin, x1 + margin, y1 + margin
+
+
+def selection(issue: GeometryIssue, project: ConversionProject) -> dict[str, list]:
+    """The source features to select on the map for a row: layer → fids."""
+    if issue.layer is None or issue.fid is None:
+        return {}
+    out: dict[str, list] = {}
+    for feature in project.features:
+        this = feature.layer == issue.layer and feature.fid == issue.fid
+        other = (
+            issue.rule_id == "R-33" and f"{feature.layer}/{feature.fid} " in issue.message
+        )  # an overlap: both
+        if this or other:
+            out.setdefault(feature.layer, [])
+            if feature.fid not in out[feature.layer]:
+                out[feature.layer].append(feature.fid)
+    return out
+
+
+def fixes_summary(proposals: list[FixProposal]) -> str:
+    recommended = sum(1 for p in proposals if p.recommended)
+    text = f"Korjausehdotuksia {len(proposals)}"
+    if recommended < len(proposals):
+        text += f", joista {len(proposals) - recommended} kannattaa tarkistaa kartalla ennen hyväksyntää"
+    return text + ". Korjaus tehdään vain vietävään geometriaan: lähdetasoa ei muuteta."

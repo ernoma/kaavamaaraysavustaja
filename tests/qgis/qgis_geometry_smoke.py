@@ -12,7 +12,13 @@ compares the issues with ``tests/data/rikottu/odotetut.yaml``: every expected er
 nothing else is (the 5 mm controls). Then it fixes the self-intersecting sub-area (K-10),
 approves the fix and checks again: the validity error is gone, the export uses the fixed
 geometry and the source layer is unchanged. Also the test plan of ``kaava_asetukset.yaml`` as a
-general plan (21): its only gap is the Selvitysalue (T-26). No network, no API key.
+general plan (21): its only gap is the Selvitysalue (T-26).
+
+Then the dock's tab *5 Geometria* (part 4C-2) with the broken plan as QGIS layers: the check runs
+after the conversion, the list has the expected rows, the group *Ryhti-tarkistus* has the memory
+layers, a row selects its feature, *Korjaa viennissä…* approves the recommended fix, the export's
+report and summary carry the geometry, and the fix survives saving and opening the project.
+No network, no API key.
 """
 
 from __future__ import annotations
@@ -25,8 +31,13 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
+import os  # noqa: E402
+import tempfile  # noqa: E402
+
+import qgis_smoke  # noqa: E402
 import yaml  # noqa: E402
 from qgis.core import QgsApplication  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
 from qgis_smoke import check  # noqa: E402
 
 DATA = ROOT / "tests" / "data"
@@ -99,13 +110,173 @@ def main() -> int:
     kb, plan22 = load(DATA / "kaava_asetukset.yaml")
     result22 = geometry.run_check(kb, plan22, qgis_geometry.run_checks)
     check(not result22.issues and not result22.cover_checked, "testikaava 22: ei virheitä, ei peittävyyttä")
+    dock_tab(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="kma_geometria_")))
     print("OK: geometriatarkistukset")
     return 0
 
 
+TYPES = {
+    "rikottu_aluevaraukset": "aluevaraus",
+    "rikottu_osa_alueet": "osa-alue",
+    "rikottu_viivat": "viiva",
+    "rikottu_pisteet": "piste",
+}
+
+
+def dock_tab(out: Path) -> None:
+    """The tab 5 Geometria of the dock with the broken plan (part 4C-2)."""
+    import shutil
+
+    from qgis.core import QgsProject, QgsVectorLayer
+    from qgis_plan_smoke import PlanIface
+
+    from kaavamaaraysavustaja import classFactory
+    from kaavamaaraysavustaja.core import geometry
+    from kaavamaaraysavustaja.core.model import ConversionProject
+
+    out = out.resolve()
+    data = out / "aineisto"
+    data.mkdir(parents=True, exist_ok=True)
+    os.environ["KMA_PALAUTUSKANSIO"] = str(out / "palautus")
+    project = QgsProject.instance()
+    for name in ["kaavarajaus", *TYPES]:
+        shutil.copy(DATA / "rikottu" / f"{name}.gpkg", data / f"{name}.gpkg")
+        layer = QgsVectorLayer(f"{data / f'{name}.gpkg'}|layername={name}", name, "ogr")
+        check(layer.isValid(), f"taso {name} latautuu")
+        project.addMapLayer(layer)
+    iface = PlanIface()
+    plugin = classFactory(iface)
+    plugin.initGui()
+    plugin.toggle_dock(True)
+    dock = plugin.dock
+    dock.run_synchronously = True
+    page = dock.plan_page
+    check(
+        [page.steps.tabText(n) for n in range(page.steps.count())][4:] == ["5 Geometria", "6 Vienti"],
+        "välilehdet 5 Geometria ja 6 Vienti",
+    )
+    page.refresh_layers()
+    page.boundary.setCurrentIndex(page.boundary.findText("kaavarajaus"))
+    page.add_all_layers()
+    for row in page.rows:
+        row.feature_type.setCurrentIndex(row.feature_type.findData(TYPES[row.layer.name()]))
+    page.gather()
+    page.convert()
+    if geometry.plan_type_value(dock.project) != "21":  # the form: Yleiskaava
+        page.plan_type.setCurrentIndex(
+            max(
+                0,
+                next(
+                    n
+                    for n in range(page.plan_type.count())
+                    if str(page.plan_type.itemData(n)).endswith("/21")
+                ),
+            )
+        )
+        page.save_form()
+        page.check_geometry()
+    check(geometry.plan_type_value(dock.project) == "21", "kaavalaji yleiskaava (21)")
+    result = page.geometry_check
+    check(
+        result is not None and result.count() == 7,
+        f"muunnoksen jälkeen 7 virhettä ({result and result.count()})",
+    )
+    rows = [
+        tuple(page.geometry_table.item(n, c).text() for c in range(3))
+        for n in range(page.geometry_table.rowCount())
+    ]
+    check(
+        sorted(r[0] for r in rows)
+        == sorted(
+            ["(aluerajaus)"] * 2
+            + [
+                "rikottu_aluevaraukset/1",
+                "rikottu_aluevaraukset/2",
+                "rikottu_osa_alueet/1",
+                "rikottu_pisteet/1",
+                "rikottu_viivat/1",
+            ]
+        ),
+        f"luettelon rivit ({[r[0] for r in rows]})",
+    )
+    check(
+        all(r[2] == "avustaja" for r in rows)
+        and page.geometry_table.item(0, 0).toolTip().startswith("virhe: "),
+        "lähde avustaja, vakavuus vihjeessä",
+    )
+    group = project.layerTreeRoot().findGroup("Ryhti-tarkistus")
+    names = sorted(layer.name() for layer in group.findLayers()) if group else []
+    check(names == ["alueet", "pisteet", "viivat"], f"karttatasot ryhmässä Ryhti-tarkistus ({names})")
+    over = next(n for n, r in enumerate(rows) if r[0] == "rikottu_aluevaraukset/1")
+    page.geometry_table.selectRow(over)
+    selected = project.mapLayersByName("rikottu_aluevaraukset")[0].selectedFeatureIds()
+    check(
+        selected == [1] and iface.canvas.extent is not None,
+        f"rivi valitsee kohteen ja kohdistaa ({selected})",
+    )
+    gap = next(n for n, r in enumerate(rows) if r[0] == "(aluerajaus)")
+    page.geometry_table.selectRow(gap)
+    check(iface.canvas.extent is not None, "aukon rivi kohdistaa aukkoon")
+
+    # Korjaa viennissä… (the dialog answered: the recommended ones)
+    check(page.fix_button.isEnabled(), "Korjaa viennissä… käytössä (R-35)")
+    page.ask_fixes = lambda proposals: [p for p in proposals if p.recommended]
+    page.fix_geometries()
+    fixes = dock.project.plan_source.geometry_fixes
+    check(
+        len(fixes) == 1 and page.geometry_check.count() == 6,
+        f"korjaus hyväksytty, virheitä 6 ({page.geometry_check.count()})",
+    )
+    check(
+        not any(i.rule_id == "R-35" for i in page.geometry_check.issues),
+        "korjattu kohde tarkistettu uudelleen",
+    )
+    page.show_on_map.setChecked(False)
+    check(project.layerTreeRoot().findGroup("Ryhti-tarkistus") is None, "tasot pois, kun ruutu tyhjennetään")
+    page.show_on_map.setChecked(True)
+
+    # 6 Vienti: the geometry in the summary and the report
+    exports = out / "vienti"
+    page.folder.setText(str(exports))
+    page.stem.setText("rikottu")
+    page.export()
+    report = (exports / "rikottu_raportti.md").read_text(encoding="utf-8")
+    check("## Geometria ja topologia" in report and "6 virhettä" in report, "raportissa geometria")
+    check("korjattiin viennissä" in report, "raportti luettelee korjatun kohteen")
+    html = page.result.toHtml()
+    check("kma:geometria" in html and "virheitä 6" in html, "viennin yhteenvedossa geometria ja linkki")
+    page._result_link(__import__("qgis.PyQt.QtCore", fromlist=["QUrl"]).QUrl("kma:geometria"))
+    check(page.steps.currentIndex() == 4, "linkki avaa välilehden 5 Geometria")
+
+    # The fix survives saving, opening and a new conversion
+    saved = out / "rikottu.kma.json"
+    page.save_project(saved)
+    page.reset()
+    page.open_project(ConversionProject.load(saved))
+    check(len(dock.project.plan_source.geometry_fixes) == 1, "avaus: korjaus tallessa")
+    page.convert()
+    check(
+        len(dock.project.plan_source.geometry_fixes) == 1
+        and not any(i.rule_id == "R-35" for i in page.geometry_check.issues),
+        "uusi muunnos: korjaus käytössä",
+    )
+    qgis_smoke.show_offscreen(dock)
+    page.steps.setCurrentIndex(4)
+    QCoreApplication.processEvents()
+    dock.grab().save(str(out / "geometria.png"))
+    qgis_smoke.hide_offscreen(dock)
+    plugin.unload()
+    print(f"  Geometria-välilehti: {out}")
+
+
 if __name__ == "__main__":
-    app = QgsApplication([], False)
+    QCoreApplication.setOrganizationName("KMA-savutesti")
+    QCoreApplication.setApplicationName("KMA-savutesti")
+    os.environ.setdefault("QGIS_AUTH_DB_DIR_PATH", tempfile.mkdtemp(prefix="kma_auth_"))
+    qgis_smoke.offscreen_fonts_before_app()
+    app = QgsApplication([], True)
     app.initQgis()
+    qgis_smoke.offscreen_font(app)
     try:
         code = main()
     finally:

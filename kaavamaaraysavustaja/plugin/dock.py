@@ -2408,7 +2408,7 @@ class AvustajaDock(QDockWidget):
         if not self.is_plan():
             return False
         self.notify(
-            "Tämä on kaava aineistosta: vie ja validoi se välilehden Kaava aineistosta kohdassa 5 Vienti."
+            "Tämä on kaava aineistosta: vie ja validoi se välilehden Kaava aineistosta kohdassa 6 Vienti."
         )
         self.tabs.setCurrentWidget(self.plan_page)
         self.plan_page.steps.setCurrentIndex(4)

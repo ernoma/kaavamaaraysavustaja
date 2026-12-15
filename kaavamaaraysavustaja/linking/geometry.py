@@ -18,9 +18,31 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from qgis.core import Qgis, QgsGeometry, QgsSpatialIndex, QgsWkbTypes
+from qgis.core import (
+    Qgis,
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsFeature,
+    QgsField,
+    QgsGeometry,
+    QgsProject,
+    QgsRectangle,
+    QgsSpatialIndex,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
+from qgis.PyQt.QtCore import QMetaType
+from qgis.PyQt.QtGui import QColor
 
-from kaavamaaraysavustaja.core.geometry import AREA_TYPES, CheckInput, RawIssue, to_wkt
+from kaavamaaraysavustaja.core.geometry import (
+    AREA_TYPES,
+    CHECK_LAYER_GROUP,
+    MAP_FIELDS,
+    MAP_LAYERS,
+    CheckInput,
+    RawIssue,
+    to_wkt,
+)
 
 SEGMENTS = 8
 
@@ -173,3 +195,100 @@ def fix_geometry(geometry: dict[str, Any], feature_type: str) -> dict[str, Any] 
     if not fixed.isGeosValid():
         return None
     return to_geojson(fixed)
+
+
+# --------------------------------------------------------------------------------------
+# Temporary map layers of the check (K-9) and zooming (main thread only)
+
+RED = "#d7191c"
+FIX = "#1a9641"
+LAYER_TITLES = {
+    "alueet": "alueet",
+    "viivat": "viivat",
+    "pisteet": "pisteet",
+    "korjaukset": "korjausehdotukset",
+}
+
+
+def remove_issue_layers(project: QgsProject | None = None) -> None:
+    """Remove the group *Ryhti-tarkistus* and its layers."""
+    project = project or QgsProject.instance()
+    root = project.layerTreeRoot()
+    group = root.findGroup(CHECK_LAYER_GROUP)
+    if group is None:
+        return
+    ids = [layer.layerId() for layer in group.findLayers()]
+    root.removeChildNode(group)
+    for layer_id in ids:
+        if project.mapLayer(layer_id) is not None:
+            project.removeMapLayer(layer_id)
+
+
+def _memory_layer(name: str, kind: str, srid: str, rows: list[dict[str, Any]], color: str) -> QgsVectorLayer:
+    layer = QgsVectorLayer(f"{kind}?crs=EPSG:{srid}", name, "memory")
+    provider = layer.dataProvider()
+    provider.addAttributes(
+        [QgsField(f, QMetaType.Type.Double if f == "maara" else QMetaType.Type.QString) for f in MAP_FIELDS]
+    )
+    layer.updateFields()
+    features = []
+    for row in rows:
+        feature = QgsFeature(layer.fields())
+        feature.setGeometry(to_qgis(row["geometry"]))
+        feature.setAttributes([row.get(f) for f in MAP_FIELDS])
+        features.append(feature)
+    provider.addFeatures(features)
+    layer.updateExtents()
+    symbol = layer.renderer().symbol()
+    symbol.setColor(QColor(color))
+    if kind == "Polygon":
+        symbol.setOpacity(0.6)
+        symbol.symbolLayer(0).setStrokeColor(QColor(color))
+        symbol.symbolLayer(0).setStrokeWidth(0.6)
+    elif kind == "LineString":
+        symbol.setWidth(1.2)
+    else:
+        symbol.setSize(4)
+    return layer
+
+
+def issue_layers(
+    rows: dict[str, list[dict[str, Any]]], srid: str, project: QgsProject | None = None
+) -> list[QgsVectorLayer]:
+    """The group *Ryhti-tarkistus* on top of the layer tree with the needed memory layers
+    (``core.geometry.map_rows``; ``korjaukset``: approved or proposed fixes). A new check
+    replaces them; they are not saved (QGIS's *Make permanent* keeps one)."""
+    project = project or QgsProject.instance()
+    remove_issue_layers(project)
+    made = []
+    for name, items in rows.items():
+        if not items:
+            continue
+        kind = MAP_LAYERS.get(name, "Polygon")
+        made.append(
+            _memory_layer(
+                LAYER_TITLES.get(name, name), kind, srid, items, FIX if name == "korjaukset" else RED
+            )
+        )
+    if not made:
+        return []
+    group = project.layerTreeRoot().insertGroup(0, CHECK_LAYER_GROUP)
+    for layer in made:
+        project.addMapLayer(layer, False)
+        group.addLayer(layer)
+    return made
+
+
+def zoom_to(canvas, box: tuple[float, float, float, float] | None, srid: str) -> bool:
+    """Zoom the map canvas to a box in the export coordinate system."""
+    if canvas is None or box is None:
+        return False
+    rectangle = QgsRectangle(*box)
+    transform = QgsCoordinateTransform(
+        QgsCoordinateReferenceSystem(f"EPSG:{srid}"),
+        canvas.mapSettings().destinationCrs(),
+        QgsProject.instance().transformContext(),
+    )
+    canvas.setExtent(transform.transformBoundingBox(rectangle))
+    canvas.refresh()
+    return True

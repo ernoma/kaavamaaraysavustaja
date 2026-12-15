@@ -3,8 +3,9 @@
 Steps: 1 Tasot (boundary and plan object layers, feature type and fields), 2 Määräykset (the
 groups with their feature counts, near-same texts K16, selecting a group's features on the
 map), 3 Muunnos (rule results by severity, letter codes; the questions and the editing are on
-the dock's tab *2 Ehdotus*), 4 Kaava (plan information) and 5 Vienti (coordinate system,
-outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers are read
+the dock's tab *2 Ehdotus*), 4 Kaava (plan information), 5 Geometria (the geometry checks
+R-32–R-35 and Syke's geometry findings, the temporary map layers and the fixes for the export,
+ADR-0025 part 4C) and 6 Vienti (coordinate system, outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers are read
 in ``linking/layers.py``; the work runs in ``QgsTask``s through the dock (``start_task``).
 """
 
@@ -20,11 +21,14 @@ from qgis.PyQt.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMenu,
@@ -43,8 +47,9 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import plan, recovery, workflow
+from kaavamaaraysavustaja.core import geometry, plan, recovery, workflow
 from kaavamaaraysavustaja.core.model import BoundarySource, ConversionProject, LayerSource, PlanSource
+from kaavamaaraysavustaja.linking import geometry as qgeometry
 from kaavamaaraysavustaja.linking import layers as qlayers
 
 NONE = "(ei valittu)"
@@ -65,6 +70,14 @@ SETTINGS_HELP = (
 TOOLS_HELP = (
     "Projekti: koko työ tuloksineen saman kaavan jatkamiseen. Asetukset: uudelleen käytettävä ”resepti” "
     "(valinnat ilman tulosta) toisen kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
+)
+GEOMETRY_TAB = 4  # 5 Geometria
+SEVERITY_COLORS = {"virhe": "#fde0dd", "varoitus": "#fff3cd"}
+GEOMETRY_HELP = (
+    "Tarkistus koskee vietäviä geometrioita (viennin koordinaatisto, millimetripyöristys). Raja on Syken "
+    "testiympäristön mukainen: alle 1 cm:n rako, päällekkäisyys tai ylitys hyväksytään. Valitse rivi: kohde "
+    "valitaan lähdetasolla ja kartta siirtyy virheeseen. Kun muutat lähdetasoa, kokoa ja muunna kaava "
+    "uudelleen (2 Määräykset): tarkistus käyttää muunnoksessa luettuja geometrioita."
 )
 RECOVERY_DELAY_MS = 2000  # a change writes the recovery file after this pause (T-28 H6)
 PROJECT_FILTER = "Muunnosprojekti (*.kma.json);;Palautustiedosto (*.palautus.json)"
@@ -100,6 +113,22 @@ class CloseGuard(QObject):
         ):
             event.ignore()
             return True
+        return False
+
+
+class RowFitter(QObject):
+    """Fits the row heights of a table with wrapped text whenever its width changes (the
+    narrow dock: the description column stretches only after the table is shown)."""
+
+    def __init__(self, table):
+        super().__init__(table)
+        self.table = table
+        table.setTextElideMode(Qt.TextElideMode.ElideNone)
+        table.viewport().installEventFilter(self)
+
+    def eventFilter(self, obj, event):  # noqa: N802 (Qt API name)
+        if event.type() == QEvent.Type.Resize:
+            QTimer.singleShot(0, self.table.resizeRowsToContents)
         return False
 
 
@@ -214,6 +243,7 @@ class PlanPage(QWidget):
         self.merge_groups: list[tuple[plan.MergeView, QButtonGroup]] = []
         self.buttons: list[QPushButton] = []
         self.suggestions: dict[str, plan.LetterCodeSuggestion] = {}  # of the letter code table
+        self.geometry_check: geometry.GeometryCheck | None = None  # tab 5 Geometria
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
@@ -293,7 +323,8 @@ class PlanPage(QWidget):
         self.convert_scroll = _scroll(self._convert_step())
         self.steps.addTab(self.convert_scroll, "3 Muunnos")
         self.steps.addTab(_scroll(self._plan_step()), "4 Kaava")
-        self.steps.addTab(self._export_step(), "5 Vienti")
+        self.steps.addTab(self._geometry_step(), "5 Geometria")
+        self.steps.addTab(self._export_step(), "6 Vienti")
         layout.addWidget(self.steps, 1)
         self.refresh_layers()
 
@@ -468,7 +499,13 @@ class PlanPage(QWidget):
             [row.to_source() for row in self.rows],
             self.settings.source.plan,
             self.settings.source.letter_codes,
+            self._geometry_fixes(),
         )
+
+    def _geometry_fixes(self) -> list:
+        """The approved fixes (K-10) of the plan, kept over a new reading or conversion."""
+        source = self.project.plan_source if self.project is not None else self.settings.source
+        return list(source.geometry_fixes) if source is not None else []
 
     def _prepared(self, srid: str | None = None):
         self.read_sources()
@@ -689,7 +726,8 @@ class PlanPage(QWidget):
 
         def work(task):
             data = qlayers.read(prepared, task.stopped)
-            return data, plan.build(kb, settings, data, decisions=decisions, versions=versions)
+            result = plan.build(kb, settings, data, decisions=decisions, versions=versions)
+            return data, result, _geometry_check(kb, result.project, task.stopped)
 
         self.dock.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
 
@@ -700,11 +738,13 @@ class PlanPage(QWidget):
                 f"Kaavan muunnos epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
-        self.data, result = task.result
+        self.data, result, (self.geometry_check, geometry_error) = task.result
         self.grouping = result.grouping
         self.dock.drafts = {}
         self.dock.set_project(result.project)
         self.after_project()
+        if geometry_error:
+            self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
         self.changed()  # a new conversion result is not saved yet
         self.dock.tabs.setCurrentWidget(self)
         self.steps.setCurrentIndex(2)
@@ -720,6 +760,7 @@ class PlanPage(QWidget):
         self.show_checks()
         self.fill_form()
         self.fill_export()
+        self.show_geometry()
         self.dock.status.setText(
             f"Kaava muunnettu: {len(project.features)} kaavakohdetta. {workflow.summary_text(project)}"
         )
@@ -1030,10 +1071,11 @@ class PlanPage(QWidget):
             return
         self.show_checks()
         self.fill_export()
+        self.show_geometry()  # e.g. another plan type: the check is stale
         self.dock.status.setText("Kaavan tiedot päivitetty.")
 
     # ==================================================================================
-    # 5 Vienti ja validointi
+    # 6 Vienti ja validointi
 
     def _export_step(self) -> QWidget:
         page = QWidget()
@@ -1073,10 +1115,17 @@ class PlanPage(QWidget):
         row.addWidget(self._button("Vie", self.export))
         layout.addLayout(row)
         self.result = QTextBrowser()
-        self.result.setOpenExternalLinks(True)
+        self.result.setOpenLinks(False)  # kma:geometria opens the tab 5 Geometria, files open outside
+        self.result.anchorClicked.connect(self._result_link)
         layout.addWidget(self.result, 1)
         self.fill_export()
         return page
+
+    def _result_link(self, url: QUrl) -> None:
+        if url.toString() == "kma:geometria":
+            self.steps.setCurrentIndex(GEOMETRY_TAB)
+        else:
+            QDesktopServices.openUrl(url)
 
     def fill_export(self) -> None:
         choices, default = plan.export_srids(self.kb)
@@ -1118,9 +1167,16 @@ class PlanPage(QWidget):
                 data = qlayers.read(prepared, task.stopped)
                 plan.replace_geometries(project, data, srid)
             validation = plan.validate_local(kb, project)
-            written = plan.export_plan(kb, project, write[0], write[1], overwrite=write[2]) if write else None
+            check, error = _geometry_check(kb, project, task.stopped)
+            written = (
+                plan.export_plan(kb, project, write[0], write[1], overwrite=write[2], geometry=check)
+                if write
+                else None
+            )
             syke = plan.syke_plan(kb, project, key) if key else None
-            return validation, written, syke
+            if check is not None and syke is not None:
+                geometry.with_syke(check, syke.issues)
+            return validation, written, syke, (check, error)
 
         return work
 
@@ -1178,7 +1234,9 @@ class PlanPage(QWidget):
                 details=task.error_text,
             )
             return
-        validation, written, syke = task.result
+        validation, written, syke, (check, geometry_error) = task.result
+        self.geometry_check = check
+        self.show_geometry()
         parts = []
         if written is not None:
             labels = {
@@ -1202,6 +1260,13 @@ class PlanPage(QWidget):
         info = self.project.plan
         parts.append(f"<p>Koordinaattijärjestelmä EPSG:{_e(info.srid)}.</p>")
         parts.append(plan.validation_html(validation))
+        mark = "✔" if check is not None and not check.count("virhe") else "✖"
+        line = (
+            geometry.export_line(check)
+            if not geometry_error
+            else f"Geometria: tarkistus epäonnistui ({geometry_error})."
+        )
+        parts.append(f'<p>{mark} <a href="kma:geometria">{_e(line)}</a></p>')
         if syke is not None:
             parts.append(plan.syke_plan_html(syke))
         self.result.setHtml("".join(parts))
@@ -1211,6 +1276,229 @@ class PlanPage(QWidget):
         if syke is not None:
             verdict += ", Syke hyväksyi" if syke.accepted else ", Syke ei hyväksynyt"
         self.dock.status.setText(f"{state}: {verdict}.")
+
+    # ==================================================================================
+    # 5 Geometria (ADR-0025 part 4C; logic in core/geometry.py, QGIS in linking/geometry.py)
+
+    def _geometry_step(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        self.geometry_status = _wrapped(_e(geometry.status_text(None)))
+        layout.addWidget(self.geometry_status)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Tarkista geometriat",
+                self.check_geometry,
+                "Aluevarausten peittävyys (R-32) ja päällekkäisyys (R-33), kohteet aluerajauksen sisällä (R-34) "
+                "ja geometrioiden kelvollisuus (R-35). Tarkistus tehdään myös muunnoksen jälkeen ja ennen vientiä.",
+            )
+        )
+        self.show_on_map = QCheckBox("Näytä virheet kartalla")
+        self.show_on_map.setChecked(True)
+        self.show_on_map.setToolTip(
+            "Väliaikainen ryhmä Ryhti-tarkistus: aukot, päällekkäisyydet, ylittävät osat ja kelvottomuuden "
+            "kohdat. Uusi tarkistus korvaa tasot, eikä niitä tallenneta projektiin."
+        )
+        self.show_on_map.toggled.connect(self._update_map)
+        row.addWidget(self.show_on_map)
+        layout.addLayout(row)
+        # Narrow dock: the target, the description (wrapped) and the source; the severity is the
+        # colour of the row and in its tip.
+        self.geometry_table = QTableWidget(0, 3)
+        self.geometry_table.setHorizontalHeaderLabels(["Kohde", "Kuvaus", "Lähde"])
+        self.geometry_table.verticalHeader().setVisible(False)
+        self.geometry_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.geometry_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.geometry_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.geometry_table.setWordWrap(True)
+        header = self.geometry_table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self._row_fitter = RowFitter(self.geometry_table)
+        self.geometry_table.itemSelectionChanged.connect(self._geometry_selected)
+        layout.addWidget(self.geometry_table, 1)
+        self.geometry_detail = _wrapped(
+            "<small>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</small>"
+        )
+        layout.addWidget(self.geometry_detail)
+        self.fix_button = self._button(
+            "Korjaa viennissä…",
+            self.fix_geometries,
+            "Korjaa kelvottomat geometriat (R-35) vietäviksi: näet ensin muutokset kohteittain ja hyväksyt ne. "
+            "Lähdetasoa ei muuteta.",
+        )
+        self.fix_button.setEnabled(False)
+        layout.addWidget(self.fix_button)
+        layout.addWidget(_wrapped(f"<small>{_e(GEOMETRY_HELP)} {_e(geometry.MANUAL_FIX_HELP)}</small>"))
+        return page
+
+    def show_geometry(self) -> None:
+        """The list and the status of the latest check (also stale, after changes)."""
+        check, project = self.geometry_check, self.project
+        stale = check is not None and project is not None and geometry.is_stale(self.kb, project, check)
+        self.geometry_status.setText(_e(geometry.status_text(check, stale)).replace("\n", "<br>"))
+        rows = geometry.issue_rows(check) if check is not None else []
+        self.geometry_table.setRowCount(len(rows))
+        for n, row in enumerate(rows):
+            values = [row.target, row.text, row.source]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setToolTip(f"{row.severity}: {row.text}\n\n{row.tooltip}")
+                item.setData(Qt.ItemDataRole.UserRole, row.index)
+                if row.severity in SEVERITY_COLORS:
+                    item.setBackground(QBrush(QColor(SEVERITY_COLORS[row.severity])))
+                self.geometry_table.setItem(n, column, item)
+        self.geometry_table.resizeRowsToContents()
+        self.geometry_detail.setText("<small>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</small>")
+        self.fix_button.setEnabled(check is not None and bool(geometry.fixable_issues(check)) and not stale)
+        self._update_map()
+
+    def _update_map(self, *_args) -> None:
+        check = self.geometry_check
+        try:
+            if not self.show_on_map.isChecked() or check is None:
+                qgeometry.remove_issue_layers()
+                return
+            qgeometry.issue_layers(geometry.map_rows(check), check.srid)
+        except RuntimeError as error:  # the QGIS project is closing
+            self.dock.status.setText(f"Tarkistustasoja ei voitu päivittää: {error}")
+
+    def check_geometry(self) -> None:
+        project = self.project
+        if project is None:
+            self.dock.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
+            return
+        kb = self.kb
+
+        def work(task):
+            return _geometry_check(kb, project, task.stopped)
+
+        self.dock.start_task("Kaavamääräysavustaja: geometrian tarkistus", work, self._geometry_done)
+
+    def _geometry_done(self, task) -> None:
+        if task.error is not None:
+            self.dock.notify(
+                f"Geometrian tarkistus epäonnistui: {task.error}", warning=True, details=task.error_text
+            )
+            return
+        check, error = task.result
+        if error:
+            self.dock.notify(f"Geometrian tarkistus epäonnistui: {error}", warning=True)
+            return
+        self.geometry_check = check
+        self.show_geometry()
+        self.steps.setCurrentIndex(GEOMETRY_TAB)
+        self.dock.status.setText(geometry.export_line(check))
+
+    def _geometry_selected(self) -> None:
+        items = self.geometry_table.selectedItems()
+        check, project = self.geometry_check, self.project
+        if not items or check is None or project is None:
+            return
+        index = items[0].data(Qt.ItemDataRole.UserRole)
+        issue = check.all_issues[index]
+        row = geometry.issue_rows(check)[index]
+        self.geometry_detail.setText(
+            f"<b>{_e(row.severity)} · {_e(row.target)}</b> ({_e(row.source)}): {_e(row.text)}<br>"
+            f"<small>{_e(row.tooltip)}</small>"
+        )
+        count = qlayers.select_features(geometry.selection(issue, project), self.layer_map(), None)
+        canvas = (
+            self.dock.iface.mapCanvas()
+            if self.dock.iface is not None and hasattr(self.dock.iface, "mapCanvas")
+            else None
+        )
+        qgeometry.zoom_to(canvas, geometry.location_box(issue, project), check.srid)
+        self.dock.status.setText(
+            f"{issue.target}: {issue.message}" + (f" (valittu {count} kohdetta)" if count else "")
+        )
+
+    def fix_proposals(self) -> list[geometry.FixProposal]:
+        """The fixes of the invalid geometries, computed in QGIS from the exported geometry."""
+        check, project = self.geometry_check, self.project
+        if check is None or project is None:
+            return []
+        proposals = []
+        for issue in geometry.fixable_issues(check):
+            feature = next(f for f in project.features if f.layer == issue.layer and f.fid == issue.fid)
+            fixed = qgeometry.fix_geometry(geometry.clean_geometry(feature.geometry), feature.feature_type)
+            proposals.append(
+                geometry.fix_proposal(
+                    self.kb,
+                    project,
+                    feature.key,
+                    fixed,
+                    self_intersecting=geometry.is_self_intersection(issue),
+                )
+            )
+        return proposals
+
+    def ask_fixes(self, proposals: list[geometry.FixProposal]) -> list[geometry.FixProposal]:
+        """The dialog: the changes by feature, the recommended ones chosen; returns the approved."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Korjaa viennissä")
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(_wrapped(_e(geometry.fixes_summary(proposals))))
+        boxes = []
+        for proposal in proposals:
+            box = QCheckBox(f"{proposal.layer}/{proposal.fid}: {proposal.text}")
+            box.setChecked(proposal.recommended)
+            box.setEnabled(proposal.geometry is not None)
+            layout.addWidget(box)
+            boxes.append((box, proposal))
+        layout.addWidget(
+            _wrapped(
+                "<small>Korjausehdotukset näkyvät kartalla tasolla korjausehdotukset (ryhmä Ryhti-tarkistus). "
+                f"{_e(geometry.MANUAL_FIX_HELP)}</small>"
+            )
+        )
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Hyväksy valitut")
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return []
+        return [proposal for box, proposal in boxes if box.isChecked()]
+
+    def fix_geometries(self) -> None:
+        project, check = self.project, self.geometry_check
+        if project is None or check is None:
+            return
+        proposals = self.fix_proposals()
+        if not proposals:
+            self.dock.status.setText("Korjattavia geometrioita ei ole.")
+            return
+        if self.show_on_map.isChecked():
+            rows = geometry.map_rows(check)
+            rows["korjaukset"] = [
+                {
+                    "geometry": p.geometry,
+                    "saanto": "R-35",
+                    "vakavuus": "korjaus",
+                    "taso": p.layer,
+                    "fid": str(p.fid),
+                    "kuvaus": p.text,
+                    "maara": round(p.area_after, 3),
+                }
+                for p in proposals
+                if p.geometry is not None
+            ]
+            qgeometry.issue_layers(rows, check.srid)
+        approved = self.ask_fixes(proposals)
+        if not approved:
+            self.dock.status.setText("Korjauksia ei hyväksytty: geometriat viedään sellaisinaan.")
+            self._update_map()
+            return
+        notes = geometry.approve_fixes(project, approved)
+        self.settings.source.geometry_fixes = list(project.plan_source.geometry_fixes)
+        self.changed()
+        self.dock.status.setText(notes[-1] if len(notes) == 1 else f"Hyväksyttiin {len(notes)} korjausta.")
+        self.check_geometry()
 
     # ==================================================================================
     # Saving and opening (.kma.json)
@@ -1799,6 +2087,8 @@ class PlanPage(QWidget):
         self.missing_codes.setVisible(False)
         self.checks.clear()
         self.result.clear()
+        self.geometry_check = None
+        self.show_geometry()
         self.groups_summary.setText("Kokoa ensin kaavamääräykset vaiheessa 1 Tasot.")
         self.convert_summary.setText("Muunna ensin kaava vaiheessa 2 Määräykset.")
         self.show_merges([], [])
@@ -1809,3 +2099,11 @@ class PlanPage(QWidget):
         self.refresh_layers()
         self.fill_export()
         self.steps.setCurrentIndex(0)
+
+
+def _geometry_check(kb, project, should_stop=None):
+    """(check, error text): the geometry check in a task; an error does not stop the work."""
+    try:
+        return geometry.run_check(kb, project, lambda data: qgeometry.run_checks(data, should_stop)), None
+    except Exception as error:  # noqa: BLE001 (shown to the user, the conversion or export goes on)
+        return None, str(error)

@@ -79,7 +79,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 | T-42 | **Kysy kaavoittajalta: liittyvät kaavamääräyslajit otsikoille (H1)**. Ehdotetaanko otsikolle *elinkeinojen alue* myös *palvelujen aluetta*, ja onko muita vastaavia otsikko–kaavamääräyslaji-pareja? Haku näyttää jo koodiston alakoodit: haku "työpaikka" näyttää työpaikkojen alueen alla toimitilojen alueen ja sen alla palvelujen alueen. Otsikon perusteella tehdyt ehdotukset eivät näytä alakoodeja. Jos kaavoittaja haluaa parin ehdotuksiin, tekoäly lisää sen hakusanastoon (`knowledge/rules/sanasto_v1.yaml`, `hakusanat`), esim. *elinkeinojen alue* → `palvelujenAlue`. | vaihe 5 (kaavoittajat) | avoin | [suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md) H1 |
 | T-43 | **Ilmoita Sykelle peittävyystarkistuksen havainnoista GH-01 ja GH-02** (Ryhdin tuki tai Syken yhteyshenkilö): yleiskaavassa (kaavalaji 21) moniosainen aluevaraus saa peittävyysvirheen (`req-geom-spatialplan-area-reservation-cover`), vaikka aluevaraukset peittävät kaava-alueen, ja samat aluevaraukset hylätään tai hyväksytään kohteiden järjestyksen mukaan. Kysy samalla, onko toleranssi tarkoituksella 1 cm (sääntöjen kuvaus: 0,5 mm) ja onko tarkoitus, ettei sääntöä sovelleta vaiheyleiskaavaan. Mainitse myös GH-03 (14.12.2026): kun yksikin geometria on virheellinen, Syke palauttaa vain kelvollisuusvirheen eikä tarkista topologiaa (`python tools\record_syke_geometry.py`, vastaukset `tests\data\syke_geometria\`). Tekoäly valmistelee viestin ja toistettavat esimerkit (`python tools\syke_toleranssikoe.py --kaavalaji 21 --tapaukset jarjestys` ja `--tapaukset moniosainen`; pyynnöt ja vastaukset `work\t26\`). Kirjaa vastaus tähän. | osa 4C (ei estä toteutusta) | avoin | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 2; `knowledge/ryhti/geometria.yaml` |
 | T-44 | **Päätä osan 4C kysymykset K-1–K-10** (suositukset suunnitelman luvussa 11): peittävyys vaiheyleiskaavassa, toleranssi, moniosainen aluevaraus, vientijärjestys, kytketty GeoPackage, välilehti ja ajoitus, komentorivi, osa-alueet ilman aluevarausta, tarkistustason säilyvyys ja kelvottomien geometrioiden korjaus. | ennen osaa 4C-1 | tehty 14.12.2026: suositukset K-1–K-9 hyväksytty; K-10: viejä korjaa käyttäjän hyväksynnällä, ja ohjeeksi QGISin työkalut käsin korjaamiseen | [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luku 11 |
-| T-45 | **Kokeile geometriatarkistusta QGISissa** (osa 4C-2, versio 0.9.1; ohje alla): tahallaan rikottu testikaava ja testiaineisto yleiskaavana. Kirjaa, löytyivätkö virheet, pystyitkö paikantamaan ne kartalla ja olivatko viestit ymmärrettäviä. | osa 4C-2 | odottaa toteutusta (4C-1 valmis 14.12.2026: tarkistukset ytimessä ja QGISissa, ei vielä telakassa) | ohje alla; [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luvut 5 ja 8 |
+| T-45 | **Kokeile geometriatarkistusta QGISissa** (osa 4C-2, versio 0.9.1; ohje alla): tahallaan rikottu testikaava ja testiaineisto yleiskaavana. Kirjaa, löytyivätkö virheet, pystyitkö paikantamaan ne kartalla ja olivatko viestit ymmärrettäviä. | osa 4C-2 | odottaa käyttäjää (versio 0.9.1 valmis 15.12.2026) | ohje alla; [suunnitelma_kaavasuunnitelma_4c_geometria.md](suunnitelma_kaavasuunnitelma_4c_geometria.md) luvut 5 ja 8 |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -180,7 +180,7 @@ maakuntakaavan kokeiluja ei pyydetä.
 
 ### T-45: geometriatarkistus QGISissa (osa 4C-2)
 
-Ohje tarkentuu toteutuksen yhteydessä; vaiheet vastaavat suunnitelman lukuja 5 ja 8.
+Arhoa ei tarvita. Käyttöohjeen luku 8, *Kaavan geometria*. Kohdan 7 Syke-vienti tarvitsee avaimen.
 
 1. Päivitä lisäosa versioon 0.9.1 ja käynnistä QGIS uudelleen.
 2. **Rikottu testikaava:** lisää projektiin kansion `tests\data\rikottu\` GeoPackaget ja tuo
@@ -189,13 +189,15 @@ Ohje tarkentuu toteutuksen yhteydessä; vaiheet vastaavat suunnitelman lukuja 5 
 3. Vertaa luetteloa tiedostoon `tests\data\rikottu\odotetut.yaml`: aukko, päällekkäisyys,
    aluevaraus ja viiva rajan yli, piste rajan ulkopuolella, itseleikkaava osa-alue ja moniosainen
    aluevaraus. 5 mm:n raon ja päällekkäisyyden ei pidä näkyä.
-4. Valitse kukin rivi: kohde valittuna lähdetasolla ja kartta kohdistettuna virheeseen.
+4. Valitse kukin rivi: kohde valittuna lähdetasolla, kartta kohdistettuna virheeseen ja
+   rivin koko kuvaus luettelon alla.
    Tarkista ryhmä *Ryhti-tarkistus* tasoluettelossa (alueet, viivat, pisteet) ja kokeile
    valintaruutua *Näytä virheet kartalla*.
 5. Korjaa yksi virhe lähdetasolla (esim. siirrä viivan päätepiste rajan sisäpuolelle), tallenna
-   taso ja paina **Tarkista geometriat**: rivi poistuu. Kokeile myös, että luettelo kertoo
-   vanhentuneesta tuloksesta, kun tasoa muokataan ennen uutta tarkistusta.
-6. **Korjaus viennissä (K-10):** valitse itseleikkaavan osa-alueen rivi ja **Korjaa viennissä…**.
+   taso, kokoa ja muunna kaava uudelleen (*2 Määräykset*): rivi poistuu. Kokeile myös, että
+   tila kertoo vanhentuneesta tuloksesta, kun vaihdat kaavalajin kohdassa 4 Kaava, ja että
+   **Tarkista geometriat** päivittää sen.
+6. **Korjaus viennissä (K-10):** paina **Korjaa viennissä…** (itseleikkaava osa-alue).
    Tarkista esikatselu (pinta-ala ennen ja jälkeen, korjattu geometria kartalla) ja hyväksy:
    rivi poistuu, mutta lähdetaso pysyy ennallaan. Tallenna projekti, avaa se uudelleen ja
    tarkista, että korjaus on voimassa. Muuta sitten kohteen geometriaa lähdetasolla:

@@ -118,6 +118,28 @@ päätökset K-1–K-10):
   (`tools/record_syke_geometry.py`) ja QGIS-savutesti `tests/qgis/qgis_geometry_smoke.py`.
   Testikaava yleiskaavana (21) antaa vain Selvitysalueen 51 ha:n aukon kuten Sykekin.
 
+## Toteutus 4C-2 (15.12.2026, versio 0.9.1)
+
+Telakan välilehti **5 Geometria**; Vienti on nyt *6 Vienti*:
+
+- Tila, luettelo (kohde, kuvaus, lähde; vakavuus värinä ja vihjeessä) ja valitun rivin kuvaus.
+  Rivi valitsee kohteen lähdetasolla (päällekkäisyydessä molemmat) ja kohdistaa kartan virheen
+  sijaintiin. Rivien, tilan, karttarivien ja kohdistuksen logiikka on ytimessä (`core/geometry.py`:
+  `issue_rows`, `status_text`, `export_line`, `map_rows`, `location_box`, `selection`,
+  `with_syke`) ja testataan CI:ssä (`tests/unit/test_geometry_dock.py`).
+- Väliaikaiset muistitasot ryhmässä *Ryhti-tarkistus* (`linking/geometry.py`: `issue_layers`,
+  `remove_issue_layers`); ei tallenneta projektiin, uusi tarkistus korvaa.
+- Tarkistus ajetaan muunnoksen ja viennin taustatyössä (virhe ei estä muunnosta eikä vientiä) ja
+  painikkeesta. Syken geometriahavainnot liitetään luetteloon (`with_syke`).
+- **Korjaa viennissä…** (K-10): ehdotukset lasketaan QGISissa, näytetään tasona
+  *korjausehdotukset* ja hyväksytään dialogissa (suositellut valittuina). Hyväksyntä tallentuu
+  projektiin, säilyy tasojen uudelleenluvussa ja uudessa muunnoksessa, ja tarkistus ajetaan
+  uudelleen. Ohje käsin korjaamiseen QGISin työkaluilla on välilehdellä ja dialogissa.
+- Vienti: yhteenvedossa rivi *Geometria: virheitä N (ks. 5 Geometria)*, linkki välilehdelle;
+  raportin osa *Geometria ja topologia* tulee telakan tarkistuksesta.
+- QGIS-savutesti `tests/qgis/qgis_geometry_smoke.py` kokeilee välilehden rikotulla kaavalla:
+  luettelo, tasot, valinta, korjaus, vienti, tallennus ja avaus. Kokeilu käyttäjällä: T-45.
+
 ## Seuraukset
 
 - Malliin tulevat `PlanSource`, `PlanInfo` ja `PlanFeature` (muotoversio 6); vanhat

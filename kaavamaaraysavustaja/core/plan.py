@@ -1028,7 +1028,7 @@ def unconverted_project(
 # user ticks (:func:`merge_settings`). Importing never replaces the user's own letter codes or
 # decisions: a conflict keeps the user's choice and is listed. The coordinate system of the export
 # (``srid``) and the output folder (``ulos``) are not written: ``kma kaava`` uses the system of the
-# layers and QGIS the choice of step 5 Vienti.
+# layers and QGIS the choice of step 6 Vienti.
 
 SETTINGS_SUFFIXES = (".yaml", ".yml")
 PLAN_FIELD_ORDER = (
@@ -1159,7 +1159,7 @@ def settings_to_yaml(
         f"{date.today():%d.%m.%Y}.",
         "# Polut ovat suhteessa tähän tiedostoon. Tiedostossa ei ole API-avaimia eikä muuta salaista.",
         "# Viennin koordinaattijärjestelmää (srid) ja tuloskansiota (ulos) ei viedä: kma kaava käyttää",
-        "# lähdetasojen järjestelmää ja QGIS vaiheen 5 Vienti valintaa.",
+        "# lähdetasojen järjestelmää ja QGIS vaiheen 6 Vienti valintaa.",
         "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai kaavan näkymässä Tuo asetukset…",
     ]
     body = [
