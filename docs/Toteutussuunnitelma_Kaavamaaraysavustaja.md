@@ -973,6 +973,10 @@ Vaiheet 0–2 ovat valmiit (tulokset: [vaihe1_raportti.md](vaihe1_raportti.md), 
 3. Mistral-vertailu, kun avain on käytettävissä (vaiheen 2 raportin luku 5).
 4. ADR-0024:n toteutus: sääntöjen lähteet Ryhdistä, koodistoista ja kaavatietomallista, Ryhdin ja koodiston ristiriitojen ilmoitus sekä Katja-asetuksen ja oppaan poisto vaatimuksina säännöistä, linjauksista, kysymystyypeistä, kehotteista (v5) ja käyttöliittymästä.
 
+5. Yleismääräykset kaavaan paikkatietoaineistosta (vaiheen 4 jatko, K-7): suunnitelma
+   [suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
+   (15.12.2026), päätökset tehtävässä T-46. Sen jälkeen kaavoitusteemat.
+
 Kaavoittajien tehtävät (testiaineiston vahvistus, linjausten lukitus) ja Arhon latautumistesti odottavat vaiheita 5 ja 6.
 
 ---

@@ -445,7 +445,9 @@ käyttöliittymäpalautetta (K-10).
 **Jatkokehitys (ei vaiheessa 4, K-7):** ensin yleismääräysten luku kaavarajaustasolta ja niiden
 muunnos (`generalRegulationGroups`), sen jälkeen kaavoitusteemojen muunnos: yleis- ja
 kaavamääräyksen useat omat teemat Ryhdin kaavoitusteemoiksi (`planThemes`), kun ne eroavat
-Ryhdin teemoista osittain tai kokonaan.
+Ryhdin teemoista osittain tai kokonaan. Yleismääräysten suunnitelma:
+[suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
+(15.12.2026).
 
 ## 11 Riskit
 
