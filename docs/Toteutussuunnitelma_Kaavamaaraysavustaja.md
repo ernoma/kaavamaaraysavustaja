@@ -969,21 +969,19 @@ Linjauksia L-01–L-07 käytetään vaiheissa 2–4 suositelluin oletuksin, ja k
 
 ## 15 Seuraavat askeleet
 
-Vaiheet 0–2 ovat valmiit (tulokset: [vaihe1_raportti.md](vaihe1_raportti.md), [vaihe2_raportti.md](vaihe2_raportti.md)). Vaiheen 3 ensimmäinen kokeiltava versio (3a, lisäosa 0.3.0) valmistui 26.11.2026 ([vaihe3a_raportti.md](vaihe3a_raportti.md), ADR-0017). Seuraavaksi, ilman Arhoa ja kaavoittajia:
+**Tilanne 15.12.2026 (lisäosa 0.10.2).** Vaiheet 0–2 ovat valmiit ([vaihe1_raportti.md](vaihe1_raportti.md), [vaihe2_raportti.md](vaihe2_raportti.md)). Vaiheesta 3 on tehty telakan tekstimuunnos ja sen palautekierrokset (versiot 0.3.0–0.5.2): laadinta- ja VOOKA-tila, tulkintakysymykset, kaavamääräysryhmän muokkaus Arhon tapaan, hyväksytyt muunnokset sekä ADR-0024:n vaatimusten lähteet ja Ryhdin ja koodiston ristiriitailmoitus ([vaihe3a_raportti.md](vaihe3a_raportti.md), [palaute_vaihe3.md](palaute_vaihe3.md)). Vaiheesta 4 on tehty koko kaava paikkatietoaineistosta: osat 4A–4C ja yleismääräykset aluerajaustasolta (osat Y1–Y2, ADR-0025) sekä kokeilun T-28 palautteen korjaukset ([suunnitelma_palaute_T28.md](suunnitelma_palaute_T28.md)). Lisäksi on tehty kaavakohdepohjat Arhon muodossa (ADR-0026). Ensisijainen loppukäyttäjä on kaavasuunnittelija (ADR-0027, kehote v6).
 
-1. Vaihe 3 (ADR-0016): kokeiltava käyttöliittymä on valmis (3a), jolla voi muuntaa sekä uuden että voimassa olevan sanallisen määräyksen (hybridiputki, kustannusarvio, perustelut ja tulkintakysymykset). Paikkatietoasiantuntijan kokeilu ja palaute (`docs/kayttajan_tehtavat.md` T-01, T-02) ohjaavat jatkoa; koko koosteen eräkäsittely ja muokkausnäkymät sen jälkeen.
-2. Paikkatietoasiantuntija tarkistaa testiaineiston kohdat `tarkistettava: true` ja vaiheen 1 vahvistettavat normalisoinnit.
-3. Mistral-vertailu, kun avain on käytettävissä (vaiheen 2 raportin luku 5).
-4. ADR-0024:n toteutus: sääntöjen lähteet Ryhdistä, koodistoista ja kaavatietomallista, Ryhdin ja koodiston ristiriitojen ilmoitus sekä Katja-asetuksen ja oppaan poisto vaatimuksina säännöistä, linjauksista, kysymystyypeistä, kehotteista (v5) ja käyttöliittymästä.
+Seuraavaksi vaiheissa 3 ja 4, ilman kaavasuunnittelijoita ja kaavoittajia:
 
-5. Yleismääräykset kaavaan paikkatietoaineistosta (vaiheen 4 jatko, K-7): suunnitelma
-   [suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
-   (15.12.2026), päätökset tehtävässä T-46. Sen jälkeen kaavoitusteemat.
-6. Ensisijainen loppukäyttäjä on kaavasuunnittelija (ADR-0027, 15.12.2026): käyttöliittymä,
-   käyttöohje ja kielimallin ohjeet kirjoitetaan hänelle (kehote v6, versio 0.10.2).
-   Paikkatietoasiantuntija jatkaa kokeilijana.
+1. Avoimet kokeilut ja niiden palaute (`docs/kayttajan_tehtavat.md`: T-21, T-23, T-30–T-33, T-37, T-40 ja T-47). Palaute ohjaa jatkoa (ADR-0016), ja kokeiluissa kirjataan myös, mikä olisi kaavasuunnittelijalle epäselvää (ADR-0027).
+2. Kaavoitusteemat (L-14) yleismääräysten jälkeen ([suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md](suunnitelma_kaavasuunnitelma_paikkatietoaineistosta.md) luku 10, K-7).
+3. Vaiheen 3 hyväksymiskriteeri: koko koosteen muunnos QGISissa ilman kehittäjän apua ja käsittelyajan mittaus. Sitä ennen koosteen käsikorjaukset ja normalisointien tarkistus (T-04, T-05).
+4. Osa 4D: kaavan Ryhti-JSONin latautumistesti Arhossa (T-27) ja kytketty GeoPackage (osan 4C K-5). Kaavakohdepohjien latautuminen Arhoon on jo todettu (T-36).
+5. Sykelle ilmoitus peittävyystarkistuksen havainnoista GH-01–GH-03 (T-43).
+6. Testiaineisto: epävarmojen annotointien tarkistus (T-03) ja todelliset esimerkit uusista määräyksistä (T-02).
+7. Mistral-vertailu, kun avain on käytettävissä (T-06; vaiheen 2 raportin luku 5). Kielimallityötä tehdään vain erillisestä pyynnöstä (päätös 6.12.2026).
 
-Kaavoittajien tehtävät (testiaineiston vahvistus, linjausten lukitus), kaavasuunnittelijoiden pilotti (T-48) ja Arhon latautumistesti odottavat vaiheita 5 ja 6.
+Vaiheessa 5 kaavoittajat vahvistavat testiaineiston ja lukitsevat linjaukset (T-10, T-11), ja kaavasuunnittelijat kokeilevat avustajaa pilotissa (T-48). Käyttöohje tarkistetaan ennen pilottia kaavasuunnittelijan näkökulmasta. Arho-integraatio tehdään vaiheessa 6 (T-14).
 
 ---
 
