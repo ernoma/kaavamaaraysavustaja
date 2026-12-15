@@ -149,14 +149,16 @@ def test_paths_relative_to_the_file_in_another_folder(root, tmp_path):
     here = source / "sama.yaml"
     export(settings, here)
     raw = yaml.safe_load(here.read_text(encoding="utf-8"))
-    assert raw["aluerajaus"]["tiedosto"] == "kaavarajaus.gpkg"
-    assert raw["kohdetasot"][0]["tiedosto"] == "kaava_aluevaraukset.gpkg"
+    assert raw["versio"] == 2  # always written as version 2 (ADR-0028, K-11)
+    layers = raw["teemat"][0]["tasot"]
+    assert layers[0] == {**layers[0], "tiedosto": "kaavarajaus.gpkg", "rooli": "kaavarajaus"}
+    assert layers[1]["tiedosto"] == "kaava_aluevaraukset.gpkg" and layers[1]["rooli"] == "aluevaraukset"
 
     other = tmp_path / "toinen" / "kansio" / "asetukset.yaml"
     other.parent.mkdir(parents=True)
     export(settings, other)
     raw = yaml.safe_load(other.read_text(encoding="utf-8"))
-    assert raw["aluerajaus"]["tiedosto"] == "../../aineisto/kaavarajaus.gpkg"
+    assert raw["teemat"][0]["tasot"][0]["tiedosto"] == "../../aineisto/kaavarajaus.gpkg"
     again = plan.load_settings(other)
     assert again.source == settings.source
     assert len(plan.read_sources(again).features) == 38
@@ -208,7 +210,7 @@ def test_a_partial_export_is_partial(kb, tmp_path):
     path = tmp_path / "osittainen.yaml"
     export(settings, path)
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert "aluerajaus" not in raw and "kohdetasot" not in raw
+    assert "aluerajaus" not in raw and "kohdetasot" not in raw and "teemat" not in raw
     assert plan.settings_from_yaml(path).letter_codes == {plan.fold_key(HOLIDAY): "RA"}
 
 

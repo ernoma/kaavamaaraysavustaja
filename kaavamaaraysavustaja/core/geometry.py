@@ -301,9 +301,11 @@ def main_use_keys(project: ConversionProject) -> set[str]:
     units = exported_units(project)
     keys = set()
     for feature in project.features:
-        unit = units.get(feature.unit_id or "")
-        if feature.feature_type in AREA_TYPES and unit is not None:
-            if any(MAIN_USE in info_values(r) for r in unit.proposal.regulations):
+        if feature.feature_type not in AREA_TYPES:
+            continue
+        for unit_id in feature.unit_ids():  # copies with another group too (ADR-0028, K-4)
+            unit = units.get(unit_id)
+            if unit is not None and any(MAIN_USE in info_values(r) for r in unit.proposal.regulations):
                 keys.add(feature.key)
     return keys
 
@@ -1100,7 +1102,8 @@ def location_box(issue: GeometryIssue, project: ConversionProject, margin: float
 
 
 def selection(issue: GeometryIssue, project: ConversionProject) -> dict[str, list]:
-    """The source features to select on the map for a row: layer → fids."""
+    """The source features to select on the map for a row: layer → fids, with the copies of the
+    object on the layers of other themes (ADR-0028)."""
     if issue.layer is None or issue.fid is None:
         return {}
     out: dict[str, list] = {}
@@ -1110,9 +1113,10 @@ def selection(issue: GeometryIssue, project: ConversionProject) -> dict[str, lis
             issue.rule_id == "R-33" and f"{feature.layer}/{feature.fid} " in issue.message
         )  # an overlap: both
         if this or other:
-            out.setdefault(feature.layer, [])
-            if feature.fid not in out[feature.layer]:
-                out[feature.layer].append(feature.fid)
+            for layer, fid in feature.sources():
+                out.setdefault(layer, [])
+                if fid not in out[layer]:
+                    out[layer].append(fid)
     return out
 
 

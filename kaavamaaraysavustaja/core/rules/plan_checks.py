@@ -18,6 +18,7 @@ from kaavamaaraysavustaja.core.model import (
     PlanFeature,
     RuleResult,
     SourceUnit,
+    themes_of,
 )
 from kaavamaaraysavustaja.core.rules.checks import MAIN_USE, SUB_AREA, Finding, info_values
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -30,6 +31,7 @@ GEOJSON_TYPES = {
     "piste": {"Point", "MultiPoint"},
 }
 NOT_IMPORTED_TYPES = ("TimePeriodDateOnly", "Identifier")
+PLANNING_THEMES = "kaavoitusteema"  # the code list of planThemes (ADR-0028)
 
 
 def _goes_to_plan(unit: SourceUnit, kind: str) -> bool:
@@ -90,8 +92,8 @@ def objects_have_groups(ctx: PlanContext) -> Iterator[Finding]:
     exported = ctx.exported()
     used = set()
     for feature in ctx.project.features:
+        used.update(u for u in feature.unit_ids() if u in exported)
         if feature.unit_id in exported:
-            used.add(feature.unit_id)
             continue
         if feature.unit_id is None:
             why = "kaavamääräyksen otsikko puuttuu"
@@ -120,7 +122,8 @@ def object_main_use_or_sub_area(ctx: PlanContext) -> Iterator[Finding]:
         unit = exported.get(feature.unit_id or "")
         if unit is None:
             continue
-        kinds = {MAIN_USE, SUB_AREA} & _infos(unit.proposal)
+        others = [exported[u] for u in feature.unit_ids() if u in exported]  # copies' groups (K-4)
+        kinds = {MAIN_USE, SUB_AREA} & set().union(*(_infos(u.proposal) for u in others))
         if feature.feature_type in ("aluevaraus", "osa-alue") and not kinds:
             yield Finding(
                 f"Aluemaisen kohteen ryhmässä ({unit.heading}) ei ole pääkäyttötarkoitusta eikä osa-aluetta.",
@@ -206,20 +209,21 @@ def feature_type_consistent(ctx: PlanContext) -> Iterator[Finding]:
     """R-26: an area reservation's group has a main use, a sub-area's group has not."""
     seen = set()
     exported = ctx.exported()
-    for feature in ctx.project.features:
-        unit = exported.get(feature.unit_id or "")
-        if unit is None or (unit.id, feature.feature_type) in seen:
+    pairs = [(u, f.feature_type) for f in ctx.project.features for u in f.unit_ids()]
+    for unit_id, feature_type in pairs:
+        unit = exported.get(unit_id)
+        if unit is None or (unit.id, feature_type) in seen:
             continue
-        seen.add((unit.id, feature.feature_type))
+        seen.add((unit.id, feature_type))
         infos = _infos(unit.proposal)
-        if feature.feature_type == "aluevaraus" and MAIN_USE not in infos:
+        if feature_type == "aluevaraus" and MAIN_USE not in infos:
             yield Finding(
                 f"Ryhmä {unit.heading} on aluevaraustasolla, mutta siinä ei ole pääkäyttötarkoitusta: Arho tuo "
                 "kohteen osa-alueeksi. Lisää pääkäyttötarkoitus tai vaihda tason kohdetyypiksi osa-alue.",
                 f"ryhmä {unit.id}",
                 "aluevaraus_ilman_paakayttotarkoitusta",
             )
-        if feature.feature_type == "osa-alue" and MAIN_USE in infos:
+        if feature_type == "osa-alue" and MAIN_USE in infos:
             yield Finding(
                 f"Ryhmä {unit.heading} on osa-aluetasolla, mutta siinä on pääkäyttötarkoitus: kohde olisi "
                 "aluevaraus, joka leikkaa muita aluevarauksia. Vaihda lisätiedoksi osa-alue.",
@@ -233,8 +237,8 @@ def group_single_feature_type(ctx: PlanContext) -> Iterator[Finding]:
     """R-27 (Arho): a group for one feature type only."""
     types: dict[str, set[str]] = {}
     for feature in ctx.project.features:
-        if feature.unit_id:
-            types.setdefault(feature.unit_id, set()).add(feature.feature_type)
+        for unit_id in feature.unit_ids():
+            types.setdefault(unit_id, set()).add(feature.feature_type)
     for unit_id, found in types.items():
         if len(found) > 1:
             yield Finding(
@@ -275,6 +279,45 @@ def arho_not_imported_values(ctx: PlanContext) -> Iterator[Finding]:
             yield Finding(
                 f"Ryhmän {unit.heading} arvot ({', '.join(skipped)}) eivät siirry Arhoon tuonnissa.",
                 f"ryhmä {unit.id}",
+            )
+
+
+@plan_check
+def single_main_use_group_of_object(ctx: PlanContext) -> Iterator[Finding]:
+    """R-37: an object has at most one group with a main use. With themes an object gets the
+    groups of all its copies, and copies with another title or text add a group (K-4)."""
+    exported = ctx.exported()
+    for feature in ctx.project.features:
+        groups = [exported[u] for u in feature.unit_ids() if u in exported]
+        main = [u for u in groups if MAIN_USE in _infos(u.proposal)]
+        if len(main) > 1:
+            names = ", ".join(f"{u.id} {u.heading}" for u in main)
+            sources = ", ".join(f"{layer}/{fid}" for layer, fid in feature.sources())
+            yield Finding(
+                f"Kaavakohteella on {len(main)} pääkäyttötarkoituksen ryhmää ({names}), koska sen kopioiden "
+                f"otsikko tai teksti eroaa ({sources}). Ryhti sallii vain yhden: korjaa kopioiden määräykset "
+                "samoiksi lähdetasoilla.",
+                ctx.label(feature),
+            )
+
+
+@plan_check
+def planning_theme_codes(ctx: PlanContext) -> Iterator[Finding]:
+    """R-38: the national planning themes of the source themes are valid codes of the code list
+    kaavoitusteema (Syke rejects other codes in ``planThemes``, 15.12.2026)."""
+    for theme in themes_of(ctx.project.plan_source):
+        for code in theme.national_themes:
+            found = ctx.kb.index.by_uri(code.uri)
+            if found is None or found.codelist != PLANNING_THEMES:
+                why = "ei ole koodiston kaavoitusteema koodi"
+            elif not found.is_valid:
+                why = "ei ole voimassa koodistossa kaavoitusteema"
+            else:
+                continue
+            yield Finding(
+                f"Teeman {theme.name or '(nimetön)'} kansallinen kaavoitusteema {code.uri} {why}: Ryhti hylkää "
+                "kaavamääräykset, joilla se on (planThemes).",
+                f"teema {theme.name}",
             )
 
 

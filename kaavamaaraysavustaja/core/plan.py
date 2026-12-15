@@ -28,7 +28,7 @@ from typing import Any
 import yaml
 
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import gpkg, match
+from kaavamaaraysavustaja.core import gpkg, match, themes
 from kaavamaaraysavustaja.core.ingest import single_unit
 from kaavamaaraysavustaja.core.model import (
     FEATURE_TYPES,
@@ -37,6 +37,7 @@ from kaavamaaraysavustaja.core.model import (
     CodeRef,
     ConversionProject,
     Decision,
+    FeatureCopy,
     InterpretationQuestion,
     LayerSource,
     PlanFeature,
@@ -46,7 +47,9 @@ from kaavamaaraysavustaja.core.model import (
     Rationale,
     SourceDocument,
     SourceUnit,
+    ThemeSource,
     UserVersion,
+    themes_of,
 )
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code, CodelistIndex
@@ -109,12 +112,22 @@ SETTINGS_FIELDS = {
     "versio",
     "aluerajaus",
     "kohdetasot",
+    "teemat",
+    "kentat",
+    "paateema",
     "kaava",
     "ratkaisut",
     "linjaukset",
     "kirjaintunnukset",
     "ulos",
 }
+# Settings version 2 (ADR-0028, K-11): themes with their layers and roles, common fields.
+SETTINGS_VERSION = 2
+THEME_FIELDS = {"nimi", "kansalliset_teemat", "tasot"}
+THEME_LAYER_FIELDS = (BOUNDARY_FIELDS | LAYER_FIELDS | {"rooli"}) - {"kohdetyyppi"}
+COMMON_FIELDS = ("otsikkokentta", "tekstikentta", "kirjaintunnuskentta")
+# The title of a theme's general regulation group when its boundary gives none (K-7).
+GENERAL_THEME_TITLE = "Yleismääräykset: {theme}"
 # The parts of a settings file that can be imported one by one (T-28 H4), in the order shown.
 SETTINGS_PARTS = ("tasot", "kaava", "linjaukset", "ratkaisut", "kirjaintunnukset")
 SETTINGS_PART_LABELS = {
@@ -149,6 +162,8 @@ class SourceFeature:
     name: str | None = None
     description: str | None = None
     had_z: bool = False
+    theme: str = ""  # the source theme (ADR-0028); "" = one-theme data
+    copies: list[SourceFeature] = field(default_factory=list)  # set by build (canonical source)
 
 
 @dataclass
@@ -168,6 +183,8 @@ class SourceData:
     features: list[SourceFeature]
     warnings: list[str] = field(default_factory=list)
     sha256: str | None = None  # of the layer files
+    # The boundary of each named source theme (ADR-0028); empty = ``boundary`` is the only one.
+    boundaries: dict[str, Boundary] = field(default_factory=dict)
 
 
 @dataclass
@@ -224,8 +241,6 @@ def settings_from_yaml(path: Path) -> PlanSettings:
 
 
 def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
-    from kaavamaaraysavustaja.core import decisions as decision_log
-
     path = Path(path)
     if not path.exists():
         raise PlanError(f"Asetustiedostoa ei löydy: {path}")
@@ -244,6 +259,27 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
         candidate = Path(str(value))
         return str((candidate if candidate.is_absolute() else base / candidate).resolve())
 
+    try:
+        version = int(data.get("versio") or 1)
+    except (TypeError, ValueError) as error:
+        raise PlanError(f"versio: 1 tai {SETTINGS_VERSION}; saatiin {data.get('versio')!r}") from error
+    if version not in (1, SETTINGS_VERSION):
+        raise PlanError(f"Asetustiedoston versio {version} ei ole tuettu (1 tai {SETTINGS_VERSION}).")
+    if version == SETTINGS_VERSION:
+        for old in ("aluerajaus", "kohdetasot"):
+            if old in data:
+                raise PlanError(f"{old}: versiossa {SETTINGS_VERSION} tasot annetaan teemoittain (teemat).")
+        source = _read_themes(data, resolve, partial)
+    else:
+        for new in ("teemat", "kentat", "paateema"):
+            if new in data:
+                raise PlanError(f"{new}: vain asetustiedoston versiossa {SETTINGS_VERSION} (versio: 2).")
+        source = _read_layers_v1(data, resolve, partial)
+    return _read_rest(data, resolve, partial, source, path)
+
+
+def _read_layers_v1(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
+    """Version 1: one boundary and the layers with their feature types (one theme, K-11)."""
     boundary_data = data.get("aluerajaus")
     boundary = None
     if boundary_data is not None or not partial:
@@ -284,6 +320,135 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
                 description_field=_text(item.get("kuvauskentta")),
             )
         )
+    return PlanSource(boundary, layers)
+
+
+def _role_words() -> dict[str, list[str]]:
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    global _ROLE_WORDS
+    if _ROLE_WORDS is None:
+        _ROLE_WORDS = themes.role_words(KnowledgeBase.load())
+    return _ROLE_WORDS
+
+
+_ROLE_WORDS: dict[str, list[str]] | None = None
+
+
+def _national_code(value: Any, where: str) -> CodeRef:
+    """``01``, a code URI or ``kaavoitusteema/01``; the code list version is set in :func:`build`."""
+    text = str(value).strip()
+    if not text:
+        raise PlanError(f"{where}: tyhjä kansallinen kaavoitusteema")
+    if text.startswith("http"):
+        if not text.startswith(themes.PLANNING_THEME_URI + "/code/"):
+            raise PlanError(f"{where}: {text} ei ole koodiston {themes.PLANNING_THEMES} koodi")
+        return CodeRef(text)
+    return CodeRef(f"{themes.PLANNING_THEME_URI}/code/{text.rsplit('/', 1)[-1]}")
+
+
+def _read_themes(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
+    """Version 2 (ADR-0028): the themes with their layers. The role of a layer is given
+    (``rooli``) or recognized from its name (``taso`` or the file name; ``kaava.tasoroolit``).
+    The common fields (``kentat``) apply to every layer that does not give its own."""
+    common = data.get("kentat") or {}
+    if not isinstance(common, dict):
+        raise PlanError("kentat: sanakirja (otsikkokentta, tekstikentta, kirjaintunnuskentta)")
+    _unknown("kentat", common, set(COMMON_FIELDS))
+    items = data.get("teemat")
+    if partial and items is None:
+        return PlanSource()
+    if not isinstance(items, list) or not items:
+        raise PlanError("teemat puuttuvat (vähintään yksi teema tasoineen)")
+    found: list[ThemeSource] = []
+    layer_names: dict[str, str] = {}
+    for n, item in enumerate(items, 1):
+        where = f"teemat[{n}]"
+        if not isinstance(item, dict):
+            raise PlanError(f"{where} ei ole sanakirja")
+        _unknown(where, item, THEME_FIELDS)
+        name = " ".join(str(item.get("nimi") or "").split())
+        if not name and len(items) > 1:
+            raise PlanError(f"{where}: teeman nimi (nimi) puuttuu")
+        if any(t.name.casefold() == name.casefold() for t in found):
+            raise PlanError(f"{where}: teema {name} on jo annettu")
+        codes = item.get("kansalliset_teemat") or []
+        if not isinstance(codes, list):
+            raise PlanError(f"{where}: kansalliset_teemat on luettelo koodeja (esim. 01 tai koodin URI)")
+        theme = ThemeSource(name, [_national_code(c, f"{where}.kansalliset_teemat") for c in codes])
+        layers = item.get("tasot")
+        if not isinstance(layers, list) or not layers:
+            raise PlanError(f"{where}: tasot puuttuvat (rajaus ja vähintään yksi kohdetaso)")
+        for m, layer in enumerate(layers, 1):
+            at = f"{where}.tasot[{m}]"
+            if not isinstance(layer, dict):
+                raise PlanError(f"{at} ei ole sanakirja")
+            _unknown(at, layer, THEME_LAYER_FIELDS)
+            file = resolve(layer.get("tiedosto"), at)
+            layer_name = _text(layer.get("taso"))
+            label = layer_name or Path(file).stem
+            role = str(layer.get("rooli") or "")
+            if role and role not in themes.ROLES:
+                raise PlanError(f"{at}: rooli on {', '.join(themes.ROLES)}; saatiin {role!r}")
+            role = role or themes.guess_role(label, _role_words())
+            if not role:
+                raise PlanError(
+                    f"{at}: tason {label} roolia ei tunnistettu nimestä. Anna rooli ({', '.join(themes.ROLES)})."
+                )
+            key = label.casefold()
+            if key in layer_names:
+                raise PlanError(f"{at}: taso {label} on jo teemalla {layer_names[key] or 'ensimmäinen'}")
+            layer_names[key] = name
+            if role == themes.BOUNDARY_ROLE:
+                extra = set(layer) - BOUNDARY_FIELDS - {"rooli"}
+                if extra:
+                    raise PlanError(f"{at}: rajaustasolla ei ole kenttiä {', '.join(sorted(extra))}")
+                if theme.boundary is not None:
+                    raise PlanError(f"{at}: teemalla {name or ''} on jo rajaustaso".replace("  ", " "))
+                theme.boundary = BoundarySource(
+                    path=file,
+                    layer=layer_name,
+                    name_field=_text(layer.get("nimikentta")),
+                    number_field=_text(layer.get("numerokentta")),
+                    general_title_field=_chosen(layer, "yleismaaraysotsikkokentta"),
+                    general_text_field=_chosen(layer, "yleismaaraystekstikentta"),
+                )
+                continue
+            for boundary_only in ("numerokentta", "yleismaaraysotsikkokentta", "yleismaaraystekstikentta"):
+                if boundary_only in layer:
+                    raise PlanError(f"{at}: {boundary_only} on vain rajaustasolla")
+
+            def field_of(key: str, layer: dict[str, Any] = layer) -> str | None:
+                return _text(layer.get(key)) if key in layer else _text(common.get(key))
+
+            theme.layers.append(
+                LayerSource(
+                    path=file,
+                    layer=layer_name,
+                    feature_type=themes.ROLE_FEATURE_TYPE[role],
+                    title_field=field_of("otsikkokentta") or "",
+                    text_field=field_of("tekstikentta"),
+                    letter_code_field=field_of("kirjaintunnuskentta"),
+                    name_field=_text(layer.get("nimikentta")),
+                    description_field=_text(layer.get("kuvauskentta")),
+                    role=role,
+                )
+            )
+        found.append(theme)
+    main = " ".join(str(data.get("paateema") or "").split())
+    if main and main not in {t.name for t in found}:
+        raise PlanError(f"paateema: teemaa {main} ei ole (teemat: {', '.join(t.name for t in found)})")
+    if len(found) == 1 and not found[0].name and not found[0].national_themes:
+        # One unnamed theme is the one-theme data of version 1 (K-11): the same as reading it.
+        for layer in found[0].layers:
+            layer.role = ""
+        return PlanSource(found[0].boundary, found[0].layers)
+    return PlanSource(themes=found, main_theme=main)
+
+
+def _read_rest(data: dict[str, Any], resolve, partial: bool, source: PlanSource, path: Path) -> PlanSettings:
+    from kaavamaaraysavustaja.core import decisions as decision_log
+
     plan = data.get("kaava") or {}
     if not isinstance(plan, dict):
         raise PlanError("kaava: sanakirja (kaavalaji, mittakaava …)")
@@ -304,7 +469,7 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
     letter_codes = {fold_key(k): v for k, v in raw_codes.items()}
     headings = {fold_key(k): k for k in raw_codes}
     present = {
-        "tasot": boundary is not None or bool(layers),
+        "tasot": bool(themes_of(source)),
         "kaava": bool(plan),
         "linjaukset": bool(overrides),
         "ratkaisut": bool(decisions),
@@ -316,7 +481,7 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
             "Tiedostossa ei ole tuotavia asetuksia (tasot, kaava, linjaukset, ratkaisut tai kirjaintunnukset)."
         )
     return PlanSettings(
-        PlanSource(boundary, layers),
+        source,
         plan,
         decisions,
         overrides,
@@ -517,41 +682,53 @@ def source_feature(
 
 
 def read_sources(settings: PlanSettings) -> SourceData:
-    """Read the boundary and the layers from GeoPackages (command line, no QGIS). The dock
-    reads QGIS layers into the same structures (``linking.layers``)."""
+    """Read the boundaries and the layers of the themes from GeoPackages (command line, no QGIS).
+    The dock reads QGIS layers into the same structures (``linking.layers``). ``boundary`` is the
+    boundary of the first theme that has one; :func:`build` takes the main theme's (K-6)."""
     warnings: list[str] = []
     digest = hashlib.sha256()
-    source = settings.source
-    boundary = None
-    if source.boundary is not None:
-        try:
-            layer, rows = gpkg.read_features(Path(source.boundary.path), source.boundary.layer)
-        except gpkg.GpkgError as error:
-            raise PlanError(f"Aluerajaus: {error}") from error
-        digest.update(Path(source.boundary.path).read_bytes())
-        rows = [row for row in rows if row.geometry]
-        warnings += check_boundary(
-            source.boundary, layer.name, layer_geometry(layer.geometry_type), layer.columns, len(rows)
-        )
-        row = rows[0]
-        boundary = boundary_of(source.boundary, row.attributes, row.geometry, str(layer.srid), row.had_z)
     features: list[SourceFeature] = []
-    for layer_source in source.layers:
-        try:
-            layer, rows = gpkg.read_features(Path(layer_source.path), layer_source.layer)
-        except gpkg.GpkgError as error:
-            raise PlanError(str(error)) from error
-        digest.update(Path(layer_source.path).read_bytes())
-        layer_source.layer = layer.name
-        prepare_layer(layer_source, layer.name, layer_geometry(layer.geometry_type), layer.columns, warnings)
-        z_count = 0
-        for row in rows:
-            if row.geometry is None:
-                warnings.append(f"Kohteella {layer.name}/{row.fid} ei ole geometriaa: se jätetään pois.")
-                continue
-            z_count += row.had_z
-            features.append(
-                source_feature(
+    boundaries: dict[str, Boundary] = {}
+    for theme in themes_of(settings.source):
+        where = f"Teema {theme.name}: " if theme.name else ""
+        if theme.boundary is not None:
+            try:
+                layer, rows = gpkg.read_features(Path(theme.boundary.path), theme.boundary.layer)
+            except gpkg.GpkgError as error:
+                raise PlanError(f"{where}Aluerajaus: {error}") from error
+            digest.update(Path(theme.boundary.path).read_bytes())
+            rows = [row for row in rows if row.geometry]
+            try:
+                warnings += check_boundary(
+                    theme.boundary, layer.name, layer_geometry(layer.geometry_type), layer.columns, len(rows)
+                )
+            except PlanError as error:
+                raise PlanError(f"{where}{error}") from error
+            row = rows[0]
+            boundaries[theme.name] = boundary_of(
+                theme.boundary, row.attributes, row.geometry, str(layer.srid), row.had_z
+            )
+        for layer_source in theme.layers:
+            try:
+                layer, rows = gpkg.read_features(Path(layer_source.path), layer_source.layer)
+            except gpkg.GpkgError as error:
+                raise PlanError(f"{where}{error}") from error
+            digest.update(Path(layer_source.path).read_bytes())
+            layer_source.layer = layer.name
+            kind = layer_geometry(layer.geometry_type)
+            if layer_source.role and themes.ROLE_GEOMETRY[layer_source.role] != kind:
+                raise PlanError(
+                    f"{where}Tason {layer.name} rooli on {themes.ROLE_LABELS[layer_source.role]}, mutta sen "
+                    f"geometria on {kind or 'tuntematon'}. Anna tasolle oikea rooli (rooli)."
+                )
+            prepare_layer(layer_source, layer.name, kind, layer.columns, warnings)
+            z_count = 0
+            for row in rows:
+                if row.geometry is None:
+                    warnings.append(f"Kohteella {layer.name}/{row.fid} ei ole geometriaa: se jätetään pois.")
+                    continue
+                z_count += row.had_z
+                feature = source_feature(
                     layer_source,
                     layer.name,
                     row.fid,
@@ -560,10 +737,15 @@ def read_sources(settings: PlanSettings) -> SourceData:
                     str(layer.srid),
                     row.had_z,
                 )
-            )
-        if z_count:
-            warnings.append(f"Tason {layer.name} {z_count} kohteelta pudotettiin Z-arvot (Ryhti: vain 2D).")
-    return SourceData(boundary, features, warnings, digest.hexdigest())
+                feature.theme = theme.name
+                features.append(feature)
+            if z_count:
+                warnings.append(
+                    f"Tason {layer.name} {z_count} kohteelta pudotettiin Z-arvot (Ryhti: vain 2D)."
+                )
+    boundary = next(iter(boundaries.values()), None)
+    named = boundaries if any(boundaries) else {}
+    return SourceData(boundary, features, warnings, digest.hexdigest(), named)
 
 
 # --------------------------------------------------------------------------------------
@@ -614,9 +796,31 @@ class Grouping:
 
 
 def group_features(features: list[SourceFeature]) -> Grouping:
-    """Group the features by (feature type, normalized title, normalized text, letter code)."""
+    """Group the features by (feature type, normalized title, normalized text, letter code).
+
+    A feature with copies (``copies``, ADR-0028) is one plan object; a copy with another title
+    or text gets its own group, and the object is linked to both (K-4)."""
     grouping = Grouping([], [])
     by_key: dict[tuple[str, str, str, str], SourceUnit] = {}
+
+    def unit_of(f: SourceFeature) -> str | None:
+        if not (f.title or "").strip():
+            grouping.problems.append(
+                f"Kohteelta {f.layer}/{f.fid} puuttuu kaavamääräyksen otsikko: sille ei tule kaavamääräysryhmää."
+            )
+            return None
+        unit = single_unit(
+            f.title, f.text or "", letter_code=f.letter_code, geometry=GEOMETRY_OF_TYPE[f.feature_type]
+        )
+        key = (f.feature_type, fold_key(unit.heading), fold_key(unit.normalized_text), unit.letter_code or "")
+        existing = by_key.get(key)
+        if existing is None:
+            unit.id = f"u{len(grouping.units) + 1:03d}"
+            grouping.units.append(unit)
+            grouping.types[unit.id] = f.feature_type
+            by_key[key] = existing = unit
+        return existing.id
+
     order = sorted(range(len(features)), key=lambda i: (FEATURE_TYPES.index(features[i].feature_type), i))
     for i in order:
         f = features[i]
@@ -629,24 +833,14 @@ def group_features(features: list[SourceFeature]) -> Grouping:
             title=f.title,
             name=f.name,
             description=f.description,
+            theme=f.theme,
         )
         grouping.features.append(item)
-        if not (f.title or "").strip():
-            grouping.problems.append(
-                f"Kohteelta {f.layer}/{f.fid} puuttuu kaavamääräyksen otsikko: sille ei tule kaavamääräysryhmää."
+        item.unit_id = unit_of(f)
+        for copy_feature in f.copies:
+            item.copies.append(
+                FeatureCopy(copy_feature.theme, copy_feature.layer, copy_feature.fid, unit_of(copy_feature))
             )
-            continue
-        unit = single_unit(
-            f.title, f.text or "", letter_code=f.letter_code, geometry=GEOMETRY_OF_TYPE[f.feature_type]
-        )
-        key = (f.feature_type, fold_key(unit.heading), fold_key(unit.normalized_text), unit.letter_code or "")
-        existing = by_key.get(key)
-        if existing is None:
-            unit.id = f"u{len(grouping.units) + 1:03d}"
-            grouping.units.append(unit)
-            grouping.types[unit.id] = f.feature_type
-            by_key[key] = existing = unit
-        item.unit_id = existing.id
     grouping.near, grouping.same_title_other_type = similar_pairs(grouping.units, grouping.types)
     return grouping
 
@@ -802,6 +996,9 @@ def apply_merges(project: ConversionProject, grouping: Grouping, decisions: list
         for feature in project.features:
             if feature.unit_id == drop:
                 feature.unit_id = keep
+            for copy_item in feature.copies:
+                if copy_item.unit_id == drop:
+                    copy_item.unit_id = keep
     return warnings
 
 
@@ -858,6 +1055,14 @@ def _code_uri(value: Any, default: str) -> str:
     return default.rsplit("/", 1)[0] + "/" + text
 
 
+def default_description(name: str, number: str | None) -> str:
+    """*Nimi (numero)*; *Nimi, numero* when the name has parentheses already: Syke's test
+    environment answered HTTP 403 to a text with two parenthesized parts (15.12.2026)."""
+    if not number:
+        return name
+    return f"{name}, {number}" if "(" in name else f"{name} ({number})"
+
+
 def plan_info(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | None) -> PlanInfo:
     data = plan_data(kb)
     defaults = data.get("oletukset") or {}
@@ -887,7 +1092,7 @@ def plan_info(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
             else None
         ),
         scale=int(section.get("mittakaava") or defaults.get("mittakaava") or 0) or None,
-        description=_text(section.get("kuvaus")) or (f"{name} ({number})" if number else name),
+        description=_text(section.get("kuvaus")) or default_description(name, number),
         underground=defaults.get("maanalaisuus", ""),
         municipality=str(section.get("kunta") or defaults.get("kunta") or ""),
         srid=srid,
@@ -906,28 +1111,40 @@ def general_fields_text(source: BoundarySource) -> str:
 
 
 def general_unit(
-    boundary: Boundary | None, source: BoundarySource | None, number: int
+    boundary: Boundary | None, source: BoundarySource | None, number: int, theme: str = ""
 ) -> tuple[SourceUnit | None, list[str]]:
     """One general regulation group from the title and text of the boundary (K-1): converted as
     the general regulations of a text (L-03 splits it, L-05 asks about a part of the areas). No
-    text → no group; no title → :data:`GENERAL_TITLE` (K-3)."""
+    text → no group; no title → :data:`GENERAL_TITLE` (K-3), with themes (``theme``, ADR-0028
+    K-7) *Yleismääräykset: <teema>*."""
     if boundary is None or source is None or not source.general_text_field:
         return None, []
+    where_theme = f"Teeman {theme} aluerajauksella" if theme else "Aluerajauksella"
     text, title = boundary.general_text, boundary.general_title
     if not (text or "").strip():
         if title:
             return None, [
-                f"Aluerajauksella on yleismääräysten otsikko ({title}) mutta ei tekstiä kentässä "
+                f"{where_theme} on yleismääräysten otsikko ({title}) mutta ei tekstiä kentässä "
                 f"{source.general_text_field}: yleismääräyksiä ei viedä."
             ]
         return None, []
     notes = []
     if not (title or "").strip():
-        title = GENERAL_TITLE
+        title = GENERAL_THEME_TITLE.format(theme=theme) if theme else GENERAL_TITLE
         where = f"kentässä {source.general_title_field}" if source.general_title_field else "valittuna"
-        notes.append(f"Yleismääräysten otsikkoa ei ole {where}: otsikoksi tulee {GENERAL_TITLE}.")
+        prefix = f"Teeman {theme} y" if theme else "Y"
+        notes.append(f"{prefix}leismääräysten otsikkoa ei ole {where}: otsikoksi tulee {title}.")
     unit = single_unit(title, text or "", kind="yleismaarays", unit_id=f"u{number:03d}")
     return unit, notes
+
+
+def group_content_key(ns: uuid.UUID, unit: SourceUnit, feature_type: str) -> str:
+    """The key of a regulation group from its content (ADR-0028, K-20): feature type, title,
+    text and letter code of the source. The same in a theme project and in the merged plan."""
+    text = hashlib.sha256(fold_key(unit.normalized_text).encode("utf-8")).hexdigest()[:16]
+    return str(
+        uuid.uuid5(ns, f"ryhma/{feature_type}/{fold_key(unit.heading)}/{text}/{unit.letter_code or ''}")
+    )
 
 
 def general_units(project: ConversionProject) -> list[SourceUnit]:
@@ -944,6 +1161,118 @@ class PlanResult:
     project: ConversionProject
     notes: list[str] = field(default_factory=list)  # what the assistant changed or noticed
     grouping: Grouping | None = None
+    # Aineiston huomiot (ADR-0028, K-3, K-4, K-6): the consistency of the themes' data; not rule
+    # results (ADR-0024).
+    data_notes: list[str] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------------------
+# Themes: national planning themes, copies and the main theme (ADR-0028)
+
+
+def resolve_national_themes(kb: KnowledgeBase, source: PlanSource) -> list[str]:
+    """Check the national planning themes of the source themes against the code list and set
+    its version. A theme without one is allowed and told (K-9)."""
+    version = kb.codelist_version(themes.PLANNING_THEMES)
+    notes = []
+    for theme in source.themes:
+        for n, code in enumerate(theme.national_themes):
+            found = kb.index.by_uri(code.uri)
+            if found is None:
+                raise PlanError(
+                    f"Teeman {theme.name or '(nimetön)'} kansallista kaavoitusteemaa {code.value} ei ole koodistossa "
+                    f"{themes.PLANNING_THEMES} (tietopohja {kb.version})."
+                )
+            theme.national_themes[n] = CodeRef(found.uri, version)
+        if not theme.national_themes:
+            notes.append(
+                f"Teemalla {theme.name or '(nimetön)'} ei ole kansallista kaavoitusteemaa: sen kaavamääräykset "
+                "viedään ilman sen teemaa (K-9)."
+            )
+    return notes
+
+
+def combine_copies(
+    kb: KnowledgeBase, source: PlanSource, data: SourceData
+) -> tuple[list[SourceFeature], str, Boundary | None, list[str], list[str]]:
+    """The copies of the features as one object each (plan chapter 4.3): the canonical sources
+    with their ``copies``, the main theme, the plan boundary (the main theme's, K-6), the data
+    notes (K-3, K-4, K-6) and notes on the main theme."""
+    from kaavamaaraysavustaja.core.geometry import geometry_settings
+
+    theme_list = themes_of(source)
+    names = [t.name for t in theme_list]
+    multi = len(theme_list) > 1
+    tolerance = geometry_settings(kb).tolerance
+    features = data.features
+    for feature in features:
+        feature.copies = []
+    clusters = themes.find_copies(features, tolerance)
+    notes: list[str] = []
+    data_notes: list[str] = []
+    main = source.main_theme
+    if main and main not in names:
+        raise PlanError(f"Pääteemaa {main} ei ole (teemat: {', '.join(names)}).")
+    if not main:
+        main = themes.infer_main_theme(features, clusters, names) if multi else (names[0] if names else "")
+        if multi:
+            notes.append(
+                f"Pääteema {main}: päätelty aineistosta (sen aluevaraustasolla ovat muiden teemojen aluevaraukset). "
+                "Vaihda tarvittaessa asetuksella paateema (K-2)."
+            )
+    canonical: list[SourceFeature] = []
+    for cluster in clusters:
+        members = themes.canonical_order([features[i] for i in cluster], main)
+        head = members[0]
+        head.copies = members[1:]
+        canonical.append(head)
+        for other in head.copies:
+            same = (fold_key(other.title), fold_key(other.text), other.letter_code or "") == (
+                fold_key(head.title),
+                fold_key(head.text),
+                head.letter_code or "",
+            )
+            if not same:
+                data_notes.append(
+                    f"Kohteella {head.layer}/{head.fid} ja sen kopiolla {other.layer}/{other.fid} (teema "
+                    f"{other.theme}) on eri otsikko tai teksti: kaavakohteeseen kytketään kummankin ryhmä (K-4). "
+                    "Korjaa kopiot samoiksi lähdetasoilla, jos ne on tarkoitettu samaksi määräykseksi."
+                )
+    main_has_reservations = any(
+        layer.feature_type == "aluevaraus" for t in theme_list if t.name == main for layer in t.layers
+    )
+    if multi and main_has_reservations:
+        for head in canonical:
+            if head.feature_type == "aluevaraus" and head.theme != main:
+                data_notes.append(
+                    f"Teeman {head.theme} aluevaraukselle {head.layer}/{head.fid} ({' '.join((head.title or '').split())}) "
+                    f"ei löytynyt paria pääteeman {main} aluevaraustasolta: se viedään omana aluevarauksenaan (K-3). "
+                    "Tarkista geometria, jos kohde on kopio."
+                )
+    boundary = data.boundaries.get(main) if data.boundaries else data.boundary
+    if multi:
+        if boundary is None:
+            first = next(((n, b) for n, b in data.boundaries.items() if b is not None), None)
+            if first is not None:
+                notes.append(
+                    f"Pääteemalla {main} ei ole rajausta: kaavan aluerajaus tulee teemasta {first[0]}."
+                )
+                boundary = first[1]
+        for name in names:
+            other = data.boundaries.get(name)
+            if name == main or boundary is None:
+                continue
+            if other is None:
+                data_notes.append(
+                    f"Teemalla {name} ei ole rajaustasoa: sen rajausta ei verrattu kaavan rajaukseen."
+                )
+            elif not themes.same_geometry(boundary.geometry, other.geometry, tolerance):
+                data_notes.append(
+                    f"Teeman {name} rajaus eroaa pääteeman {main} rajauksesta (kärkipisteet eivät ole "
+                    f"{tolerance * 100:g} cm:n päässä toisistaan). Kaavan aluerajaus tulee pääteemasta (K-6): "
+                    "tarkista, ettei teeman kohteita jää rajauksen ulkopuolelle."
+                )
+    return canonical, main, boundary, data_notes, notes
 
 
 def build(
@@ -963,14 +1292,41 @@ def build(
     from kaavamaaraysavustaja.core.policy import PolicyLibrary
     from kaavamaaraysavustaja.core.rules import RuleEngine
 
-    info = plan_info(kb, settings, data.boundary)
+    theme_list = themes_of(settings.source)
+    multi = len(theme_list) > 1
+    national_notes = resolve_national_themes(kb, settings.source)
+    features, main, boundary, data_notes, theme_notes = combine_copies(kb, settings.source, data)
+    info = plan_info(kb, settings, boundary)
     all_decisions = [*settings.decisions, *(decisions or [])]
     merges = [d for d in all_decisions if d.kind == MERGE_QUESTION]
     others = [d for d in all_decisions if d.kind != MERGE_QUESTION]
-    grouping = group_features(data.features)
+    grouping = group_features(features)
     if not grouping.units:
         raise PlanError("Kohteista ei koottu yhtään kaavamääräysryhmää (otsikot puuttuvat).")
-    general, general_notes = general_unit(data.boundary, settings.source.boundary, len(grouping.units) + 1)
+    generals: list[tuple[SourceUnit, ThemeSource]] = []
+    general_notes: list[str] = []
+    for theme in theme_list:
+        theme_boundary = (
+            (data.boundaries.get(theme.name) if data.boundaries else data.boundary) if multi else boundary
+        )
+        unit, found = general_unit(
+            theme_boundary,
+            theme.boundary,
+            len(grouping.units) + len(generals) + 1,
+            theme.name if multi else "",
+        )
+        general_notes += found
+        if unit is not None:
+            generals.append((unit, theme))
+    texts: dict[str, str] = {}
+    for unit, theme in generals:
+        same = texts.get(fold_key(unit.normalized_text))
+        if same is not None:
+            data_notes.append(
+                f"Teemojen {same} ja {theme.name} yleismääräysteksti on sama. Kummastakin tulee oma "
+                "yleismääräysryhmä (K-7): tarkista, onko teksti tarkoitus antaa kahdesti."
+            )
+        texts.setdefault(fold_key(unit.normalized_text), theme.name)
     choices = PolicyLibrary.load(kb.directory / kb.manifest["linjaukset"]).resolve(settings.overrides)
     plan_level = str(settings.plan.get("kaavataso") or "yleiskaava")
     document = SourceDocument(
@@ -981,7 +1337,7 @@ def build(
     )
     project = convert_units(
         kb,
-        [*grouping.units, *([general] if general else [])],
+        [*grouping.units, *(unit for unit, _ in generals)],
         choices,
         plan_level=plan_level,
         mode="vooka",
@@ -992,16 +1348,20 @@ def build(
     )
     settings.source.plan = dict(settings.plan)
     settings.source.letter_codes = dict(settings.letter_codes)
+    settings.source.main_theme_used = main
+    settings.source.general_themes = {unit.id: theme.name for unit, theme in generals if theme.name}
     project.plan_source, project.plan, project.features = settings.source, info, grouping.features
-    notes = list(data.warnings) + list(grouping.problems) + general_notes
+    notes = list(data.warnings) + theme_notes + national_notes + list(grouping.problems) + general_notes
+    general_sources = {unit.id: theme for unit, theme in generals}
     for unit in project.units:
         feature_type = grouping.types.get(unit.id)
         if feature_type is None:  # the general regulations: no objects, no feature type
-            if unit.proposal is not None and settings.source.boundary is not None:
+            theme = general_sources.get(unit.id)
+            if unit.proposal is not None and theme is not None and theme.boundary is not None:
+                where = f"teeman {theme.name} aluerajaustasolta" if multi else "aluerajaustasolta"
                 unit.proposal.rationale.append(
                     Rationale(
-                        "Yleismääräykset aluerajaustasolta "
-                        f"(kentät {general_fields_text(settings.source.boundary)}).",
+                        f"Yleismääräykset {where} (kentät {general_fields_text(theme.boundary)}).",
                         "saanto",
                         "korkea",
                     )
@@ -1019,8 +1379,8 @@ def build(
             )
     counts: dict[str, int] = {}
     for feature in grouping.features:
-        if feature.unit_id:
-            counts[feature.unit_id] = counts.get(feature.unit_id, 0) + 1
+        for unit_id in feature.unit_ids():
+            counts[unit_id] = counts.get(unit_id, 0) + 1
     for a_id, b_id in grouping.near:
         a, b = project.unit(a_id), project.unit(b_id)
         b.proposal.questions.append(merge_question(a, b, counts[a_id], counts[b_id]))
@@ -1044,10 +1404,15 @@ def build(
         feature.key = feature_key(ns, feature.layer, feature.fid)
     for n, unit in enumerate(general_units(project), 1):  # the same key on a new export
         if unit.proposal is not None:
-            unit.proposal.key = str(uuid.uuid5(ns, f"yleismaarays/{n}"))
+            # K-7: with themes by the theme, so that adding or reordering themes keeps the key.
+            theme = general_sources.get(unit.id)
+            name = f"yleismaarays/{theme.name}" if multi and theme is not None else f"yleismaarays/{n}"
+            unit.proposal.key = str(uuid.uuid5(ns, name))
     if notes:
         project.provenance[0].details["kaavan_huomautukset"] = notes
-    return PlanResult(project, notes, grouping)
+    if data_notes:
+        project.provenance[0].details["aineiston_huomiot"] = data_notes
+    return PlanResult(project, notes, grouping, data_notes)
 
 
 # --------------------------------------------------------------------------------------
@@ -1096,13 +1461,30 @@ def default_plan_settings(kb: KnowledgeBase) -> dict[str, Any]:
     }
 
 
+def flat_source(source: PlanSource) -> PlanSource:
+    """The layers as one theme (``boundary`` and ``layers``) for the dock, which shows themes only
+    from part T2 on (ADR-0028): the main theme's boundary and the layers of all themes. One theme
+    is exact; with several themes the copies are separate objects in the dock until T2."""
+    if not source.themes:
+        return source
+    main = source.main_theme or source.main_theme_used
+    chosen = next((t for t in source.themes if t.name == main and t.boundary is not None), None)
+    chosen = chosen or next((t for t in source.themes if t.boundary is not None), None)
+    source.boundary = chosen.boundary if chosen else None
+    source.layers = [layer for t in source.themes for layer in t.layers]
+    for layer in source.layers:
+        layer.role = ""
+    source.themes = []
+    return source
+
+
 def settings_from_project(project: ConversionProject) -> PlanSettings:
     """The settings of a saved plan project (layers, plan form, letter codes, policy choices)."""
     import copy
 
     if project.plan_source is None:
         raise PlanError("Muunnosprojektissa ei ole kaavaa aineistosta (tasoja ja kaavan tietoja).")
-    source = copy.deepcopy(project.plan_source)
+    source = flat_source(copy.deepcopy(project.plan_source))
     overrides = {c.id: c.option for c in project.policy_choices if c.source == "kayttaja"}
     plan = dict(source.plan)
     if project.plan is not None:
@@ -1235,20 +1617,56 @@ def _boundary_item(source: BoundarySource, base: Path) -> dict[str, Any]:
     return item
 
 
-def _layer_item(source: LayerSource, base: Path) -> dict[str, Any]:
+def _layer_item(source: LayerSource, base: Path, common: dict[str, str] | None = None) -> dict[str, Any]:
+    """A layer of a theme (settings version 2): its role and the fields it does not share."""
+    common = common or {}
+    role = source.role or themes.FEATURE_TYPE_ROLE.get(source.feature_type, "")
     item: dict[str, Any] = {"tiedosto": _relative(source.path, base)}
     for key, value in (
         ("taso", source.layer),
-        ("kohdetyyppi", source.feature_type),
+        ("rooli", role),
         ("otsikkokentta", source.title_field),
         ("tekstikentta", source.text_field),
         ("kirjaintunnuskentta", source.letter_code_field),
         ("nimikentta", source.name_field),
         ("kuvauskentta", source.description_field),
     ):
-        if value:
+        if value and common.get(key) != value:
             item[key] = value
     return item
+
+
+def _theme_sections(source: PlanSource, base: Path) -> list[dict[str, Any]]:
+    """``kentat`` (the fields every layer shares), ``paateema`` and ``teemat`` (K-11)."""
+    theme_list = themes_of(source)
+    layers = [layer for t in theme_list for layer in t.layers]
+    if not theme_list:
+        return []
+    common: dict[str, str] = {}
+    for key, attribute in zip(COMMON_FIELDS, ("title_field", "text_field", "letter_code_field"), strict=True):
+        values = {getattr(layer, attribute) or "" for layer in layers}
+        if len(values) == 1 and next(iter(values)):
+            common[key] = next(iter(values))
+    sections: list[dict[str, Any]] = []
+    if common:
+        sections.append({"kentat": common})
+    if source.main_theme:
+        sections.append({"paateema": source.main_theme})
+    items = []
+    for theme in theme_list:
+        item: dict[str, Any] = {}
+        if theme.name:
+            item["nimi"] = theme.name
+        if theme.national_themes:
+            item["kansalliset_teemat"] = [c.uri for c in theme.national_themes]
+        tasot = []
+        if theme.boundary is not None:
+            tasot.append({**_boundary_item(theme.boundary, base), "rooli": themes.BOUNDARY_ROLE})
+        tasot += [_layer_item(layer, base, common) for layer in theme.layers]
+        item["tasot"] = tasot
+        items.append(item)
+    sections.append({"teemat": items})
+    return sections
 
 
 def settings_to_yaml(
@@ -1269,11 +1687,8 @@ def settings_to_yaml(
     from kaavamaaraysavustaja.core import decisions as decision_log
 
     base = settings_file_path(path).resolve().parent
-    sections: list[dict[str, Any]] = [{"versio": 1}]
-    if settings.source.boundary is not None:
-        sections.append({"aluerajaus": _boundary_item(settings.source.boundary, base)})
-    if settings.source.layers:
-        sections.append({"kohdetasot": [_layer_item(s, base) for s in settings.source.layers]})
+    sections: list[dict[str, Any]] = [{"versio": SETTINGS_VERSION}]
+    sections += _theme_sections(settings.source, base)
     plan_values = {
         k: settings.plan[k]
         for k in PLAN_FIELD_ORDER
@@ -1379,12 +1794,16 @@ def _parts_text(counts: dict[str, int], boundary: bool = False) -> str:
 
 def settings_parts_text(settings: PlanSettings) -> str:
     """What a settings file holds, e.g. "7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa"."""
-    return _parts_text(_file_counts(settings), settings.source.boundary is not None)
+    return _parts_text(_file_counts(settings), _has_boundary(settings))
+
+
+def _has_boundary(settings: PlanSettings) -> bool:
+    return any(t.boundary is not None for t in themes_of(settings.source))
 
 
 def _file_counts(settings: PlanSettings) -> dict[str, int]:
     counts = {
-        "tasot": len(settings.source.layers),
+        "tasot": sum(len(t.layers) for t in themes_of(settings.source)),
         "kaava": len(settings.plan),
         "linjaukset": len(settings.overrides),
         "ratkaisut": len(settings.decisions),
@@ -1429,12 +1848,13 @@ def merge_settings(
     exists = available or (lambda source: Path(source.path).exists())
 
     if "tasot" in chosen:
-        boundary = imported.source.boundary
+        imported_source = flat_source(copy.deepcopy(imported.source))  # the dock: one theme (T2)
+        boundary = imported_source.boundary
         if boundary is not None and not exists(boundary):
             notice.missing_layers.append(boundary.path)
             boundary = None
         layers = []
-        for source in imported.source.layers:
+        for source in imported_source.layers:
             if exists(source):
                 layers.append(copy.deepcopy(source))
             else:
@@ -1512,7 +1932,7 @@ def import_summary(
     file, and the conflicts, unknown titles and missing layers if every part were taken."""
     _, notice = merge_settings(current, imported, set(SETTINGS_PARTS), headings=headings, available=available)
     counts = _file_counts(imported)
-    boundary = imported.source.boundary is not None
+    boundary = _has_boundary(imported)
     parts = []
     for key in SETTINGS_PARTS:
         count = counts.get(key, 0)
@@ -1567,10 +1987,11 @@ def _types_and_counts(
     counts: dict[str, int] = {}
     where: dict[str, dict[str, list]] = {}
     for feature in features:
-        if feature.unit_id:
-            types.setdefault(feature.unit_id, feature.feature_type)
-            counts[feature.unit_id] = counts.get(feature.unit_id, 0) + 1
-            where.setdefault(feature.unit_id, {}).setdefault(feature.layer, []).append(feature.fid)
+        for unit_id in feature.unit_ids():
+            types.setdefault(unit_id, feature.feature_type)
+            counts[unit_id] = counts.get(unit_id, 0) + 1
+            for layer, fid in feature.sources():  # the copies too (ADR-0028)
+                where.setdefault(unit_id, {}).setdefault(layer, []).append(fid)
     for unit in units:  # a group merged into another has the other's feature type (same type only)
         if unit.id not in types and unit.duplicates_of in types:
             types[unit.id] = types[unit.duplicates_of]
@@ -2399,7 +2820,7 @@ def replace_geometries(project: ConversionProject, data: SourceData, srid: str) 
     if info is None:
         raise PlanError("Muunna ensin kaava.")
     read = {(f.layer, str(f.fid)): f for f in data.features}
-    ours = {(f.layer, str(f.fid)) for f in project.features}
+    ours = {(layer, str(fid)) for f in project.features for layer, fid in f.sources()}
     if set(read) != ours:
         raise PlanError(
             "Tasojen kohteet ovat muuttuneet muunnoksen jälkeen (kohteita lisätty tai poistettu). Aja muunnos "

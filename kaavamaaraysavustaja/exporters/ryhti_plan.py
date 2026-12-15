@@ -5,7 +5,10 @@ K-9, except a multi-part area reservation where Syke checks the cover: one objec
 the area reservations in an order in which each touches an earlier one (GH-02), approved fixes
 of invalid geometries (K-10; ``core.geometry``), the regulation groups of the present conversion (:func:`ryhti_json.group_json`) and the
 object–group relations, and the general regulation groups from the boundary layer (not linked to
-objects; suunnitelma_yleismaaraykset_paikkatietoaineistosta.md). No planning themes yet (K-7). An object gets
+objects; suunnitelma_yleismaaraykset_paikkatietoaineistosta.md). With source themes (ADR-0028) the
+copies of a feature are one object (linked to the groups of all its copies), the regulations and
+recommendations get the national planning themes of their group (``planThemes``, K-8) and the keys
+of the groups and their regulations come from their content (K-20). An object gets
 a name only from a name field (K-6). Coordinates are rounded to millimetres and points repeated
 after rounding are removed (Ryhti ``req-geom-secondary-coordinates-not-allowed``). The geometries
 are in the export coordinate system already: the QGIS part transforms them, the command line
@@ -36,28 +39,47 @@ __all__ = ["DECIMALS", "clean_geometry", "plan_json", "report_markdown"]
 
 def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
     """The Ryhti ``Plan`` of a project made from spatial data (``kma kaava`` or the dock)."""
+    from kaavamaaraysavustaja.core.plan import group_content_key, namespace
+    from kaavamaaraysavustaja.core.themes import group_themes
+
     info = project.plan
     if info is None:
         raise ValueError("Muunnosprojektissa ei ole kaavaa (kaava paikkatietoaineistosta, kma kaava).")
     exported = {u.id: u for u in project.units if is_exported(u)}
     types: dict[str, str] = {}
     for feature in project.features:
-        if feature.unit_id in exported:
-            types.setdefault(feature.unit_id, feature.feature_type)
+        for unit_id in feature.unit_ids():
+            if unit_id in exported:
+                types.setdefault(unit_id, feature.feature_type)
     # Groups without objects are left out; numbers run in the order of the feature types.
     ordered = sorted(
         (u for u in project.units if u.id in types),
         key=lambda u: FEATURE_TYPES.index(types[u.id]),
     )
+    # Keys from the content (ADR-0028, K-20) and the national planning themes (K-8).
+    ns = namespace(info.number or info.name)
+    keys = {unit.id: group_content_key(ns, unit, types[unit.id]) for unit in ordered}
+    codes = group_themes(project)
     groups = [
-        group_json(unit.proposal, group_number=n, lifecycle=info.lifecycle)
+        group_json(
+            unit.proposal,
+            group_number=n,
+            lifecycle=info.lifecycle,
+            key=keys[unit.id],
+            themes=codes.get(unit.id),
+        )
         for n, unit in enumerate(ordered, 1)
     ]
     for number, data in enumerate(groups, 1):  # also over a number saved in the proposal
         data["groupNumber"] = number
     # General regulations: not linked to objects; their numbers go on after the groups (K-9).
     general = [
-        group_json(unit.proposal, lifecycle=info.lifecycle)
+        group_json(
+            unit.proposal,
+            lifecycle=info.lifecycle,
+            key=unit.proposal.key or None,
+            themes=codes.get(unit.id),
+        )
         for unit in project.units
         if is_exported_general(unit)
     ]
@@ -78,13 +100,9 @@ def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
         if feature.description:
             item["description"] = {"fin": feature.description}
         objects.append(item)
-        if feature.unit_id in types:
-            relations.append(
-                {
-                    "planObjectKey": export.key,
-                    "planRegulationGroupKey": exported[feature.unit_id].proposal.key,
-                }
-            )
+        for unit_id in feature.unit_ids():  # copies with another title or text add a group (K-4)
+            if unit_id in types:
+                relations.append({"planObjectKey": export.key, "planRegulationGroupKey": keys[unit_id]})
     plan: dict[str, Any] = {"planKey": info.key, "lifeCycleStatus": info.lifecycle}
     if info.legal_effect:
         plan["legalEffectOfLocalMasterPlans"] = [info.legal_effect]
@@ -117,9 +135,16 @@ SEVERITY_TEXT = {
 
 def general_lines(project: ConversionProject) -> list[str]:
     """The report section on the general regulations from the boundary layer."""
+    from kaavamaaraysavustaja.core.model import themes_of
+
     units = [u for u in project.units if u.proposal is not None and u.proposal.kind == "yleismaarays"]
-    source = project.plan_source.boundary if project.plan_source else None
-    fields = [f for f in (source.general_title_field, source.general_text_field) if f] if source else []
+    fields = []
+    for theme in themes_of(project.plan_source):
+        source = theme.boundary
+        for name in (source.general_title_field, source.general_text_field) if source else ():
+            if name and name not in fields:
+                fields.append(name)
+    by_theme = project.plan_source.general_themes if project.plan_source else {}
     lines = ["", "## Yleismääräykset", ""]
     if not units:
         lines.append(
@@ -132,10 +157,67 @@ def general_lines(project: ConversionProject) -> list[str]:
         proposal = unit.proposal
         title = proposal.title.get("fin") or unit.heading or ""
         state = "viedään" if is_exported_general(unit) else "ei viedä (tyhjä tai hylätty)"
+        theme = f" (teema {by_theme[unit.id]})" if unit.id in by_theme else ""
         lines.append(
-            f"- {unit.id} {title}: kaavamääräyksiä {len(proposal.regulations)}, kaavasuosituksia "
+            f"- {unit.id} {title}{theme}: kaavamääräyksiä {len(proposal.regulations)}, kaavasuosituksia "
             f"{len(proposal.recommendations)}; {state}."
         )
+    return lines
+
+
+def _sources_text(project: ConversionProject) -> str:
+    from kaavamaaraysavustaja.core.themes import source_count
+
+    sources = source_count(project)
+    return f" (lähdekohteita {sources}; kopiot yhdistetty)" if sources != len(project.features) else ""
+
+
+def theme_lines(kb: KnowledgeBase, project: ConversionProject) -> list[str]:
+    """The report section *Teemat ja kopiot* (ADR-0028): the themes with their layers and national
+    planning themes, the main theme, the copies merged by theme and the data notes. Only for data
+    with named themes."""
+    from kaavamaaraysavustaja.core.themes import ROLE_LABELS, copy_counts, group_themes
+
+    source = project.plan_source
+    if source is None or not source.themes:
+        return []
+    copies = copy_counts(project)
+    lines = ["", "## Teemat ja kopiot", ""]
+    if len(source.themes) > 1:
+        chosen = "valittu" if source.main_theme else "päätelty aineistosta"
+        lines.append(
+            f"- Pääteema: {source.main_theme_used} ({chosen}); kaavan aluerajaus, nimi ja numero tulevat siitä."
+        )
+    for theme in source.themes:
+        names = []
+        for code in theme.national_themes:
+            found = kb.index.by_uri(code.uri)
+            names.append(f"{code.value} {found.name.get('fi', '') if found else ''}".strip())
+        national = ", ".join(names) or "ei kansallista kaavoitusteemaa: määräykset viedään ilman teemaa (K-9)"
+        layers = []
+        if theme.boundary is not None:
+            layers.append(f"{theme.boundary.layer or theme.boundary.path} (kaavarajaus)")
+        layers += [
+            f"{layer.layer} ({ROLE_LABELS.get(layer.role, layer.feature_type)})" for layer in theme.layers
+        ]
+        lines.append(f"- Teema **{theme.name or '(nimetön)'}**: kansalliset kaavoitusteemat {national}.")
+        lines.append(f"  - Tasot: {', '.join(layers) or '–'}.")
+        if copies.get(theme.name):
+            lines.append(f"  - Kopioita yhdistetty toisen teeman kohteisiin: {copies[theme.name]}.")
+    with_themes = sum(1 for u in project.units if u.id in group_themes(project) and is_exported(u))
+    lines.append(
+        f"- Kaavamääräysryhmiä, joiden määräyksillä on kansallisia kaavoitusteemoja (planThemes): {with_themes}. "
+        "Ryhmän teemat ovat niiden teemojen koodien yhdiste, joiden tasoilla sen kohteet tai kopiot ovat (K-8)."
+    )
+    lines.append(
+        "- Arho tuo planThemes-tiedon kaavamääräyksille ja -suosituksille (GispoCoding/arho-qgis-plugin "
+        "cd05b8c, deserializer.py)."
+    )
+    notes = list((project.provenance[0].details.get("aineiston_huomiot") or []) if project.provenance else [])
+    lines += ["", "### Aineiston huomiot", ""]
+    lines += [f"- {note}" for note in notes] or [
+        "- Ei huomioita: kopiot, aluevaraukset ja rajaukset täsmäävät."
+    ]
     return lines
 
 
@@ -158,8 +240,8 @@ def report_markdown(
         f"{info.plan_type.codelist_version if info.plan_type else ''})",
         f"- Mittakaava: 1:{info.scale or '–'}",
         f"- Koordinaattijärjestelmä: EPSG:{info.srid}",
-        f"- Kaavakohteita {len(project.features)}, kaavamääräysryhmiä "
-        f"{len({f.unit_id for f in project.features if f.unit_id})}, yleismääräysryhmiä "
+        f"- Kaavakohteita {len(project.features)}{_sources_text(project)}, kaavamääräysryhmiä "
+        f"{len({u for f in project.features for u in f.unit_ids()})}, yleismääräysryhmiä "
         f"{sum(1 for u in project.units if is_exported_general(u))}",
         "",
         "## Kaavamääräysryhmät ja kohteet",
@@ -169,15 +251,16 @@ def report_markdown(
     ]
     counts: dict[str, tuple[str, int]] = {}
     for feature in project.features:
-        if feature.unit_id:
-            kind, n = counts.get(feature.unit_id, (feature.feature_type, 0))
-            counts[feature.unit_id] = (kind, n + 1)
+        for unit_id in feature.unit_ids():
+            kind, n = counts.get(unit_id, (feature.feature_type, 0))
+            counts[unit_id] = (kind, n + 1)
     for unit in project.units:
         if unit.id in counts:
             title = (unit.proposal.title.get("fin") if unit.proposal else None) or unit.heading or ""
             note = f" (→ {unit.duplicates_of})" if unit.duplicates_of else ""
             lines.append(f"| {unit.id}{note} | {title} | {counts[unit.id][0]} | {counts[unit.id][1]} |")
     lines += general_lines(project)
+    lines += theme_lines(kb, project)
     lines += ["", "## Kaavan tarkistukset", ""]
     if results:
         lines += [

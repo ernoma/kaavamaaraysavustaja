@@ -1,0 +1,655 @@
+{
+  "id" : "5c587955-2461-4574-818a-873c8f9bf5c1",
+  "codeValue" : "kaavoitusteema",
+  "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema",
+  "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema",
+  "codesUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/",
+  "extensionsUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/extensions/",
+  "codes" : [ {
+    "id" : "59fd91ec-3b8d-4303-a78f-63d7134f2969",
+    "codeValue" : "01",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/01",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/01",
+    "status" : "VALID",
+    "order" : 1,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.759Z",
+    "modified" : "2024-06-24T07:30:57.559Z",
+    "statusModified" : "2023-04-20T15:47:33.759Z",
+    "prefLabel" : {
+      "en" : "Regional and community structure",
+      "fi" : "Alue- ja yhdyskuntarakenne",
+      "sv" : "Region- och samhällsstruktur"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti alue- ja yhdyskuntarakenteeseen.",
+      "sv" : "Anger att temat för planbestämmelsen är region- och samhällsstruktur."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/01/members/"
+  }, {
+    "id" : "5734fbae-0a87-4ba1-9516-98be4c79258a",
+    "codeValue" : "02",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/02",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/02",
+    "status" : "VALID",
+    "order" : 2,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.779Z",
+    "modified" : "2024-06-24T07:30:57.578Z",
+    "statusModified" : "2023-04-20T15:47:33.779Z",
+    "prefLabel" : {
+      "en" : "Mixed functions",
+      "fi" : "Sekoittuneet toiminnot",
+      "sv" : "Blandade funktioner"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti sekoittuneisiin toimintoihin. Sekoittuneiden toimintojen teemaan voidaan luokitella esimerkiksi määräykset, joilla mahdollistetaan alueen käyttäminen useampaan kuin yhteen käyttötarkoitukseen. ",
+      "sv" : "Anger att temat för planbestämmelsen är blandade funktioner. I temat blandade funktioner kan man klassificera till exempel bestämmelser med vilka man möjliggör användning av området för flera än ett användningsändamål. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/02/members/"
+  }, {
+    "id" : "0a752265-359f-49f2-beaa-acd71dd42749",
+    "codeValue" : "03",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/03",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/03",
+    "status" : "VALID",
+    "order" : 3,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.786Z",
+    "modified" : "2024-06-24T07:30:57.595Z",
+    "statusModified" : "2023-04-20T15:47:33.786Z",
+    "prefLabel" : {
+      "en" : "Housing",
+      "fi" : "Asuminen",
+      "sv" : "Boende"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti asumiseen. ",
+      "sv" : "Anger att temat för planbestämmelsen är boende. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/03/members/"
+  }, {
+    "id" : "5c434548-6991-4d7b-9491-fdd326a72257",
+    "codeValue" : "04",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/04",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/04",
+    "status" : "VALID",
+    "order" : 4,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.793Z",
+    "modified" : "2024-06-24T07:30:57.616Z",
+    "statusModified" : "2023-04-20T15:47:33.793Z",
+    "prefLabel" : {
+      "en" : "Jobs",
+      "fi" : "Työpaikat",
+      "sv" : "Arbetsplatser"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti työpaikkatoimintoihin. ",
+      "sv" : "Anger att temat för planbestämmelsen är arbetsplatsfunktioner. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/04/members/"
+  }, {
+    "id" : "335d7299-5621-45da-882a-50f79509c067",
+    "codeValue" : "05",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/05",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/05",
+    "status" : "VALID",
+    "order" : 5,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.801Z",
+    "modified" : "2024-06-24T07:30:57.634Z",
+    "statusModified" : "2023-04-20T15:47:33.801Z",
+    "prefLabel" : {
+      "en" : "Industries",
+      "fi" : "Elinkeinot",
+      "sv" : "Näringar"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti elinkeinoihin.",
+      "sv" : "Anger att temat för planbestämmelsen är näringar."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/05/members/"
+  }, {
+    "id" : "7403877c-9820-419a-be53-cff48a619c3c",
+    "codeValue" : "06",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/06",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/06",
+    "status" : "VALID",
+    "order" : 6,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.807Z",
+    "modified" : "2024-06-24T07:30:57.651Z",
+    "statusModified" : "2023-04-20T15:47:33.807Z",
+    "prefLabel" : {
+      "en" : "Tourism",
+      "fi" : "Matkailu",
+      "sv" : "Turism"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti matkailuun.",
+      "sv" : "Anger att temat för planbestämmelsen är turism."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/06/members/"
+  }, {
+    "id" : "1dc2f93c-0b0e-4854-90b9-88de8d450a92",
+    "codeValue" : "07",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/07",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/07",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.813Z",
+    "modified" : "2024-06-24T07:30:57.669Z",
+    "statusModified" : "2023-04-20T15:47:33.813Z",
+    "prefLabel" : {
+      "en" : "Services",
+      "fi" : "Palvelut",
+      "sv" : "Tjänster"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti palveluihin.",
+      "sv" : "Anger att temat för planbestämmelsen är tjänster."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/07/members/"
+  }, {
+    "id" : "2be4d755-b7a8-497a-a397-42b7e5527b11",
+    "codeValue" : "08",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/08",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/08",
+    "status" : "VALID",
+    "order" : 8,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.818Z",
+    "modified" : "2024-06-24T07:30:57.685Z",
+    "statusModified" : "2023-04-20T15:47:33.818Z",
+    "prefLabel" : {
+      "en" : "Retail",
+      "fi" : "Kauppa",
+      "sv" : "Handel"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti kauppaan ja kaupallisiin toimintoihin.",
+      "sv" : "Anger att temat för planbestämmelsen är handel och kommersiell verksamhet."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/08/members/"
+  }, {
+    "id" : "176fab4f-ee2f-43cc-b5aa-12782644c6f5",
+    "codeValue" : "09",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/09",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/09",
+    "status" : "VALID",
+    "order" : 9,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.823Z",
+    "modified" : "2024-06-24T07:30:57.699Z",
+    "statusModified" : "2023-04-20T15:47:33.823Z",
+    "prefLabel" : {
+      "en" : "Industry",
+      "fi" : "Teollisuus",
+      "sv" : "Tillverkning"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti teollisuuteen ja teollisuutoimintoihin",
+      "sv" : "Anger att temat för planbestämmelsen är tillverkning och industriell verksamhet."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/09/members/"
+  }, {
+    "id" : "e3f92c72-52c3-4357-a447-49534a114653",
+    "codeValue" : "10",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/10",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/10",
+    "status" : "VALID",
+    "order" : 10,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.829Z",
+    "modified" : "2024-06-24T07:30:57.713Z",
+    "statusModified" : "2023-04-20T15:47:33.829Z",
+    "prefLabel" : {
+      "en" : "Public administration",
+      "fi" : "Julkishallinto",
+      "sv" : "Offentlig förvaltning"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti julkishallintoon.",
+      "sv" : "Anger att temat för planbestämmelsen är offentlig förvaltning."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/10/members/"
+  }, {
+    "id" : "f8dcbe65-715e-4080-987f-db92d1a93b9b",
+    "codeValue" : "11",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/11",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/11",
+    "status" : "VALID",
+    "order" : 11,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.834Z",
+    "modified" : "2024-06-24T07:30:57.726Z",
+    "statusModified" : "2023-04-20T15:47:33.834Z",
+    "prefLabel" : {
+      "en" : "Primary production",
+      "fi" : "Alkutuotanto",
+      "sv" : "Primärproduktion"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti alkutuotantoon.",
+      "sv" : "Anger att temat för planbestämmelsen är primärproduktion."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/11/members/"
+  }, {
+    "id" : "e6bcc80f-5391-41eb-ae90-2d1c8ea872db",
+    "codeValue" : "12",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/12",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/12",
+    "status" : "VALID",
+    "order" : 12,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.839Z",
+    "modified" : "2024-06-24T07:30:57.739Z",
+    "statusModified" : "2023-04-20T15:47:33.839Z",
+    "prefLabel" : {
+      "en" : "Transportation",
+      "fi" : "Liikenne",
+      "sv" : "Trafik"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti liikenteeseen ja liikennejärjestelmään. ",
+      "sv" : "Anger att temat för planbestämmelsen är trafik och trafiksystem. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/12/members/"
+  }, {
+    "id" : "c10a919e-c89f-4e1b-8713-396a30b7d2e1",
+    "codeValue" : "13",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/13",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/13",
+    "status" : "VALID",
+    "order" : 13,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.844Z",
+    "modified" : "2024-06-24T07:30:57.752Z",
+    "statusModified" : "2023-04-20T15:47:33.844Z",
+    "prefLabel" : {
+      "en" : "Infrastructure",
+      "fi" : "Infrastruktuuri",
+      "sv" : "Infrastruktur"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti fyysiseen infrastruktuuriin.",
+      "sv" : "Anger att temat för planbestämmelsen är fysisk infrastruktur."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/13/members/"
+  }, {
+    "id" : "d9b0361f-79df-4c83-bd06-b438f55bd31e",
+    "codeValue" : "14",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/14",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/14",
+    "status" : "VALID",
+    "order" : 14,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.849Z",
+    "modified" : "2024-06-24T07:30:57.765Z",
+    "statusModified" : "2023-04-20T15:47:33.849Z",
+    "prefLabel" : {
+      "en" : "Special functions",
+      "fi" : "Erityistoiminnot",
+      "sv" : "Särskild funktioner"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy erityistoimintoihin.",
+      "sv" : "Anger att temat för planbestämmelsen är särskilda funktioner."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/14/members/"
+  }, {
+    "id" : "d89846df-4fdd-4b10-ad4d-39ea22a31b8d",
+    "codeValue" : "15",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/15",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/15",
+    "status" : "VALID",
+    "order" : 15,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.854Z",
+    "modified" : "2024-06-24T07:30:57.783Z",
+    "statusModified" : "2023-04-20T15:47:33.854Z",
+    "prefLabel" : {
+      "en" : "Energy production",
+      "fi" : "Energiantuotanto",
+      "sv" : "Energiproduktion"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti energian tuotantoon. ",
+      "sv" : "Anger att temat för planbestämmelsen är energiproduktion. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/15/members/"
+  }, {
+    "id" : "1a81878b-2352-43fa-8bdc-226c3b1262ef",
+    "codeValue" : "16",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/16",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/16",
+    "status" : "VALID",
+    "order" : 16,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.859Z",
+    "modified" : "2024-06-24T07:30:57.796Z",
+    "statusModified" : "2023-04-20T15:47:33.859Z",
+    "prefLabel" : {
+      "en" : "Culture",
+      "fi" : "Kulttuuri",
+      "sv" : "Kultur"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti kulttuuriympäristöön, kulttuuriympäristöarvoihin tai kulttuuria palveleviin toimintoihin.",
+      "sv" : "Anger att temat för planbestämmelsen är kulturmiljö, kulturmiljövärden eller funktioner som tjänar kulturen."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/16/members/"
+  }, {
+    "id" : "fc9c77e1-6fe4-4057-8da6-ebea0fdfa6bc",
+    "codeValue" : "17",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/17",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/17",
+    "status" : "VALID",
+    "order" : 17,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.864Z",
+    "modified" : "2024-06-24T07:30:57.809Z",
+    "statusModified" : "2023-04-20T15:47:33.864Z",
+    "prefLabel" : {
+      "en" : "Nature",
+      "fi" : "Luonto",
+      "sv" : "Natur"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti luonnon ympäristöön, luontoarvoihin, viherrakenteeseen tai ekosysteemipalveluihin.",
+      "sv" : "Anger att temat för planbestämmelsen är naturmiljö, naturvärden, grönstruktur eller ekosystemtjänster."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/17/members/"
+  }, {
+    "id" : "ea7e9e71-5b9f-4c6d-8eb9-d8b4b06acecb",
+    "codeValue" : "18",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/18",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/18",
+    "status" : "VALID",
+    "order" : 18,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.869Z",
+    "modified" : "2024-06-24T07:30:57.821Z",
+    "statusModified" : "2023-04-20T15:47:33.869Z",
+    "prefLabel" : {
+      "en" : "Recreation and leisure",
+      "fi" : "Virkistys ja vapaa-aika",
+      "sv" : "Rekreation och fritid"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti virkistykseen ja/tai vapaa-aikaan.",
+      "sv" : "Anger att temat för planbestämmelsen är rekreation och/eller fritid."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/18/members/"
+  }, {
+    "id" : "ba9b0269-b2d9-40e4-acee-51b68381bcf0",
+    "codeValue" : "19",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/19",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/19",
+    "status" : "VALID",
+    "order" : 19,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.874Z",
+    "modified" : "2024-06-24T07:30:57.835Z",
+    "statusModified" : "2023-04-20T15:47:33.874Z",
+    "prefLabel" : {
+      "en" : "Water",
+      "fi" : "Vesi",
+      "sv" : "Vatten"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti vesistöihin, vesistön käyttöön, vesien käsittelyyn tai sinirakenteeseen.",
+      "sv" : "Anger att temat för planbestämmelsen är vattendrag, användning av vattendrag, hantering av vatten eller blåstruktur."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/19/members/"
+  }, {
+    "id" : "711546ff-ff1e-4c8f-a0ea-069ecea22d7b",
+    "codeValue" : "20",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/20",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/20",
+    "status" : "VALID",
+    "order" : 20,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.879Z",
+    "modified" : "2024-06-24T07:30:57.849Z",
+    "statusModified" : "2023-04-20T15:47:33.879Z",
+    "prefLabel" : {
+      "en" : "Conservation",
+      "fi" : "Suojelu",
+      "sv" : "Skydd"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti erilaisten arvojen ja kohteiden suojeluun.",
+      "sv" : "Anger att temat för planbestämmelsen är skydd av olika värden och objekt."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/20/members/"
+  }, {
+    "id" : "4b2bca06-7cdf-475b-a7c2-03a1285b272e",
+    "codeValue" : "21",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/21",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/21",
+    "status" : "VALID",
+    "order" : 21,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.884Z",
+    "modified" : "2024-06-24T07:30:57.862Z",
+    "statusModified" : "2023-04-20T15:47:33.884Z",
+    "prefLabel" : {
+      "en" : "Environmental protection",
+      "fi" : "Ympäristöarvojen vaaliminen",
+      "sv" : "Värnande om miljövärden"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti erilaisten ympäristöarvojen vaalimiseen ja edistämiseen.",
+      "sv" : "Anger att temat för planbestämmelsen är värnande om och främjande av olika miljövärden."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/21/members/"
+  }, {
+    "id" : "de92b55b-1a39-4e26-81c2-8c07cae2e552",
+    "codeValue" : "22",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/22",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/22",
+    "status" : "VALID",
+    "order" : 22,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.889Z",
+    "modified" : "2024-06-24T07:30:57.874Z",
+    "statusModified" : "2023-04-20T15:47:33.889Z",
+    "prefLabel" : {
+      "en" : "Environmental disturbances",
+      "fi" : "Ympäristöhäiriöt",
+      "sv" : "Miljöstörningar"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti ympäristöhäiriöihin.",
+      "sv" : "Anger att temat för planbestämmelsen är miljöstörningar."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/22/members/"
+  }, {
+    "id" : "e801857c-1acf-4645-84dc-a10683c53629",
+    "codeValue" : "23",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/23",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/23",
+    "status" : "VALID",
+    "order" : 23,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.894Z",
+    "modified" : "2024-06-24T07:30:57.889Z",
+    "statusModified" : "2023-04-20T15:47:33.894Z",
+    "prefLabel" : {
+      "en" : "Construction control",
+      "fi" : "Rakentamisen ohjaus",
+      "sv" : "Styrning av byggandet"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti rakentamisen ohjaukseen.",
+      "sv" : "Anger att temat för planbestämmelsen är styrning av byggandet."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/23/members/"
+  }, {
+    "id" : "053e2527-8d5e-4738-a2ae-362122b4a600",
+    "codeValue" : "24",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/24",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/24",
+    "status" : "VALID",
+    "order" : 24,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.899Z",
+    "modified" : "2024-06-24T07:30:57.911Z",
+    "statusModified" : "2023-04-20T15:47:33.899Z",
+    "prefLabel" : {
+      "en" : "Use of the plot",
+      "fi" : "Tontin käyttö",
+      "sv" : "Tomtanvändning"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti tontin käyttöön.",
+      "sv" : "Anger att temat för planbestämmelsen är tomtanvändning."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/24/members/"
+  }, {
+    "id" : "e68d2e20-52bc-4e6f-8fa0-b30429c1719f",
+    "codeValue" : "25",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/25",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/25",
+    "status" : "VALID",
+    "order" : 25,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.904Z",
+    "modified" : "2024-06-24T07:30:57.930Z",
+    "statusModified" : "2023-04-20T15:47:33.904Z",
+    "prefLabel" : {
+      "en" : "Development",
+      "fi" : "Kehittäminen",
+      "sv" : "Utveckling"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy temaattisesti kehittämiseen. ",
+      "sv" : "Anger att temat för planbestämmelsen är utveckling. "
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/25/members/"
+  }, {
+    "id" : "5f5a8fdc-d7a1-4b8b-95f1-e197b8bfa3d7",
+    "codeValue" : "99",
+    "uri" : "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/99",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/99",
+    "status" : "VALID",
+    "order" : 26,
+    "hierarchyLevel" : 1,
+    "created" : "2023-04-20T15:47:33.909Z",
+    "modified" : "2024-06-24T07:30:57.951Z",
+    "statusModified" : "2023-04-20T15:47:33.909Z",
+    "prefLabel" : {
+      "en" : "Other plan theme",
+      "fi" : "Muu kaavoitusteema",
+      "sv" : "Annat planläggningstema"
+    },
+    "description" : {
+      "fi" : "Ilmaisee, että kaavamääräys liittyy teemaan, jolle kaavoitusteema-koodistosta ei löydy kuvaavaa koodiarvoa.",
+      "sv" : "Anger att planbestämmelsen gäller ett tema för vilket det inte finns ett beskrivande kodvärde i kodlistan Planläggningstema."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj/codeschemes/kaavoitusteema/codes/99/members/"
+  } ],
+  "prefLabel" : {
+    "en" : "Plan theme",
+    "fi" : "Kaavoitusteema",
+    "sv" : "Planläggningstema"
+  },
+  "description" : {
+    "fi" : "Koodiston avulla voidaan ilmaista, mihin teemaan kaavamääräys liittyy. ",
+    "sv" : "Med hjälp av kodlistan kan man ange vilket tema planbestämmelsen gäller. "
+  },
+  "changeNote" : {
+    "fi" : "24.6.2024\nLisätty koodien kuvauksille ruotsiksi käännökset. \n\n29.2.2024: Koodisto hyväksytty ympäristöministeriössä rakennetun ympäristön tiedon yhteentoimivuuden hallintamallin mukaisesti ja siirretty Voimassa oleva -tilaan.",
+    "sv" : "29.2.2024: Kodlistan har godkänts av miljöministeriet i enlighet med modellen för hantering av interoperabiliteten för informationen om den byggda miljön och överförts till Gällande-status."
+  },
+  "created" : "2023-04-20T15:44:40.218Z",
+  "modified" : "2024-06-24T07:32:32.244Z",
+  "contentModified" : "2024-06-24T07:30:58.158Z",
+  "statusModified" : "2024-02-29T11:20:16.341Z",
+  "status" : "VALID",
+  "infoDomains" : [ {
+    "id" : "b3e304bd-c4d7-4cbb-a8a8-3ed17265053b",
+    "codeValue" : "P2",
+    "uri" : "http://uri.suomi.fi/codelist/jupo/serviceclassification/code/P2",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2",
+    "status" : "VALID",
+    "order" : 7,
+    "hierarchyLevel" : 1,
+    "created" : "2018-01-01T00:00:00.000Z",
+    "modified" : "2018-01-01T00:00:00.000Z",
+    "prefLabel" : {
+      "en" : "Built environment",
+      "fi" : "Rakennettu ympäristö",
+      "sv" : "Bebyggd miljö"
+    },
+    "description" : {
+      "fi" : "Tässä palveluluokassa käsitellään julkiseen ja asumiskäyttöön tarkoitettuja rakennuksia sekä yleensä kiinteistöihin ja niiden käyttöön liittyvää kunnallista infrastruktuuria ja sen palveluja."
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/jupo/codeschemes/serviceclassification/codes/P2/members/"
+  } ],
+  "languageCodes" : [ {
+    "id" : "beda08b1-c3ac-4e82-af4b-cb269d36eaf9",
+    "codeValue" : "fi",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/fi",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi",
+    "status" : "VALID",
+    "order" : 1034,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:02.639Z",
+    "modified" : "2019-09-03T05:07:06.108Z",
+    "prefLabel" : {
+      "en" : "Finnish",
+      "fi" : "suomi",
+      "sv" : "finska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/fi/members/"
+  }, {
+    "id" : "931ea36d-b2e9-409b-bf86-87ff85708c75",
+    "codeValue" : "sv",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/sv",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv",
+    "status" : "VALID",
+    "order" : 1433,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:36:13.394Z",
+    "modified" : "2019-09-03T05:07:23.042Z",
+    "prefLabel" : {
+      "en" : "Swedish",
+      "fi" : "ruotsi",
+      "sv" : "svenska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/sv/members/"
+  }, {
+    "id" : "1cc15c8d-256e-4235-b1cc-071e5b750a08",
+    "codeValue" : "en",
+    "uri" : "http://uri.suomi.fi/codelist/interoperabilityplatform/languagecodes/code/en",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en",
+    "status" : "VALID",
+    "order" : 883,
+    "hierarchyLevel" : 1,
+    "created" : "2018-10-05T12:35:59.315Z",
+    "modified" : "2019-09-03T05:06:59.187Z",
+    "prefLabel" : {
+      "en" : "English",
+      "fi" : "englanti",
+      "sv" : "engelska"
+    },
+    "membersUrl" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/interoperabilityplatform/codeschemes/languagecodes/codes/en/members/"
+  } ],
+  "organizations" : [ {
+    "id" : "85cd3d52-5b61-49be-ab18-c316bb5eb77f"
+  } ],
+  "cumulative" : false,
+  "feedbackChannel" : {
+    "fi" : "yhteentoimivuus.ym@gov.fi"
+  },
+  "codeRegistry" : {
+    "uri" : "http://uri.suomi.fi/codelist/rytj",
+    "url" : "https://koodistot.suomi.fi/codelist-api/api/v1/coderegistries/rytj"
+  },
+  "totalNrOfSearchHitsCodes" : 0,
+  "totalNrOfSearchHitsExtensions" : 0
+}

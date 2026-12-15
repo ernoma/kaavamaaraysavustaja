@@ -1,7 +1,7 @@
 # ADR-0028 Teemoittainen lähtöaineisto, kansalliset kaavoitusteemat ja teemaprojektien yhdistäminen
 
 - Tila: hyväksytty 15.12.2026 (käyttäjän päätökset P-1–P-5 ja K-1–K-20, tehtävät T-49, T-50 ja
-  T-53); toteutus alkaa osasta T1 (ydin ja komentorivi).
+  T-53); osa T1 (ydin ja komentorivi) toteutettu 15.12.2026, ks. *Toteutus T1*.
 - Lähde: [suunnitelma_teemoittainen_lahtoaineisto.md](../suunnitelma_teemoittainen_lahtoaineisto.md)
 - Täydentää: ADR-0025 (kohta K-7: kaavoitusteemat eivät olleet ensimmäisessä versiossa).
   Muuttaa: ADR-0025:n telakan vaiheen *1 Tasot* (tasoluettelo → teemataulukko) ja ryhmien
@@ -68,3 +68,43 @@ kopiot viedään erillisinä kohteina, aluevaraukset leikkaavat toisiaan, ja Ryh
   Arhon `planThemes`-tuonti tarkistetaan deserialisoijasta ja tehtävässä T-27.
 - Osat: T1 ydin ja komentorivi (0.11.0), T2 telakka (0.11.1), T3 teemaprojektit ja
   yhdistäminen (0.12.0). Kokeilut T-51, T-52 ja T-54.
+
+## Toteutus T1 (0.11.0, 15.12.2026)
+
+- **Tietopohja TP-2026.12-13.** Kaavoitusteemakoodisto (`knowledge/codelists/kaavoitusteema/`,
+  26 koodia, muokattu 24.6.2024), tasojen roolien hakusanat (`rules_v1.yaml`
+  `kaava.tasoroolit`; sananvartalot, esim. *aluevarau*, *rajau*, jotta monikko löytyy) sekä
+  säännöt R-37 ja R-38.
+- **Malli, muotoversio 10.** `ThemeSource` (nimi, kansalliset teemat, rajaus, tasot),
+  `LayerSource.role`, `PlanSource.themes`, `main_theme` ja `main_theme_used`, `general_themes`,
+  `PlanFeature.theme` ja `copies` (`FeatureCopy`). `merged_from` on varattu osalle T3. Vanha
+  projekti ja asetustiedoston versio 1 ovat yksi nimetön teema (`themes_of`); yksi nimetön teema
+  ilman kansallisia teemoja kirjoitetaan ja luetaan kuten ennen.
+- **`core/themes.py`.** Roolin tunnistus nimestä (ä, ö ja å ohitetaan) ja geometrian kanssa,
+  kopioiden haku (ehdokasavain: kohdetyyppi, osien ja kärkipisteiden määrä ja rajauslaatikon
+  kulma; vertailu ensin sellaisenaan ja sitten normalisoituna: aloituspiste, kiertosuunta,
+  viivan suunta ja osien järjestys), kanoninen järjestys, pääteeman päättely ja ryhmien
+  kansallisten teemojen yhdiste. Klusterissa on enintään yksi kohde kustakin tasosta, jotta
+  saman tason kaksi kohdetta eivät yhdisty toisen tason kopion kautta.
+- **Kaava (`core/plan.py`).** Asetustiedosto versio 2 (`teemat`, `kentat`, `paateema`) kirjoitetaan
+  aina. Yleismääräysryhmä teemoittain, avain `yleismaarays/<teema>`; yhden teeman aineistolla
+  avain ja otsikko pysyvät ennallaan. Aineiston huomiot (K-3, K-4, K-6, sama yleismääräysteksti
+  kahdella teemalla) tallennetaan projektiin (`aineiston_huomiot`) ja raporttiin. Ryhmien ja
+  niiden kaavamääräysten avaimet muodostetaan sisällöstä (K-20).
+- **Vienti.** `planThemes` kaavamääräyksille ja -suosituksille, kopio yhtenä kohteena; raportin
+  kohta *Teemat ja kopiot*.
+- **Telakka.** Ei muutettu: se näyttää teemat yhtenä tasoluettelona (`flat_source`) osaan T2 asti.
+- **Syke (testiympäristö, 15.12.2026).** Synteettinen kolmen teeman kaava
+  (`tests/data/teemat/teemat_asetukset.yaml`, kaavalaji vaiheyleiskaava, EPSG:3878):
+  38 kaavakohdetta 45 lähdekohteesta, HTTP 200, ei löydöksiä. Rikottu aineisto
+  (`tests/data/teemat/rikottu/`): 3 mm:n siirto yhdistyy, 2 cm:n siirrosta tulee päällekkäisyys
+  (R-33) ja rajauksen ylitys (R-34), kuten kuuluu.
+- **`planThemes`-koodit.** Syke tarkistaa ne: tuntematon koodi (77) ja muun koodiston koodi
+  (kaavaelinkaari 03) hylätään (HTTP 422, `quality/req-codelist-property-codevalue-not-allowed`,
+  "Tulee kuulua koodistoon …/kaavoitusteema"). Ryhdin ja koodiston ristiriitaa ei ole; sääntö
+  R-38 tarkistaa saman paikallisesti.
+- **Havainto.** Syken yhdyskäytävä palauttaa HTTP 403 (ei 422), jos tekstissä on kaksi
+  sulkulauseketta, esim. kaavan kuvaus *Nimi (a) (b)*. Oletuskuvaus on siksi *Nimi, numero*, kun
+  nimessä on sulkeet, ja 403-viesti mainitsee tämän syyn.
+- **Arho.** Deserialisoija (GispoCoding/arho-qgis-plugin, commit cd05b8c) tuo `planThemes`-tiedon
+  kaavamääräyksille ja -suosituksille, joten Arho-huomiota ei tarvita.

@@ -48,12 +48,16 @@ def value_json(value: Value) -> dict[str, Any]:
     raise ValueError(f"Arvotyyppiä {value.data_type} ei osata viedä Ryhti-JSONiin")
 
 
-def regulation_json(regulation: Regulation, lifecycle: str) -> dict[str, Any]:
+def regulation_json(
+    regulation: Regulation, lifecycle: str, *, key: str | None = None, themes: list[str] | None = None
+) -> dict[str, Any]:
     data: dict[str, Any] = {
-        "planRegulationKey": regulation.key,
+        "planRegulationKey": key or regulation.key,
         "lifeCycleStatus": lifecycle,
         "type": regulation.type.uri,
     }
+    if themes:
+        data["planThemes"] = list(themes)
     if regulation.value is not None:
         data["value"] = value_json(regulation.value)
     if regulation.additional_infos:
@@ -66,27 +70,53 @@ def regulation_json(regulation: Regulation, lifecycle: str) -> dict[str, Any]:
     return data
 
 
-def recommendation_json(proposal: GroupProposal, lifecycle: str) -> list[dict[str, Any]]:
-    return [
-        {"planRecommendationKey": rec.key, "lifeCycleStatus": lifecycle, "value": dict(rec.text)}
-        for rec in proposal.recommendations
-    ]
+def recommendation_json(
+    proposal: GroupProposal, lifecycle: str, *, key: str | None = None, themes: list[str] | None = None
+) -> list[dict[str, Any]]:
+    out = []
+    for n, rec in enumerate(proposal.recommendations, 1):
+        data: dict[str, Any] = {
+            "planRecommendationKey": _child_key(key, "kaavasuositus", n) or rec.key,
+            "lifeCycleStatus": lifecycle,
+            "value": dict(rec.text),
+        }
+        if themes:
+            data["planThemes"] = list(themes)
+        out.append(data)
+    return out
+
+
+def _child_key(group_key: str | None, kind: str, number: int) -> str | None:
+    """The key of a regulation or recommendation from its group's key and number (K-20)."""
+    return str(uuid.uuid5(uuid.UUID(group_key), f"{kind}/{number}")) if group_key else None
 
 
 def group_json(
-    proposal: GroupProposal, *, group_number: int | None = None, lifecycle: str = DEFAULT_LIFECYCLE
+    proposal: GroupProposal,
+    *,
+    group_number: int | None = None,
+    lifecycle: str = DEFAULT_LIFECYCLE,
+    key: str | None = None,
+    themes: list[str] | None = None,
 ) -> dict[str, Any]:
-    regulations = [regulation_json(r, lifecycle) for r in proposal.regulations]
-    recommendations = recommendation_json(proposal, lifecycle)
+    """A regulation group (or a general regulation group). ``key`` (ADR-0028, K-20) replaces the
+    group's key, and the keys of its regulations and recommendations are made from it and their
+    numbers; ``themes`` are the URIs of the national planning themes written on every regulation
+    and recommendation (``planThemes``, K-8). Without them the result is as before."""
+    regulations = [
+        regulation_json(r, lifecycle, key=_child_key(key, "kaavamaarays", n), themes=themes)
+        for n, r in enumerate(proposal.regulations, 1)
+    ]
+    recommendations = recommendation_json(proposal, lifecycle, key=key, themes=themes)
     if proposal.kind == "yleismaarays":
         data: dict[str, Any] = {
-            "generalRegulationGroupKey": proposal.key,
+            "generalRegulationGroupKey": key or proposal.key,
             "titleOfPlanRegulation": dict(proposal.title),
             "planRegulations": regulations,
         }
     else:
         data = {
-            "planRegulationGroupKey": proposal.key,
+            "planRegulationGroupKey": key or proposal.key,
             "titleOfPlanRegulation": dict(proposal.title),
             "planRegulations": regulations,
         }

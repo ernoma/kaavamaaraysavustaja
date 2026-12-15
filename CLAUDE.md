@@ -133,6 +133,35 @@ noudattaa Ryhtiä ja ilmoittaa ristiriidasta käyttäjälle selvästi; ei sään
 Tunnetut ristiriidat: `knowledge/ryhti/ristiriidat.yaml` (RK-01 …). Koodissa vakavuus
 `ristiriita`, `RuleResult.conflict`, `core/conflicts.py`.
 
+**Aineiston teema (source theme)**:
+Kaavan lähtöaineiston teemakartta (esim. Viherverkko): oma rajaustaso yleismääräyksineen ja
+kohdetasot (ADR-0028). Yhden kartan aineisto on yksi teema. Koodissa `ThemeSource`,
+`PlanSource.themes`, `themes_of`.
+_Vältä_: teema yksinään, kun voi sekoittua kansalliseen kaavoitusteemaan
+
+**Kansallinen kaavoitusteema (national planning theme)**:
+Koodiston kaavoitusteema (`http://uri.suomi.fi/codelist/rytj/kaavoitusteema`) koodi, joka
+kytketään aineiston teemaan ja viedään kaavamääräyksille ja -suosituksille (`planThemes`).
+Koodissa `ThemeSource.national_themes`, `themes.group_themes`.
+
+**Tason rooli (layer role)**:
+Tason tehtävä teemassa: `kaavarajaus`, `aluevaraukset`, `taydentavat`, `viivat`, `pisteet`;
+tunnistetaan tason nimestä (`rules_v1.yaml` `kaava.tasoroolit`). Koodissa `LayerSource.role`.
+
+**Pääteema (main theme)**:
+Aineiston teema, jonka aluevaraustasolla ovat muiden teemojen aluevaraukset; siitä tulevat
+kaavan aluerajaus, nimi, numero ja kopioiden geometria ja avain. Päätellään tai valitaan
+(`paateema`). Koodissa `main_theme`, `main_theme_used`.
+
+**Kopio (copy)**:
+Saman kohdetyypin kohde toisen teeman tasolla, jonka kärkipisteet ovat 1 cm:n päässä
+kanonisesta lähteestä; viedään samana kaavakohteena. Koodissa `PlanFeature.copies`,
+`FeatureCopy`, `themes.find_copies`.
+
+**Teemaprojekti (theme project)**:
+Kaavasuunnittelijan yhden teeman muunnosprojekti (`*.kma.json`), joka yhdistetään muiden
+kanssa yhdeksi kaavaksi (ADR-0028, osa T3; ei vielä toteutettu).
+
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
 kohta lähteessä (ADR-0022). Koodissa `UserVersion`.
@@ -218,6 +247,7 @@ python -m venv .venv
 | Hybridimuunnos (arvio / ajo) | `.\.venv\Scripts\kma convert work\kooste.txt --kartta 1 --kielimalli claude --arvio` ja `… --budjetti 3 [--projekti aiempi.kma.json]` |
 | Tarkistus (säännöt, skeema, Syke) | `.\.venv\Scripts\kma validate <projekti>.kma.json [--syke]` |
 | Koko kaava GeoPackage-tasoista (ADR-0025; lähdetason koordinaatisto, ei topologiaa) | `.\.venv\Scripts\kma kaava tests\data\kaava_asetukset.yaml --ulos work\kaava [--syke]` |
+| Monen teeman kaava (ADR-0028; synteettinen aineisto ja sen teko, rikottu aineisto `tests\data\teemat\rikottu\`) | `.\.venv\Scripts\python tools\make_theme_test_data.py` ja `.\.venv\Scripts\kma kaava tests\data\teemat\teemat_asetukset.yaml --ulos work\teemat [--syke]` |
 | Kaavakohdepohjat Arhon muodossa (ADR-0026; pohjat muunnoksesta / kirjaston tarkistus) | `.\.venv\Scripts\kma pohjat tee <projekti>.kma.json --ulos work\pohjat.yaml` ja `.\.venv\Scripts\kma pohjat tarkista work\pohjat.yaml [--syke]` |
 | Muokkauksista oppiminen (mittari, sanastoehdotukset, hyväksyttävät) | `.\.venv\Scripts\kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto work\sanastoehdotukset.yaml]` |
 | Hyväksytyt muunnokset tietopohjaan (sitten rakennus) | `.\.venv\Scripts\python tools\approve_conversions.py <nimi>_hyvaksyttavat.yaml --hyvaksyja <yksikkö> [--valitse 1,3] [--kuiva]` |

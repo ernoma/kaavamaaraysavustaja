@@ -1,0 +1,55 @@
+# SYNTEETTINEN monen teeman testiaineisto (ADR-0028, K-12); tools/make_theme_test_data.py tekee.
+# Teemat, tasot ja yleismääräykset on tehty testikaavasta: ne eivät ole minkään kaavan todellisia.
+# Rikotut tapaukset (luku 9): Viherverkon kopio eri tekstillä (K-4, R-37), kopio 3 mm (yhdistyy) ja 2 cm (ei yhdisty, K-3) sivussa; Liikennejärjestelmän rajaus 5 cm sivussa (K-6).
+versio: 2
+kentat:
+  otsikkokentta: kaavamaarays_otsikko
+  tekstikentta: kaavamaarays_teksti
+teemat:
+  - nimi: Kaupunkirakenne
+    kansalliset_teemat: ["01", "02"]
+    tasot:
+      - { tiedosto: kaupunkirakenne.gpkg, taso: kaupunkirakenne_kaavarajaus, nimikentta: kaavan_nimi, numerokentta: kunnan_kaava_nro, yleismaaraystekstikentta: yleismaaraykset }
+      - { tiedosto: kaupunkirakenne.gpkg, taso: kaupunkirakenne_aluevaraukset }
+      - { tiedosto: kaupunkirakenne.gpkg, taso: kaupunkirakenne_taydentavat_aluekohteet }
+      - { tiedosto: kaupunkirakenne.gpkg, taso: kaupunkirakenne_viivakohteet }
+  - nimi: Viherverkko
+    kansalliset_teemat: ["17", "18"]
+    tasot:
+      - { tiedosto: viherverkko.gpkg, taso: viherverkko_kaavarajaus, nimikentta: kaavan_nimi, numerokentta: kunnan_kaava_nro, yleismaaraystekstikentta: yleismaaraykset }
+      - { tiedosto: viherverkko.gpkg, taso: viherverkko_aluevaraukset }
+      - { tiedosto: viherverkko.gpkg, taso: viherverkko_täydentävät_aluekohteet }
+      - { tiedosto: viherverkko.gpkg, taso: viherverkko_viivakohteet }
+  - nimi: Liikennejärjestelmä
+    kansalliset_teemat: ["12"]
+    tasot:
+      - { tiedosto: liikennejarjestelma.gpkg, taso: liikenne_kaavarajaus, nimikentta: kaavan_nimi, numerokentta: kunnan_kaava_nro, yleismaaraystekstikentta: yleismaaraykset }
+      - { tiedosto: liikennejarjestelma.gpkg, taso: liikenne_aluevaraukset }
+      - { tiedosto: liikennejarjestelma.gpkg, taso: liikenne_taydentavat_aluekohteet }
+      - { tiedosto: liikennejarjestelma.gpkg, taso: liikenne_viivakohteet }
+      - { tiedosto: liikennejarjestelma.gpkg, taso: liikenne_pistekohteet }
+kaava:
+  kaavalaji: vaiheyleiskaava
+  mittakaava: 8000
+# Tekoälyn testivalinnat 6.12.2026 (EIVÄT kaavoittajan ratkaisuja): sääntöpohjainen muunnos ei
+# löydä näille otsikoille koodia (K5) tai kirjaintunnusta, joten testikaava ratkaisee ne tässä,
+# jotta koko kaavan vienti, skeema ja säännöt voidaan testata. Telakassa käyttäjä ratkaisee nämä.
+ratkaisut:
+  - { tyyppi: K5, otsikko: "TYÖPAIKKOJEN JA ELINKEINOJEN ALUE, JOLLA YMPÄRISTÖ ASETTAA TOIMINNAN LAADULLE ERITYISIÄ VAATIMUKSIA", valinta: "koodi:tyopaikkojenAlue" }
+  - { tyyppi: K5, otsikko: KESKUSPUISTOVERKOSTO, valinta: "koodi:virkistysalue" }
+  - { tyyppi: K5, otsikko: LOMA-ASUNTOALUE, valinta: "koodi:vapaaAjanAsumisenAlue" }
+  - { tyyppi: K5, otsikko: YHTEISÖJEN LOMA-ASUNTOALUE, valinta: "koodi:vapaaAjanAsumisenAlue" }
+  - { tyyppi: K5, otsikko: OHJEELLINEN LIIKENNEVERKON KEHITTÄMISEN KOHDEALUE, valinta: "koodi:kehittamisalue" }
+  - { tyyppi: K5, otsikko: VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: KEHITETTÄVÄ VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: UUSI SEUDULLINEN PÄÄVÄYLÄ, valinta: "koodi:seututie" }
+  - { tyyppi: K5, otsikko: UUSI JÄTEVEDENPUHDISTAMO, valinta: "koodi:yhdyskuntateknisenHuollonAlue" }
+  - { tyyppi: K5, otsikko: RAITIOTIEVARIKKO, valinta: "koodi:varikko" }
+kirjaintunnukset:
+  ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE: A/V
+  KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE: C/V
+  PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE: P/TP
+  TYÖPAIKKOJEN JA ELINKEINOJEN ALUE, JOLLA YMPÄRISTÖ ASETTAA TOIMINNAN LAADULLE ERITYISIÄ VAATIMUKSIA: TP
+  KESKUSPUISTOVERKOSTO: V
+  LOMA-ASUNTOALUE: RA
+  YHTEISÖJEN LOMA-ASUNTOALUE: RA

@@ -6,7 +6,9 @@
   kysymykset K-14–K-20 päätettiin 15.12.2026** (luku 12.2, T-53). **Suunnitelma on
   hyväksytty**, ja päätös on kirjattu ADR:ksi
   [ADR-0028](adr/0028-teemoittainen-lahtoaineisto-ja-teemaprojektit.md), joka täydentää
-  ADR-0025:n kohdan K-7 (kaavoitusteemat). Toteutus alkaa osasta T1.
+  ADR-0025:n kohdan K-7 (kaavoitusteemat). **Osa T1 (ydin ja komentorivi, 0.11.0) on
+  toteutettu 15.12.2026**: `kma kaava` vie synteettisen kolmen teeman kaavan, ja Syken
+  testiympäristö hyväksyy sen (ADR-0028, *Toteutus T1*). Seuraavaksi T2 (telakka).
 - Tavoite: Tampereen vaiheyleiskaavan luonnosvaiheen aineisto (elinkaaren tila 03 Valmistelu)
   muunnetaan Ryhti-yhteensopivaksi kaavasuunnitelmaksi mahdollisimman käyttäjäystävällisesti.
   Aineisto koostuu usean **teemakartan** tasoista. Kaavasuunnittelijat voivat muuntaa kukin
@@ -93,10 +95,10 @@ Ryhdin validointisäännöt, jotka koskevat kopioita:
 | `req-geom-spatialplan-spatialplanobject-prohibited-cutting` | Kohteet ovat kaava-alueen sisällä: jos teemojen rajaukset eroavat, jonkin teeman kohteet voivat olla yhteisen rajauksen ulkopuolella |
 | `req-planobject-multiple-principalintendeduse-not-allowed` (Syken koe T-35, pohjasääntö R-31) | Kohteella on enintään yksi pääkäyttötarkoituksen ryhmä. Jos samalla geometrialla on eri määräykset (vastoin P-2:ta) ja ne yhdistetään (K-4), aluevaraus voi saada kaksi |
 
-Teemoja koskevia Ryhdin validointisääntöjä luettelossa ei ole. Se, tarkistaako Syke koodin
-kuulumisen koodistoon, selvitetään testiympäristössä osassa T1 (päivä ja tulos kirjataan
-ADR-0024:n tapaan). Kaavoitusteemakoodistoa ei vielä ole tietopohjassa: se haetaan
-koodistot.suomi.fi:stä kuten kaavaelinkaari (TP-2026.12-2), ja tietopohjan tunnus kasvaa.
+Teemoja koskevia Ryhdin validointisääntöjä luettelossa ei ole. Syke kuitenkin tarkistaa koodin
+kuulumisen koodistoon (testiympäristö 15.12.2026): muu kuin kaavoitusteemakoodiston koodi
+`planThemes`-kentässä hylätään (HTTP 422, `quality/req-codelist-property-codevalue-not-allowed`).
+Tulos on kirjattu sääntöön R-38. Kaavoitusteemakoodisto on tietopohjassa TP-2026.12-13 alkaen.
 
 ## 4 Ratkaisu
 

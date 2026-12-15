@@ -460,6 +460,19 @@ def cmd_kaava(args: argparse.Namespace) -> int:
         _print(f"  {note}")
     for note in [*result.notes, *geometry.export_objects(kb, project)[1]]:
         _print(f"  avustaja: {note}")
+    source = project.plan_source
+    if source is not None and source.themes:
+        from kaavamaaraysavustaja.core import themes
+
+        copies = themes.source_count(project) - len(project.features)
+        coded = sum(1 for t in source.themes if t.national_themes)
+        _print(
+            f"Teemoja {len(source.themes)} (kansallinen kaavoitusteema {coded} teemalla), pääteema "
+            f"{source.main_theme_used or '–'}; kopioita yhdistetty {copies}, lähdekohteita "
+            f"{themes.source_count(project)}."
+        )
+    for note in result.data_notes:
+        _print(f"  aineisto: {note}")
     s = report.summary(project)
     group_errors = [
         (u, r)

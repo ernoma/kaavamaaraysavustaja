@@ -183,7 +183,15 @@ def validate_plan(
         text = decode_body(error.read(), error.headers.get_content_charset() if error.headers else None)
     except urllib.error.URLError as error:
         raise SykeError(f"Yhteysvirhe: {error.reason} (tarkista välityspalvelin: HTTPS_PROXY)") from error
-    if status in (401, 403):
+    if status == 403:
+        # Syken testiympäristö 15.12.2026: the gateway also answers 403 when a text has two
+        # parenthesized parts, e.g. the plan description "Kaava (ab) (cd)" (one part passes).
+        raise SykeError(
+            "HTTP 403: API-avain puuttuu, on väärä tai tilaus ei kata rajapintaa, tai palvelun suodatin "
+            "torjui sisällön. Syken testiympäristö torjui 15.12.2026 tekstin, jossa on kaksi sulkulauseketta "
+            "(esim. kaavan kuvaus 'Kaava (luonnos) (yk053)'): muuta tällainen teksti ja yritä uudelleen."
+        )
+    if status == 401:
         raise SykeError(f"HTTP {status}: API-avain puuttuu, on väärä tai tilaus ei kata rajapintaa.")
     try:
         body: Any = json.loads(text) if text.strip() else None

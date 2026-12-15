@@ -32,7 +32,12 @@ from typing import Any
 # geometry_fixes``, K-10). Older files load without them.
 # 9 (0.10.0): the general regulations of a plan from the boundary layer (``plan_source.boundary.
 # general_title_field`` and ``general_text_field``). Older files load without them.
-FORMAT_VERSION = 9
+# 10 (0.11.0, ADR-0028): source themes (``plan_source.themes``: name, national planning themes,
+# layers with roles), the main theme (``main_theme``, ``main_theme_used``), the general regulation
+# group of each theme (``general_themes``), the copies of a plan object (``features[].copies``) and
+# the theme projects of a merged plan (``merged_from``, part T3). Older files load as one theme:
+# ``themes`` is empty and ``boundary`` and ``layers`` are that theme (:func:`themes_of`).
+FORMAT_VERSION = 10
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -437,7 +442,9 @@ class BoundarySource:
 class LayerSource:
     """A layer of plan objects: its feature type (aluevaraus, osa-alue, viiva, piste) and fields.
 
-    Only the title field is required; without a name field the objects get no name (K-6)."""
+    Only the title field is required; without a name field the objects get no name (K-6).
+    ``role`` (ADR-0028) is the role of the layer in its theme (aluevaraukset, taydentavat, viivat,
+    pisteet); it sets the feature type. "" = the feature type as given (one-theme data)."""
 
     path: str
     layer: str | None = None
@@ -447,12 +454,40 @@ class LayerSource:
     letter_code_field: str | None = None
     name_field: str | None = None
     description_field: str | None = None
+    role: str = ""
+
+
+@dataclass
+class ThemeSource:
+    """A source theme (aineiston teema, ADR-0028): a theme map of the data with its boundary and
+    layers, and the national planning themes (koodisto kaavoitusteema) it stands for (zero or
+    more; K-1, K-9). Not the same as a national planning theme."""
+
+    name: str
+    national_themes: list[CodeRef] = field(default_factory=list)
+    boundary: BoundarySource | None = None
+    layers: list[LayerSource] = field(default_factory=list)
+
+
+@dataclass
+class MergedProject:
+    """A theme project merged into this plan (ADR-0028, part T3): the file, its checksum, its
+    themes and when it was saved."""
+
+    file: str
+    sha256: str
+    themes: list[str] = field(default_factory=list)
+    saved: str | None = None
 
 
 @dataclass
 class PlanSource:
     """The layers of a plan, saved in the project (not in the QGIS project) so that the command
-    line can run the same."""
+    line can run the same.
+
+    ``themes`` (ADR-0028): the source themes. Empty = one theme, whose boundary and layers are
+    ``boundary`` and ``layers`` (projects before format 10 and the dock before part T2); use
+    :func:`themes_of`."""
 
     boundary: BoundarySource | None = None
     layers: list[LayerSource] = field(default_factory=list)
@@ -463,6 +498,23 @@ class PlanSource:
     # Fixes of invalid geometries the user approved for the export (4C, K-10); the source layer
     # is not changed.
     geometry_fixes: list[GeometryFix] = field(default_factory=list)
+    themes: list[ThemeSource] = field(default_factory=list)
+    main_theme: str = ""  # the user's choice (K-2); "" = inferred from the data
+    main_theme_used: str = ""  # the main theme of the last build (chosen or inferred)
+    general_themes: dict[str, str] = field(default_factory=dict)  # general unit id → theme name
+    merged_from: list[MergedProject] = field(default_factory=list)  # part T3
+
+
+def themes_of(source: PlanSource | None) -> list[ThemeSource]:
+    """The source themes: ``source.themes`` or, when empty, one unnamed theme of ``boundary`` and
+    ``layers`` (one-theme data, older projects)."""
+    if source is None:
+        return []
+    if source.themes:
+        return source.themes
+    if source.boundary is None and not source.layers:
+        return []
+    return [ThemeSource("", [], source.boundary, source.layers)]
 
 
 @dataclass
@@ -503,11 +555,25 @@ class PlanInfo:
 
 
 @dataclass
+class FeatureCopy:
+    """Another source feature of the same plan object (ADR-0028): the same feature type and the
+    same geometry on the layer of another theme. ``unit_id`` is the unit of its own title and
+    text (the same as the object's unless they differ, K-4)."""
+
+    theme: str
+    layer: str
+    fid: int | str
+    unit_id: str | None = None
+
+
+@dataclass
 class PlanFeature:
     """A plan object (kaavakohde): one source feature, possibly of many parts (K-9).
 
     ``geometry`` is GeoJSON in ``srid``; ``unit_id`` is the unit whose group the object gets
-    (None = no group, an error). ``key`` is the persistent ``planObjectKey``."""
+    (None = no group, an error). ``key`` is the persistent ``planObjectKey``. With themes
+    (ADR-0028) ``layer`` and ``fid`` are the canonical source, ``theme`` its theme and ``copies``
+    the other sources of the same object."""
 
     layer: str
     fid: int | str
@@ -519,6 +585,21 @@ class PlanFeature:
     title: str | None = None
     name: str | None = None
     description: str | None = None
+    theme: str = ""
+    copies: list[FeatureCopy] = field(default_factory=list)
+
+    def unit_ids(self) -> list[str]:
+        """The units (groups) of the object: its own and those of copies with another title or
+        text (K-4), in order, without repeats."""
+        found = [self.unit_id] if self.unit_id else []
+        for copy in self.copies:
+            if copy.unit_id and copy.unit_id not in found:
+                found.append(copy.unit_id)
+        return found
+
+    def sources(self) -> list[tuple[str, int | str]]:
+        """(layer, fid) of every source of the object: the canonical one and the copies."""
+        return [(self.layer, self.fid), *((c.layer, c.fid) for c in self.copies)]
 
 
 @dataclass

@@ -44,9 +44,13 @@
 # Versio 9 (14.12.2026, ADR-0025 osa 4C): geometrian säännöt R-32–R-35 (osa geometrian_saannot).
 #   Ne tarkistetaan QGISissa (linking/geometry.py) vietävistä geometrioista; toleranssi ja
 #   kaavalajit, joilla Syke soveltaa peittävyyssääntöä, ovat tiedostossa ryhti/geometria.yaml (T-26).
+# Versio 10 (15.12.2026, ADR-0028 osa T1): teemoittainen lähtöaineisto. Tasojen roolien hakusanat
+#   (kaava.tasoroolit) ja kaavan sääntö R-37 (kaavakohteella enintään yksi pääkäyttötarkoituksen
+#   ryhmä, kun kopioiden määräykset eroavat, K-4) ja R-38 (kansallinen kaavoitusteema on koodiston
+#   voimassa oleva koodi; Syke tarkistaa planThemes-koodit, testiympäristö 15.12.2026).
 
-versio: 9
-paivitetty: 2026-12-14
+versio: 10
+paivitetty: 2026-12-15
 
 # Arhon kaavakohdepohjat (ADR-0026). GispoCoding/arho-qgis-plugin c7371a6 (8.12.2026, luettu
 # 13.12.2026): kohdetasojen nimet project/layers/plan_layers.py (PointLayer, LineLayer,
@@ -118,6 +122,18 @@ kaava:
   # Arhon taustapalvelu hylkää tuonnin, jos SRID ei ole sen PROJECT_SRID (oletus 3067;
   # GispoCoding/arho-qgis-plugin cd05b8c, deserializer.py, luettu 6.12.2026).
   arho_srid: "3067"
+  # Teemoittainen lähtöaineisto (ADR-0028, P-3, K-1): tason rooli tunnistetaan sen nimestä
+  # hakusanalla. Vertailu ilman kirjainkokoa ja ä/ö-merkkejä (match.fold), joten myös
+  # "täydentävät" tunnistuu. Rooli määrää kohdetyypin: aluevaraukset → aluevaraus, taydentavat →
+  # osa-alue, viivat → viiva, pisteet → piste; kaavarajaus on teeman rajaus. Täydennetään
+  # todellisen aineiston havaintojen mukaan (T-52). Hakusanat ovat vartaloita, jotta taivutetut
+  # muodot tunnistuvat (aluevaraus, aluevaraukset; kaavarajaus, kaavarajaukset).
+  tasoroolit:
+    kaavarajaus: [rajau]
+    aluevaraukset: [aluevarau]
+    taydentavat: [taydentava, osa-alue, osa_alue, osaalue]
+    viivat: [viiva]
+    pisteet: [piste]
   oletukset:
     # Synteettinen testikaava läpäisi Syken validoinnin näillä (vaihe 1); K-3 6.12.2026.
     elinkaari: http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03
@@ -221,6 +237,35 @@ kaavan_saannot:
       - quality/req-generalregulationgroup-spatialplanregulation-spatialplanrecommendation-not-empty
     kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
     tarkistus: general_groups_exported
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-37
+    otsikko: Kaavakohteella enintään yksi pääkäyttötarkoituksen ryhmä
+    lahde: >
+      Ryhti req-planobject-multiple-principalintendeduse-not-allowed. Syken testiympäristö 14.12.2026
+      (T-35, sama kuin pohjasääntö R-31): kaavakohde, jolla kaksi ryhmää ja kummassakin
+      pääkäyttötarkoitus, HTTP 422. Teemoittaisessa aineistossa kohteella voi olla kaksi ryhmää,
+      kun sen kopioiden otsikko tai teksti eroaa (ADR-0028, K-4).
+    vakavuus: virhe
+    ryhti:
+      - quality/req-planobject-multiple-principalintendeduse-not-allowed
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: single_main_use_group_of_object
+    voimassa: { alkaen: 2024-06-11 }
+
+  - tunnus: R-38
+    otsikko: Kansallinen kaavoitusteema on koodiston kaavoitusteema voimassa oleva koodi
+    lahde: >
+      Ryhti req-codelist-property-codevalue-not-allowed (PlanRegulation.planThemes ja
+      PlanRecommendation.planThemes, koodisto kaavoitusteema). Syken testiympäristö 15.12.2026
+      (ADR-0028 osa T1, tests/data/teemat/): koodistossa olematon koodi (77) ja toisen koodiston
+      koodi (kaavaelinkaari 03) planThemes-kentässä HTTP 422 tällä säännöllä; koodiston koodit
+      01, 02, 12, 17 ja 18 HTTP 200. Ei Ryhdin ja koodiston ristiriitaa.
+    vakavuus: virhe
+    ryhti:
+      - quality/req-codelist-property-codevalue-not-allowed
+    kaavatasot: [yleiskaava, asemakaava, maakuntakaava]
+    tarkistus: planning_theme_codes
     voimassa: { alkaen: 2024-06-11 }
 
 # Kaavan geometrian säännöt (ADR-0025 osa 4C, suunnitelma_kaavasuunnitelma_4c_geometria.md).

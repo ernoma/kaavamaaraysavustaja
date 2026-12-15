@@ -1,6 +1,6 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.12-12",
+ "tietopohja": "TP-2026.12-13",
  "codelists": {
   "RY_Kaavalaji": {
    "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji",
@@ -11293,6 +11293,539 @@
      "parent": null,
      "level": 1,
      "order": 17,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    }
+   }
+  },
+  "kaavoitusteema": {
+   "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema",
+   "name": {
+    "fi": "Kaavoitusteema",
+    "sv": "Planläggningstema"
+   },
+   "version": "2024-06-24",
+   "source": "codelists/kaavoitusteema/2024-06-24.json",
+   "status": "VALID",
+   "extensions": {},
+   "codes": {
+    "01": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/01",
+     "name": {
+      "fi": "Alue- ja yhdyskuntarakenne",
+      "sv": "Region- och samhällsstruktur"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti alue- ja yhdyskuntarakenteeseen.",
+      "sv": "Anger att temat för planbestämmelsen är region- och samhällsstruktur."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 1,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "02": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/02",
+     "name": {
+      "fi": "Sekoittuneet toiminnot",
+      "sv": "Blandade funktioner"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti sekoittuneisiin toimintoihin. Sekoittuneiden toimintojen teemaan voidaan luokitella esimerkiksi määräykset, joilla mahdollistetaan alueen käyttäminen useampaan kuin yhteen käyttötarkoitukseen. ",
+      "sv": "Anger att temat för planbestämmelsen är blandade funktioner. I temat blandade funktioner kan man klassificera till exempel bestämmelser med vilka man möjliggör användning av området för flera än ett användningsändamål. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 2,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "03": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/03",
+     "name": {
+      "fi": "Asuminen",
+      "sv": "Boende"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti asumiseen. ",
+      "sv": "Anger att temat för planbestämmelsen är boende. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 3,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "04": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/04",
+     "name": {
+      "fi": "Työpaikat",
+      "sv": "Arbetsplatser"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti työpaikkatoimintoihin. ",
+      "sv": "Anger att temat för planbestämmelsen är arbetsplatsfunktioner. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 4,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "05": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/05",
+     "name": {
+      "fi": "Elinkeinot",
+      "sv": "Näringar"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti elinkeinoihin.",
+      "sv": "Anger att temat för planbestämmelsen är näringar."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 5,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "06": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/06",
+     "name": {
+      "fi": "Matkailu",
+      "sv": "Turism"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti matkailuun.",
+      "sv": "Anger att temat för planbestämmelsen är turism."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 6,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "07": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/07",
+     "name": {
+      "fi": "Palvelut",
+      "sv": "Tjänster"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti palveluihin.",
+      "sv": "Anger att temat för planbestämmelsen är tjänster."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 7,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "08": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/08",
+     "name": {
+      "fi": "Kauppa",
+      "sv": "Handel"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti kauppaan ja kaupallisiin toimintoihin.",
+      "sv": "Anger att temat för planbestämmelsen är handel och kommersiell verksamhet."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 8,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "09": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/09",
+     "name": {
+      "fi": "Teollisuus",
+      "sv": "Tillverkning"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti teollisuuteen ja teollisuutoimintoihin",
+      "sv": "Anger att temat för planbestämmelsen är tillverkning och industriell verksamhet."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 9,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "10": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/10",
+     "name": {
+      "fi": "Julkishallinto",
+      "sv": "Offentlig förvaltning"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti julkishallintoon.",
+      "sv": "Anger att temat för planbestämmelsen är offentlig förvaltning."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 10,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "11": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/11",
+     "name": {
+      "fi": "Alkutuotanto",
+      "sv": "Primärproduktion"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti alkutuotantoon.",
+      "sv": "Anger att temat för planbestämmelsen är primärproduktion."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 11,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "12": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/12",
+     "name": {
+      "fi": "Liikenne",
+      "sv": "Trafik"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti liikenteeseen ja liikennejärjestelmään. ",
+      "sv": "Anger att temat för planbestämmelsen är trafik och trafiksystem. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 12,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "13": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/13",
+     "name": {
+      "fi": "Infrastruktuuri",
+      "sv": "Infrastruktur"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti fyysiseen infrastruktuuriin.",
+      "sv": "Anger att temat för planbestämmelsen är fysisk infrastruktur."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 13,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "14": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/14",
+     "name": {
+      "fi": "Erityistoiminnot",
+      "sv": "Särskild funktioner"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy erityistoimintoihin.",
+      "sv": "Anger att temat för planbestämmelsen är särskilda funktioner."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 14,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "15": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/15",
+     "name": {
+      "fi": "Energiantuotanto",
+      "sv": "Energiproduktion"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti energian tuotantoon. ",
+      "sv": "Anger att temat för planbestämmelsen är energiproduktion. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 15,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "16": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/16",
+     "name": {
+      "fi": "Kulttuuri",
+      "sv": "Kultur"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti kulttuuriympäristöön, kulttuuriympäristöarvoihin tai kulttuuria palveleviin toimintoihin.",
+      "sv": "Anger att temat för planbestämmelsen är kulturmiljö, kulturmiljövärden eller funktioner som tjänar kulturen."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 16,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "17": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/17",
+     "name": {
+      "fi": "Luonto",
+      "sv": "Natur"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti luonnon ympäristöön, luontoarvoihin, viherrakenteeseen tai ekosysteemipalveluihin.",
+      "sv": "Anger att temat för planbestämmelsen är naturmiljö, naturvärden, grönstruktur eller ekosystemtjänster."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 17,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "18": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/18",
+     "name": {
+      "fi": "Virkistys ja vapaa-aika",
+      "sv": "Rekreation och fritid"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti virkistykseen ja/tai vapaa-aikaan.",
+      "sv": "Anger att temat för planbestämmelsen är rekreation och/eller fritid."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 18,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "19": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/19",
+     "name": {
+      "fi": "Vesi",
+      "sv": "Vatten"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti vesistöihin, vesistön käyttöön, vesien käsittelyyn tai sinirakenteeseen.",
+      "sv": "Anger att temat för planbestämmelsen är vattendrag, användning av vattendrag, hantering av vatten eller blåstruktur."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 19,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "20": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/20",
+     "name": {
+      "fi": "Suojelu",
+      "sv": "Skydd"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti erilaisten arvojen ja kohteiden suojeluun.",
+      "sv": "Anger att temat för planbestämmelsen är skydd av olika värden och objekt."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 20,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "21": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/21",
+     "name": {
+      "fi": "Ympäristöarvojen vaaliminen",
+      "sv": "Värnande om miljövärden"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti erilaisten ympäristöarvojen vaalimiseen ja edistämiseen.",
+      "sv": "Anger att temat för planbestämmelsen är värnande om och främjande av olika miljövärden."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 21,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "22": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/22",
+     "name": {
+      "fi": "Ympäristöhäiriöt",
+      "sv": "Miljöstörningar"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti ympäristöhäiriöihin.",
+      "sv": "Anger att temat för planbestämmelsen är miljöstörningar."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 22,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "23": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/23",
+     "name": {
+      "fi": "Rakentamisen ohjaus",
+      "sv": "Styrning av byggandet"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti rakentamisen ohjaukseen.",
+      "sv": "Anger att temat för planbestämmelsen är styrning av byggandet."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 23,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "24": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/24",
+     "name": {
+      "fi": "Tontin käyttö",
+      "sv": "Tomtanvändning"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti tontin käyttöön.",
+      "sv": "Anger att temat för planbestämmelsen är tomtanvändning."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 24,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "25": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/25",
+     "name": {
+      "fi": "Kehittäminen",
+      "sv": "Utveckling"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy temaattisesti kehittämiseen. ",
+      "sv": "Anger att temat för planbestämmelsen är utveckling. "
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 25,
+     "status": "VALID",
+     "start_date": null,
+     "end_date": null,
+     "header_level": false,
+     "memberships": {}
+    },
+    "99": {
+     "uri": "http://uri.suomi.fi/codelist/rytj/kaavoitusteema/code/99",
+     "name": {
+      "fi": "Muu kaavoitusteema",
+      "sv": "Annat planläggningstema"
+     },
+     "description": {
+      "fi": "Ilmaisee, että kaavamääräys liittyy teemaan, jolle kaavoitusteema-koodistosta ei löydy kuvaavaa koodiarvoa.",
+      "sv": "Anger att planbestämmelsen gäller ett tema för vilket det inte finns ett beskrivande kodvärde i kodlistan Planläggningstema."
+     },
+     "short_name": null,
+     "parent": null,
+     "level": 1,
+     "order": 26,
      "status": "VALID",
      "start_date": null,
      "end_date": null,

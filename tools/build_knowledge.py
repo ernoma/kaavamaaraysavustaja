@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-12"  # -12-12: kehote v6, käyttäjä on kaavasuunnittelija (ADR-0027)
+KNOWLEDGE_VERSION = "TP-2026.12-13"  # -12-13: kaavoitusteema, tasoroolit ja R-37 (ADR-0028, osa T1)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -1071,6 +1071,17 @@ def check_hand_maintained(relative: str, data: Any) -> None:
             or plan.get("viennin_oletus_srid") not in plan.get("viennin_srid", [])
         ):
             fail("kaava: sallitut_srid, viennin_srid, viennin_oletus_srid (listassa) ja oletukset")
+        roles = (plan or {}).get("tasoroolit")
+        if roles is not None and (
+            not isinstance(roles, dict)
+            or set(roles) != {"kaavarajaus", "aluevaraukset", "taydentavat", "viivat", "pisteet"}
+            or not all(
+                isinstance(v, list) and v and all(isinstance(w, str) and w for w in v) for v in roles.values()
+            )
+        ):
+            fail(
+                "kaava.tasoroolit: kaavarajaus, aluevaraukset, taydentavat, viivat ja pisteet (hakusanojen listat)"
+            )
         arho = data.get("arho")
         if arho is not None and (
             not isinstance(arho, dict)
