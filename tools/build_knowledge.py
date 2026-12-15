@@ -213,7 +213,7 @@ def yaml_bytes(data: Any, header: str = "") -> bytes:
 
 
 def single(root: Path, pattern: str) -> Path:
-    matches = sorted(root.glob(pattern))
+    matches = sorted(root.glob(pattern), key=lambda p: p.as_posix())
     if len(matches) != 1:
         raise SystemExit(f"Odotettiin yksi tiedosto kuviolle {pattern!r}, löytyi {len(matches)}")
     return matches[0]
@@ -1169,7 +1169,9 @@ def build(root: Path = ROOT) -> BuildResult:
     # a) code lists
     index: dict[str, Any] = {"format_version": 1, "tietopohja": KNOWLEDGE_VERSION, "codelists": {}}
     codelist_manifest = {}
-    for path in sorted(root.glob(CODELIST_SOURCES)):
+    # by the name as a string: Path sorts case-insensitively on Windows, so the order (and the
+    # index checksum) would differ from CI on Linux
+    for path in sorted(root.glob(CODELIST_SOURCES), key=lambda p: p.name):
         data = path.read_bytes()
         sources[rel(root, path)] = sha256_bytes(data)
         raw = json.loads(data)
