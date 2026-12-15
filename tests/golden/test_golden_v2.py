@@ -114,8 +114,8 @@ def test_hybrid_uses_recorded_responses_for_every_unit(hybrid):
     for project in projects:
         step = next(s for s in project.provenance if s.step == "kielimalli")
         assert step.details["virheita"] == 0
-        # The responses were recorded with the active prompt (v5, ADR-0024).
-        assert step.details["kehote"] == "prompts/v5 v5"
+        # The responses were recorded with the active prompt (v6, ADR-0027).
+        assert step.details["kehote"] == "prompts/v6 v6"
 
 
 def test_hybrid_replay_covers_the_test_data(hybrid):

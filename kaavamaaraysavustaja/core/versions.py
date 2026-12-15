@@ -38,7 +38,9 @@ from kaavamaaraysavustaja.core.model import (
     Value,
 )
 
-USER = "paikkatietoasiantuntija"
+# The role stored as the author of the dock's decisions and user versions: the primary end user
+# (ADR-0027; before 15.12.2026 "paikkatietoasiantuntija", which old projects keep).
+USER = "kaavasuunnittelija"
 # Questions about the structure of the group: the user's version settles them (the structure is
 # the user's). Other questions (numbers in the text, sub-areas, verbal types, recommendations,
 # source plans) stay as they are.
@@ -330,11 +332,14 @@ def migrate_edits(project: ConversionProject) -> None:
             continue
         changes = [r.claim for r in p.rationale if r.method == "kayttaja"]
         changes += [r.claim for reg in p.regulations for r in reg.rationale if r.method == "kayttaja"]
-        times = sorted(e.at for e in project.edits if decision_log.targets(e, unit) and e.at)
+        edits_here = [e for e in project.edits if decision_log.targets(e, unit)]
+        times = sorted(e.at for e in edits_here if e.at)
         version = from_proposal(
             unit,
             p,
             changes=list(dict.fromkeys(changes)),
+            # the author the change list recorded (ADR-0027: old projects keep it)
+            by=next((e.by for e in reversed(edits_here) if e.by), USER),
             at=times[-1] if times else None,
             basis="Muunnettu muutosluettelosta (versiot 0.3.4–0.3.6).",
         )

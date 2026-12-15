@@ -16,9 +16,9 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0009](0009-syotteen-muoto-ja-normalisointi.md) | Syötteen muoto: tekstitiedosto, ohjerivit ja normalisoinnin erolista | hyväksytty |
 | [0010](0010-linjauskirjasto-ja-valinnat.md) | Linjauskirjaston muoto ja muunnoksen valinnat | hyväksytty |
 | [0011](0011-viejat-ja-validointi-vaiheessa-1.md) | Viejät ja validointi vaiheessa 1 | hyväksytty |
-| [0012](0012-itsenainen-qgis-tyokalu-ensin.md) | Itsenäinen QGIS-työkalu ensin, Arho ja kaavoittajat myöhemmin | hyväksytty |
+| [0012](0012-itsenainen-qgis-tyokalu-ensin.md) | Itsenäinen QGIS-työkalu ensin, Arho ja kaavoittajat myöhemmin | hyväksytty (päävastuullinen käyttäjä korvattu: ensisijainen loppukäyttäjä on kaavasuunnittelija, ADR-0027) |
 | [0013](0013-hybridiputki-kehotteet-ja-kustannus.md) | Hybridiputki, kehotteet datana, kustannusarvio ja Mistral-adapteri | hyväksytty |
-| [0014](0014-tulkintakysymysten-ratkaisut-ja-paatosloki.md) | Tulkintakysymysten ratkaisut ja päätösloki muunnosprojektissa | hyväksytty |
+| [0014](0014-tulkintakysymysten-ratkaisut-ja-paatosloki.md) | Tulkintakysymysten ratkaisut ja päätösloki muunnosprojektissa | hyväksytty (ratkaisijan oletus `kaavasuunnittelija`: ADR-0027) |
 | [0015](0015-otsikkolinjaus-l15-ja-l04-r12.md) | Otsikkolinjaus L-15 sekä L-04:n ja R-12:n suhde | hyväksytty (otsikkopoikkeus poistettu, L-15 koskee kaikkia ryhmiä; R-12:n peruste on koodin kuvaus: ADR-0024) |
 | [0016](0016-kokeiltava-kayttoliittyma-ja-uudet-maaraykset-ensin.md) | Kokeiltava käyttöliittymä ja uusien määräysten muunnos ensin | hyväksytty |
 | [0017](0017-telakka-laadintatila-ja-kehote-v3.md) | Kokeiltava telakka, laadintatilan käsittely ja kehote v3 | hyväksytty |
@@ -31,3 +31,4 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0024](0024-vaatimusten-lahteet-ryhti-koodisto-ja-kaavatietomalli.md) | Vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli; Katja-asetus ei ole vaatimus | toteutettu 30.11.2026 (versio 0.5.0): säännöt, ristiriitaluettelo RK-01–RK-05, kehote v5 |
 | [0025](0025-kaavasuunnitelman-ryhti-json-paikkatietoaineistosta.md) | Kaavasuunnitelman Ryhti-JSON paikkatietoaineistosta: kohdetyypit, koordinaattijärjestelmän valinta (oletus 3067), Arho-huomiot omana luokkanaan | hyväksytty 6.12.2026, toteutus osasta 4A |
 | [0026](0026-kaavakohdepohjat-arhon-muodossa.md) | Kaavakohdepohjat Arhon muodossa: teko, tallennus ja lataus ilman tiedon katoamista; maanalaisuuden oletus `02` | hyväksytty 13.12.2026; osa 5A (ydin ja CLI) toteutettu versiossa 0.8.0, osa 5B (telakan välilehti *Kaavakohdepohjat*) versiossa 0.8.6, korjaukset versiossa 0.8.7, osa 5C (Syke-koe T-35: sääntö R-31; ryhmän korvaus kaikissa pohjissa) versiossa 0.8.8 |
+| [0027](0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md) | Ensisijainen loppukäyttäjä on kaavasuunnittelija; paikkatietoasiantuntija kokeilijana ja tukena, vaiheistus ennallaan | hyväksytty ja toteutettu 15.12.2026 (versio 0.10.2): kehote v6 ja sen tallenteet, tallennettava rooli `kaavasuunnittelija` |

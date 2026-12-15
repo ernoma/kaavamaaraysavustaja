@@ -89,7 +89,7 @@ def test_edited_group_is_sent_with_the_users_version(kb):
     # the rule-based result in the task is the assistant's proposal
     assert task["vaihe1"]["rakenne"] == ["tyopaikkojenAlue(paakayttotarkoitus)"]
     assert request.metadata["avain"] == request_key(project, unit) != unit_key(unit)
-    assert request.metadata["kehote"] == "prompts/v5 v5"
+    assert request.metadata["kehote"] == "prompts/v6 v6"
     assert report.totals()["kutsuja"] == 1
 
 

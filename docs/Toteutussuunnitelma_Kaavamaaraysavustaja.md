@@ -4,16 +4,16 @@
 
 | | |
 |---|---|
-| Versio | 0.4 – vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli; Katja-asetus ei ole vaatimus (ADR-0024). Aiemmin 0.3: kokeiltava käyttöliittymä ja uudet määräykset ensin (ADR-0016) |
-| Päivämäärä | 30.11.2026 |
+| Versio | 0.5 – ensisijainen loppukäyttäjä on kaavasuunnittelija; paikkatietoasiantuntija kokeilijana ja tukena (ADR-0027). Aiemmin 0.4: vaatimusten lähteet ja etusija: Ryhti, kansalliset koodistot ja kaavatietomalli; Katja-asetus ei ole vaatimus (ADR-0024) |
+| Päivämäärä | 15.12.2026 |
 | Työnimi | Kaavamääräysavustaja (nimi tarkentuu) |
-| Toteutus | yksi kehittäjä tekoälyavusteisesti; päävastuullinen käyttäjä paikkatietoasiantuntija; kaavoittajat sisällön asiantuntijoina vaiheesta 5 alkaen |
+| Toteutus | yksi kehittäjä tekoälyavusteisesti; ensisijainen loppukäyttäjä kaavasuunnittelija; paikkatietoasiantuntija kokeilijana ja tukena; kaavasuunnittelijat pilotissa ja kaavoittajat sisällön asiantuntijoina vaiheesta 5 alkaen |
 | Pohja-aineisto | säilön `lahtoaineistot/`-kansio (liite C) ja Arho-lisäosan lähdekoodi ([GispoCoding/arho-qgis-plugin](https://github.com/GispoCoding/arho-qgis-plugin)) |
 
 **Lähtöoletukset (vahvistettu 22.11.2026):**
 
 - Ensimmäinen versio on **erillinen QGIS-lisäosa, joka on itsessään toimiva ilman Arhoa**. Se tuottaa Ryhti-JSONia ja muunnosraportin, ja Arhon kirjastomuoto on yksi vientimuodoista. Arho ei ole käytön edellytys vaan tavoiteltu integraatio, joka tehdään yhdessä Gispon kanssa vasta, kun työkalu toimii itsenäisesti käytettävästi ja tehokkaasti (ADR-0012, päivitetty vaiheen 1 jälkeen).
-- **Päävastuullinen käyttäjä on paikkatietoasiantuntija.** Kaavoittajia edellyttävät tehtävät (odotettujen tulosten vahvistus, linjausten lukitus, pilotti, uusien määräysten laatiminen) tehdään, kun lisäosa toimii. Ryhtiin toimittaminen on järkevää vasta, kun kaavoittajat ovat osallistuneet muunnettujen määräysten validointiin (ADR-0012).
+- **Ensisijainen loppukäyttäjä on kaavasuunnittelija** (päivitetty 15.12.2026, ADR-0027). Käyttöliittymä, käyttöohje ja kielimallin ohjeet tehdään hänelle. Paikkatietoasiantuntija kokeilee työkalua kehitysvaiheessa ja tukee kaavasuunnittelijaa (asennus, avaimet, paikkatietoaineistot, tietopohjan ylläpito). Kaavasuunnittelijoita ja kaavoittajia edellyttävät tehtävät (odotettujen tulosten vahvistus, linjausten lukitus, pilotti kaavasuunnittelijoiden kanssa, uusien määräysten laatiminen) tehdään, kun lisäosa toimii. Ryhtiin toimittaminen on järkevää vasta, kun kaavoittajat ovat osallistuneet muunnettujen määräysten validointiin (ADR-0012).
 - Tampereen voimassa olevista yleiskaavoista on **vektorimuotoiset kaavakohteet**, joten muunnetut kaavamääräysryhmät voidaan myöhemmin kytkeä geometrioihin.
 - **Määräystekstit saa lähettää kielimallille, kaava-PDF:iä ei.** Käyttäjä kopioi merkintöjen otsikot ja määräystekstit sovellukseen (tai teksti poimitaan PDF:stä paikallisesti). Claude API:n tilalle on voitava vaihtaa esim. Mistral API tai vastaava.
 - Toteutuksen tekee **yksi kehittäjä tekoälyavusteisesti**.
@@ -54,7 +54,7 @@ Liitteet: [A Hakemistorakenne](#liite-a-hakemistorakenne) · [B Sääntöluettel
 
 **Tarve.** Uudet kaavat on toimitettava Ryhtiin valtakunnallisesti yhteentoimivassa tietomallimuodossa (laki 431/2023, 5 §, jota sovelletaan 1.1.2029 alkaen). Kaavamääräysten koneluettava sisältö määräytyy Katja-asetuksen (YM 311/2024, muutos 393/2025) koodistoista ja esitystavasta. Tampereella on lisäksi voimassa olevia yleiskaavoja, joiden määräykset ovat vain sanallisina, esimerkiksi kantakaupungin voimassa olevien yleiskaavamerkintöjen kooste 1.9.2025 (Tampereen PDF, ei tässä säilössä). Kaavoittajan ei pitäisi joutua opettelemaan satoja koodiarvoja ja teknisiä sääntöjä voidakseen kirjoittaa määräyksen.
 
-**Ratkaisu.** Kaavamääräysavustaja on erillinen QGIS-lisäosa, joka toimii itsenäisesti ilman Arhoa ja jonka ytimenä on QGIS:stä riippumaton Python-kirjasto. Päävastuullinen käyttäjä on paikkatietoasiantuntija. Avustaja
+**Ratkaisu.** Kaavamääräysavustaja on erillinen QGIS-lisäosa, joka toimii itsenäisesti ilman Arhoa ja jonka ytimenä on QGIS:stä riippumaton Python-kirjasto. Ensisijainen loppukäyttäjä on kaavasuunnittelija. Avustaja
 
 1. ottaa vastaan merkintöjen otsikot ja määräystekstit (kirjoitettuna, PDF:stä kopioituna tai PDF:stä paikallisesti poimittuna) ja jäsentää ne määräysyksiköiksi
 2. tunnistaa ensin sääntöpohjaisesti kaiken, minkä voi: Katja-asetuksen liitteen 4 vakiomääräykset, Tampereen aiemmin hyväksymät tulkinnat sekä numeroarvot ja yksiköt
@@ -68,7 +68,7 @@ Liitteet: [A Hakemistorakenne](#liite-a-hakemistorakenne) · [B Sääntöluettel
 
 **Tietosuoja ja riippumattomuus.** Kielimallille lähetetään vain käyttäjän hyväksymä määräysteksti, ei PDF-tiedostoja. API-avain tallennetaan QGISin salattuun tunnistetietovarastoon. Avustaja ei tarvitse taustajärjestelmää. Ilman kielimallia se toimii rajoitetusti: sääntöpohjainen tunnistus ja rakenteistus käsin toimivat silti.
 
-**Vaiheet.** 0 käynnistys ja tekninen piikki → 1 ydin ja sääntöpohjainen muunnos (komentorivi) → 2 kielimalli, perustelut ja tulkintakysymykset → 3 itsenäinen QGIS-lisäosa → 4 kytkentä vektoriaineistoon ja koko kaavan vienti → 5 kaavoittajien validointi ja linjausten lukitus → 6 Arho-integraatio yhdessä Gispon kanssa ja tuki uusien kaavojen laatimiseen. Vaiheet 2–4 eivät edellytä Arhoa eivätkä kaavoittajia (ADR-0012). Työmääräarvio: paikkatietoasiantuntijan itsenäisesti käyttämä lisäosa noin 12–18 kehitysviikossa, kytkentä mukaan lukien noin 15–23 viikossa (luku 12).
+**Vaiheet.** 0 käynnistys ja tekninen piikki → 1 ydin ja sääntöpohjainen muunnos (komentorivi) → 2 kielimalli, perustelut ja tulkintakysymykset → 3 itsenäinen QGIS-lisäosa → 4 kytkentä vektoriaineistoon ja koko kaavan vienti → 5 kaavoittajien validointi ja linjausten lukitus → 6 Arho-integraatio yhdessä Gispon kanssa ja tuki uusien kaavojen laatimiseen. Vaiheet 2–4 eivät edellytä Arhoa, kaavasuunnittelijoita eivätkä kaavoittajia (ADR-0012, ADR-0027). Työmääräarvio: itsenäisesti käytettävä lisäosa noin 12–18 kehitysviikossa, kytkentä mukaan lukien noin 15–23 viikossa (luku 12).
 
 ---
 
@@ -103,7 +103,7 @@ Liitteet: [A Hakemistorakenne](#liite-a-hakemistorakenne) · [B Sääntöluettel
 | T4 | Tukea uusien määräysten laatimista: kaavoittaja kirjoittaa sisällön, avustaja ehdottaa rakenteen, Katja-otsikon ja kirjaintunnuksen sekä huomauttaa ristiriidoista. |
 | T5 | Kestää koodistojen, asetuksen, oppaan, Ryhdin ja Arhon muutokset ilman uudelleenkirjoitusta. |
 | T6 | Toimia ilman taustajärjestelmää; kielimallitoimittaja on vaihdettavissa. |
-| T7 | Toimia QGISissa itsenäisesti paikkatietoasiantuntijan työkaluna ilman Arhoa ja ilman kaavoittajien jatkuvaa osallistumista. |
+| T7 | Toimia QGISissa itsenäisesti kaavasuunnittelijan työkaluna ilman Arhoa ja ilman kaavoittajien jatkuvaa osallistumista. |
 | T8 | Integroitua Arhoon, kun T7 täyttyy: ensin tiedostomuotojen ja Arhon tuontitoimintojen kautta, myöhemmin käyttöliittymätasolla. Arho on tavoite, ei edellytys. |
 
 ### 2.3 Alustavat onnistumisen mittarit
@@ -117,7 +117,7 @@ Tavoitearvot sovitaan vaiheessa 0. Ne mitataan testiaineistolla (luku 10): vaihe
 | Tunnetuista monitulkintaisista kohdista nousee tulkintakysymykseksi | ≥ 90 % | 1– |
 | Voimassa olevan kaavan määräystekstin muutokset | 0 kpl (tarkistetaan koneellisesti) | 1– |
 | Hyväksytyt ryhmät läpäisevät Ryhdin määräystason validoinnin (Syken testiympäristö) | 100 % | 1– |
-| Paikkatietoasiantuntijan käsittelyaika merkintää kohden verrattuna käsin tehtyyn | vähintään puolittuu | 3– |
+| Käsittelyaika merkintää kohden verrattuna käsin tehtyyn (vaiheissa 3–4 paikkatietoasiantuntijan kokeilussa, vaiheessa 5 kaavasuunnittelijoiden pilotissa) | vähintään puolittuu | 3– |
 | Hyväksytyt ryhmät latautuvat Arhoon | 100 % | 6 |
 
 ### 2.4 Rajaukset
@@ -270,24 +270,26 @@ Samaan aikaan liitteen 4 taulukko viittaa jo nyt poistuneisiin koodeihin, opas o
 | P8 | **Toimittajariippumattomuus** | Kielimalli on adapterin takana: ensin Claude, toisena Mistral. Kehotteet ja tulosteskeema ovat toimittajasta riippumattomia. |
 | P9 | **Tietojen minimointi** | Mallille lähetetään vain määräysteksti ja tarvittava konteksti. Lähetettävä sisältö on esikatseltavissa. PDF:iä ei lähetetä. |
 | P10 | **Toimii ilman taustajärjestelmää** | Kaikki toimii työasemalla. Taustapalvelu on myöhempi valinnainen lisä (avainten keskitetty hallinta, yhteinen kirjasto). |
-| P11 | **Itsenäinen ensin, integraatiot sitten** | Lisäosa on paikkatietoasiantuntijan työkalu, joka toimii QGISissa ilman Arhoa ja ilman kaavoittajia. Arho-integraatio ja kaavoittajia edellyttävät tehtävät tehdään vasta, kun lisäosa toimii käytettävästi ja tehokkaasti (ADR-0012). |
+| P11 | **Itsenäinen ensin, integraatiot sitten** | Lisäosa on kaavasuunnittelijan työkalu, joka toimii QGISissa ilman Arhoa ja ilman kaavoittajia. Kehitysvaiheessa sitä kokeilee paikkatietoasiantuntija. Arho-integraatio sekä kaavasuunnittelijoita ja kaavoittajia edellyttävät tehtävät tehdään vasta, kun lisäosa toimii käytettävästi ja tehokkaasti (ADR-0012, ADR-0027). |
 | P12 | **Ryhti ratkaisee** | Vaatimukset tulevat Ryhdistä (validointisäännöt ja tietomääritykset), kansallisista koodistoista ja kaavatietomallista. Ristiriidassa noudatetaan Ryhdin validointipalvelun hyväksymää muotoa, ja Ryhdin ja koodiston ristiriidasta ilmoitetaan käyttäjälle selvästi. Katja-asetus, liite 4, opas ja muistio eivät ole vaatimuksia (ADR-0024). |
 
 ---
 
 ## 5 Käyttötapaukset
 
+Käyttötapausten tekijä on ensisijainen loppukäyttäjä, kaavasuunnittelija (ADR-0027). Vaiheissa 3–4 niitä kokeilee paikkatietoasiantuntija, ja kaavasuunnittelijat tulevat mukaan vaiheen 5 pilotissa.
+
 | # | Käyttötapaus | Kuka | Vaihe |
 |---|---|---|---|
-| UC1 | **Voimassa olevan kaavan määräysten muunnos erissä**: liitä kopioitu selite tai yleismääräykset → jäsennys → ehdotukset → tarkistus → vienti | paikkatietoasiantuntija | 1–3 |
-| UC2 | **Yksittäisen uuden määräyksen laatiminen**: kirjoita otsikko ja teksti → rakenne-ehdotus, Katja-otsikko, kirjaintunnus ja huomautukset reaaliajassa | paikkatietoasiantuntija (kokeilu), myöhemmin kaavoittaja | 3 perustaso (ADR-0016); Arhon lomake 6 |
-| UC3 | **Tulkintakysymysten ratkaiseminen**: muunnoskohtaiset valinnat; linjausten lukitus, kun Tampere päättää | paikkatietoasiantuntija; kaavoittajat lukitsevat linjaukset | 2–3; lukitus 5 |
-| UC4 | **Kytkentä vektoriaineistoon**: kohdetason merkintätunnukset ↔ kaavamääräysryhmät → kytketty kaavakohdetaso ja koko kaavan Ryhti-JSON QGISissa | paikkatietoasiantuntija | 4 |
+| UC1 | **Voimassa olevan kaavan määräysten muunnos erissä**: liitä kopioitu selite tai yleismääräykset → jäsennys → ehdotukset → tarkistus → vienti | kaavasuunnittelija | 1–3 |
+| UC2 | **Yksittäisen uuden määräyksen laatiminen**: kirjoita otsikko ja teksti → rakenne-ehdotus, Katja-otsikko, kirjaintunnus ja huomautukset reaaliajassa | kaavasuunnittelija | 3 perustaso (ADR-0016); Arhon lomake 6 |
+| UC3 | **Tulkintakysymysten ratkaiseminen**: muunnoskohtaiset valinnat; linjausten lukitus, kun Tampere päättää | kaavasuunnittelija; kaavoittajat lukitsevat linjaukset | 2–3; lukitus 5 |
+| UC4 | **Kytkentä vektoriaineistoon**: kohdetason merkintätunnukset ↔ kaavamääräysryhmät → kytketty kaavakohdetaso ja koko kaavan Ryhti-JSON QGISissa | kaavasuunnittelija; paikkatietoasiantuntija tukee paikkatietoaineistoissa | 4 |
 | UC5 | **Tietopohjan päivitys ja vaikutusanalyysi**: uusi koodisto- tai asetusversio → mitkä muunnokset muuttuvat → siirtoehdotukset | paikkatietoasiantuntija (pääkäyttäjä) | 1–4 (jatkuva) |
-| UC6 | **Validointi**: paikallinen sääntötarkistus ja valinnaisesti Syken julkinen validointirajapinta | paikkatietoasiantuntija | 1–4 |
-| UC7 | **Muunnosraportti**: määräyskohtaiset perustelut ja päätökset dokumentointia ja laadunvarmistusta varten | paikkatietoasiantuntija; kaavoittajat katselmoivat | 1–3; 5 |
-| UC8 | **Kaavoittajien validointi**: raportin ja odotettujen tulosten katselmointi, normalisointien ja tulkintojen vahvistus, linjausten lukitus | kaavoittajat, paikkatietoasiantuntija | 5 |
-| UC9 | **Vienti Arhoon**: kirjasto Arhon *Kirjastot*-toimintoon, *Tuo kaavakohteita*, *Tuo kaavasuunnitelma* | paikkatietoasiantuntija | 6 |
+| UC6 | **Validointi**: paikallinen sääntötarkistus ja valinnaisesti Syken julkinen validointirajapinta | kaavasuunnittelija | 1–4 |
+| UC7 | **Muunnosraportti**: määräyskohtaiset perustelut ja päätökset dokumentointia ja laadunvarmistusta varten | kaavasuunnittelija; kaavoittajat katselmoivat | 1–3; 5 |
+| UC8 | **Kaavoittajien validointi**: raportin ja odotettujen tulosten katselmointi, normalisointien ja tulkintojen vahvistus, linjausten lukitus | kaavoittajat ja kaavasuunnittelijat; paikkatietoasiantuntija tukee | 5 |
+| UC9 | **Vienti Arhoon**: kirjasto Arhon *Kirjastot*-toimintoon, *Tuo kaavakohteita*, *Tuo kaavasuunnitelma* | kaavasuunnittelija | 6 |
 
 **Käyttäjäpolku UC1 (koosteen yksi kartta):**
 
@@ -297,7 +299,7 @@ Samaan aikaan liitteen 4 taulukko viittaa jo nyt poistuneisiin koodeihin, opas o
 4. Käyttäjä käy läpi kohteet, joilla on tulkintakysymyksiä tai varoituksia, ja hyväksyy loput erissä suodattamalla korkean varmuuden ehdotukset.
 5. *Vie*: muunnosprojekti, muunnosraportti ja Ryhti-JSON (validointi Syken testiympäristössä). Valinnaisesti Arhon kirjasto-YAML, jonka voi lisätä Arhoon toiminnolla *Kirjastot* (Kirjastojen hallinta); Arhoon lataamisen testaus ja ohjeistus kuuluvat vaiheeseen 6.
 
-**Käyttäjäpolku UC2 (uusi yleiskaava):** Kaavoittaja kirjoittaa "Kerrostalovaltainen asuntoalue. Alueen täydennysrakentamisessa tulee…". Avustaja ehdottaa: AK, `asuinkerrostaloalue` + pääkäyttötarkoitus, Katja-otsikko ja sanallinen määräys lajeineen. Lisäksi se huomauttaa, jos esimerkiksi otsikko on muokattu Katja-otsikoksi, joka ei vastaa koodeja, tai jos teksti sisältää numeroarvon, joka kannattaisi antaa suureellisena määräyksenä.
+**Käyttäjäpolku UC2 (uusi yleiskaava):** Kaavasuunnittelija kirjoittaa "Kerrostalovaltainen asuntoalue. Alueen täydennysrakentamisessa tulee…". Avustaja ehdottaa: AK, `asuinkerrostaloalue` + pääkäyttötarkoitus, Katja-otsikko ja sanallinen määräys lajeineen. Lisäksi se huomauttaa, jos esimerkiksi otsikko on muokattu Katja-otsikoksi, joka ei vastaa koodeja, tai jos teksti sisältää numeroarvon, joka kannattaisi antaa suureellisena määräyksenä.
 
 ---
 
@@ -316,7 +318,7 @@ Samaan aikaan liitteen 4 taulukko viittaa jo nyt poistuneisiin koodeihin, opas o
 | A7 | **API-avaimet `QgsAuthManager`iin** (salattu, pääsalasanalla suojattu) | Avaimet eivät päädy projektitiedostoon, lokiin tai `QgsSettings`iin selväkielisinä. |
 | A8 | **Muunnosprojekti on JSON-tiedosto** (esim. `*.kma.json`) | Muunnos on siirrettävissä ja vertailtavissa, ja sen voi tallentaa Gitiin. Päätökset säilyvät ja muunnoksen voi ajaa uudelleen. |
 | A9 | **Lisenssi GPL-2.0-yhteensopiva** | Koodi voidaan myöhemmin yhdistää Arhoon (GPLv2) tai jakaa muille kunnille. |
-| A10 | **Itsenäinen käyttö ensin** (ADR-0012): mikään vaiheiden 2–4 toiminto ei edellytä Arhoa, Arhon tietokantaa tai kaavoittajien työpanosta | Paikkatietoasiantuntija voi käyttää työkalua heti. Arho-integraatio ja kaavoittajien validointi rakentuvat valmiin, toimivan työkalun päälle. |
+| A10 | **Itsenäinen käyttö ensin** (ADR-0012, ADR-0027): mikään vaiheiden 2–4 toiminto ei edellytä Arhoa, Arhon tietokantaa tai kaavasuunnittelijoiden tai kaavoittajien työpanosta | Työkalua voi kokeilla heti (paikkatietoasiantuntija). Arho-integraatio, kaavasuunnittelijoiden pilotti ja kaavoittajien validointi rakentuvat valmiin, toimivan työkalun päälle. |
 
 ### 6.2 Kokonaiskuva
 
@@ -530,7 +532,7 @@ class LLMProvider(Protocol):
 **Kehotteiden rakenne** (suomeksi, versioitu `prompts/vN/`):
 
 1. *Järjestelmäohje*:
-   - rooli (Ryhti-tietomallin ja kansallisten koodistojen asiantuntija-avustaja; kehote v5, ADR-0024)
+   - rooli (Ryhti-tietomallin ja kansallisten koodistojen asiantuntija-avustaja; kehote v5, ADR-0024) ja käyttäjä (kaavasuunnittelija, joka hyväksyy tai korjaa jokaisen ehdotuksen; kehote v6, ADR-0027)
    - ehdottomat säännöt: VOOKA-tilassa tekstiä ei muuteta; käytetään vain annettuja koodeja; epävarmuus merkitään kysymykseksi eikä arvata; jokainen väite perustellaan lainauksella
    - tuloksen kuvaus
 2. *Staattinen konteksti*, joka välimuistitetaan:
@@ -609,7 +611,7 @@ Kohdat 1–3 riittävät itsenäiseen käyttöön. Arhoon liittyvät tarkistukse
 
 | Tuloste | Sisältö | Käyttö |
 |---|---|---|
-| **Muunnosprojekti** (`*.kma.json`) | kaikki yksiköt, ehdotukset, valinnat, perustelut ja tietopohjan versiot | paikkatietoasiantuntijan työtiedosto; uudelleenajo ja vertailu |
+| **Muunnosprojekti** (`*.kma.json`) | kaikki yksiköt, ehdotukset, valinnat, perustelut ja tietopohjan versiot | kaavasuunnittelijan työtiedosto; uudelleenajo ja vertailu |
 | **Ryhti-JSON** | `planRegulationGroups[]`, `generalRegulationGroups[]`, avaimet UUID:nä; vaiheesta 4 alkaen koko `Plan` (`planObjects`, `planRegulationGroupRelations`) | validointi Syken rajapinnalla, arkistointi; vaiheesta 6 Arhon *Tuo kaavasuunnitelma* -toiminto; Ryhtiin vasta kaavoittajien validoinnin jälkeen |
 | **Muunnosraportti** (HTML/Markdown + CSV) | yksikkökohtaisesti lähdeteksti, rakenne, perustelut, päätökset, avoimet kysymykset, validointi ja tietopohjan versiot; Ryhdin ja koodiston ristiriidat omana lukunaan ja CSV-sarakkeena (ADR-0024) | laadunvarmistus, dokumentointi, kaavoittajien katselmointi (vaihe 5) |
 | **Kytketty kaavakohdetaso** (GeoPackage) ja **kytkentätaulukko** (CSV) | vektoriaineiston kohteet ryhmäavaimineen; merkintäarvot ↔ ryhmäavaimet | QGISissa ilman Arhoa (luku 9) |
@@ -687,7 +689,7 @@ Kohdat 1–3 riittävät itsenäiseen käyttöön. Arhoon liittyvät tarkistukse
 
 ## 8 Esimerkkejä muunnoksista
 
-Esimerkit ovat havainnollistavia. Paikkatietoasiantuntija tekee tulkintavalinnat muunnoskohtaisesti, ja kaavoittajat vahvistavat lopulliset tulkinnat vaiheessa 5.
+Esimerkit ovat havainnollistavia. Kaavasuunnittelija tekee tulkintavalinnat muunnoskohtaisesti (kehitysvaiheessa paikkatietoasiantuntija kokeilijana), ja kaavoittajat vahvistavat lopulliset tulkinnat vaiheessa 5.
 
 ### 8.1 KESKUSTATOIMINTOJEN ALUE – sääntöpohjainen tunnistus
 
@@ -888,23 +890,23 @@ Arviointi ajetaan aina, kun tietopaketti, säännöt, kehotteet, malli tai toimi
 
 ## 12 Vaiheistus ja työmääräarvio
 
-Arviot ovat kehitysviikkoja yhdelle kehittäjälle tekoälyavusteisesti. Paikkatietoasiantuntijan ja kaavoittajien työpanos on lueteltu erikseen.
+Arviot ovat kehitysviikkoja yhdelle kehittäjälle tekoälyavusteisesti. Paikkatietoasiantuntijan, kaavasuunnittelijoiden ja kaavoittajien työpanos on lueteltu erikseen.
 
-**Järjestyksen periaate (ADR-0012, päivitetty vaiheen 1 jälkeen).** Ensin rakennetaan työkalu, jota paikkatietoasiantuntija käyttää QGISissa itsenäisesti ilman Arhoa ja ilman kaavoittajia (vaiheet 2–4). Vasta kun se toimii käytettävästi ja tehokkaasti, mukaan tulevat kaavoittajat (vaihe 5) ja Arho (vaihe 6). Vaiheiden 2–4 hyväksymiskriteerit eivät edellytä Arhoa eivätkä kaavoittajia. Ryhtiin toimittaminen on mahdollista vasta vaiheen 5 jälkeen.
+**Järjestyksen periaate (ADR-0012, päivitetty vaiheen 1 jälkeen; ADR-0027).** Ensin rakennetaan kaavasuunnittelijalle työkalu, joka toimii QGISissa itsenäisesti ilman Arhoa ja ilman kaavoittajia ja jota paikkatietoasiantuntija kokeilee (vaiheet 2–4). Vasta kun se toimii käytettävästi ja tehokkaasti, mukaan tulevat kaavasuunnittelijat ja kaavoittajat (vaihe 5) ja Arho (vaihe 6). Vaiheiden 2–4 hyväksymiskriteerit eivät edellytä Arhoa, kaavasuunnittelijoita eivätkä kaavoittajia. Ryhtiin toimittaminen on mahdollista vasta vaiheen 5 jälkeen.
 
 | Vaihe | Sisältö | Tuotos ja hyväksymiskriteeri | Työmäärä |
 |---|---|---|---|
 | **0 Käynnistys ja tekninen piikki** ✔ | Säilö, CLAUDE.md ja sanasto, projektirunko ja CI. SDK-asennuksen testaus Tampereen QGIS-työasemalla (välityspalvelin). `QgsAuthManager`-avaimet. Syken validointirajapinnan avain ja testi Ryhdin esimerkki-JSONilla. Tietopakettien rakentaja v1 ja laaturaportti. | Runko ja CI toimivat; tietopohja TP-2026.11-1 ja laaturaportti; riippuvuuspäätös kirjattu | 1–2 vk |
 | **1 Ydin ja sääntöpohjainen muunnos** ✔ | Välimalli, normalisointi ja jäsennys (Tampereen koosteen muoto), vakiomääräysluettelon ja linjausten täsmäys, numeroarvot, sääntömoottori v1 (liite B), viejät (Ryhti-fragmentit, Arho-YAML, raportti), komentorivi (`kma convert`, `kma validate`), testiaineisto v1 (30 yksikköä, vahvistamaton). | Komentorivi muuntaa koosteen kartan sääntöpohjaisesti; fragmentit läpäisevät skeeman ja Syken validoinnin; automaatioaste mitattu ([vaihe1_raportti.md](vaihe1_raportti.md)) | 3–4 vk |
 | **2 Kielimalli, perustelut, tulkintakysymykset** ✔ | Adapteri, Claude- ja testiadapterit, kehotteet v1, enumeroitu skeema, lainausten tarkistus, varmuus, kysymystyypit K1–K15, päätösloki ja muunnoskohtaiset valinnat, Mistral-adapteri (perustaso), arviointiajuri, testiaineisto 80–120 yksikköön (kehittäjän ja paikkatietoasiantuntijan annotoima, vahvistamaton). | Arviointiraportti: mittarit vs. tavoitteet vahvistamattomalla aineistolla; Mistral-vertailu ([vaihe2_raportti.md](vaihe2_raportti.md): 79 % sellaisenaan; Mistral odottaa avainta) | 4–6 vk |
-| **3 Itsenäinen QGIS-lisäosa** | **Ensin kokeiltava versio (ADR-0016):** telakka, tekstisyöte, tila voimassa oleva / uusi määräys, muunnos taustatehtävänä (sääntöpohjainen, valinnaisesti kielimalli kustannusarvioineen), ehdotus kaavoittajan kielellä perusteluineen ja kysymyksineen, vienti; uuden määräyksen muunnos (UC2, laadintatila) perustasolla. Paikkatietoasiantuntija kokeilee ja antaa palautetta, joka ohjaa loput. Sen jälkeen: näkymät, taustatehtävät, asetukset, esikatselu, paikallinen PDF-tekstinpoiminta, tulkintakysymysten ratkaisu, Syke-validointi, vienti (muunnosprojekti, raportti, Ryhti-JSON, valinnaisesti Arho-YAML), käyttöohje paikkatietoasiantuntijalle, jakelupaketti. Koekäyttö: paikkatietoasiantuntija muuntaa koko koosteen. | Lisäosa v0.x; paikkatietoasiantuntija muuntaa koko koosteen QGISissa ilman Arhoa ja ilman kehittäjän apua; käsittelyaika mitattu | 4–6 vk |
+| **3 Itsenäinen QGIS-lisäosa** | **Ensin kokeiltava versio (ADR-0016):** telakka, tekstisyöte, tila voimassa oleva / uusi määräys, muunnos taustatehtävänä (sääntöpohjainen, valinnaisesti kielimalli kustannusarvioineen), ehdotus kaavoittajan kielellä perusteluineen ja kysymyksineen, vienti; uuden määräyksen muunnos (UC2, laadintatila) perustasolla. Paikkatietoasiantuntija kokeilee ja antaa palautetta, joka ohjaa loput. Sen jälkeen: näkymät, taustatehtävät, asetukset, esikatselu, paikallinen PDF-tekstinpoiminta, tulkintakysymysten ratkaisu, Syke-validointi, vienti (muunnosprojekti, raportti, Ryhti-JSON, valinnaisesti Arho-YAML), käyttöohje kaavasuunnittelijalle, jakelupaketti. Koekäyttö: paikkatietoasiantuntija muuntaa koko koosteen. | Lisäosa v0.x; paikkatietoasiantuntija muuntaa koko koosteen QGISissa ilman Arhoa ja ilman kehittäjän apua; käsittelyaika mitattu | 4–6 vk |
 | **4 Kytkentä vektoriaineistoon ja koko kaavan vienti** | Tasokytkentä, topologiatarkistukset, lähdekaavoittainen jako, kytketty kaavakohdetaso (GeoPackage), koko kaavan Ryhti-JSON, Syke-validointi geometrioineen (testiympäristö). | Yksi voimassa oleva yleiskaava kytkettynä QGISissa ja koko Ryhti-JSONina validoituna, ilman Arhoa | 3–5 vk |
-| **5 Kaavoittajien validointi** | Linjauspalaverit ja linjausten lukitus (L-01–L-14), testiaineiston vahvistus (`tila: vahvistettu`) ja mittarien uusinta, normalisointien ja tulkintojen vahvistus, tekstin tarkistus alkuperäisiä kaava-asiakirjoja vasten, pilotti 2–3 kaavoittajan kanssa, korjaukset palautteen perusteella. | Lukitut linjaukset; vahvistettu testiaineisto ja mittarit; kaavoittajien hyväksymä muunnos, joka voidaan toimittaa eteenpäin (myös Ryhtiin, jos se päätetään) | 1–3 vk kehitystä |
-| **6 Arho-integraatio ja uudet kaavat** | Arho-kirjaston latautumistesti ja automaattinen latautumistesti Arhon mallilla, ohjattu *Tuo kaavakohteita* ja *Tuo kaavasuunnitelma*, Arhon ohjeet. Yhdessä Gispon kanssa: "Ehdota rakenne tekstistä" Arhon kaavamääräysryhmälomakkeelle. Laadintatila ja muotoiluehdotukset kaavoittajille (UC2), kaavan sisäiset johdonmukaisuustarkistukset, valinnainen taustapalvelu (avainten ja kirjaston keskitetty hallinta), KATJA III -siirto. | Koosteen määräykset kirjastona Arhossa; muu sovitaan erikseen | jatkuva |
+| **5 Kaavoittajien validointi** | Linjauspalaverit ja linjausten lukitus (L-01–L-14), testiaineiston vahvistus (`tila: vahvistettu`) ja mittarien uusinta, normalisointien ja tulkintojen vahvistus, tekstin tarkistus alkuperäisiä kaava-asiakirjoja vasten, pilotti 2–3 kaavasuunnittelijan kanssa (ensisijaiset loppukäyttäjät, ADR-0027; käyttöohje tarkistetaan heidän näkökulmastaan ennen pilottia), korjaukset palautteen perusteella. | Lukitut linjaukset; vahvistettu testiaineisto ja mittarit; kaavoittajien hyväksymä muunnos, joka voidaan toimittaa eteenpäin (myös Ryhtiin, jos se päätetään) | 1–3 vk kehitystä |
+| **6 Arho-integraatio ja uudet kaavat** | Arho-kirjaston latautumistesti ja automaattinen latautumistesti Arhon mallilla, ohjattu *Tuo kaavakohteita* ja *Tuo kaavasuunnitelma*, Arhon ohjeet. Yhdessä Gispon kanssa: "Ehdota rakenne tekstistä" Arhon kaavamääräysryhmälomakkeelle. Laadintatila ja muotoiluehdotukset kaavasuunnittelijoille (UC2), kaavan sisäiset johdonmukaisuustarkistukset, valinnainen taustapalvelu (avainten ja kirjaston keskitetty hallinta), KATJA III -siirto. | Koosteen määräykset kirjastona Arhossa; muu sovitaan erikseen | jatkuva |
 
 **Paikkatietoasiantuntijan työpanos (arvio):** testiaineiston annotointi 2–4 päivää (vaihe 2), koekäyttö koko koosteella noin 1 viikko (vaihe 3), kytkennän koekäyttö (vaihe 4).
 
-**Kaavoittajien työpanos (arvio, vaiheesta 5):** linjauspalaverit 3 × 2 h, testiaineiston vahvistus 1–2 päivää, pilotti noin 1–2 viikkoa osa-aikaisesti.
+**Kaavoittajien ja kaavasuunnittelijoiden työpanos (arvio, vaiheesta 5):** kaavoittajat: linjauspalaverit 3 × 2 h ja testiaineiston vahvistus 1–2 päivää; kaavasuunnittelijat: pilotti noin 1–2 viikkoa osa-aikaisesti.
 
 **Aikataulu**: jos vaihe 2 alkaa joulukuussa 2026, itsenäinen lisäosa on koekäytössä keväällä 2027 ja kytkentä kesällä 2027. Kaavoittajien validointi ja Arho-integraatio sijoittuvat syksyyn 2027. Tämä jättää hyvin aikaa ennen 1.1.2029.
 
@@ -931,10 +933,11 @@ Arviot ovat kehitysviikkoja yhdelle kehittäjälle tekoälyavusteisesti. Paikkat
 | SDK-riippuvuuksien asennus tai välityspalvelin estää käytön | keski | suuri | vaihe 0:n piikki ensimmäisenä; vaihtoehtoiset toimitustavat; sääntöpohjainen tila ilman SDK:ita |
 | Arhon sisäiset muutokset rikkovat yhteensopivuuden | keski | pieni | Arho ei ole edellytys (ADR-0012); integraatio ensin tiedostomuotojen kautta; integraatiotestit vaiheessa 6; yhteydenpito Gispoon |
 | Kaavoittajien näkemys tulee myöhään, ja tulkintoja joudutaan korjaamaan vaiheessa 5 | keski | keski | valinnat ja perustelut tallessa muunnosprojektissa; raportti kaavoittajan kielellä; uudelleenajo lukituilla linjauksilla; Ryhtiin ei toimiteta ennen vaihetta 5 |
+| Kaavasuunnittelijoiden näkemys käyttöliittymästä tulee vasta vaiheessa 5, ja käyttöliittymää joudutaan muuttamaan (ADR-0027) | keski | keski | käyttöliittymä ja ohjeet kaavoittajan kielellä; paikkatietoasiantuntijan kokeilut kaavasuunnittelijan työtapojen mukaisilla tehtävillä; pilotti ennen laajempaa käyttöä |
 | Yhden kehittäjän riippuvuus | suuri | keski | kattava dokumentaatio ja testit, yksinkertainen arkkitehtuuri, avoin lähdekoodi |
 | Liitteen 4 taulukon virheet siirtyvät muunnoksiin | keski | keski | laaturaportti, korjaustiedosto, sääntö poistuneille koodeille |
 | Koosteen teksti poikkeaa alkuperäisestä kaavasta | keski | keski | lähdekaavan kirjaus, tarkistus alkuperäistä vasten, normalisointierojen vahvistus |
-| Kaavoittajat eivät koe avustajaa hyödylliseksi | keski | keski | kaavoittajat mukaan vasta toimivan työkalun kanssa; pilotti, selitettävyys, kaavoittajan kieli teknisen sijaan; työkalu on hyödyllinen paikkatietoasiantuntijalle silloinkin |
+| Kaavasuunnittelijat tai kaavoittajat eivät koe avustajaa hyödylliseksi | keski | keski | mukaan vasta toimivan työkalun kanssa; pilotti kaavasuunnittelijoiden kanssa, selitettävyys, kaavoittajan kieli teknisen sijaan |
 | Kustannukset tai toimittajan hinnoittelu muuttuu | pieni | pieni | sääntöpohjainen ensin, välimuisti, budjettiraja, vaihdettava toimittaja |
 | Kansallinen ohjeistus muuttuu (opas luonnos) | suuri | keski | linjaukset versioituina; säännöt lähdeviitteineen; helppo päivittää; opas ei ole vaatimus (ADR-0024) |
 | Ryhti ja kansallinen koodisto ovat ristiriidassa | suuri | keski | Ryhdin hyväksymä muoto ratkaisee; ristiriitaluettelo tietopohjassa testipäivineen; selvä ilmoitus käyttäjälle; tarkistus Syken testiympäristössä Ryhdin julkaisujen jälkeen (ADR-0024) |
@@ -943,7 +946,7 @@ Arviot ovat kehitysviikkoja yhdelle kehittäjälle tekoälyavusteisesti. Paikkat
 
 ## 14 Avoimet kysymykset ja Tampereen linjattavat asiat
 
-Linjauksia L-01–L-07 käytetään vaiheissa 2–4 suositelluin oletuksin, ja paikkatietoasiantuntija voi valita vaihtoehdon muunnoskohtaisesti (ADR-0008, ADR-0010). Tampere lukitsee linjaukset vaiheessa 5 kaavoittajien kanssa. Taulukon suositukset ovat suunnitelman versiosta 0.1; toteutetut oletukset ovat tiedostossa `knowledge/org/tampere/linjaukset.yaml`.
+Linjauksia L-01–L-07 käytetään vaiheissa 2–4 suositelluin oletuksin, ja käyttäjä (kaavasuunnittelija; kehitysvaiheessa paikkatietoasiantuntija) voi valita vaihtoehdon muunnoskohtaisesti (ADR-0008, ADR-0010). Tampere lukitsee linjaukset vaiheessa 5 kaavoittajien kanssa. Taulukon suositukset ovat suunnitelman versiosta 0.1; toteutetut oletukset ovat tiedostossa `knowledge/org/tampere/linjaukset.yaml`.
 
 | # | Kysymys | Vaihtoehdot | Alustava suositus |
 |---|---|---|---|
@@ -976,8 +979,11 @@ Vaiheet 0–2 ovat valmiit (tulokset: [vaihe1_raportti.md](vaihe1_raportti.md), 
 5. Yleismääräykset kaavaan paikkatietoaineistosta (vaiheen 4 jatko, K-7): suunnitelma
    [suunnitelma_yleismaaraykset_paikkatietoaineistosta.md](suunnitelma_yleismaaraykset_paikkatietoaineistosta.md)
    (15.12.2026), päätökset tehtävässä T-46. Sen jälkeen kaavoitusteemat.
+6. Ensisijainen loppukäyttäjä on kaavasuunnittelija (ADR-0027, 15.12.2026): käyttöliittymä,
+   käyttöohje ja kielimallin ohjeet kirjoitetaan hänelle (kehote v6, versio 0.10.2).
+   Paikkatietoasiantuntija jatkaa kokeilijana.
 
-Kaavoittajien tehtävät (testiaineiston vahvistus, linjausten lukitus) ja Arhon latautumistesti odottavat vaiheita 5 ja 6.
+Kaavoittajien tehtävät (testiaineiston vahvistus, linjausten lukitus), kaavasuunnittelijoiden pilotti (T-48) ja Arhon latautumistesti odottavat vaiheita 5 ja 6.
 
 ---
 

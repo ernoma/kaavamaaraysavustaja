@@ -10,7 +10,7 @@ from kaavamaaraysavustaja.core.model import SourceUnit
 
 def test_prompt_set_loads(kb):
     prompts = PromptSet.load(kb)
-    assert prompts.label == "prompts/v5 v5"
+    assert prompts.label == "prompts/v6 v6"
     assert [q["tyyppi"] for q in prompts.question_types] == [f"K{n}" for n in range(1, 16)]
     assert "K8" in prompts.model_resolvable() and "K1" not in prompts.model_resolvable()
     assert "VOOKA" in prompts.system
@@ -36,6 +36,23 @@ def test_v5_requirements_from_ryhti_code_lists_and_data_model(kb, policies):
     assert "muuArkeologinenKohde" not in names["K12"]["esimerkki"] and "MRL" in names["K12"]["esimerkki"]
     assert "Katjan mukainen" not in names["K14"]["vaihtoehdot"]
     assert "opas" not in str(names["K2"]["suositus"]).lower()
+
+
+def test_v6_user_is_the_plan_designer(kb, policies):
+    """ADR-0027: the primary end user is the plan designer (kaavasuunnittelija). v6 differs from
+    v5 only by the user named in the system instructions."""
+    v5, v6 = PromptSet.load(kb, "prompts/v5"), PromptSet.load(kb)
+    choices = policies.resolve()
+    for mode in ("vooka", "laadinta"):
+        system = v6.system_for(mode)
+        assert "Työtäsi käyttää kaavasuunnittelija" in " ".join(system.split())
+        assert "paikkatietoasiantuntija" not in system
+        assert system.replace("kaavasuunnittelija", "paikkatietoasiantuntija") == v5.system_for(mode)
+        assert v6.static_context(kb, "yleiskaava", mode, choices) == v5.static_context(
+            kb, "yleiskaava", mode, choices
+        )
+    assert v6.user_version_text == v5.user_version_text
+    assert v6.question_types == v5.question_types and v6.examples == v5.examples
 
 
 def test_static_context_lists_codes_annex_questions_and_policies(kb, policies):

@@ -94,7 +94,7 @@ def test_users_version_becomes_a_proposal_without_the_text(kb):
     }
     assert "hyvaksytty" not in entry  # not approved yet
     assert entry["ehdotus"]["yksikko"] == unit.id and entry["ehdotus"]["perustelu"] == "sekoittunut alue"
-    assert entry["ehdotus"]["tekija"] == "paikkatietoasiantuntija"
+    assert entry["ehdotus"]["tekija"] == "kaavasuunnittelija"  # the primary end user (ADR-0027)
     group = entry["ryhma"]
     assert group["otsikko"] == "Työpaikka- ja asumisen alue" and group["tyyppi"] == "aluevaraus"
     assert group["geometria"] == ["alue"]

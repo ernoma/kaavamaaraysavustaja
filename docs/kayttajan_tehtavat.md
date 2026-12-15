@@ -1,6 +1,7 @@
 # Käyttäjän tehtävät (seurattava lista)
 
-Tämä on **ainoa seurattava lista** tehtävistä, jotka vaativat käyttäjää: paikkatietoasiantuntijaa,
+Tämä on **ainoa seurattava lista** tehtävistä, jotka vaativat käyttäjää: paikkatietoasiantuntijaa
+(kokeilija ja tuki), kaavasuunnittelijoita (ensisijaiset loppukäyttäjät, vaiheesta 5),
 kaavoittajia, omaa tunnusta tai Tampereen työasemaa. Vaiheraporteissa ja vaiheen 0 ohjeessa on
 tehtävien tausta ja tarkat ohjeet; tila pidetään ajan tasalla tässä.
 
@@ -36,7 +37,13 @@ on versiossa 0.5.2 (6.12.2026); kokeilu (tehtävä T-25) onnistui.
 vaiheyleiskaavat, osayleiskaavat). Käyttäjätestaus keskittyy nyt niihin; asema- ja
 maakuntakaavan kokeiluja ei pyydetä.
 
-## Nyt ja vaiheessa 3 (paikkatietoasiantuntija, ei edellytä Arhoa eikä kaavoittajia)
+**Painotus 15.12.2026** ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)):
+ensisijainen loppukäyttäjä on kaavasuunnittelija, ja käyttöliittymä ja ohjeet tehdään hänelle.
+Kokeilut tekee edelleen paikkatietoasiantuntija; kaavasuunnittelijat kokeilevat avustajaa
+vaiheen 5 pilotissa (T-48). Kirjaa kokeiluissa myös, mikä olisi kaavasuunnittelijalle
+epäselvää.
+
+## Nyt ja vaiheessa 3 (paikkatietoasiantuntija; ei edellytä Arhoa, kaavasuunnittelijoita eikä kaavoittajia)
 
 | # | Tehtävä | Milloin | Tila | Ohje / tulos |
 |---|---|---|---|---|
@@ -236,10 +243,11 @@ synteettinen (kolme kappaletta: hulevedet, viheryhteydet, melu).
 8. Kirjaa havainnot: olivatko kenttien nimet ja rivin merkintä selviä, ja tarvitaanko
    yleismääräyksille muuta lähdettä kuin aluerajaustaso.
 
-## Vaihe 5 (kaavoittajien kanssa)
+## Vaihe 5 (kaavasuunnittelijoiden ja kaavoittajien kanssa)
 
 | # | Tehtävä | Milloin | Tila | Ohje / tulos |
 |---|---|---|---|---|
+| T-48 | **Pilotti kaavasuunnittelijoiden kanssa** (ensisijaiset loppukäyttäjät, ADR-0027): 2–3 kaavasuunnittelijaa muuntaa ja laatii yleiskaavan määräyksiä ja tekee kaavan paikkatietoaineistosta QGISissa käyttöohjeen avulla ilman kehittäjää. Paikkatietoasiantuntija asentaa lisäosan ja avaimet. Ennen pilottia käyttöohje tarkistetaan kaavasuunnittelijan näkökulmasta. Kirjataan, mikä oli epäselvää tai hidasta ja mitä puuttuu, sekä käsittelyaika merkintää kohden. | vaihe 5 | odottaa | [Toteutussuunnitelma](Toteutussuunnitelma_Kaavamaaraysavustaja.md) luvut 2.3 ja 12; [ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md) |
 | T-10 | Testiaineiston vahvistus (`tila: vahvistettu`) ja mittarien uusinta. | vaihe 5 | odottaa | `tests/golden/*_odotetut.yaml` |
 | T-11 | Linjausten lukitus, erityisesti L-04, L-05 ja L-15 (ADR-0015). | vaihe 5 | odottaa | `knowledge/org/tampere/linjaukset.yaml`; ADR-0008, ADR-0010 |
 | T-12 | Liitteen 4 korjausten vahvistus (`vahvistettava: true`, 10 korjausta). **Arvioitu uudelleen 30.11.2026 (ADR-0024):** liite 4 on ehdotusten lähde, ei vaatimus, joten vahvistus koskee vain ehdotusten laatua (esim. onko korjattu rivi hyvä otsikko- ja rakenne-ehdotus). Vahvistamaton korjaus laskee ehdotuksen varmuuden keskitasoon, eikä rivin avoimia havaintoja näytetä käyttäjälle. Tehtävä ei estä mitään, ja sen voi tehdä kaavoittajien kanssa tai jättää tekemättä. | vaihe 5, valinnainen | odottaa (ei kiireellinen) | [vaihe0_kayttajan_tehtavat.md](vaihe0_kayttajan_tehtavat.md) tehtävä 7; `knowledge/katja/annex4_corrections.yaml` |

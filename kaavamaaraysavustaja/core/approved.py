@@ -15,7 +15,7 @@ number, range or period is ``{arvotyyppi, luku, luku_max, yksikko, alku, loppu}`
     - lahde: {otsikko: TYÖPAIKKOJEN ALUE, kirjaintunnus: TP, kaavataso: yleiskaava,
               tekstin_tiiviste: 3f2a…}
       hyvaksytty: {paivamaara: 2026-12-01, hyvaksyja: yleiskaavoitus, perustelu: …}
-      ehdotus: {tekija: paikkatietoasiantuntija, paivamaara: 2026-11-30, muunnos: …, yksikko: u001,
+      ehdotus: {tekija: kaavasuunnittelija, paivamaara: 2026-11-30, muunnos: …, yksikko: u001,
                 tila: vooka, tietopohja: TP-2026.11-5, avustaja: 0.4.1, muutokset: […]}
       ryhma:
         otsikko: Työpaikkojen alue

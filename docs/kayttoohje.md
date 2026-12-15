@@ -1,6 +1,9 @@
 # Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a)
 
-Ohje on paikkatietoasiantuntijalle. Lisäosa muuntaa sanallisen kaavamääräyksen
+Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
+([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
+API-avaimissa (luvut 1 ja 2) tukena on paikkatietoasiantuntija, joka myös kokeilee
+avustajaa kehitysvaiheessa. Lisäosa muuntaa sanallisen kaavamääräyksen
 kaavamääräysryhmäksi, jonka Ryhti hyväksyy ja joka noudattaa kansallisia koodistoja, QGISissa
 ilman Arhoa. Kokeiluversiossa muunnetaan yksi
 määräys kerrallaan (tai lyhyt liitetty teksti). Palaute kirjataan tiedostoon
@@ -33,6 +36,9 @@ ja sinä päätät. Mitään ei toimiteta Ryhtiin.
 ## 1 Asennus
 
 Edellytykset: QGIS 3.40–3.44 (testattu 3.44.7, OSGeo4W). Arhoa ei tarvita.
+
+Kohdat 1 ja 3 (lisäosan liitos tai zip-paketti ja kielimallin SDK) tekee paikkatietoasiantuntija.
+Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
 
 1. **Linkitä lisäosa** QGIS-profiiliin (kerran; tällä työasemalla linkki on jo olemassa).
    PowerShell säilön juuresta:

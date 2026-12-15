@@ -72,7 +72,7 @@ def test_decision_and_rerun_keep_answers(kb):
     unit = project.units[0]
     k13 = next(q for q in unit.proposal.questions if q.kind == "K13")
     decision = workflow.decision_for(unit, k13, "suositus", scope="merkinta", basis="testi")
-    assert decision.heading == unit.heading and decision.by == "paikkatietoasiantuntija"
+    assert decision.heading == unit.heading and decision.by == "kaavasuunnittelija"  # ADR-0027
     request.decisions = workflow.add_decision(request.decisions, decision)
     again = workflow.rule_based(kb, request)
     p = again.units[0].proposal

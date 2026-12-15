@@ -1,6 +1,9 @@
 # ADR-0012 Itsenäinen QGIS-työkalu ensin, Arho ja kaavoittajat myöhemmin
 
-- Tila: hyväksytty 22.11.2026 (käyttäjän ohje)
+- Tila: hyväksytty 22.11.2026 (käyttäjän ohje). Kohta "Päävastuullinen käyttäjä on
+  paikkatietoasiantuntija" korvattu 15.12.2026: ensisijainen loppukäyttäjä on
+  kaavasuunnittelija, ja paikkatietoasiantuntija kokeilee työkalua ja tukee häntä
+  ([ADR-0027](0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Vaiheistus on ennallaan.
 - Lähde: käyttäjän ohje vaiheen 1 jälkeen; tarkentaa ADR-0001:tä ja ADR-0007:ää
 - Korvaa: toteutussuunnitelman version 0.1 vaiheistuksen (luku 12) vaiheet 3–5
 

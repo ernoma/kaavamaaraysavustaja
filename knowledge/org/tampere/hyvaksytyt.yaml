@@ -17,7 +17,7 @@
 #   - lahde: { otsikko: "TYÖPAIKKOJEN ALUE", kirjaintunnus: TP, kaavataso: yleiskaava,
 #              tekstin_tiiviste: 364217e5890e72c3 }        # tiiviste: lähdeteksti, jolle hyväksyttiin
 #     hyvaksytty: { paivamaara: 2027-03-01, hyvaksyja: yleiskaavoitus, perustelu: "…" }
-#     ehdotus: { tekija: paikkatietoasiantuntija, paivamaara: …, yksikko: u001, muutokset: […] }
+#     ehdotus: { tekija: kaavasuunnittelija, paivamaara: …, yksikko: u001, muutokset: […] }
 #     ryhma:
 #       otsikko: Työpaikkojen alue
 #       kirjaintunnus: TP

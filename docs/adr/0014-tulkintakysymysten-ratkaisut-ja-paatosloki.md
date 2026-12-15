@@ -1,6 +1,9 @@
 # ADR-0014 Tulkintakysymysten ratkaisut ja päätösloki muunnosprojektissa
 
-- Tila: hyväksytty 22.11.2026 (vaihe 2)
+- Tila: hyväksytty 22.11.2026 (vaihe 2). Telakan tallentama ratkaisija on 15.12.2026 alkaen
+  `kaavasuunnittelija`, ensisijainen loppukäyttäjä
+  ([ADR-0027](0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)); vanhojen projektien
+  arvot säilyvät.
 - Lähde: toteutussuunnitelma luvut 6.4 (`decisions`), 6.10 ja 7.2; ADR-0008, ADR-0010, ADR-0012
 
 ## Tausta

@@ -20,9 +20,14 @@ Avustaja on ennen kaikkea **yleiskaavoja** varten (strategiset yleiskaavat, vaih
 osayleiskaavat). Käyttäjätestaus, kokeiluohjeet ja esimerkit keskittyvät nyt yleiskaavoihin;
 asema- ja maakuntakaava pysyvät tuettuina, mutta niiden kokeiluja ei pyydetä (päätös 30.11.2026).
 
-Päävastuullinen käyttäjä on paikkatietoasiantuntija. Lisäosan on toimittava QGISissa ilman
-Arhoa ja ilman kaavoittajia. Arho-integraatio (vaihe 6) ja kaavoittajia edellyttävät
-tehtävät (vaihe 5) tehdään vasta, kun työkalu toimii itsenäisesti (ADR-0012).
+**Ensisijainen loppukäyttäjä on kaavasuunnittelija (ADR-0027, päätös 15.12.2026).**
+Käyttöliittymä, käyttöohje ja kielimallin ohjeet kirjoitetaan hänelle. Paikkatietoasiantuntija
+kokeilee työkalua kehitysvaiheessa ja tukee kaavasuunnittelijaa (asennus, avaimet,
+paikkatietoaineistot, tietopohjan ylläpito); häntä ei kutsuta päävastuulliseksi käyttäjäksi.
+Tehdyt kirjaukset hänen kokeiluistaan ja päätöksistään jäävät ennalleen. Lisäosan on toimittava
+QGISissa ilman Arhoa ja ilman kaavoittajia. Arho-integraatio (vaihe 6) sekä
+kaavasuunnittelijoita ja kaavoittajia edellyttävät tehtävät (vaihe 5: pilotti, sisällön
+vahvistus, linjausten lukitus) tehdään vasta, kun työkalu toimii itsenäisesti (ADR-0012).
 
 **Painopiste toistaiseksi: käyttöliittymä (päätös 6.12.2026).** Kehitystyö keskittyy QGISissa
 kokeiltavaan käyttöliittymään ja käyttäjän palautteeseen. Kielimallityötä (kehotteiden
@@ -161,9 +166,9 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
    ryhmien kehotteen esimerkkejä, joten tallenteet tarkistetaan),
    `ryhti/ristiriidat.yaml` (Ryhdin ja koodiston tunnetut ristiriidat testipäivineen, ADR-0024;
    rakentaja tarkistaa, että jokainen säännön `ristiriita`-alatapaus on luettelossa),
-   `prompts/v1/`–`prompts/v5/` (kehotteet, aktiivinen v5: `kehote.yaml`, `jarjestelmaohje.md`,
+   `prompts/v1/`–`prompts/v6/` (kehotteet, aktiivinen v6: `kehote.yaml`, `jarjestelmaohje.md`,
    `jarjestelmaohje_laadinta.md`, `konteksti.md`, `laadintaohje.md`, `kayttajan_versio.md`,
-   `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022, ADR-0024; pyynnön
+   `kysymystyypit.yaml`, `esimerkit.yaml`; ADR-0013, ADR-0017, ADR-0022, ADR-0024, ADR-0027; pyynnön
    muutos edellyttää tallenteiden äänittämistä uudelleen, vanhat versiot jäävät
    jäljitettävyyden vuoksi) ja `llm/hinnasto.yaml` (kielimallien hinnat). Muuta lähdettä tai rakentajaa ja aja `python tools/build_knowledge.py`, myös
    käsin ylläpidettävän tiedoston muutoksen jälkeen (tarkistussummat). Kehotteen muutos
@@ -180,8 +185,8 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
    omaa sääntökieltä, ei taustapalvelua.
 9. Lisenssi GPL-2.0-or-later. Uudet riippuvuudet GPL-yhteensopivia.
 10. **Ei Arho-riippuvuutta.** Mikään toiminto tai hyväksymiskriteeri ei saa edellyttää Arhoa,
-    Arhon tietokantaa tai kaavoittajien työpanosta ennen vaiheita 5–6 (ADR-0012). Arhon
-    kirjasto-YAML on valinnainen vientimuoto.
+    Arhon tietokantaa tai kaavasuunnittelijoiden tai kaavoittajien työpanosta ennen vaiheita
+    5–6 (ADR-0012, ADR-0027). Arhon kirjasto-YAML on valinnainen vientimuoto.
 11. **Vaatimukset Ryhdistä, koodistoista ja kaavatietomallista (ADR-0024).** Säännön, virheen,
     varoituksen tai huomion peruste on Ryhdin validointisääntö tai tietomääritys, kansallinen
     koodisto tai kansallinen kaavatietomalli; Katja-asetus, liite 4, opas tai muistio ei riitä.
@@ -240,10 +245,10 @@ PowerShelliä.
 
 ## Käyttäjän tehtävät
 
-Käyttäjälle jäävät tehtävät (paikkatietoasiantuntija, kaavoittajat, avaimet, työasema) kirjataan
-**aina** tiedostoon [`docs/kayttajan_tehtavat.md`](docs/kayttajan_tehtavat.md) tunnisteella
-T-nn, vaiheella ja tilalla, ennen committia. Vaiheen alussa käy lista läpi; kun käyttäjä kertoo
-tehneensä tehtävän, päivitä tila. Vaiheraporttiin riittää viittaus listaan.
+Käyttäjälle jäävät tehtävät (paikkatietoasiantuntija, kaavasuunnittelijat, kaavoittajat, avaimet,
+työasema) kirjataan **aina** tiedostoon [`docs/kayttajan_tehtavat.md`](docs/kayttajan_tehtavat.md)
+tunnisteella T-nn, vaiheella ja tilalla, ennen committia. Vaiheen alussa käy lista läpi; kun
+käyttäjä kertoo tehneensä tehtävän, päivitä tila. Vaiheraporttiin riittää viittaus listaan.
 
 Painotus (ADR-0016): ensin QGISissa kokeiltava käyttöliittymä, myös uusien sanallisten
 määräysten muuntamiseen; käyttäjän palaute ohjaa jatkokehitystä.

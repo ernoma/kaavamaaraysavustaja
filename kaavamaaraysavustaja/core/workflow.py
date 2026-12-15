@@ -35,6 +35,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
+from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import convert_units
 from kaavamaaraysavustaja.core.editor import (  # noqa: F401 – also the K5 card of the dock
     INPUT_TEXT,
@@ -86,7 +87,7 @@ EXPORT_SUFFIXES = {
     "hyvaksyttavat": "_hyvaksyttavat.yaml",
 }
 EXPORTS = tuple(EXPORT_SUFFIXES)
-USER = "paikkatietoasiantuntija"
+USER = versions_log.USER  # the role stored as the author of a decision (ADR-0027)
 MODE_TEXT = {"laadinta": "Uusi määräys (laadinta)", "vooka": "Voimassa oleva määräys (VOOKA)"}
 MONTHS = (
     "tammikuu",

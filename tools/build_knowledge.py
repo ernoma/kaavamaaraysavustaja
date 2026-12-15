@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-11"  # -12-11: kaavan sääntö R-36 (yleismääräykset, osa Y1)
+KNOWLEDGE_VERSION = "TP-2026.12-12"  # -12-12: kehote v6, käyttäjä on kaavasuunnittelija (ADR-0027)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -62,11 +62,12 @@ CONFLICTS_FILE = "ryhti/ristiriidat.yaml"
 # Geometry tolerances and how Syke applies the geometry rules (T-26, ADR-0024, ADR-0025).
 GEOMETRY_FILE = "ryhti/geometria.yaml"
 # Active prompt version; earlier versions stay in the knowledge base for traceability.
-PROMPTS_DIR = "prompts/v5"
+PROMPTS_DIR = "prompts/v6"
 PROMPT_NAMES = ["kehote.yaml", "jarjestelmaohje.md", "konteksti.md", "kysymystyypit.yaml", "esimerkit.yaml"]
 # v3 adds the drafting mode (ADR-0017): its own system instructions and context section.
 # v4 adds the instructions for a group the user edited (ADR-0022).
 # v5: requirements from Ryhti, the code lists and the plan data model (ADR-0024).
+# v6: the primary end user is the plan designer, kaavasuunnittelija (ADR-0027).
 PROMPT_V4 = [*PROMPT_NAMES, "jarjestelmaohje_laadinta.md", "laadintaohje.md", "kayttajan_versio.md"]
 PROMPT_VERSIONS = {
     "prompts/v1": PROMPT_NAMES,
@@ -74,6 +75,7 @@ PROMPT_VERSIONS = {
     "prompts/v3": [*PROMPT_NAMES, "jarjestelmaohje_laadinta.md", "laadintaohje.md"],
     "prompts/v4": PROMPT_V4,
     "prompts/v5": PROMPT_V4,
+    "prompts/v6": PROMPT_V4,
 }
 PROMPT_FILES = [f"{directory}/{name}" for directory, names in PROMPT_VERSIONS.items() for name in names]
 PRICING_FILE = "llm/hinnasto.yaml"

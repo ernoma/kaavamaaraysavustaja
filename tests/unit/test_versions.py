@@ -76,7 +76,7 @@ def test_version_stores_only_spans_of_the_verbal_text(kb):
     assert version.heading == HEADING and version.letter_code == "TP"
     assert version.source_hash == versions.source_hash(unit)
     assert version.proposal_hash == versions.proposal_hash(unit.assistant_proposal)
-    assert version.by == "paikkatietoasiantuntija" and version.at
+    assert version.by == "kaavasuunnittelija" and version.at  # the primary end user (ADR-0027)
     assert any("Asumisen alue" in c for c in version.changes)
     # the text comes back from the source
     assert unit.proposal.regulations[-1].value.text == {"fin": TEXT}
@@ -299,6 +299,7 @@ def test_old_change_list_becomes_a_version(kb):
     (version,) = old.versions
     assert version.heading == HEADING and version.proposal_hash == ""
     assert "0.3.4–0.3.6" in version.basis and version.at.startswith("2026-11-29")
+    assert version.by == "paikkatietoasiantuntija"  # an old project keeps its author (ADR-0027)
     # a re-run: the version is the result and the assistant's proposal is known now
     request = workflow.ConversionRequest(text=TEXT, heading=HEADING, letter_code="TP", versions=old.versions)
     again = workflow.rule_based(kb, request)
