@@ -2,10 +2,10 @@
 
 - Tila: **päätökset K-1–K-13 tehty 15.12.2026** (T-49). Käyttäjä hyväksyi suositukset ja
   tarkensi kohtia K-1, K-8 ja K-12 (luku 12.1). Aineiston rakennetta koskevat P-1–P-5 ovat
-  luvussa 2.2, ja tasojen nimistä on saatu riittävät tiedot (T-50). **Hajautetun työn
-  kysymykset K-14–K-20 odottavat päätöstä** (luku 12.2, T-53). Kun ne on päätetty, päätös
-  kirjataan ADR:ksi (ehdotus ADR-0028), joka täydentää ADR-0025:n kohdan K-7
-  (kaavoitusteemat).
+  luvussa 2.2, ja tasojen nimistä on saatu riittävät tiedot (T-50). Hajautetun työn
+  kysymykset K-14–K-16 ja K-18–K-20 päätettiin 15.12.2026; **K-17 odottaa päätöstä** (luku
+  12.2, T-53). Sen jälkeen päätös kirjataan ADR:ksi (ehdotus ADR-0028), joka täydentää
+  ADR-0025:n kohdan K-7 (kaavoitusteemat).
 - Tavoite: Tampereen vaiheyleiskaavan luonnosvaiheen aineisto (elinkaaren tila 03 Valmistelu)
   muunnetaan Ryhti-yhteensopivaksi kaavasuunnitelmaksi mahdollisimman käyttäjäystävällisesti.
   Aineisto koostuu usean **teemakartan** tasoista. Kaavasuunnittelijat voivat muuntaa kukin
@@ -199,8 +199,8 @@ samanmuotoinen täydentävä aluekohde): ne ovat Arhossa ja Ryhdissä eri kohtei
   niitä kovakoodata.
 - Kukin aineiston teema kytketään **nollaan tai useampaan** kansalliseen teemaan monivalinnalla.
   Koska Tampereen teema koostuu usein useasta kansallisesta teemasta, nimestä ei ehdoteta
-  koodia automaattisesti. Kytkentä tallentuu asetuksiin, ja paikkatietoasiantuntija voi jakaa
-  sen kaikille kaavasuunnittelijoille yhteisissä asetuksissa (*Tuo asetukset…*, luku 4.11).
+  koodia automaattisesti. Kytkennän tekee teeman kaavasuunnittelija, ja se tallentuu
+  teemaprojektiin ja sieltä yhdistettyyn kaavaan (luku 4.11).
 - **Kaavamääräysryhmän teemat** ovat niiden aineiston teemojen kansallisten koodien yhdiste,
   joiden tasoilla ryhmän kohteet tai niiden kopiot ovat (K-8 a). Esimerkki: ryhmän kohteet ovat
   teemoilla A (koodit 1 ja 2) ja B (koodit 2 ja 3), joten ryhmän määräykset saavat koodit 1, 2
@@ -290,65 +290,70 @@ kirjaintunnukset: {…}         # kuten nyt
 
 ### 4.11 Hajautettu työ: teemaprojektit ja yhdistäminen (P-5)
 
-**Työnkulku (suositus, päätökset K-14–K-20):**
+**Työnkulku (päätökset K-14–K-20, 15.12.2026):**
 
 ```text
-Paikkatietoasiantuntija          Kaavasuunnittelijat (kukin omat teemansa)     Paikkatietoasiantuntija
-─────────────────────────         ─────────────────────────────────────────     ───────────────────────
-yhteiset asetukset          →     Tuo asetukset… → valitse omat teemat     →     Yhdistä teemaprojektit…
-(kaavan tiedot, teemat ja          → kokoa, muunna, tarkista, muokkaa             → ratkaise erot
- tasot, kansalliset koodit,        → tallenna teemaprojekti (*.kma.json)          → 4 Kaava, 5 Geometria
- pääteema, kentät)                 (valinnainen: tarkistus Sykellä)               → 6 Vienti: Ryhti-JSON
+Kaavasuunnittelijat (kukin omat teemansa)            Paikkatietoasiantuntija
+─────────────────────────────────────────            ───────────────────────
++ Uusi teema… → omat tasot ja kansalliset koodit →   Yhdistä teemaprojektit…
+→ kokoa, muunna, tarkista, muokkaa                    → ratkaise erot (kortit)
+→ tallenna teemaprojekti (*.kma.json)                 → 4 Kaava, 5 Geometria
+(valinnainen: tarkistus Sykellä)                      → 6 Vienti: Ryhti-JSON
 ```
 
-1. **Yhteiset asetukset (K-15).** Paikkatietoasiantuntija tekee asetustiedoston, jossa ovat kaavan
-   tiedot, kaikki teemat tasoineen ja kansallisine koodeineen, pääteema ja kentät. Asetukset
-   jaetaan kaavasuunnittelijoille. Näin kaikilla on sama kaavan numero (sama nimiavaruus ja
-   samat avaimet), samat teemakoodit ja samat kentät.
-2. **Teemaprojekti.** Kaavasuunnittelija tuo yhteiset asetukset (*Tuo asetukset…*), valitsee
-   vastuullaan olevat teemat ja tekee niistä teemaprojektin samassa näkymässä kuin koko kaavan:
-   kokoaa, muuntaa, ratkaisee kysymykset, muokkaa ja tallentaa (`*.kma.json`). Teemaprojekti on
-   tavallinen muunnosprojekti, jossa on osa teemoista.
-   - **Muiden teemojen aluevaraukset (K-17).** Jos teemalla on oma aluevaraustasonsa, se on
-     teemaprojektissa mukana teemakoodeja ja karttaa varten. Koska sen kohteet ovat pääteeman
-     kopioita, niiden ryhmät näytetään merkinnällä *pääteeman vastuulla*, eikä niitä tarvitse
-     tarkistaa teemaprojektissa. Jos pääteema ei ole projektissa, kopioita ei voi tunnistaa
-     ennen yhdistämistä, ja telakka kertoo sen.
+Yhteisiä asetuksia ei tarvita (K-15 b). Kaavasuunnittelija aloittaa omista tasoistaan kuten
+yhden projektin kaavassa, ja kaikki yhteensovitus tehdään yhdistäessä. Tämä onnistuu, koska
+yhdistäminen laskee kaavan, kohteiden ja ryhmien avaimet uudelleen yhdistetyn kaavan
+nimiavaruudessa (K-20), eikä teemaprojektien avaimilla ole merkitystä. *Tuo asetukset…* on
+edelleen käytettävissä, jos esimerkiksi kansalliset koodit halutaan ottaa toisen projektista,
+mutta se ei ole välttämätöntä.
+
+1. **Teemaprojekti.** Kaavasuunnittelija luo vastuullaan olevat teemat (*+ Uusi teema…*), valitsee
+   niiden tasot ja kansalliset kaavoitusteemat ja tekee teemaprojektin samassa näkymässä kuin
+   koko kaavan: kokoaa, muuntaa, ratkaisee kysymykset, muokkaa ja tallentaa (`*.kma.json`).
+   Teemaprojekti on tavallinen muunnosprojekti, jossa on osa teemoista. Kaavan tiedot (*4 Kaava*)
+   saa täyttää, mutta yhdistetyn kaavan tiedot annetaan yhdistäessä.
+   - **Muun teeman aluevaraustaso (K-17).** Ks. luku 12.2 (avoin; suositus: mukana ja
+     muunnetaan tavallisesti).
    - **Tarkistus (K-19).** Kaavasuunnittelija voi tarkistaa teemaprojektin säännöillä ja Sykellä.
      Vienti on tällöin merkitty teemaotteeksi raportissa ja tiedostonimessä (`*_teemaote.ryhti.json`).
      Sitä ei ole tarkoitettu toimitettavaksi.
-3. **Yhdistäminen (K-14).** Paikkatietoasiantuntija valitsee teemaprojektit (*Yhdistä
+2. **Yhdistäminen (K-14).** Paikkatietoasiantuntija valitsee teemaprojektit (*Yhdistä
    teemaprojektit…* tai `kma kaava yhdista`). Avustaja yhdistää ne yhdeksi muunnosprojektiksi:
-   - **Tarkistukset:** sama kaava (numero tai nimi), sama muotoversio, kukin teema vain yhdessä
-     projektissa (muuten käyttäjä valitsee, kumman teema otetaan), sama koordinaatisto
-     (QGISissa muunnetaan, komentorivillä eri koordinaatisto on virhe). Kaavan tiedot tulevat
-     yhteisistä asetuksista tai pääteeman projektista, ja erot kerrotaan.
+   - **Tarkistukset:** sama muotoversio ja sama koordinaatisto (QGISissa muunnetaan,
+     komentorivillä eri koordinaatisto on virhe). Jos sama teema (sama nimi) on kahdessa
+     projektissa, yhdistäjä valitsee, kumman teema otetaan.
+   - **Kaavan tiedot:** yhdistäjä täyttää ne kohdassa *4 Kaava*. Pohjaksi tulevat pääteeman
+     projektin tiedot (nimi, numero, kaavalaji ym.), ja jos projektien tiedot eroavat, erot
+     näytetään.
+   - **Pääteema** päätellään yhdistetystä aineistosta (K-2), ja yhdistäjä voi vaihtaa sen.
    - **Kohteet:** kaikkien projektien kohteet, kopiot yhdistettynä luvun 4.3 mukaan myös eri
      projektien välillä. Avaimet lasketaan uudelleen kanonisesta lähteestä, joten ne ovat samat
      kuin jos koko kaava olisi tehty yhdessä projektissa.
    - **Ryhmät:** ryhmät täsmätään sisältöavaimella (kohdetyyppi, otsikko, teksti,
      kirjaintunnus). Jos sama ryhmä on muunnettu kahdessa projektissa samalla tavalla, siitä
-     tulee yksi ryhmä. Jos muunnokset eroavat (K-16):
-     aluevarausryhmässä ratkaisee pääteeman projekti, ja ero kerrotaan. Muussa ryhmässä
-     avustaja kysyy yhdistäjältä kortilla *Kaksi muunnosta samasta kaavamääräyksestä*, joka
-     näyttää erot ja projektit. Valinta kirjataan päätöslokiin perusteluineen.
+     tulee yksi ryhmä. Jos muunnokset eroavat, avustaja kysyy aina yhdistäjältä (K-16 b), myös
+     aluevarausryhmästä. Kortti *Kaksi muunnosta samasta kaavamääräyksestä* näyttää erot ja
+     projektit. Valinta kirjataan päätöslokiin perusteluineen.
    - **Yleismääräykset:** teemoittain, joten ristiriitoja ei synny.
    - **Päätökset, käyttäjän versiot ja kirjaintunnukset** siirtyvät ryhmiensä mukana. Ne
      tunnistavat yksikön otsikosta ja kirjaintunnuksesta (`Decision`, `UserVersion`), joten
      yksiköiden uudelleennumerointi ei riko niitä. Alkuperä (teemaprojekti) kirjataan.
-4. **Jatko yhdistetyssä kaavassa.** Yhdistetty kaava on tavallinen kaavaprojekti: *4 Kaava*,
+3. **Jatko yhdistetyssä kaavassa.** Yhdistetty kaava on tavallinen kaavaprojekti: *4 Kaava*,
    *5 Geometria* ja *6 Vienti* toimivat sellaisinaan, ja tuloksena on kaavasuunnitelman
    Ryhti-JSON. Yhdistäminen käyttää teemaprojekteihin tallennettuja kohteita, eikä lähdetasoja
    tarvita (K-18). Jos tasot ovat saatavilla, *Kokoa uudelleen* lukee ne kuten yhden projektin
    kaavassa.
-5. **Päivitys.** Kun kaavasuunnittelija päivittää teemaprojektinsa, yhdistäjä painaa *Päivitä
+4. **Päivitys.** Kun kaavasuunnittelija päivittää teemaprojektinsa, yhdistäjä painaa *Päivitä
    yhdistelmä*. Avustaja lukee muuttuneet projektit uudelleen (tarkistussumma) ja säilyttää
    aiemmat yhdistämisen ratkaisut, jos ryhmien muunnokset eivät ole muuttuneet.
 
 **Hylätyt vaihtoehdot.** *Teemojen Ryhti-JSONien yhdistäminen*: tiedostosta puuttuvat
 aineiston teemat, kopioiden lähteet, käyttäjän versiot ja päätökset, joten erojen ratkaiseminen
 ja uudelleenyhdistäminen olisivat epävarmoja (K-14 b). *Yksi yhteinen projekti vuorotellen*:
-samanaikainen työ ei onnistu, ja tallennukset korvaisivat toisensa.
+samanaikainen työ ei onnistu, ja tallennukset korvaisivat toisensa. *Yhteiset asetukset ennen
+teemaprojekteja* (K-15 a): toisi kaavasuunnittelijoille lisävaiheen ja riippuvuuden
+paikkatietoasiantuntijasta, vaikka erot voidaan ratkaista yhdistäessä.
 
 ## 5 Telakka (*Kaava aineistosta*)
 
@@ -382,9 +387,8 @@ Vaihe *1 Tasot* tehdään uudelleen **teemataulukoksi**. Muut vaiheet saavat lis
 - **Kansalliset**: monivalinta koodiston teemoista nimineen. Solussa näkyy valittujen määrä ja
   vihjeessä nimet.
 - Sarakkeen *Aluevar.* muiden teemojen solut kertovat kopioiden määrän, kun kohteet on koottu.
-- **Tuo asetukset…** tuo yhteiset asetukset (luku 4.11). Jos asetuksissa on teemoja, joiden
-  tasoja ei ole projektissa, avustaja kysyy, mitkä teemat otetaan mukaan (kaavasuunnittelijan
-  omat teemat).
+- **Tuo asetukset…** toimii kuten nyt, ja sillä voi ottaa esimerkiksi kansalliset koodit toisen
+  projektin asetuksista. Sitä ei tarvita teemaprojektin tekemiseen (K-15 b).
 - **Yhdistä teemaprojektit…** avaa luettelon teemaprojekteista (tiedosto, teemat, ryhmiä,
   kohteita, tallennettu) ja tarkistusten tuloksen. Yhdistämisen jälkeen taulukossa näkyvät kaikki
   teemat ja sarake *Projekti*, ja painike *Päivitä yhdistelmä* tulee näkyviin.
@@ -397,8 +401,7 @@ Vaihe *1 Tasot* tehdään uudelleen **teemataulukoksi**. Muut vaiheet saavat lis
   muuta kohdetta on useammalla teemalla, ja ne yhdistettiin. Kaavakohteita on 230
   (lähdekohteita 277).*
 - Yleismääräysrivejä on yksi teemaa kohden (*Yleismääräys · koko kaava-alue · teema*).
-- Teemaprojektissa muiden teemojen aluevarausryhmät näkyvät merkinnällä *pääteeman vastuulla*
-  (K-17).
+- Teemaprojektissa muun teeman aluevaraustason ryhmät näytetään päätöksen K-17 mukaan.
 - Uusi kohta **Aineiston huomiot** (päätökset K-3, K-4 ja K-6). Rivin valinta valitsee kohteet
   ja kopiot kartalla.
 
@@ -432,7 +435,7 @@ Ydin pysyy ilman QGISia (arkkitehtuurisääntö 1). Uusia riippuvuuksia ei tule.
 | `core/model.py` | `ThemeSource` (nimi, kansalliset koodit, tasot), `LayerSource.role`, `PlanSource.themes`, `main_theme` ja `merged_from`, `PlanFeature.copies`; muotoversio 10; vanhat projektit yhtenä teemana |
 | `core/themes.py` (uusi) | roolin tunnistus nimestä, pääteeman päättely, kopioiden haku ja yhdistäminen, rajausten vertailu kärkipisteittäin, ryhmän kansallisten teemojen yhdiste |
 | `core/merge.py` (uusi) | teemaprojektien yhdistäminen: tarkistukset, kohteet ja kopiot, ryhmien täsmäys sisältöavaimella, erojen kysymykset, päätösten ja versioiden siirto, päivitys |
-| `core/plan.py` | asetukset v2 (luku ja kirjoitus, v1 → yksi teema, teemojen valinta tuonnissa), `read_sources` teemoittain, `general_unit` teemaa kohden, `build` yhdistää kopiot ennen ryhmittelyä, telakan rivit (teemataulukko, sarakkeet Teemat ja Projekti, aineiston huomiot, *pääteeman vastuulla*) |
+| `core/plan.py` | asetukset v2 (luku ja kirjoitus, v1 → yksi teema), `read_sources` teemoittain, `general_unit` teemaa kohden, `build` yhdistää kopiot ennen ryhmittelyä, telakan rivit (teemataulukko, sarakkeet Teemat ja Projekti, aineiston huomiot) |
 | `core/geometry.py` | kopioiden valinta (`selection`, `map_rows`), rajausten vertailun tulokset luetteloon |
 | `exporters/ryhti_json.py` | `group_json(…, themes=None)` → `planThemes` kaavamääräyksille ja -suosituksille |
 | `exporters/ryhti_plan.py` | kopiot yhtenä kohteena, teemat ryhmille, yleismääräysryhmät teemoittain, ryhmien avaimet sisällöstä, teemaote, raportin luku *Teemat ja kopiot* |
@@ -440,7 +443,7 @@ Ydin pysyy ilman QGISia (arkkitehtuurisääntö 1). Uusia riippuvuuksia ei tule.
 | `linking/geometry.py` | rajausten symmetrinen erotus QGISissa |
 | `plugin/plan_page.py` | vaihe 1 teemataulukoksi, *+ Uusi teema…*, *Yhdistä teemaprojektit…*, *Päivitä yhdistelmä*; vaiheiden 2–4 ja 6 lisäykset |
 | `knowledge` | kaavoitusteemakoodisto (`lahtoaineistot/koodistot/`, rakentaja), `rules_v1.yaml`: `kaava.tasoroolit` ja kaavan sääntö R-37; tietopohjan uusi tunnus |
-| `cli.py` | `kma kaava` lukee asetukset v2 ja vie teemat; `kma kaava yhdista <a.kma.json> <b.kma.json> … --ulos <kansio> [--asetukset yhteiset.yaml] [--syke]` |
+| `cli.py` | `kma kaava` lukee asetukset v2 ja vie teemat; `kma kaava yhdista <a.kma.json> <b.kma.json> … --ulos <kansio> [--asetukset kaava.yaml] [--syke]` (asetuksista kaavan tiedot ja erojen ratkaisut) |
 
 ## 8 Säännöt
 
@@ -486,7 +489,7 @@ näkyvät nykyisissä säännöissä: päällekkäisyys (R-33) ja kohde rajaukse
 |---|---|---|---|
 | **T1 Ydin ja komentorivi** (0.11.0) | malli, `core/themes.py`, asetukset v2, kopiot, yleismääräykset teemoittain, kaavoitusteemakoodisto ja `planThemes`, ryhmien avaimet sisällöstä, R-37, raportti, synteettinen aineisto, testit | `kma kaava` vie synteettisen monen teeman kaavan. Skeema, paikalliset säännöt ja Syken testiympäristö hyväksyvät sen; tekoäly ajaa Syken kehitysavaimella ja kirjaa päivän ja tuloksen. Kopiot ovat yksi kohde, eikä päällekkäisyysvirheitä tule | 2–3 pv |
 | **T2 Telakka** (0.11.1) | teemataulukko, *+ Uusi teema…*, vaiheiden 2, 4 ja 6 lisäykset, kopioiden valinta kartalla, rajausten vertailu QGISissa, käyttöohje, QGIS-savutesti | paikkatietoasiantuntija tekee synteettisestä aineistosta kaavan QGISissa ilman kehittäjää (T-51) ja sen jälkeen toisella koneella Tampereen luonnosaineistosta (T-52) | 2–3 pv |
-| **T3 Teemaprojektit ja yhdistäminen** (0.12.0) | `core/merge.py`, `kma kaava yhdista`, yhteiset asetukset ja teemojen valinta tuonnissa, *pääteeman vastuulla*, teemaote, *Yhdistä teemaprojektit…* ja *Päivitä yhdistelmä*, erojen kortit, raportti, testit | kaksi synteettistä teemaprojektia yhdistyy kaavaksi, jonka Syke hyväksyy ja jonka avaimet ovat samat kuin yhdessä projektissa tehdyn; paikkatietoasiantuntija kokeilee työnkulkua toisella koneella todellisella aineistolla roolit vaihdellen (T-54) | 2–3 pv |
+| **T3 Teemaprojektit ja yhdistäminen** (0.12.0) | `core/merge.py`, `kma kaava yhdista`, kaavan tiedot ja pääteema yhdistäessä, muun teeman aluevaraustaso (K-17), teemaote, *Yhdistä teemaprojektit…* ja *Päivitä yhdistelmä*, erojen kortit, raportti, testit | kaksi synteettistä teemaprojektia yhdistyy kaavaksi, jonka Syke hyväksyy ja jonka avaimet ovat samat kuin yhdessä projektissa tehdyn; paikkatietoasiantuntija kokeilee työnkulkua toisella koneella todellisella aineistolla roolit vaihdellen (T-54) | 2–3 pv |
 | **T4 Jatko palautteen mukaan** | esim. teemat Arhon kirjaston kategorioiksi, määräyskohtainen teemojen muokkaus, todellisen aineiston erityistapaukset | palaute T-51, T-52 ja T-54 | – |
 
 ## 11 Riskit
@@ -496,13 +499,13 @@ näkyvät nykyisissä säännöissä: päällekkäisyys (R-33) ja kohde rajaukse
 | Tason nimessä ei ole roolin hakusanaa | rooli valitaan luettelosta; hakusanat ovat dataa ja täydennetään T-52:n havaintojen mukaan |
 | Kopio on muokattu jälkikäteen, eikä se enää täsmää | aineiston huomio *aluevaraus ilman paria* ja geometriatarkistuksen päällekkäisyys näyttävät sen; korjaus lähdetasoon |
 | Kopiolla on eri määräys (vastoin P-2:ta) | aineiston huomio kohteittain; K-4; R-37 |
-| Kansallinen kaavoitusteemakoodisto ei vastaa Tampereen teemoja | monivalinta, nolla tai useampi koodi (K-9); kytkentä jaetaan yhteisissä asetuksissa |
+| Kansallinen kaavoitusteemakoodisto ei vastaa Tampereen teemoja | monivalinta, nolla tai useampi koodi (K-9); kytkentä tallentuu teemaprojektiin ja yhdistettyyn kaavaan |
 | Syke tarkistaa `planThemes`-koodit odottamattomasti | koe T1:ssä; tulos tietopohjaan (ADR-0024) |
 | Arho ei tuo `planThemes`-tietoa | Arho-huomio; ei hyväksymiskriteeri (T-27) |
 | Pääteeman vaihto muuttaa avaimia | telakka varoittaa ennen vaihtoa |
 | Ryhmäavainten muutos (K-20) tekee aiemmin Arhoon tuoduista ryhmistä uusia | luonnosvaiheessa hyväksyttävää; kerrotaan muutoslokissa ja käyttöohjeessa |
-| Kaavasuunnittelijat muuntavat saman ryhmän eri tavoin | aluevaraukset pääteeman vastuulla (K-17); muut kysytään yhdistäessä, ja valinta kirjataan (K-16) |
-| Teemaprojektit on tehty eri asetuksilla (eri kaavanumero, kentät tai koodit) | yhteiset asetukset (K-15); yhdistäminen tarkistaa ja kertoo erot |
+| Kaavasuunnittelijat muuntavat saman ryhmän eri tavoin | yhdistäjältä kysytään aina, ja valinta kirjataan (K-16 b); erot näkyvät kortilla projekteittain |
+| Teemaprojektit on tehty eri asetuksilla (eri kaavanumero, kaavan tiedot, kentät) | avaimet lasketaan yhdistäessä uudelleen (K-20); yhdistäjä antaa kaavan tiedot, ja erot näytetään (K-15 b) |
 | Teemaprojekti on tehty eri versiolla tai eri tietopohjalla | yhdistäminen kertoo lisäosan ja tietopohjan version projekteittain; vanhempi muotoversio päivitetään latauksessa |
 | Suuri aineisto hidastaa kokoamista | ehdokkaiden avain (luku 4.3); kokoaminen taustatyönä kuten nyt |
 
@@ -528,14 +531,34 @@ Suositukset hyväksyttiin seuraavin tarkennuksin.
 | K-12 | Testiaineisto | **Pääkehityskoneella synteettinen aineisto.** Lisäosa kopioidaan sopivassa kohdassa koneelle, jossa todellinen kaava-aineisto on käytettävissä testausta varten (luku 9). |
 | K-13 | Kaavakohdepohjat ja Arho-kirjasto | a) ei muutosta nyt |
 
-### 12.2 Hajautettu työ (T-53, odottaa)
+### 12.2 Hajautettu työ (T-53)
 
-| # | Kysymys | Vaihtoehdot | Suositus |
-|---|---|---|---|
-| K-14 | Mitä yhdistetään? | a) teemaprojektit (`*.kma.json`): kohteet, ryhmät, päätökset ja käyttäjän versiot; b) teemojen Ryhti-JSONit | **a** (luku 4.11, hylätyt vaihtoehdot) |
-| K-15 | Yhteiset asetukset | a) paikkatietoasiantuntija tekee yhteiset asetukset (kaavan tiedot, teemat tasoineen, kansalliset koodit, pääteema, kentät), ja kaavasuunnittelija tuo ne ja valitsee omat teemansa; b) kukin tekee omat asetuksensa, ja erot ratkaistaan yhdistäessä | **a** |
-| K-16 | Sama kaavamääräys on muunnettu kahdessa teemaprojektissa eri tavoin | a) aluevarausryhmässä ratkaisee pääteeman projekti; muussa ryhmässä yhdistäjä valitsee version kortilla, ja valinta kirjataan; b) aina kysytään; c) yhdistäminen estetään, kunnes kaavasuunnittelijat ovat yhtenäistäneet muunnokset | **a** |
-| K-17 | Muun teeman aluevaraustaso teemaprojektissa | a) mukana teemakoodeja ja karttaa varten, ryhmät merkinnällä *pääteeman vastuulla*; b) jätetään pois teemaprojektista, ja yhdistäjä lisää tason yhdistetyn kaavan teemaan | **a** |
-| K-18 | Tarvitaanko lähdetasoja yhdistäessä? | a) ei: yhdistäminen käyttää teemaprojekteihin tallennettuja kohteita, ja *Kokoa uudelleen* toimii, jos tasot ovat saatavilla; b) yhdistäjä lukee aina tasot uudelleen | **a** |
-| K-19 | Teemaprojektin tarkistus | a) kaavasuunnittelija voi tarkistaa teemansa säännöillä ja Sykellä, ja vienti merkitään teemaotteeksi; b) vain yhdistetty kaava tarkistetaan | **a** |
-| K-20 | Ryhmien avaimet | a) sisällöstä viennissä (teemaprojekti ja yhdistetty kaava antavat saman avaimen; aiemmin viedyt kaavat saavat uudet ryhmäavaimet); b) nykyinen, ja yhdistäminen numeroi ryhmät uudelleen | **a** |
+Päätetyt 15.12.2026:
+
+| # | Kysymys | Päätös |
+|---|---|---|
+| K-14 | Mitä yhdistetään? | a) teemaprojektit (`*.kma.json`): kohteet, ryhmät, päätökset ja käyttäjän versiot |
+| K-15 | Yhteiset asetukset | **b)** ei yhteisiä asetuksia: kukin kaavasuunnittelija tekee teemaprojektinsa omista tasoistaan, ja erot ratkaistaan yhdistäessä |
+| K-16 | Sama kaavamääräys on muunnettu kahdessa teemaprojektissa eri tavoin | **b)** yhdistäjältä kysytään aina, myös aluevarausryhmästä, ja valinta kirjataan |
+| K-18 | Tarvitaanko lähdetasoja yhdistäessä? | a) ei: yhdistäminen käyttää teemaprojekteihin tallennettuja kohteita, ja *Kokoa uudelleen* toimii, jos tasot ovat saatavilla |
+| K-19 | Teemaprojektin tarkistus | a) kaavasuunnittelija voi tarkistaa teemansa säännöillä ja Sykellä, ja vienti merkitään teemaotteeksi |
+| K-20 | Ryhmien avaimet | a) sisällöstä viennissä; yhdistäminen laskee kaikki avaimet uudelleen yhdistetyn kaavan nimiavaruudessa |
+
+**K-17 odottaa (muotoiltu uudelleen 15.12.2026).** Esimerkki: teema B:llä (esim. viherrakenne) on
+oma aluevaraustasonsa, jossa ovat sen kannalta olennaiset aluevaraukset, kuten virkistysalueet.
+Ne ovat kopioita pääteeman aluevarauksista (P-1, P-2), ja pääteeman kaavasuunnittelija muuntaa
+samat aluevaraukset omassa teemaprojektissaan. Kysymys on, mitä teema B:n kaavasuunnittelija
+tekee oman aluevaraustasonsa kohteilla.
+
+Taso tarvitaan yhdistetyssä kaavassa joka tapauksessa: siitä tiedetään, että virkistysalueen
+kaavamääräykset saavat myös teema B:n kansalliset kaavoitusteemat (K-8). Yhdistettyyn kaavaan
+virkistysalue tulee silti vain kerran, koska kopiot yhdistetään (luku 4.3).
+
+| Vaihtoehto | Teema B:n kaavasuunnittelija | Seuraus |
+|---|---|---|
+| **a) Mukana tavallisesti** | ottaa aluevaraustason teemaansa ja muuntaa sen ryhmät kuten muutkin; tarkistaminen on hänen harkinnassaan | yksinkertaisin, ei uusia käsitteitä. Jos kumpikaan ei muuta muunnosta, samat muunnokset yhdistyvät huomaamatta. Jos jompikumpi muokkaa ryhmää, yhdistäjältä kysytään (K-16 b) |
+| b) Mukana, merkittynä | ottaa tason mukaan, mutta merkitsee, ettei hänen teemansa ole pääteema; telakka näyttää ryhmät merkinnällä *pääteeman vastuulla*, eikä niitä tarvitse tarkistaa | vähemmän tarkistettavaa teema B:ssä, mutta yksi valinta ja merkintä lisää; yhdistäessä käytetään pääteeman muunnosta |
+| c) Ei mukana | jättää aluevaraustason pois teemaprojektistaan | yhdistäjän on lisättävä taso teemaan B yhdistetyssä kaavassa, muuten virkistysalue ei saa teema B:n kansallisia teemoja |
+
+Suositus: **a**. Se on käyttäjille yksinkertaisin ja sopii päätöksiin K-15 b ja K-16 b:
+yhteensovitus tehdään yhdistäessä, ja erot näytetään yhdistäjälle.
