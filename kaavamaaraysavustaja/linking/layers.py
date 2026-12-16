@@ -131,13 +131,43 @@ class _Input:
 
 
 @dataclass
+class ThemeInput:
+    """One source theme (ADR-0028): its boundary and its layers, copied for the worker."""
+
+    name: str
+    boundary: _Input | None = None
+    boundary_source: BoundarySource | None = None
+    layers: list[tuple[_Input, LayerSource]] = field(default_factory=list)
+
+
+@dataclass
 class Prepared:
     """What the worker thread needs: copies of the layers, not the layers themselves."""
 
     srid: str
-    boundary: _Input | None
-    boundary_source: BoundarySource | None
-    layers: list[tuple[_Input, LayerSource]] = field(default_factory=list)
+    themes: list[ThemeInput] = field(default_factory=list)
+
+    @property
+    def boundary_layers(self) -> dict[str, str]:
+        """Theme → the key name of its boundary layer."""
+        return {t.name: t.boundary.name for t in self.themes if t.boundary is not None}
+
+
+def layer_info(layer: QgsVectorLayer) -> plan_log.LayerInfo:
+    """A QGIS layer as the core's ``LayerInfo`` (identity, geometry, fields, count)."""
+    path, table = layer_identity(layer)
+    if Path(path).is_file():  # a file: absolute, so that the settings file gets a relative path
+        path = str(Path(path).resolve())
+    count = layer.featureCount()
+    return plan_log.LayerInfo(
+        id=layer.id(),
+        name=layer.name(),
+        path=path,
+        table=table,
+        geometry=geometry_kind(layer),
+        fields=tuple(field_names(layer)),
+        count=max(count, 0),
+    )
 
 
 def _transform(layer: QgsVectorLayer, srid: str, project: QgsProject) -> QgsCoordinateTransform:
@@ -151,51 +181,70 @@ def _transform(layer: QgsVectorLayer, srid: str, project: QgsProject) -> QgsCoor
     return QgsCoordinateTransform(layer.crs(), target, project.transformContext())
 
 
-def prepare(
-    boundary: tuple[QgsVectorLayer, BoundarySource] | None,
-    layers: list[tuple[QgsVectorLayer, LayerSource]],
-    srid: str,
-    project: QgsProject | None = None,
-) -> Prepared:
-    """Main thread: check the layers and their fields and copy them for :func:`read`.
+ThemeLayers = tuple[
+    str, tuple[QgsVectorLayer, BoundarySource] | None, list[tuple[QgsVectorLayer, LayerSource]]
+]
 
-    The boundary may have several features when exactly one is selected (plan 4.1)."""
+
+def prepare(themes: list[ThemeLayers], srid: str, project: QgsProject | None = None) -> Prepared:
+    """Main thread: check the layers of the themes ((name, (boundary layer, source) or None,
+    [(layer, source)])) and their fields and copy them for :func:`read`.
+
+    A boundary may have several features when exactly one is selected (plan 4.1). The role of a
+    layer must fit its geometry (ADR-0028: areas, lines, points)."""
+    from kaavamaaraysavustaja.core import themes as theme_roles
+
     project = project or QgsProject.instance()
-    prepared = Prepared(str(srid), None, None)
-    if boundary is not None:
-        layer, source = boundary
-        selected = list(layer.selectedFeatureIds())
-        count = layer.featureCount()
-        chosen = selected if count != 1 and len(selected) == 1 else None
-        plan_log.check_boundary(
-            source, layer.name(), geometry_kind(layer), field_names(layer), 1 if chosen else count
-        )
-        prepared.boundary = _Input(
-            QgsVectorLayerFeatureSource(layer),
-            key_name(layer),
-            field_names(layer),
-            geometry_kind(layer),
-            _transform(layer, srid, project),
-            chosen,
-        )
-        prepared.boundary_source = source
-    if not layers:
-        raise plan_log.PlanError("Valitse vähintään yksi kohdetaso.")
+    prepared = Prepared(str(srid))
     warnings: list[str] = []
-    for layer, source in layers:
-        name = key_name(layer)
-        plan_log.prepare_layer(source, name, geometry_kind(layer), field_names(layer), warnings)
-        prepared.layers.append(
-            (
-                _Input(
+    for name, boundary, layers in themes:
+        where = f"Teema {name}: " if name else ""
+        item = ThemeInput(name)
+        try:
+            if boundary is not None:
+                layer, source = boundary
+                selected = list(layer.selectedFeatureIds())
+                count = layer.featureCount()
+                chosen = selected if count != 1 and len(selected) == 1 else None
+                plan_log.check_boundary(
+                    source, layer.name(), geometry_kind(layer), field_names(layer), 1 if chosen else count
+                )
+                item.boundary = _Input(
                     QgsVectorLayerFeatureSource(layer),
-                    name,
+                    key_name(layer),
                     field_names(layer),
                     geometry_kind(layer),
                     _transform(layer, srid, project),
-                ),
-                source,
-            )
+                    chosen,
+                )
+                item.boundary_source = source
+            for layer, source in layers:
+                key = key_name(layer)
+                kind = geometry_kind(layer)
+                if source.role and theme_roles.ROLE_GEOMETRY.get(source.role) != kind:
+                    raise plan_log.PlanError(
+                        f"Tason {layer.name()} rooli on {theme_roles.ROLE_LABELS.get(source.role, source.role)}, mutta "
+                        f"sen geometria on {kind or 'tuntematon'}. Vaihda rooli (rivin valikko Tasot…)."
+                    )
+                plan_log.prepare_layer(source, key, kind, field_names(layer), warnings)
+                item.layers.append(
+                    (
+                        _Input(
+                            QgsVectorLayerFeatureSource(layer),
+                            key,
+                            field_names(layer),
+                            kind,
+                            _transform(layer, srid, project),
+                        ),
+                        source,
+                    )
+                )
+        except plan_log.PlanError as error:
+            raise plan_log.PlanError(f"{where}{error}") from error
+        prepared.themes.append(item)
+    if not any(t.layers for t in prepared.themes):
+        raise plan_log.PlanError(
+            "Valitse vähintään yksi kohdetaso (aluevaraukset, täydentävät, viivat tai pisteet)."
         )
     return prepared
 
@@ -227,48 +276,59 @@ def _attributes(feature, fields: list[str]) -> dict[str, Any]:
 
 
 def read(prepared: Prepared, should_stop=None) -> plan_log.SourceData:
-    """Worker thread: the boundary and the features as ``SourceData`` (export system)."""
+    """Worker thread: the boundaries and the features of the themes as ``SourceData`` (export
+    system), as ``core.plan.read_sources`` makes them from GeoPackages."""
     warnings: list[str] = []
     digest = hashlib.sha256()
-    boundary = None
-    if prepared.boundary is not None:
-        item = prepared.boundary
-        request = QgsFeatureRequest()
-        if item.selected:
-            request.setFilterFids(item.selected)
-        rows = [f for f in item.source.getFeatures(request) if f.hasGeometry()]
-        if len(rows) != 1:
-            raise plan_log.PlanError(f"Aluerajaustasolla {item.name} on oltava yksi kohde; nyt {len(rows)}.")
-        geometry, had_z = to_geojson(rows[0].geometry(), item.transform)
-        boundary = plan_log.boundary_of(
-            prepared.boundary_source, _attributes(rows[0], item.fields), geometry, prepared.srid, had_z
-        )
-        digest.update(json.dumps(geometry, sort_keys=True).encode())
+    boundaries: dict[str, plan_log.Boundary] = {}
     features = []
-    for item, source in prepared.layers:
-        z_count = 0
-        for feature in item.source.getFeatures(QgsFeatureRequest()):
-            if should_stop and should_stop():
-                raise plan_log.PlanError("Keskeytetty.")
-            geometry, had_z = to_geojson(feature.geometry(), item.transform)
-            if geometry is None:
-                warnings.append(f"Kohteella {item.name}/{feature.id()} ei ole geometriaa: se jätetään pois.")
-                continue
-            z_count += had_z
-            attributes = _attributes(feature, item.fields)
-            features.append(
-                plan_log.source_feature(
+    for theme in prepared.themes:
+        if theme.boundary is not None:
+            item = theme.boundary
+            request = QgsFeatureRequest()
+            if item.selected:
+                request.setFilterFids(item.selected)
+            rows = [f for f in item.source.getFeatures(request) if f.hasGeometry()]
+            if len(rows) != 1:
+                where = f"Teema {theme.name}: " if theme.name else ""
+                raise plan_log.PlanError(
+                    f"{where}Aluerajaustasolla {item.name} on oltava yksi kohde; nyt {len(rows)}."
+                )
+            geometry, had_z = to_geojson(rows[0].geometry(), item.transform)
+            boundaries[theme.name] = plan_log.boundary_of(
+                theme.boundary_source, _attributes(rows[0], item.fields), geometry, prepared.srid, had_z
+            )
+            digest.update(json.dumps(geometry, sort_keys=True).encode())
+        for item, source in theme.layers:
+            z_count = 0
+            for feature in item.source.getFeatures(QgsFeatureRequest()):
+                if should_stop and should_stop():
+                    raise plan_log.PlanError("Keskeytetty.")
+                geometry, had_z = to_geojson(feature.geometry(), item.transform)
+                if geometry is None:
+                    warnings.append(
+                        f"Kohteella {item.name}/{feature.id()} ei ole geometriaa: se jätetään pois."
+                    )
+                    continue
+                z_count += had_z
+                attributes = _attributes(feature, item.fields)
+                found = plan_log.source_feature(
                     source, item.name, int(feature.id()), attributes, geometry, prepared.srid, had_z
                 )
-            )
-            digest.update(
-                json.dumps(
-                    [item.name, feature.id(), attributes, geometry], sort_keys=True, default=str
-                ).encode()
-            )
-        if z_count:
-            warnings.append(f"Tason {item.name} {z_count} kohteelta pudotettiin Z-arvot (Ryhti: vain 2D).")
-    return plan_log.SourceData(boundary, features, warnings, digest.hexdigest())
+                found.theme = theme.name
+                features.append(found)
+                digest.update(
+                    json.dumps(
+                        [item.name, feature.id(), attributes, geometry], sort_keys=True, default=str
+                    ).encode()
+                )
+            if z_count:
+                warnings.append(
+                    f"Tason {item.name} {z_count} kohteelta pudotettiin Z-arvot (Ryhti: vain 2D)."
+                )
+    boundary = next(iter(boundaries.values()), None)
+    named = boundaries if any(boundaries) else {}
+    return plan_log.SourceData(boundary, features, warnings, digest.hexdigest(), named)
 
 
 # --------------------------------------------------------------------------------------

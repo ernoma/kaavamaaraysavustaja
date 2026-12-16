@@ -108,3 +108,36 @@ kopiot viedään erillisinä kohteina, aluevaraukset leikkaavat toisiaan, ja Ryh
   nimessä on sulkeet, ja 403-viesti mainitsee tämän syyn.
 - **Arho.** Deserialisoija (GispoCoding/arho-qgis-plugin, commit cd05b8c) tuo `planThemes`-tiedon
   kaavamääräyksille ja -suosituksille, joten Arho-huomiota ei tarvita.
+
+## Toteutus T2 (0.11.1, 16.12.2026)
+
+- **Ydin (`core/plan.py`, testattavissa ilman QGISia).** QGIS-tasot tulevat ytimeen
+  `LayerInfo`-olioina (`linking.layers.layer_info`). Teeman teko ja muokkaus (`make_theme`:
+  nimi, rooli tason nimestä tai valittuna, geometria, yksi rajaus, taso vain yhdellä teemalla;
+  tasot roolien järjestyksessä), solun taso (`set_cell_layer`), yhteiset kentät ja tason
+  poikkeukset, kansalliset teemat koodistosta (`national_theme_choices`, ei kovakoodattu),
+  taulukon rivit (`theme_rows`: kohdemäärät, kopiot, yleismääräykset, ★), kokoaminen
+  (`gather`), kopioiden yhteenveto, Aineiston huomiot kohteineen ja kopioineen
+  (`data_note_rows`), yleismääräysrivit teemoittain sekä vaiheiden 4 ja 6 tekstit.
+  `flat_source` poistettiin: telakka käsittelee teemoja, ja `source_of_themes` palauttaa yhden
+  nimettömän teeman vanhaan muotoon (K-10).
+- **Tuo asetukset… versiolla 2.** Teemat yhdistetään nimen mukaan: samanniminen teema pitää
+  käyttäjän tasot ja saa tiedoston kansalliset teemat, jos sillä ei ole niitä (muuten
+  ristiriita), uusi teema lisätään löytyvine tasoineen ja pääteema otetaan, jos sitä ei ole
+  valittu.
+- **Rajausten vertailu QGISissa** (`linking/geometry.boundary_differences`): muiden teemojen
+  rajausten symmetrinen erotus pääteeman rajaukseen, toleranssia leveämmät osat. Tulos korvaa
+  kärkipistevertailun huomion (*ero N m²*) ja näkyy vaiheessa 5 Geometria huomiona K-6.
+- **Telakka.** Vaihe *1 Tasot* on teemataulukko (`plugin/theme_dialogs.py`: *+ Uusi teema…* ja
+  *Tasot…*, *Kentät…*, *Kansalliset*); sarakkeet kapenevat telakan leveyteen, ja koko teksti on
+  vihjeessä. Aluerajauksen lomake, *+ Lisää taso* ja *Lisää kaikki* poistuivat. Vaiheessa 2
+  sarake Teemat, kopioiden rivi, yleismääräysrivi teemaa kohden ja Aineiston huomiot; ryhmän ja
+  huomion valinta valitsee kohteet ja kopiot kartalla kaikilla tasoilla. Pääteeman vaihto
+  muunnetussa kaavassa kysyy ensin. *Yhdistä teemaprojektit…* tulee osassa T3.
+- **Hyväksyntä.** Savutesti `tests/qgis/qgis_themes_smoke.py`: synteettisestä aineistosta
+  telakassa 38 kaavakohdetta, kolme yleismääräysryhmää ja `planThemes`; telakan Ryhti-JSON on
+  merkki merkiltä sama kuin `kma kaava` -komennon (ytimen `build`). Vanhat savutestit (kaava,
+  geometria) toimivat yhden teeman aineistolla.
+- **Syke (testiympäristö, 16.12.2026).** Telakasta tarkistettu synteettinen kolmen teeman kaava:
+  ei virheitä, Syke hyväksyi (kehitysavain luettiin käyttäjän ympäristöstä vain ajon
+  prosessille).

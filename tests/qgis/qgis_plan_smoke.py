@@ -7,8 +7,8 @@ Run locally (OSGeo4W, not in CI)::
 or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m qgis``.
 
 The test data (``tests/data/*.gpkg``, EPSG:3878) is copied to a temporary folder and added to
-the QGIS project as layers. The script opens the dock, chooses the boundary and the layers
-(fields guessed, no name field), gathers the regulations, answers the near-same question
+the QGIS project as layers. The script opens the dock, makes one theme of the layers (roles
+and fields guessed, no name field; one-map data is one theme, ADR-0028), gathers the regulations, answers the near-same question
 (K16) and the regulation types (K5, the test choices of ``kaava_asetukset.yaml``) and gives
 the letter codes, converts the plan into EPSG:3067, selects a group's features, fills the plan
 information, exports (files not replaced, the same keys) and saves and reopens the project.
@@ -72,6 +72,11 @@ class PlanIface(Iface):
 
     def mapCanvas(self):  # noqa: N802
         return self.canvas
+
+
+def theme_layers(page) -> int:
+    """The plan object layers of the one theme of the view (0 = no theme)."""
+    return len(page.themes[0].layers) if page.themes else 0
 
 
 def first_x(geometry) -> float:
@@ -300,9 +305,13 @@ def settings_file(dock, page, out: Path) -> None:
         f"asetukset viety ({dock.status.text()})",
     )
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    tasot = raw["teemat"][0]["tasot"]
     check(
-        raw["aluerajaus"]["tiedosto"] == "../aineisto/kaavarajaus.gpkg" and len(raw["kohdetasot"]) == 4,
-        f"polut suhteessa tiedostoon ({raw['aluerajaus']['tiedosto']})",
+        raw["versio"] == 2
+        and raw["teemat"][0]["nimi"] == "Kaava"
+        and tasot[0]["tiedosto"] == "../aineisto/kaavarajaus.gpkg"
+        and len(tasot) == 5,
+        f"teema ja polut suhteessa tiedostoon ({tasot[0]['tiedosto']})",
     )
     check(
         raw["kirjaintunnukset"].get(mixed) == "A/V"
@@ -336,7 +345,7 @@ def settings_file(dock, page, out: Path) -> None:
     )
     del page.save_changes_answer
     check(
-        dock.project is None and not page.rows and not dock.decisions and not page.settings.letter_codes,
+        dock.project is None and not page.themes and not dock.decisions and not page.settings.letter_codes,
         "näkymä tyhjennetty",
     )
 
@@ -359,8 +368,8 @@ def settings_file(dock, page, out: Path) -> None:
     dialog.checks["kirjaintunnukset"].setChecked(False)
     notice = page.import_settings(imported, dialog.chosen())
     check(
-        len(page.rows) == 4
-        and page.boundary.currentText() == "kaavarajaus"
+        theme_layers(page) == 4
+        and page.themes[0].boundary.layer == "kaavarajaus"
         and page.description.text() == "Savutestin kaava"
         and len(dock.decisions) == len(decisions)
         and not page.settings.letter_codes,
@@ -370,7 +379,10 @@ def settings_file(dock, page, out: Path) -> None:
         dock.project is None and "Valinnat odottavat muunnosta" in dock.status.text(),
         f"valinnat odottavat muunnosta ({dock.status.text()})",
     )
-    check(notice.text == f"{len(decisions)} ratkaisua, kaavan tiedot, 4 tasoa", f"tiedote: {notice.text}")
+    check(
+        notice.text == f"{len(decisions)} ratkaisua, kaavan tiedot, 4 tasoa, 1 uusi teema",
+        f"tiedote: {notice.text}",
+    )
     page.convert()
     check(
         dock.project is not None and plan.missing_letter_code_count(dock.project) == 4,
@@ -557,7 +569,7 @@ def unfinished_work(plugin, iface, out: Path):
         f"uusi telakka tarjoaa palautusta ({offered})",
     )
     check(
-        len(page.rows) == 4
+        theme_layers(page) == 4
         and page.table.rowCount() == rows
         and dock.decisions == decisions
         and page.description.text() == "Kaatumisen jälkeen"
@@ -594,7 +606,7 @@ def unfinished_work(plugin, iface, out: Path):
     QCoreApplication.processEvents()
     check(asked_open == [beside], f"avaus tarjoaa muunnosprojektia ({asked_open})")
     check(
-        len(page.rows) == 4
+        theme_layers(page) == 4
         and page.table.rowCount() == rows
         and dock.decisions == decisions
         and not page.tracker.has_unsaved
@@ -612,7 +624,7 @@ def unfinished_work(plugin, iface, out: Path):
     check(
         len(left) == 1
         and "palautustiedostoon" in iface.messageBar().messages[-1]
-        and not page.rows
+        and not page.themes
         and not page.tracker.has_unsaved,
         f"QGIS-projektin vaihto: muutokset palautustiedostoon ({iface.messageBar().messages[-1][:60]}…)",
     )
@@ -650,38 +662,56 @@ def run(out: Path) -> None:
     check(dock.tabs.tabText(3) == "Kaava aineistosta", "telakassa on välilehti Kaava aineistosta")
     dock.tabs.setCurrentWidget(page)
 
-    # 1 Tasot
+    # 1 Tasot: one-map data is one theme (ADR-0028, K-10)
     page.refresh_layers()
-    check(page.boundary.currentText() == "kaavarajaus", "aluerajaustaso arvataan (kaavarajaus)")
     check(
-        (page.boundary_name.currentData(), page.boundary_number.currentData())
-        == ("kaavan_nimi", "kunnan_kaava_nro"),
-        "aluerajauksen nimi- ja numerokenttä arvataan",
+        page.theme_table.rowCount() == 0 and "+ Uusi teema" in page.layers_hint.text(),
+        "tyhjä teemataulukko neuvoo: + Uusi teema…",
+    )
+    by_name = {layer.name(): layer for layer in project.mapLayers().values()}
+    page.new_theme("Kaava", [by_name[name] for name in LAYERS])
+    theme = page.themes[0]
+    check(
+        theme.boundary is not None
+        and theme.boundary.layer == "kaavarajaus"
+        and (theme.boundary.name_field, theme.boundary.number_field) == ("kaavan_nimi", "kunnan_kaava_nro"),
+        "rajaustaso tunnistetaan nimestä, nimi- ja numerokenttä arvataan",
     )
     check(
-        (page.general_title.currentData(), page.general_text.currentData())
+        (theme.boundary.general_title_field, theme.boundary.general_text_field)
         == ("yleismaaraykset_otsikko", "yleismaaraykset_teksti"),
         "yleismääräysten otsikko- ja tekstikenttä arvataan (K-4)",
     )
-    page.general_text.setCurrentIndex(0)  # (ei valittu) survives Päivitä tasot
-    page.refresh_layers()
-    check(page.general_text.currentData() is None, "valinta (ei valittu) säilyy, kun tasot päivitetään")
-    page.general_text.setCurrentIndex(page.general_text.findData("yleismaaraykset_teksti"))
-    page.add_all_layers()
+    roles = [layer.role for layer in theme.layers]
     check(
-        sorted(r.layer.name() for r in page.rows) == sorted(LAYERS[1:]), "Lisää kaikki lisää neljä kohdetasoa"
+        roles == ["aluevaraukset", "taydentavat", "viivat", "pisteet"],
+        f"roolit tunnistetaan nimestä ({roles})",
     )
-    types = {r.layer.name(): r.feature_type.currentData() for r in page.rows}
+    first = theme.layers[0]
     check(
-        [types[name] for name in LAYERS[1:]] == ["aluevaraus", "osa-alue", "viiva", "piste"],
-        f"kohdetyypit arvataan ({types})",
-    )
-    first = next(r for r in page.rows if r.layer.name() == "kaava_aluevaraukset")
-    check(
-        (first.title.currentData(), first.text.currentData(), first.name.currentData())
+        (first.title_field, first.text_field, first.name_field)
         == ("kaavamaarays_otsikko", "kaavamaarays_teksti", None),
         "otsikko- ja tekstikenttä arvataan, nimikenttää ei valita (K-6)",
     )
+    cells = [page.theme_table.cellWidget(0, c).text() for c in range(page.theme_table.columnCount())]
+    check(
+        cells[0] == "Kaava" and cells[1] == "✓ yleism." and cells[2].isdigit() and cells[-1].startswith("–"),
+        f"teemataulukon rivi ({cells})",
+    )
+    check(page.main_row.isHidden(), "yhden teeman aineistossa ei pääteeman valintaa")
+    page.set_layer_fields("Kaava", "kaavarajaus", {"kaavarajaus": {"general_text_field": None}})
+    check(
+        theme.boundary.general_text_field == "" and page.theme_table.cellWidget(0, 1).text() == "✓",
+        "Kentät…: yleismääräysten teksti (ei valittu)",
+    )
+    page.refresh_layers()
+    check(
+        page.themes[0].boundary.general_text_field == "", "valinta (ei valittu) säilyy, kun tasot päivitetään"
+    )
+    page.set_layer_fields(
+        "Kaava", "kaavarajaus", {"kaavarajaus": {"general_text_field": "yleismaaraykset_teksti"}}
+    )
+    theme = page.themes[0]
 
     # 2 Määräykset
     page.gather()
@@ -740,7 +770,7 @@ def run(out: Path) -> None:
     check("Virheitä 0" in page.checks.toPlainText(), "säännöt vakavuuksittain kohdassa 3 Muunnos")
     row = next(n for n in range(page.table.rowCount()) if MIXED in page.table.item(n, 0).text())
     page.table.selectRow(row)
-    layer = next(r.layer for r in page.rows if r.layer.name() == "kaava_aluevaraukset")
+    layer = page.layer_map()["kaava_aluevaraukset"]
     check(
         layer.selectedFeatureCount() == 1 and iface.canvas.extent is not None,
         "rivin kohteet valitaan kartalla",
@@ -749,7 +779,7 @@ def run(out: Path) -> None:
     check(len(general) == 1 and general[0].proposal.kind == "yleismaarays", "yleismääräysryhmä muunnettu")
     row = next(n for n in range(page.table.rowCount()) if page.table.item(n, 1).text() == "Yleismääräys")
     page.table.selectRow(row)
-    boundary_layer = page._layer(page.boundary.currentData())
+    boundary_layer = page.layer_map()["kaavarajaus"]
     check(
         boundary_layer.selectedFeatureCount() == 1 and "koko kaava-aluetta" in dock.status.text(),
         "yleismääräysrivi valitsee aluerajauksen kartalla",
@@ -877,10 +907,10 @@ def run(out: Path) -> None:
     page.save_project(saved)
     rows_before = page.table.rowCount()
     page.reset()
-    check(not page.rows and page.table.rowCount() == 0, "näkymä tyhjennetty")
+    check(not page.themes and page.table.rowCount() == 0, "näkymä tyhjennetty")
     page.open_project(ConversionProject.load(saved))
     check(
-        len(page.rows) == 4 and page.boundary.currentText() == "kaavarajaus",
+        theme_layers(page) == 4 and page.themes[0].boundary.layer == "kaavarajaus",
         "avaus: tasot ja kentät palautuvat",
     )
     check(

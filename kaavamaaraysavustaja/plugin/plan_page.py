@@ -1,8 +1,10 @@
 """The dock view *Kaava aineistosta* (ADR-0025, 4B; plan chapters 4.1–4.4, 4.6–4.7 and 8).
 
-Steps: 1 Tasot (boundary and plan object layers, feature type and fields), 2 Määräykset (the
-groups with their feature counts, near-same texts K16, selecting a group's features on the
-map), 3 Muunnos (rule results by severity, letter codes; the questions and the editing are on
+Steps: 1 Tasot (the theme table of ADR-0028: the source themes with their layers by role, the
+common fields, the national planning themes and the main theme; one-map data is one theme),
+2 Määräykset (the groups with their feature counts and themes, the copies, the general
+regulations by theme, near-same texts K16, the data notes, selecting a group's features and
+their copies on the map), 3 Muunnos (rule results by severity, letter codes; the questions and the editing are on
 the dock's tab *2 Ehdotus*), 4 Kaava (plan information), 5 Geometria (the geometry checks
 R-32–R-35 and Syke's geometry findings, the temporary map layers and the fixes for the export,
 ADR-0025 part 4C) and 6 Vienti (coordinate system, outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers are read
@@ -11,6 +13,7 @@ in ``linking/layers.py``; the work runs in ``QgsTask``s through the dock (``star
 
 from __future__ import annotations
 
+import copy
 import html
 from pathlib import Path
 
@@ -29,8 +32,11 @@ from qgis.PyQt.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMenu,
     QMessageBox,
     QPushButton,
@@ -48,16 +54,33 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja.core import geometry, plan, recovery, workflow
-from kaavamaaraysavustaja.core.model import BoundarySource, ConversionProject, LayerSource, PlanSource
+from kaavamaaraysavustaja.core import themes as theme_roles
+from kaavamaaraysavustaja.core.model import ConversionProject, PlanSource, themes_of
 from kaavamaaraysavustaja.linking import geometry as qgeometry
 from kaavamaaraysavustaja.linking import layers as qlayers
 
 NONE = "(ei valittu)"
 INTRO = (
-    "Tee koko kaava paikkatietoaineistosta: valitse kaavan aluerajaus ja kaavakohteiden tasot, kokoa "
-    "kohteiden kaavamääräykset ryhmiksi, tarkista muunnos ja vie kaava Ryhti-JSONina. Vaiheet etenevät "
+    "Tee koko kaava paikkatietoaineistosta: kokoa aineiston teemat ja niiden tasot, kokoa kohteiden "
+    "kaavamääräykset ryhmiksi, tarkista muunnos ja vie kaava Ryhti-JSONina. Vaiheet etenevät "
     "vasemmalta oikealle."
 )
+THEMES_HELP = (
+    "Teema on yksi aineiston kartta (esim. Viherverkko) tasoineen: rajaus ja sen yleismääräykset sekä "
+    "aluevaraukset, täydentävät aluekohteet, viivat ja pisteet. Yhden kartan aineisto on yksi teema. "
+    "Solussa on tason kohdemäärä; solun valikosta voit vaihtaa tason tai valita tason omat kentät."
+)
+MAIN_THEME_HELP = (
+    "Pääteeman aluevaraustasolla ovat kaikki aluevaraukset (myös muiden teemojen). Kaavan aluerajaus, "
+    "nimi ja numero tulevat sen rajaustasolta, ja saman kohteen kopioista sen kohde on vietävä kohde. "
+    "Pääteema päätellään aineistosta, jos et valitse sitä."
+)
+BOUNDARY_FIELD_LABELS = [
+    ("name_field", "Kaavan nimi"),
+    ("number_field", "Kaavanumero"),
+    ("general_title_field", "Yleismääräysten otsikko"),
+    ("general_text_field", "Yleismääräysten teksti"),
+]
 PROJECT_HELP = (
     "<b>Projekti</b> on koko työ saman kaavan jatkamiseen: valinnat, muunnoksen tulos (ryhmät ja "
     "kaavakohteet), Muokkaa-välilehden muutokset ja kielimallin vastaukset."
@@ -132,6 +155,33 @@ class RowFitter(QObject):
         return False
 
 
+class ColumnFitter(QObject):
+    """Fits the columns of a table into its width (the narrow dock): the first column gets the
+    share ``first`` of the width, the others share the rest evenly; the full texts are in the tips."""
+
+    def __init__(self, table, first: float):
+        super().__init__(table)
+        self.table = table
+        self.first = first
+        table.viewport().installEventFilter(self)
+
+    def eventFilter(self, obj, event):  # noqa: N802 (Qt API name)
+        if event.type() == QEvent.Type.Resize:
+            self.fit()
+        return False
+
+    def fit(self) -> None:
+        columns = self.table.columnCount()
+        width = self.table.viewport().width()
+        if columns < 2 or width <= 0:
+            return
+        first = int(width * self.first)
+        rest = (width - first) // (columns - 1)
+        self.table.setColumnWidth(0, width - rest * (columns - 1))
+        for column in range(1, columns):
+            self.table.setColumnWidth(column, rest)
+
+
 def _e(text) -> str:
     return html.escape(str(text if text is not None else ""))
 
@@ -166,71 +216,6 @@ def _scroll(widget: QWidget) -> QScrollArea:
     return scroll
 
 
-class LayerRow(QGroupBox):
-    """A plan object layer: its feature type and fields (plan 4.1)."""
-
-    def __init__(self, page: PlanPage, layer, source: LayerSource | None = None):
-        super().__init__(layer.name())
-        self.layer = layer
-        fields = qlayers.field_names(layer)
-        geometry = qlayers.geometry_kind(layer)
-        guessed = plan.guess_fields(fields)
-        form = QFormLayout(self)
-        self.feature_type = _combo()
-        for value in plan.feature_types_for(geometry):
-            self.feature_type.addItem(plan.TYPE_LABELS[value], value)
-        wanted = source.feature_type if source else plan.guess_feature_type(geometry, layer.name())
-        self.feature_type.setCurrentIndex(max(0, self.feature_type.findData(wanted)))
-        self.feature_type.setToolTip(
-            "Arhon kaavakohteen tyyppi. Alueet ovat aluevarauksia tai osa-alueita (osa-alueet ovat "
-            "aluevarausten päällä, esim. täydentävät aluekohteet)."
-        )
-        form.addRow("Kohdetyyppi", self.feature_type)
-
-        def chosen(attribute: str, key: str | None) -> str | None:
-            if source is not None:
-                return getattr(source, attribute)
-            return guessed.get(key) if key else None
-
-        self.title = _field_combo(fields, chosen("title_field", "title"))
-        form.addRow("Otsikko", self.title)
-        self.text = _field_combo(fields, chosen("text_field", "text"))
-        form.addRow("Teksti", self.text)
-        self.letter_code = _field_combo(fields, chosen("letter_code_field", "letter_code"))
-        form.addRow("Kirjaintunnus", self.letter_code)
-        self.name = _field_combo(fields, chosen("name_field", None))
-        self.name.setToolTip("Kaavakohteen nimi Ryhdissä. Ilman nimikenttää kohteille ei anneta nimeä.")
-        form.addRow("Kohteen nimi", self.name)
-        self.description = _field_combo(fields, chosen("description_field", None))
-        form.addRow("Kohteen kuvaus", self.description)
-        # ``activated`` is the user's choice only: filling the combos is not a change (H6)
-        for combo in (
-            self.feature_type,
-            self.title,
-            self.text,
-            self.letter_code,
-            self.name,
-            self.description,
-        ):
-            combo.activated.connect(page.changed)
-        remove = QPushButton("Poista taso")
-        remove.clicked.connect(lambda: page.remove_layer(self, changed=True))
-        form.addRow(remove)
-
-    def to_source(self) -> LayerSource:
-        path, name = qlayers.layer_identity(self.layer)
-        return LayerSource(
-            path=path,
-            layer=name,
-            feature_type=self.feature_type.currentData() or "",
-            title_field=self.title.currentData() or "",
-            text_field=self.text.currentData(),
-            letter_code_field=self.letter_code.currentData(),
-            name_field=self.name.currentData(),
-            description_field=self.description.currentData(),
-        )
-
-
 class PlanPage(QWidget):
     def __init__(self, dock):
         super().__init__()
@@ -239,7 +224,15 @@ class PlanPage(QWidget):
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.data: plan.SourceData | None = None  # the features as last read
         self.grouping: plan.Grouping | None = None
-        self.rows: list[LayerRow] = []
+        # Step 1: the themes as the user edits them (ADR-0028) and the main theme choice.
+        self.themes: list = []
+        self.main_choice = ""
+        self.gathered_main = ""  # inferred when the features were read
+        self.infos: list[plan.LayerInfo] = []
+        self._qgis_layers: dict = {}
+        self._read_themes: list | None = None  # the themes when the features were read
+        self.data_notes: list[str] | None = None  # aineiston huomiot of the latest reading
+        self.boundary_diffs: tuple[list, str] | None = None  # (differences, main) of the latest reading
         self.merge_groups: list[tuple[plan.MergeView, QButtonGroup]] = []
         self.buttons: list[QPushButton] = []
         self.suggestions: dict[str, plan.LetterCodeSuggestion] = {}  # of the letter code table
@@ -351,201 +344,425 @@ class PlanPage(QWidget):
     def _layers_step(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        boundary = QGroupBox("Kaavan aluerajaus")
-        form = QFormLayout(boundary)
-        self.boundary = _combo()
-        self.boundary.currentIndexChanged.connect(self._boundary_changed)
-        form.addRow("Taso", self.boundary)
-        self.boundary_name = _combo()
-        form.addRow("Kaavan nimi", self.boundary_name)
-        self.boundary_number = _combo()
-        form.addRow("Kaavanumero", self.boundary_number)
-        self.general_title = _combo()
-        self.general_title.setToolTip(
-            "Yleismääräysten otsikko (esim. YLEISMÄÄRÄYKSET). Ilman otsikkoa ryhmän otsikoksi tulee "
-            f"{plan.GENERAL_TITLE}."
-        )
-        form.addRow("Yleismääräysten otsikko", self.general_title)
-        self.general_text = _combo()
-        self.general_text.setToolTip(
-            "Kaavan yleismääräysten teksti: siitä tulee yksi yleismääräysryhmä, joka koskee koko kaava-aluetta. "
-            f"{NONE} = kaavalla ei ole yleismääräyksiä."
-        )
-        form.addRow("Yleismääräysten teksti", self.general_text)
-        for combo in (
-            self.boundary,
-            self.boundary_name,
-            self.boundary_number,
-            self.general_title,
-            self.general_text,
-        ):
-            combo.activated.connect(self.changed)
-        form.addRow(
-            _wrapped(
-                "<small>Aluerajaustasolla on oltava yksi kohde. Jos kohteita on useita, valitse kartalta "
-                "yksi. Yleismääräysten kentät päätellään nimestä (yleismääräys ja otsikko tai teksti); "
-                "valitse ne itse, jos nimet ovat muut.</small>"
-            )
-        )
-        layout.addWidget(boundary)
-        add = QGroupBox("Kaavakohteiden tasot")
-        add_layout = QVBoxLayout(add)
-        row = QHBoxLayout()
-        self.add_combo = _combo()
-        row.addWidget(self.add_combo, 1)
-        row.addWidget(self._button("+ Lisää taso", self.add_chosen_layer))
-        add_layout.addLayout(row)
+        layout.addWidget(_wrapped(f"<small>{_e(THEMES_HELP)}</small>"))
         row = QHBoxLayout()
         row.addWidget(
             self._button(
-                "Lisää kaikki",
-                self.add_all_layers,
-                "Lisää kaikki projektin tasot, joilla on kaavamääräyksen otsikon kenttä (nimessä otsikko).",
+                "+ Uusi teema…",
+                self.new_theme_dialog,
+                "Anna teemalle nimi ja rastita sen tasot. Yhden kartan aineisto on yksi teema; monen kartan "
+                "aineistossa jokainen kartta on oma teemansa.",
             )
         )
         row.addWidget(
             self._button("Päivitä tasot", self.refresh_layers, "Päivitä projektin tasojen luettelo.")
         )
-        add_layout.addLayout(row)
-        self.layer_box = QVBoxLayout()
-        add_layout.addLayout(self.layer_box)
+        layout.addLayout(row)
+        fields = QGroupBox("Kentät (kaikki tasot)")
+        fields.setToolTip(
+            "Kaavamääräyksen otsikon, tekstin ja kirjaintunnuksen kentät kaikilla kohdetasoilla. Tason oman "
+            "kentän voi valita solun valikosta Kentät…."
+        )
+        form = QFormLayout(fields)
+        self.common_combos: dict[str, QComboBox] = {}
+        for attribute in plan.COMMON_ATTRIBUTES:
+            combo = _combo()
+            combo.activated.connect(lambda _index, a=attribute: self._common_changed(a))
+            form.addRow(plan.FIELD_LABELS[attribute].capitalize(), combo)
+            self.common_combos[attribute] = combo
+        layout.addWidget(fields)
+        headings = ["Teema", *(plan.ROLE_HEADINGS[r] for r in theme_roles.ROLES), "Kansalliset"]
+        self.theme_table = QTableWidget(0, len(headings))
+        self.theme_table.setHorizontalHeaderLabels(headings)
+        self.theme_table.verticalHeader().setVisible(False)
+        self.theme_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.theme_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.theme_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.theme_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Narrow dock: the cells are buttons without the menu arrow, the full text in the tip.
+        self.theme_table.setStyleSheet(
+            "QToolButton { padding: 1px; border: none; text-align: left; }"
+            "QToolButton::menu-indicator { image: none; width: 0px; }"
+        )
+        header = self.theme_table.horizontalHeader()
+        header.setMinimumSectionSize(24)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        header.setStretchLastSection(False)
+        self._column_fitter = ColumnFitter(self.theme_table, first=0.3)
+        for column, role in enumerate(theme_roles.ROLES, start=1):
+            self.theme_table.horizontalHeaderItem(column).setToolTip(theme_roles.ROLE_LABELS[role])
+        self.theme_table.horizontalHeaderItem(len(headings) - 1).setToolTip("Kansalliset kaavoitusteemat")
+        layout.addWidget(self.theme_table)
+        row = QHBoxLayout()
+        label = QLabel("★ Pääteema")
+        label.setToolTip(MAIN_THEME_HELP)
+        row.addWidget(label)
+        self.main_combo = _combo()
+        self.main_combo.setToolTip(MAIN_THEME_HELP)
+        self.main_combo.activated.connect(self._main_chosen)
+        row.addWidget(self.main_combo, 1)
+        self.main_row = QWidget()
+        self.main_row.setLayout(row)
+        layout.addWidget(self.main_row)
+        self.main_text = _wrapped()
+        layout.addWidget(self.main_text)
         self.layers_hint = _wrapped()
-        add_layout.addWidget(self.layers_hint)
-        layout.addWidget(add)
+        layout.addWidget(self.layers_hint)
         layout.addWidget(
             self._button(
                 "Kokoa kaavamääräykset →",
                 self.gather,
-                "Lukee kohteet tasoilta ja kokoaa samat määräykset ryhmiksi (kohdetyyppi, otsikko ja teksti).",
+                "Lukee kohteet teemojen tasoilta, yhdistää kopiot ja kokoaa samat määräykset ryhmiksi "
+                "(kohdetyyppi, otsikko ja teksti).",
             )
         )
         layout.addStretch(1)
         return page
 
+    # -- the layers of the project and the themes --------------------------------------
+
+    def layer_infos(self) -> list[plan.LayerInfo]:
+        """The vector layers of the QGIS project as the core sees them (in the panel order)."""
+        infos = []
+        self._qgis_layers = {}
+        for layer in qlayers.vector_layers():
+            info = qlayers.layer_info(layer)
+            infos.append(info)
+            self._qgis_layers[info.id] = layer
+        return infos
+
     def refresh_layers(self) -> None:
-        current = self.boundary.currentData()
-        self.boundary.blockSignals(True)
-        self.boundary.clear()
-        self.add_combo.clear()
-        for layer in qlayers.vector_layers():
-            if qlayers.geometry_kind(layer) == "alue":
-                self.boundary.addItem(layer.name(), layer.id())
-            self.add_combo.addItem(layer.name(), layer.id())
-        self.boundary.setCurrentIndex(max(0, self.boundary.findData(current)) if current else -1)
-        if self.boundary.currentIndex() < 0 and self.boundary.count():
-            names = [self.boundary.itemText(i).lower() for i in range(self.boundary.count())]
-            guess = next((i for i, n in enumerate(names) if "rajaus" in n), 0)
-            self.boundary.setCurrentIndex(guess)
-        self.boundary.blockSignals(False)
-        self._boundary_changed()
-        self._update_hint()
+        self.infos = self.layer_infos()
+        self.show_themes()
 
-    def _layer(self, layer_id):
-        from qgis.core import QgsProject
+    def _info(self, layer) -> plan.LayerInfo:
+        return qlayers.layer_info(layer)
 
-        return QgsProject.instance().mapLayer(layer_id) if layer_id else None
+    def has_layers(self) -> bool:
+        return bool(self.themes)
 
-    def _boundary_changed(self, *_args) -> None:
-        layer = self._layer(self.boundary.currentData())
-        fields = qlayers.field_names(layer) if layer else []
-        for combo, word in ((self.boundary_name, "nimi"), (self.boundary_number, "nro")):
-            old = combo.currentData()
-            combo.clear()
-            combo.addItem(NONE, None)
-            for name in fields:
-                combo.addItem(name, name)
-            guess = old if old in fields else next((f for f in fields if word in f.lower()), None)
-            combo.setCurrentIndex(max(0, combo.findData(guess)) if guess else 0)
-        # K-4: guessed for a new boundary layer; the same layer keeps the choice, also (ei valittu)
-        same = layer is not None and layer.id() == getattr(self, "_general_layer", None)
-        self._general_layer = layer.id() if layer is not None else None
-        guessed = plan.guess_general_fields(fields)
-        for combo, key in ((self.general_title, "title"), (self.general_text, "text")):
-            old = combo.currentData()
-            combo.clear()
-            combo.addItem(NONE, None)
-            for name in fields:
-                combo.addItem(name, name)
-            guess = old if (same or old in fields) else guessed.get(key)
-            guess = guess if guess in fields else None
-            combo.setCurrentIndex(max(0, combo.findData(guess)) if guess else 0)
+    def _themes_changed(self, notes: list[str] | None = None) -> None:
+        self.show_themes()
+        self.changed()
+        if notes:
+            self.dock.status.setText(" ".join(notes))
 
-    def _set_general_fields(self, source: BoundarySource) -> None:
-        """The general regulation fields of saved settings; ``None`` keeps the guess."""
-        for combo, chosen in (
-            (self.general_title, source.general_title_field),
-            (self.general_text, source.general_text_field),
-        ):
-            if chosen is not None:
-                combo.setCurrentIndex(max(0, combo.findData(chosen)) if chosen else 0)
+    def new_theme(self, name: str, layers: list, roles: dict[str, str] | None = None) -> list[str]:
+        """A theme of QGIS layers (the dialog's choice; the smoke test calls it directly). The
+        roles are recognized from the names unless given (layer id → role)."""
+        infos = [self._info(layer) for layer in layers]
+        guessed = plan.guess_roles(self.kb, infos)
+        chosen = [(info, (roles or {}).get(info.id, guessed[info.id])) for info in infos]
+        theme = plan.make_theme(self.kb, self.themes, name, chosen)
+        notes = plan.add_theme(self.themes, theme)
+        self._themes_changed(notes)
+        return notes
 
-    def add_layer(self, layer, source: LayerSource | None = None) -> LayerRow | None:
-        if layer is None or any(r.layer.id() == layer.id() for r in self.rows):
-            return None
-        row = LayerRow(self, layer, source)
-        self.rows.append(row)
-        self.layer_box.addWidget(row)
-        self._update_hint()
-        return row
+    def edit_theme(self, name: str, layers: list, roles: dict[str, str] | None = None) -> None:
+        """*Tasot…*: the layers of a theme (the fields of the layers it had are kept)."""
+        infos = [self._info(layer) for layer in layers]
+        current = {
+            plan.layer_key(source): role
+            for theme in self.themes
+            if theme.name == name
+            for role, source in plan.theme_sources(theme)
+        }
+        guessed = plan.guess_roles(self.kb, infos)
+        chosen = [
+            (info, (roles or {}).get(info.id) or current.get(info.key) or guessed[info.id]) for info in infos
+        ]
+        theme = plan.make_theme(self.kb, self.themes, name, chosen, editing=name)
+        plan.replace_theme(self.themes, name, theme)
+        self._themes_changed()
 
-    def add_chosen_layer(self) -> None:
-        layer = self._layer(self.add_combo.currentData())
-        if layer is not None and layer.id() == self.boundary.currentData():
-            self.dock.notify("Aluerajaustaso ei ole kaavakohteiden taso.", warning=True)
+    def new_theme_dialog(self) -> None:
+        self._theme_dialog(None)
+
+    def _theme_dialog(self, editing: str | None) -> None:
+        from kaavamaaraysavustaja.plugin.theme_dialogs import ThemeDialog
+
+        self.infos = self.layer_infos()
+        choices = plan.layer_choices(self.kb, self.infos, self.themes, editing)
+        if not choices:
+            self.dock.notify(
+                "Projektissa ei ole vektoritasoja: lisää ensin aineiston tasot QGISiin.", warning=True
+            )
             return
-        if self.add_layer(layer) is not None:
-            self.changed()
+        made: list = []
 
-    def add_all_layers(self) -> None:
-        added = 0
-        for layer in qlayers.vector_layers():
-            if layer.id() == self.boundary.currentData():
-                continue
-            if "title" in plan.guess_fields(qlayers.field_names(layer)) and self.add_layer(layer):
-                added += 1
-        if added:
-            self.changed()
-        self.dock.status.setText(
-            f"Lisättiin {added} tasoa." if added else "Uusia tasoja, joilla on otsikkokenttä, ei löytynyt."
+        def check(name: str, chosen: list) -> None:
+            made[:] = [plan.make_theme(self.kb, self.themes, name, chosen, editing=editing)]
+
+        dialog = ThemeDialog(choices, check, self, editing=editing)
+        if not dialog.exec() or not made:
+            return
+        if editing is None:
+            self._themes_changed(plan.add_theme(self.themes, made[0]))
+        else:
+            plan.replace_theme(self.themes, editing, made[0])
+            if self.main_choice == editing and made[0].name != editing:
+                self.main_choice = made[0].name
+            self._themes_changed()
+
+    def rename_theme(self, name: str, new: str) -> None:
+        self.main_choice = plan.rename_theme(self.themes, name, new, self.main_choice)
+        self._themes_changed()
+
+    def _rename_dialog(self, name: str) -> None:
+        new, ok = QInputDialog.getText(self, "Nimeä teema", "Teeman uusi nimi", text=name)
+        if not ok:
+            return
+        try:
+            self.rename_theme(name, new)
+        except plan.PlanError as error:
+            self.dock.notify(str(error), warning=True)
+
+    def remove_theme(self, name: str) -> None:
+        self.main_choice = plan.remove_theme(self.themes, name, self.main_choice)
+        self._themes_changed()
+
+    def _remove_dialog(self, name: str) -> None:
+        answer = QMessageBox.question(
+            self,
+            "Poista teema",
+            f"Poistetaanko teema {plan.theme_label(name)} taulukosta? Tasot jäävät QGIS-projektiin.",
         )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.remove_theme(name)
 
-    def remove_layer(self, row: LayerRow, *, changed: bool = False) -> None:
-        self.rows.remove(row)
-        row.hide()
-        row.setParent(None)
-        row.deleteLater()
-        self._update_hint()
-        if changed:
-            self.changed()
+    def set_cell(self, name: str, role: str, layer) -> None:
+        """The layer of a cell (``None`` = *(ei tasoa)*)."""
+        info = self._info(layer) if layer is not None else None
+        notes = plan.set_cell_layer(self.themes, name, role, info)
+        self._themes_changed(notes)
 
-    def _update_hint(self) -> None:
-        self.layers_hint.setText(
-            "<small>Lisää tasot, joiden kohteilla on kaavamääräyksen otsikko (ja teksti).</small>"
-            if not self.rows
-            else f"<small>{len(self.rows)} kohdetasoa. Nimikenttää ei valita oletuksena: ilman sitä kohteille "
-            "ei anneta nimeä.</small>"
+    def _cell_chosen(self, name: str, role: str, layer_id: str | None) -> None:
+        try:
+            self.set_cell(name, role, self._qgis_layers.get(layer_id) if layer_id else None)
+        except plan.PlanError as error:
+            self.dock.notify(str(error), warning=True)
+
+    def _sources_of_cell(self, name: str, role: str) -> list:
+        theme = next(t for t in self.themes if t.name == name)
+        return [source for r, source in plan.theme_sources(theme) if r == role]
+
+    def set_layer_fields(self, name: str, role: str, values: dict[str, dict[str, str | None]]) -> None:
+        """*Kentät…*: layer key → attribute → field (None = not chosen)."""
+        for source in self._sources_of_cell(name, role):
+            for attribute, value in values.get(plan.layer_key(source), {}).items():
+                if role == theme_roles.BOUNDARY_ROLE and attribute.startswith("general_"):
+                    value = value or ""  # "" = chosen: none (K-4)
+                elif attribute == "title_field":
+                    value = value or ""
+                setattr(source, attribute, value)
+        self._themes_changed()
+
+    def _fields_dialog(self, name: str, role: str) -> None:
+        from kaavamaaraysavustaja.plugin.theme_dialogs import FieldsDialog
+
+        fields_of = {info.key: list(info.fields) for info in self.infos}
+        rows = []
+        if role == theme_roles.BOUNDARY_ROLE:
+            attributes = BOUNDARY_FIELD_LABELS
+            help_text = (
+                "Rajaustason kentät: kaavan nimi ja numero (pääteemalta) sekä teeman yleismääräysten otsikko "
+                "ja teksti. Ilman tekstikenttää teemalla ei ole yleismääräyksiä."
+            )
+        else:
+            attributes = [(a, plan.FIELD_LABELS[a].capitalize()) for a in plan.FIELD_LABELS]
+            help_text = (
+                "Tason omat kentät. Otsikko, teksti ja kirjaintunnus ovat oletuksena yhteiset kentät; kohteen "
+                "nimi ja kuvaus valitaan vain, jos kohteille annetaan nimi Ryhdissä."
+            )
+        for source in self._sources_of_cell(name, role):
+            key = plan.layer_key(source)
+            for attribute, label in attributes:
+                rows.append(
+                    (key, attribute, label, fields_of.get(key, []), getattr(source, attribute) or None)
+                )
+        if not rows:
+            return
+        title = f"Kentät: {plan.theme_label(name)} · {plan.ROLE_HEADINGS[role]}"
+        dialog = FieldsDialog(title, help_text, rows, self)
+        if dialog.exec():
+            self.set_layer_fields(name, role, dialog.values())
+
+    def set_national(self, name: str, uris: list[str]) -> None:
+        plan.set_national_themes(self.kb, self.themes, name, uris)
+        self._themes_changed()
+
+    def _national_dialog(self, name: str) -> None:
+        from kaavamaaraysavustaja.plugin.theme_dialogs import NationalDialog
+
+        theme = next(t for t in self.themes if t.name == name)
+        dialog = NationalDialog(
+            name, plan.national_theme_choices(self.kb), [c.uri for c in theme.national_themes], self
         )
+        if dialog.exec():
+            self.set_national(name, dialog.uris())
+
+    def set_common_field(self, attribute: str, value: str | None) -> list[str]:
+        fields_of = {info.key: info.fields for info in self.infos}
+        notes = plan.set_common_field(self.themes, fields_of, attribute, value)
+        self._themes_changed(notes)
+        return notes
+
+    def _common_changed(self, attribute: str) -> None:
+        self.set_common_field(attribute, self.common_combos[attribute].currentData())
+
+    def main_used(self) -> str:
+        """The main theme in use: the user's choice, else the one inferred when reading."""
+        if self.main_choice:
+            return self.main_choice
+        project = self.project
+        if project is not None and project.plan_source is not None:
+            return project.plan_source.main_theme_used or ""
+        return self.gathered_main
+
+    def set_main_theme(self, name: str) -> bool:
+        """The main theme chosen ("" = inferred). A converted plan asks first: the keys of the
+        area reservations come from the main theme."""
+        if name == self.main_choice:
+            return True
+        question = plan.main_theme_change_text(self.project, name or self.main_used())
+        if question and not self.confirm_main_change(question):
+            self.show_themes()
+            return False
+        self.main_choice = name
+        self._themes_changed()
+        return True
+
+    def confirm_main_change(self, question: str) -> bool:
+        """The question of a main theme change (the smoke test replaces it)."""
+        answer = QMessageBox.question(self, "Pääteema", question)
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _main_chosen(self, *_args) -> None:
+        self.set_main_theme(self.main_combo.currentData() or "")
+
+    def _fresh(self) -> bool:
+        """Whether the features as read are of the themes shown."""
+        return self._read_themes is not None and self._read_themes == self.themes
+
+    def show_themes(self) -> None:
+        """The theme table, the common fields, the main theme and the hint."""
+        project = self.project
+        features = data = None
+        if self._fresh():
+            data = self.data
+            features = project.features if project else (self.grouping.features if self.grouping else None)
+        elif project is not None and self._read_themes is None:  # opened: the counts of the result
+            features = project.features
+        counts = {info.key: info.count for info in self.infos}
+        rows = plan.theme_rows(
+            self.kb, self.themes, self.main_used(), counts=counts, features=features, data=data
+        )
+        table = self.theme_table
+        for n in range(table.rowCount()):  # the old buttons go at once (deleted later)
+            for column in range(table.columnCount()):
+                widget = table.cellWidget(n, column)
+                if widget is not None:
+                    widget.hide()
+        table.setRowCount(0)
+        table.setRowCount(len(rows))
+        for n, row in enumerate(rows):
+            table.setCellWidget(n, 0, self._theme_button(row))
+            for column, role in enumerate(theme_roles.ROLES, start=1):
+                table.setCellWidget(n, column, self._cell_button(row, role))
+            national = QToolButton()
+            national.setText(row.national)
+            national.setToolTip(row.national_tip)
+            national.setAutoRaise(True)
+            national.clicked.connect(lambda _=False, name=row.name: self._national_dialog(name))
+            table.setCellWidget(n, len(theme_roles.ROLES) + 1, national)
+        table.resizeRowsToContents()
+        height = table.horizontalHeader().height() + 2 * table.frameWidth()
+        height += sum(table.rowHeight(n) for n in range(table.rowCount()))
+        table.setFixedHeight(height)
+        self._fill_common_fields()
+        self.main_combo.blockSignals(True)
+        self.main_combo.clear()
+        self.main_combo.addItem("(päätellään aineistosta)", "")
+        for theme in self.themes:
+            if theme.name:
+                self.main_combo.addItem(theme.name, theme.name)
+        self.main_combo.setCurrentIndex(max(0, self.main_combo.findData(self.main_choice)))
+        self.main_combo.blockSignals(False)
+        many = len(self.themes) > 1
+        self.main_row.setVisible(many)
+        self.main_text.setVisible(many)
+        self.main_text.setText(
+            f"<small>{_e(plan.main_theme_text(self.themes, self.main_choice, self.main_used()))}</small>"
+        )
+        self.layers_hint.setText(f"<small>{_e(plan.theme_table_hint(self.themes))}</small>")
+
+    def _theme_button(self, row: plan.ThemeRow) -> QToolButton:
+        button = QToolButton()
+        button.setText(row.label)
+        button.setToolTip(row.tooltip + "\n\nValikosta: Tasot…, Nimeä…, Poista.")
+        button.setAutoRaise(True)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(button)
+        menu.addAction("Tasot…").triggered.connect(lambda _=False, n=row.name: self._theme_dialog(n))
+        menu.addAction("Nimeä…").triggered.connect(lambda _=False, n=row.name: self._rename_dialog(n))
+        menu.addAction("Poista").triggered.connect(lambda _=False, n=row.name: self._remove_dialog(n))
+        button.setMenu(menu)
+        return button
+
+    def _cell_button(self, row: plan.ThemeRow, role: str) -> QToolButton:
+        cell = row.cells[role]
+        button = QToolButton()
+        button.setText(cell.text)
+        button.setToolTip(cell.tooltip)
+        button.setAutoRaise(True)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(button)
+        for info in plan.cell_candidates(self.infos, role):
+            action = menu.addAction(info.name)
+            action.setCheckable(True)
+            action.setChecked(info.key in cell.layers)
+            action.triggered.connect(
+                lambda _=False, n=row.name, r=role, i=info.id: self._cell_chosen(n, r, i)
+            )
+        menu.addSeparator()
+        menu.addAction(plan.NO_LAYER).triggered.connect(
+            lambda _=False, n=row.name, r=role: self._cell_chosen(n, r, None)
+        )
+        if cell.layers:
+            menu.addSeparator()
+            menu.addAction("Kentät…").triggered.connect(
+                lambda _=False, n=row.name, r=role: self._fields_dialog(n, r)
+            )
+        button.setMenu(menu)
+        return button
+
+    def _fill_common_fields(self) -> None:
+        keys = {plan.layer_key(layer) for theme in self.themes for layer in theme.layers}
+        names = plan.field_union([info for info in self.infos if info.key in keys])
+        common = plan.common_fields(self.themes)
+        for attribute, combo in self.common_combos.items():
+            chosen = common.get(attribute)
+            combo.clear()
+            combo.addItem(NONE, None)
+            for name in dict.fromkeys([*names, *([chosen] if chosen else [])]):
+                combo.addItem(name, name)
+            combo.setCurrentIndex(max(0, combo.findData(chosen)) if chosen else 0)
+            combo.setEnabled(bool(keys))
+
+    # -- the themes into the settings and the QGIS layers ------------------------------
 
     def read_sources(self) -> None:
-        """The layer choices into the settings (the plan form and letter codes are kept)."""
-        layer = self._layer(self.boundary.currentData())
-        if layer is None:
-            raise plan.PlanError("Valitse kaavan aluerajauksen taso.")
-        path, name = qlayers.layer_identity(layer)
-        boundary = BoundarySource(
-            path,
-            name,
-            self.boundary_name.currentData(),
-            self.boundary_number.currentData(),
-            general_title_field=self.general_title.currentData() or "",  # "" = chosen: none
-            general_text_field=self.general_text.currentData() or "",
-        )
+        """The themes into the settings (the plan form and letter codes are kept)."""
+        if not self.themes:
+            raise plan.PlanError("Lisää ensin teema: + Uusi teema… ja teeman tasot.")
+        base = copy.copy(self.settings.source)
+        base.geometry_fixes = self._geometry_fixes()
+        self.settings.source = plan.source_of_themes(self.themes, self.main_choice, base)
+
+    def _source_without_layers(self) -> None:
+        """No theme yet: the settings keep the plan form and letter codes only."""
         self.settings.source = PlanSource(
-            boundary,
-            [row.to_source() for row in self.rows],
-            self.settings.source.plan,
-            self.settings.source.letter_codes,
-            self._geometry_fixes(),
+            None, [], self.settings.source.plan, self.settings.source.letter_codes
         )
 
     def _geometry_fixes(self) -> list:
@@ -555,20 +772,60 @@ class PlanPage(QWidget):
 
     def _prepared(self, srid: str | None = None):
         self.read_sources()
-        boundary_layer = self._layer(self.boundary.currentData())
-        pairs = [
-            (row.layer, source) for row, source in zip(self.rows, self.settings.source.layers, strict=True)
-        ]
-        return qlayers.prepare(
-            (boundary_layer, self.settings.source.boundary), pairs, srid or self._srid_setting()
-        )
+        items, missing = [], []
+        for theme in themes_of(self.settings.source):
+            boundary = None
+            if theme.boundary is not None:
+                layer = qlayers.find_layer(theme.boundary)
+                if layer is None:
+                    missing.append(plan.layer_key(theme.boundary))
+                boundary = (layer, theme.boundary)
+            layers = []
+            for source in theme.layers:
+                layer = qlayers.find_layer(source)
+                if layer is None:
+                    missing.append(plan.layer_key(source))
+                layers.append((layer, source))
+            items.append((theme.name, boundary, layers))
+        if missing:
+            raise plan.PlanError(
+                f"Tasoja ei löydy QGIS-projektista: {', '.join(missing)}. Lisää ne kartalle tai vaihda teeman tasot."
+            )
+        return qlayers.prepare(items, srid or self._srid_setting())
 
     def _srid_setting(self) -> str:
         return str(self.settings.plan.get("srid") or plan.export_srids(self.kb)[1])
 
     def layer_map(self) -> dict:
-        """Layer key name → QGIS layer (for selecting features on the map)."""
-        return {qlayers.key_name(row.layer): row.layer for row in self.rows}
+        """Layer key name → QGIS layer (for selecting features on the map): all layers of the
+        themes, the boundaries too."""
+        found = {}
+        for theme in self.themes:
+            for _, source in plan.theme_sources(theme):
+                layer = qlayers.find_layer(source)
+                if layer is not None:
+                    found[qlayers.key_name(layer)] = layer
+        return found
+
+    def boundary_layers(self, names) -> dict[str, list]:
+        """The features of the boundary layers of the named themes (layer → fids): the selected
+        one of a boundary with several features, else all."""
+        out = {}
+        for theme in self.themes:
+            if theme.name in names and theme.boundary is not None:
+                layer = qlayers.find_layer(theme.boundary)
+                if layer is not None:
+                    fids = list(layer.selectedFeatureIds()) or list(layer.allFeatureIds())
+                    out[qlayers.key_name(layer)] = fids
+        return out
+
+    def _main_boundary(self):
+        """The boundary of the main theme as read (name, number, general regulations)."""
+        if self.data is None:
+            return None
+        if self.data.boundaries:
+            return self.data.boundaries.get(self.main_used(), self.data.boundary)
+        return self.data.boundary
 
     # ==================================================================================
     # 2 Määräykset
@@ -578,8 +835,10 @@ class PlanPage(QWidget):
         layout = QVBoxLayout(page)
         self.groups_summary = _wrapped("Kokoa ensin kaavamääräykset vaiheessa 1 Tasot.")
         layout.addWidget(self.groups_summary)
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Otsikko", "Kohdetyyppi", "Kohteita", "Teksti (alku)", "Tila"])
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(
+            ["Otsikko", "Kohdetyyppi", "Kohteita", "Teksti (alku)", "Tila", "Teemat"]
+        )
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -587,6 +846,18 @@ class PlanPage(QWidget):
         self.table.itemSelectionChanged.connect(self._group_selected)
         self.table.setToolTip("Valitse rivi: ryhmän kohteet valitaan kartalla ja kartta siirtyy niihin.")
         layout.addWidget(self.table, 2)
+        self.notes_box = QGroupBox("Aineiston huomiot")
+        self.notes_box.setToolTip(
+            "Huomiot aineistosta, eivät sääntövirheitä: kopioiden erot, aluevarausten sijainti ja teemojen "
+            "rajausten erot. Valitse rivi: kohteet ja niiden kopiot valitaan kartalla."
+        )
+        notes_layout = QVBoxLayout(self.notes_box)
+        self.notes_list = QListWidget()
+        self.notes_list.setWordWrap(True)
+        self.notes_list.itemSelectionChanged.connect(self._note_selected)
+        notes_layout.addWidget(self.notes_list)
+        self.notes_box.setVisible(False)
+        layout.addWidget(self.notes_box, 1)
         merges = QWidget()
         self.merge_box = QVBoxLayout(merges)
         layout.addWidget(_scroll(merges), 1)
@@ -600,6 +871,11 @@ class PlanPage(QWidget):
         )
         return page
 
+    def _source_themes(self) -> list:
+        """The themes of the plan as read or converted (the settings, else the table)."""
+        source = self.project.plan_source if self.project is not None else self.settings.source
+        return themes_of(source) or list(self.themes)
+
     def show_groups(self) -> None:
         project = self.project
         if project is not None:
@@ -608,10 +884,12 @@ class PlanPage(QWidget):
             units, features = self.grouping.units, self.grouping.features
         else:
             return
-        boundary = self.data.boundary if self.data is not None else None
-        source = self.settings.source.boundary
+        theme_list = self._source_themes()
+        general_themes = project.plan_source.general_themes if project and project.plan_source else None
         rows = plan.group_rows(units, features)
-        general = plan.general_rows(units, boundary, source)
+        general = plan.theme_general_rows(units, theme_list, self.data, general_themes)
+        many = len(theme_list) > 1
+        self.table.setColumnHidden(5, not many)
         self.table.setRowCount(len(rows) + len(general))
         for n, row in enumerate([*rows, *general]):
             values = [
@@ -620,11 +898,13 @@ class PlanPage(QWidget):
                 row.count_text,
                 row.text,
                 row.status,
+                row.themes_text,
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 item.setToolTip(value)
                 item.setData(Qt.ItemDataRole.UserRole, row.unit_id)
+                item.setData(Qt.ItemDataRole.UserRole + 1, list(row.themes))
                 self.table.setItem(n, column, item)
         self.table.resizeColumnsToContents()
         counts: dict[str, int] = {}
@@ -636,14 +916,58 @@ class PlanPage(QWidget):
         )
         missing = plan.missing_titles(features)
         text = f"<b>{len([r for r in rows if r.count])} kaavamääräysryhmää</b>, kohteita {sum(counts.values())} ({by_type})."
-        text += f"<br><small>{_e(plan.general_text(units, boundary, source))}</small>"
+        copies = plan.copies_text(features)
+        if copies:
+            text += f"<br>{_e(copies)}"
+        text += (
+            f"<br><small>{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</small>"
+        )
         if missing:
             text += (
                 f"<br>✖ Kohteilta puuttuu kaavamääräyksen otsikko, joten ne jäisivät ilman ryhmää: "
                 f"{_e(', '.join(missing[:8]))}{' …' if len(missing) > 8 else ''}."
             )
         self.groups_summary.setText(text)
+        self.show_data_notes()
         self.show_merges(units, features)
+
+    def current_data_notes(self) -> list[str]:
+        """Aineiston huomiot: of the latest reading, else those saved with the plan."""
+        if self.data_notes is not None:
+            return list(self.data_notes)
+        return plan.data_notes_of(self.project)
+
+    def show_data_notes(self) -> None:
+        project = self.project
+        features = project.features if project else (self.grouping.features if self.grouping else [])
+        self.note_rows = plan.data_note_rows(self.current_data_notes(), features, self._source_themes())
+        self.notes_list.clear()
+        for n, row in enumerate(self.note_rows):
+            item = QListWidgetItem(row.text)
+            item.setToolTip(row.text)
+            item.setData(Qt.ItemDataRole.UserRole, n)
+            self.notes_list.addItem(item)
+        self.notes_box.setTitle(f"Aineiston huomiot ({len(self.note_rows)})")
+        self.notes_box.setVisible(bool(self.note_rows))
+
+    def _canvas(self):
+        iface = self.dock.iface
+        return iface.mapCanvas() if iface is not None and hasattr(iface, "mapCanvas") else None
+
+    def select_note(self, index: int) -> int:
+        """Select the features of a data note and their copies (and the boundaries it names)."""
+        row = self.note_rows[index]
+        selection = {layer: list(fids) for layer, fids in row.selection.items()}
+        for layer, fids in self.boundary_layers(row.boundaries).items():
+            selection.setdefault(layer, []).extend(fids)
+        return qlayers.select_features(selection, self.layer_map(), self._canvas())
+
+    def _note_selected(self) -> None:
+        items = self.notes_list.selectedItems()
+        if not items:
+            return
+        count = self.select_note(items[0].data(Qt.ItemDataRole.UserRole))
+        self.dock.status.setText(f"Kartalla valittu {count} kohdetta (aineiston huomio).")
 
     def show_merges(self, units, features) -> None:
         while self.merge_box.count():
@@ -713,20 +1037,15 @@ class PlanPage(QWidget):
         features = (
             self.project.features if self.project else (self.grouping.features if self.grouping else [])
         )
-        canvas = (
-            self.dock.iface.mapCanvas()
-            if self.dock.iface is not None and hasattr(self.dock.iface, "mapCanvas")
-            else None
-        )
+        canvas = self._canvas()
         general = self.table.item(items[0].row(), 1).text() == plan.TYPE_LABELS[plan.GENERAL_TYPE]
-        if general:  # the whole plan area: the boundary on the map
-            layer = self._layer(self.boundary.currentData())
-            fids = (list(layer.selectedFeatureIds()) or list(layer.allFeatureIds())) if layer else []
-            if layer is not None:
-                name = qlayers.key_name(layer)
-                qlayers.select_features({name: fids}, {name: layer}, canvas)
+        if general:  # the whole plan area: the boundary of the theme (else the main theme's) on the map
+            names = items[0].data(Qt.ItemDataRole.UserRole + 1) or [self.main_used()]
+            if not any(names):
+                names = [t.name for t in self.themes if t.boundary is not None][:1]
+            qlayers.select_features(self.boundary_layers(names), self.layer_map(), canvas)
             self.dock.status.setText(f"Yleismääräykset koskevat koko kaava-aluetta (ryhmä {unit_id}).")
-        else:
+        else:  # the features of the group and their copies on the other themes' layers
             count = qlayers.select_features(plan.features_of(features, unit_id), self.layer_map(), canvas)
             self.dock.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
         if self.project is not None:  # the same group on the tab 2 Ehdotus
@@ -743,10 +1062,15 @@ class PlanPage(QWidget):
         except plan.PlanError as error:
             self.dock.notify(str(error), warning=True)
             return
+        kb, settings = self.kb, copy.deepcopy(self.settings)
+        read_themes = copy.deepcopy(self.themes)
 
         def work(task):
             data = qlayers.read(prepared, task.stopped)
-            return data, plan.group_features(data.features)
+            found = plan.gather(kb, settings, data)
+            differences, compared = _boundary_differences(kb, data, prepared, found.main)
+            notes = plan.with_boundary_differences(found.data_notes, differences, compared, found.main)
+            return data, found, (differences, found.main), notes, read_themes
 
         self.dock.start_task("Kaavamääräysavustaja: kohteiden luku", work, self._gathered)
 
@@ -756,15 +1080,17 @@ class PlanPage(QWidget):
                 f"Kohteiden luku epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
-        self.data, self.grouping = task.result
+        self.data, found, self.boundary_diffs, self.data_notes, self._read_themes = task.result
+        self.grouping, self.gathered_main = found.grouping, found.main
         if self.project is not None:  # a new reading: the earlier conversion no longer shows it
             self.dock.project = None
             self.dock._fill_units()
         self.fill_form()
         self.show_groups()
-        notes = list(self.data.warnings) + list(self.grouping.problems)
+        self.show_themes()
+        notes = list(self.data.warnings) + list(found.notes) + list(self.grouping.problems)
         self.dock.status.setText(
-            f"Luettu {len(self.data.features)} kohdetta."
+            f"Luettu {len(self.data.features)} lähdekohdetta, kaavakohteita {len(self.grouping.features)}."
             + (f" Huomautuksia {len(notes)}: {notes[0]}" if notes else "")
         )
         self.steps.setCurrentIndex(1)
@@ -782,11 +1108,18 @@ class PlanPage(QWidget):
         kb, settings = self.kb, self.settings
         settings.overrides = self.dock._overrides()
         decisions, versions = list(self.dock.decisions), list(self.dock.versions())
+        read_themes = copy.deepcopy(self.themes)
 
         def work(task):
             data = qlayers.read(prepared, task.stopped)
             result = plan.build(kb, settings, data, decisions=decisions, versions=versions)
-            return data, result, _geometry_check(kb, result.project, task.stopped)
+            main = result.project.plan_source.main_theme_used if result.project.plan_source else ""
+            differences, compared = _boundary_differences(kb, data, prepared, main)
+            notes = plan.apply_boundary_differences(
+                result.project, result.data_notes, differences, compared, main
+            )
+            check = _geometry_check(kb, result.project, task.stopped, (differences, main))
+            return data, result, check, (differences, main), notes, read_themes
 
         self.dock.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
 
@@ -797,7 +1130,10 @@ class PlanPage(QWidget):
                 f"Kaavan muunnos epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
-        self.data, result, (self.geometry_check, geometry_error) = task.result
+        self.data, result, (self.geometry_check, geometry_error), self.boundary_diffs, notes, read = (
+            task.result
+        )
+        self.data_notes, self._read_themes = notes, read
         self.grouping = result.grouping
         self.dock.drafts = {}
         self.dock.set_project(result.project)
@@ -816,6 +1152,7 @@ class PlanPage(QWidget):
         if project is None:
             return
         self.show_groups()
+        self.show_themes()
         self.show_checks()
         self.fill_form()
         self.fill_export()
@@ -1009,8 +1346,9 @@ class PlanPage(QWidget):
         layout.addWidget(self.general_info)
         layout.addWidget(
             _wrapped(
-                "<small>Nimi, numero ja yleismääräykset tulevat aluerajaustasolta. Kaavoitusteemoja ei vielä "
-                "viedä. Kaavan nimi annetaan Arhossa myös tuontidialogissa.</small>"
+                "<small>Nimi ja numero tulevat (pää)teeman rajaustasolta ja yleismääräykset teemojen "
+                "rajaustasoilta. Kansalliset kaavoitusteemat viedään teeman kaavamääräyksille. Kaavan nimi "
+                "annetaan Arhossa myös tuontidialogissa.</small>"
             )
         )
         layout.addWidget(self._button("Tallenna kaavan tiedot", self.save_form))
@@ -1059,7 +1397,7 @@ class PlanPage(QWidget):
         self.code_conflicts.setVisible(bool(form.code_conflicts))
 
     def fill_form(self) -> None:
-        boundary = self.data.boundary if self.data is not None else None
+        boundary = self._main_boundary()
         form = plan.plan_form(self.kb, self.settings, boundary)
         self.name.setText(form.name)
         self.number.setText(form.number)
@@ -1076,11 +1414,19 @@ class PlanPage(QWidget):
         self.description.setText(form.description)
         self.description.setPlaceholderText(form.description_default)
         self.municipality.setText(form.municipality)
-        units = self.project.units if self.project else (self.grouping.units if self.grouping else [])
-        self.general_info.setText(
+        project = self.project
+        units = project.units if project else (self.grouping.units if self.grouping else [])
+        general_themes = project.plan_source.general_themes if project and project.plan_source else None
+        theme_list = self._source_themes()
+        text = (
             f"<small><b>Yleismääräykset:</b> "
-            f"{_e(plan.general_text(units, boundary, self.settings.source.boundary))}</small>"
+            f"{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</small>"
         )
+        source = project.plan_source if project is not None else self.settings.source
+        themes_text = plan.plan_themes_text(source, project)
+        if themes_text:
+            text += f"<br><small><b>Teemat:</b> {_e(themes_text)}</small>"
+        self.general_info.setText(text)
 
     def _fill_plan_types(self, form: plan.PlanForm) -> None:
         self._set_items(self.plan_type, form.plan_types, form.plan_type)
@@ -1095,8 +1441,7 @@ class PlanPage(QWidget):
         values = dict(
             self.settings.plan, kaavataso=self.level.currentData(), kaavalaji=None, nimi=self.name.text()
         )
-        boundary = self.data.boundary if self.data is not None else None
-        form = plan.plan_form(self.kb, plan.PlanSettings(self.settings.source, values), boundary)
+        form = plan.plan_form(self.kb, plan.PlanSettings(self.settings.source, values), self._main_boundary())
         self._fill_plan_types(form)
         self._set_codes(self.legal, form.legal_effects, form.legal_effect)
         self.legal.setEnabled(bool(form.legal_effects))
@@ -1180,6 +1525,9 @@ class PlanPage(QWidget):
         )
         row.addWidget(self._button("Vie", self.export))
         layout.addLayout(row)
+        self.national_note = _wrapped()
+        self.national_note.setVisible(False)
+        layout.addWidget(self.national_note)
         self.result = QTextBrowser()
         self.result.setOpenLinks(False)  # kma:geometria opens the tab 5 Geometria, files open outside
         self.result.anchorClicked.connect(self._result_link)
@@ -1196,6 +1544,9 @@ class PlanPage(QWidget):
     def fill_export(self) -> None:
         choices, default = plan.export_srids(self.kb)
         project = self.project
+        missing = plan.national_missing_text(project.plan_source if project else self.settings.source)
+        self.national_note.setText(f"<small>⚠ {_e(missing)}</small>" if missing else "")
+        self.national_note.setVisible(bool(missing))
         current = project.plan.srid if project else self._srid_setting()
         self._set_items(self.srid, choices, current if any(c == current for c, _ in choices) else default)
         if not self.folder.text():
@@ -1227,13 +1578,17 @@ class PlanPage(QWidget):
         project = self.project
         prepared = self._prepared(srid) if srid != project.plan.srid else None
         kb = self.kb
+        boundaries = self.boundary_diffs
 
         def work(task):
+            nonlocal boundaries
             if prepared is not None:
                 data = qlayers.read(prepared, task.stopped)
                 plan.replace_geometries(project, data, srid)
+                main = project.plan_source.main_theme_used if project.plan_source else ""
+                boundaries = (_boundary_differences(kb, data, prepared, main)[0], main)
             validation = plan.validate_local(kb, project)
-            check, error = _geometry_check(kb, project, task.stopped)
+            check, error = _geometry_check(kb, project, task.stopped, boundaries)
             written = (
                 plan.export_plan(kb, project, write[0], write[1], overwrite=write[2], geometry=check)
                 if write
@@ -1312,7 +1667,7 @@ class PlanPage(QWidget):
             }
             parts.append("<b>Viety:</b><ul>")
             parts += [
-                f'<li>{_e(labels.get(k, k))}: <a href="{p.as_uri()}">{_e(p)}</a></li>'
+                f'<li>{_e(labels.get(k, k))}: <a href="{p.resolve().as_uri()}">{_e(p)}</a></li>'
                 for k, p in written.paths.items()
             ]
             parts.append("</ul>")
@@ -1437,9 +1792,10 @@ class PlanPage(QWidget):
             self.dock.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
         kb = self.kb
+        boundaries = self.boundary_diffs
 
         def work(task):
-            return _geometry_check(kb, project, task.stopped)
+            return _geometry_check(kb, project, task.stopped, boundaries)
 
         self.dock.start_task("Kaavamääräysavustaja: geometrian tarkistus", work, self._geometry_done)
 
@@ -1470,13 +1826,16 @@ class PlanPage(QWidget):
             f"<b>{_e(row.severity)} · {_e(row.target)}</b> ({_e(row.source)}): {_e(row.text)}<br>"
             f"<small>{_e(row.tooltip)}</small>"
         )
-        count = qlayers.select_features(geometry.selection(issue, project), self.layer_map(), None)
-        canvas = (
-            self.dock.iface.mapCanvas()
-            if self.dock.iface is not None and hasattr(self.dock.iface, "mapCanvas")
-            else None
-        )
-        qgeometry.zoom_to(canvas, geometry.location_box(issue, project), check.srid)
+        selection = geometry.selection(issue, project)
+        if issue.rule_id == geometry.BOUNDARY_NOTE:  # a theme's boundary differs from the main theme's
+            names = [
+                t.name
+                for t in self.themes
+                if t.boundary is not None and plan.layer_key(t.boundary) == issue.layer
+            ]
+            selection = self.boundary_layers([*names, self.main_used()])
+        count = qlayers.select_features(selection, self.layer_map(), None)
+        qgeometry.zoom_to(self._canvas(), geometry.location_box(issue, project), check.srid)
         self.dock.status.setText(
             f"{issue.target}: {issue.message}" + (f" (valittu {count} kohdetta)" if count else "")
         )
@@ -1580,20 +1939,15 @@ class PlanPage(QWidget):
             return plan.project_for_saving(self.project, self.settings, self.dock.decisions)
         try:
             self.read_sources()
-        except plan.PlanError:  # no boundary layer chosen: the plan object layers only
-            self.settings.source = PlanSource(
-                None,
-                [row.to_source() for row in self.rows],
-                self.settings.source.plan,
-                self.settings.source.letter_codes,
-            )
+        except plan.PlanError:  # no theme yet: the plan form and letter codes only
+            self._source_without_layers()
         return plan.unconverted_project(
             self.kb, self.settings, list(self.dock.decisions), self.dock._overrides()
         )
 
     def has_work(self) -> bool:
         """Something to save: layers, a conversion or decisions of the plan."""
-        return bool(self.rows) or self.project is not None or self.settings.source.boundary is not None
+        return bool(self.themes) or self.project is not None or bool(themes_of(self.settings.source))
 
     def _start_path(self) -> str:
         if self.tracker.saved_path is not None:
@@ -1684,6 +2038,8 @@ class PlanPage(QWidget):
             self.settings = settings
             missing, added = self._show_sources(settings.source)
             self.data, self.grouping = None, None
+            self._read_themes = self.data_notes = self.boundary_diffs = None
+            self.gathered_main = ""
             dock.decisions = list(project.decisions)
             dock.drafts = {}
             dock.restore_policies(project)
@@ -1698,6 +2054,7 @@ class PlanPage(QWidget):
                     dock.project = None
                     dock._fill_units()
                 self.fill_form()
+                self.show_themes()
                 step = 0
             dock.tabs.setCurrentWidget(self)
             self.steps.setCurrentIndex(step)
@@ -1920,7 +2277,7 @@ class PlanPage(QWidget):
 
     def forget_plan(self) -> None:
         dock = self.dock
-        if dock.is_plan() or self.rows:
+        if dock.is_plan() or self.themes:
             dock.decisions = []
             dock.drafts = {}
         if dock.is_plan():
@@ -1945,36 +2302,19 @@ class PlanPage(QWidget):
         return path if self.open_path(path) else None
 
     def _show_sources(self, source: PlanSource) -> tuple[list[str], list[str]]:
-        """The boundary and the layers of saved or imported settings in step 1 (a layer missing
-        from the map is added from its file). Returns (missing, added)."""
+        """The themes of saved or imported settings in the theme table (a layer missing from the
+        map is added from its file). Returns (missing, added)."""
         missing, added = [], []
-        boundary = None
-        if source.boundary is not None:
-            boundary, new = qlayers.find_or_add_layer(source.boundary)
-            if boundary is None:
-                missing.append(source.boundary.path)
-            elif new:
-                added.append(boundary.name())
-        layers = []
-        for layer_source in source.layers:
-            layer, new = qlayers.find_or_add_layer(layer_source)
-            if layer is None:
-                missing.append(f"{layer_source.path} ({layer_source.layer or ''})")
-            else:
-                layers.append((layer, layer_source))
-                if new:
+        for theme in themes_of(source):
+            for _, layer_source in plan.theme_sources(theme):
+                layer, new = qlayers.find_or_add_layer(layer_source)
+                if layer is None:
+                    missing.append(f"{layer_source.path} ({layer_source.layer or ''})")
+                elif new:
                     added.append(layer.name())
-        for row in list(self.rows):
-            self.remove_layer(row)
+        self.themes = plan.dock_themes(source, theme_roles.role_words(self.kb))
+        self.main_choice = source.main_theme or ""
         self.refresh_layers()
-        if boundary is not None:
-            self.boundary.setCurrentIndex(max(0, self.boundary.findData(boundary.id())))
-            b = source.boundary
-            self.boundary_name.setCurrentIndex(max(0, self.boundary_name.findData(b.name_field)))
-            self.boundary_number.setCurrentIndex(max(0, self.boundary_number.findData(b.number_field)))
-            self._set_general_fields(b)
-        for layer, layer_source in layers:
-            self.add_layer(layer, layer_source)
         return missing, added
 
     # ==================================================================================
@@ -2009,13 +2349,8 @@ class PlanPage(QWidget):
         ``overwrite`` (asked first)."""
         try:
             self.read_sources()
-        except plan.PlanError:  # no boundary layer chosen: the plan object layers only
-            self.settings.source = PlanSource(
-                None,
-                [row.to_source() for row in self.rows],
-                self.settings.source.plan,
-                self.settings.source.letter_codes,
-            )
+        except plan.PlanError:  # no theme yet: the plan form and letter codes only
+            self._source_without_layers()
         self.store_form()
         text = plan.settings_to_yaml(
             self.settings, list(self.dock.decisions), self.dock._overrides(), path, project=self.project
@@ -2058,9 +2393,9 @@ class PlanPage(QWidget):
 
     def _current_settings(self) -> plan.PlanSettings:
         """The present choices: the settings with the form, the decisions and the policies."""
-        import copy
-
         self.store_form()
+        if self.themes:
+            self.read_sources()
         current = copy.copy(self.settings)
         current.decisions = list(self.dock.decisions)
         current.overrides = self.dock._overrides()
@@ -2143,10 +2478,12 @@ class PlanPage(QWidget):
             self._reset_views()
 
     def _reset_views(self) -> None:
-        for row in list(self.rows):
-            self.remove_layer(row)
+        self.themes, self.main_choice, self.gathered_main = [], "", ""
+        self._read_themes = self.data_notes = self.boundary_diffs = None
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.data = self.grouping = None
+        self.notes_list.clear()
+        self.notes_box.setVisible(False)
         self._import_notice = None
         self.table.setRowCount(0)
         self.codes.setRowCount(0)
@@ -2168,9 +2505,22 @@ class PlanPage(QWidget):
         self.steps.setCurrentIndex(0)
 
 
-def _geometry_check(kb, project, should_stop=None):
-    """(check, error text): the geometry check in a task; an error does not stop the work."""
+def _geometry_check(kb, project, should_stop=None, boundaries=None):
+    """(check, error text): the geometry check in a task; an error does not stop the work.
+    ``boundaries``: (the boundary differences of the themes, the main theme) to list as notes."""
     try:
-        return geometry.run_check(kb, project, lambda data: qgeometry.run_checks(data, should_stop)), None
+        check = geometry.run_check(kb, project, lambda data: qgeometry.run_checks(data, should_stop))
+        if boundaries is not None and boundaries[0]:
+            check = geometry.with_boundaries(check, geometry.boundary_issues(*boundaries))
+        return check, None
     except Exception as error:  # noqa: BLE001 (shown to the user, the conversion or export goes on)
         return None, str(error)
+
+
+def _boundary_differences(kb, data, prepared, main: str):
+    """The other themes' boundaries against the main theme's (ADR-0028, K-6) in QGIS:
+    (differences, the themes compared); nothing for one theme."""
+    if not data.boundaries or len(data.boundaries) < 2 or not main:
+        return [], []
+    inner = geometry.geometry_settings(kb).inner_buffer
+    return qgeometry.boundary_differences(data.boundaries, main, prepared.boundary_layers, inner)

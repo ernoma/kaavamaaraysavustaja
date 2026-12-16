@@ -8,7 +8,10 @@
   [ADR-0028](adr/0028-teemoittainen-lahtoaineisto-ja-teemaprojektit.md), joka täydentää
   ADR-0025:n kohdan K-7 (kaavoitusteemat). **Osa T1 (ydin ja komentorivi, 0.11.0) on
   toteutettu 15.12.2026**: `kma kaava` vie synteettisen kolmen teeman kaavan, ja Syken
-  testiympäristö hyväksyy sen (ADR-0028, *Toteutus T1*). Seuraavaksi T2 (telakka).
+  testiympäristö hyväksyy sen (ADR-0028, *Toteutus T1*). **Osa T2 (telakka, 0.11.1) on
+  toteutettu 16.12.2026**: vaihe *1 Tasot* on teemataulukko, telakan vienti on sama kuin
+  `kma kaava` -komennon, ja Syke hyväksyy telakasta viedyn kaavan (ADR-0028, *Toteutus T2*).
+  Kokeilut T-51 ja T-52 voivat alkaa. Seuraavaksi T3 (teemaprojektit ja yhdistäminen).
 - Tavoite: Tampereen vaiheyleiskaavan luonnosvaiheen aineisto (elinkaaren tila 03 Valmistelu)
   muunnetaan Ryhti-yhteensopivaksi kaavasuunnitelmaksi mahdollisimman käyttäjäystävällisesti.
   Aineisto koostuu usean **teemakartan** tasoista. Kaavasuunnittelijat voivat muuntaa kukin

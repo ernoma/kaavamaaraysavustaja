@@ -260,6 +260,7 @@ python -m venv .venv
 | Rikottu testikaava (geometriatarkistukset, 4C) ja sen Syke-vastausten tallennus (avain tarvitaan) | `.\.venv\Scripts\python tools\make_broken_plan.py` ja `.\.venv\Scripts\python tools\record_syke_geometry.py [--kuiva]` |
 | QGIS-savutesti, geometriatarkistukset (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_geometry_smoke.py` |
 | QGIS-savutesti, kaavan näkymä (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_plan_smoke.py work\kaava_savu` |
+| QGIS-savutesti, teemataulukko (paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_themes_smoke.py work\teemat_savu` |
 | QGIS-savutesti (paikallinen, ei CI) | `C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_smoke.py` tai `$env:KMA_QGIS_PYTHON="C:\OSGeo4W\bin\python-qgis.bat"; .\.venv\Scripts\python -m pytest -m qgis` |
 
 CI (`.github/workflows/ci.yml`) ajaa ruffin, tietopohjan `--check`-tarkistuksen ja pytestin

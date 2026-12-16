@@ -156,10 +156,12 @@ def dock_tab(out: Path) -> None:
         "välilehdet 5 Geometria ja 6 Vienti",
     )
     page.refresh_layers()
-    page.boundary.setCurrentIndex(page.boundary.findText("kaavarajaus"))
-    page.add_all_layers()
-    for row in page.rows:
-        row.feature_type.setCurrentIndex(row.feature_type.findData(TYPES[row.layer.name()]))
+    from kaavamaaraysavustaja.core import themes
+
+    layers = {layer.name(): layer for layer in project.mapLayers().values()}
+    roles = {layers[name].id(): themes.FEATURE_TYPE_ROLE[kind] for name, kind in TYPES.items()}
+    roles[layers["kaavarajaus"].id()] = themes.BOUNDARY_ROLE
+    page.new_theme("Rikottu", [layers[name] for name in ["kaavarajaus", *TYPES]], roles)
     page.gather()
     page.convert()
     if geometry.plan_type_value(dock.project) != "21":  # the form: Yleiskaava

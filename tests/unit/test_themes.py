@@ -1,7 +1,6 @@
 """Source themes, layer roles and copies (ADR-0028, T1): ``core/themes.py`` and the plan of the
 synthetic multi-theme test data (``tests/data/teemat/``, ``tools/make_theme_test_data.py``)."""
 
-import copy
 import json
 from types import SimpleNamespace
 
@@ -208,11 +207,11 @@ def test_old_project_is_one_theme(root):
     assert FORMAT_VERSION == 10
 
 
-def test_flat_source(settings):
-    flat = plan.flat_source(copy.deepcopy(settings.source))
-    assert flat.themes == []
-    assert flat.boundary == settings.source.themes[0].boundary
-    assert len(flat.layers) == sum(len(t.layers) for t in settings.source.themes)
+def test_settings_from_project_keep_themes(result):
+    """T2: the dock gets the themes of a saved project (no longer one flat list of layers)."""
+    again = plan.settings_from_project(result.project)
+    assert [t.name for t in again.source.themes] == [t.name for t in result.project.plan_source.themes]
+    assert again.source.themes is not result.project.plan_source.themes
 
 
 # --------------------------------------------------------------------------------------

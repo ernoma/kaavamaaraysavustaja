@@ -657,10 +657,13 @@ class GeometryCheck:
     notes: list[str] = field(default_factory=list)
     syke: list[GeometryIssue] = field(default_factory=list)
     checked: str = ""  # when, "15.12.2026 12.05"
+    # The other themes' boundaries against the main theme's (ADR-0028, plan chapter 4.4): data
+    # notes, not rule results (ADR-0024); shown in the list and on the map.
+    boundaries: list[GeometryIssue] = field(default_factory=list)
 
     @property
     def all_issues(self) -> list[GeometryIssue]:
-        return sort_issues([*self.issues, *self.syke])
+        return sort_issues([*self.issues, *self.syke, *self.boundaries])
 
     def count(self, severity: str = "virhe") -> int:
         return sum(1 for issue in self.all_issues if issue.severity == severity)
@@ -969,7 +972,7 @@ class IssueRow:
 
     @property
     def target(self) -> str:
-        """One column for a narrow dock: ``taso/fid`` or ``(aluerajaus)``."""
+        """One column for a narrow dock: ``taso/fid``, ``(aluerajaus)`` or a boundary layer."""
         return self.layer if self.feature == "–" else f"{self.layer}/{self.feature.removeprefix('fid ')}"
 
 
@@ -1039,6 +1042,38 @@ def is_geometry_issue(issue: GeometryIssue) -> bool:
 def with_syke(check: GeometryCheck, syke: Iterable[GeometryIssue]) -> GeometryCheck:
     """Syke's geometry findings into the list (they replace those of an earlier validation)."""
     check.syke = [i for i in syke if is_geometry_issue(i)]
+    return check
+
+
+BOUNDARY_NOTE = "K-6"  # the rule id of the boundary comparison rows (a decision, not a rule)
+BOUNDARY_NOTE_TITLE = "Teeman rajaus eroaa pääteeman rajauksesta (aineiston huomio)"
+
+
+def boundary_issues(differences: Iterable[Any], main: str) -> list[GeometryIssue]:
+    """The boundary comparison of the themes (``core.plan.BoundaryDifference``) as rows of the
+    list: a note (huomio) on the theme's boundary layer, the difference on the map."""
+    from kaavamaaraysavustaja.core.plan import boundary_note
+
+    return [
+        GeometryIssue(
+            rule_id=BOUNDARY_NOTE,
+            severity="huomio",
+            title=BOUNDARY_NOTE_TITLE,
+            layer=d.layer,
+            fid=None,
+            key=None,
+            message=boundary_note(d, main),
+            measure=d.area,
+            location=d.geometry,
+        )
+        for d in differences
+    ]
+
+
+def with_boundaries(check: GeometryCheck | None, issues: list[GeometryIssue]) -> GeometryCheck | None:
+    """The boundary comparison into the list (replaces an earlier one)."""
+    if check is not None:
+        check.boundaries = list(issues)
     return check
 
 

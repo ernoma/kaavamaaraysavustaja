@@ -890,7 +890,7 @@ class AvustajaDock(QDockWidget):
             self.project is not None
             or self.previous is not None
             or any(t.strip() for t in texts)
-            or bool(self.plan_page.rows)
+            or self.plan_page.has_layers()
         )
 
     def has_text_work(self) -> bool:

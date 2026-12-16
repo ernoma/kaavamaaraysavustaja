@@ -320,6 +320,67 @@ Mitä sinun pitää tehdä:
    kielimallivastaukset käytetään uudelleen ilman kustannusta, kun kielimalli on edelleen
    valittuna.
 
+### Aineiston teemat (Kaava aineistosta, vaihe 1 Tasot, versio 0.11.1)
+
+Kaavan aineisto on usein koottu teemoittain: jokainen teemakartta (esim. Kaupunkirakenne,
+Viherverkko, Liikennejärjestelmä) on oma GeoPackage, jossa on rajaus yleismääräyksineen ja
+kohdetasot. Vaihe *1 Tasot* on **teemataulukko**: yksi rivi teemaa kohden. Yhden kartan aineisto
+on yksi teema. Kokeile synteettisellä aineistolla `tests/data/teemat/` (kolme teemaa, ei
+todellisen kaavan sisältöä): lisää QGISiin tiedostojen `kaupunkirakenne.gpkg`, `viherverkko.gpkg`
+ja `liikennejarjestelma.gpkg` kaikki tasot.
+
+```text
+Teema              Rajaus     Aluevar.   Täydentävät  Viivat  Pisteet  Kansalliset
+★ Kaupunkirakenne  ✓ yleism.  15         6            1       –        2 teemaa
+Viherverkko        ✓ yleism.  3 kopiota  2 (1 kopiota) 1 kopiota –      2 teemaa
+Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 teema
+```
+
+- **+ Uusi teema…**: anna teemalle nimi (esim. *Viherverkko*) ja rastita sen tasot. Avustaja
+  tunnistaa tason roolin nimestä: *kaavarajaus*, *aluevaraukset*, *täydentävät* (täydentävät
+  aluekohteet, osa-alueet), *viivat* ja *pisteet*. Jos rooli ei tunnistu, valitse se
+  luettelosta (*valitse*). Teemalla voi olla yksi rajaustaso, ja taso voi olla vain yhdellä
+  teemalla (toisen teeman taso näkyy harmaana). Puuttuva nimi tai rooli kerrotaan dialogissa.
+- **Rivin valikko** (teeman nimi): *Tasot…* muuttaa teeman tasoja ja rooleja, *Nimeä…* vaihtaa
+  nimen ja *Poista* poistaa teeman taulukosta (tasot jäävät QGIS-projektiin).
+- **Solu** kertoo tason kohdemäärän. Solun valikosta voit vaihtaa tason, valita *(ei tasoa)*
+  tai antaa tasolle omat kentät (*Kentät…*). Rajaussolu kertoo, onko teemalla yleismääräyksiä
+  (*✓ yleism.*); vihjeessä ovat kentät ja tekstin alku. Kapeassa telakassa teksti voi lyhentyä:
+  koko teksti on vihjeessä.
+- **Kentät (kaikki tasot)**: otsikon, tekstin ja kirjaintunnuksen kenttä valitaan kerran kaikille
+  tasoille. Jos jollakin tasolla ei ole valittua kenttää, se pitää oman kenttänsä, ja tilarivi
+  kertoo sen. Tason oma kenttä (myös kohteen nimi ja kuvaus) annetaan solun valikosta *Kentät…*.
+- **Kansalliset**: valitse koodiston kaavoitusteemat, joihin teeman kaavamääräykset kuuluvat
+  (esim. Kaupunkirakenne: 01 ja 02). Valinnat viedään teeman kaavamääräyksille ja -suosituksille.
+  Teeman voi jättää ilman kansallista teemaa, jos sitä ei tiedetä; vaihe *6 Vienti* kertoo silloin
+  siitä.
+- **★ Pääteema** on teema, jonka aluevaraustasolla ovat kaikki aluevaraukset (myös muiden
+  teemojen). Siitä tulevat kaavan aluerajaus, nimi ja numero. Avustaja päättelee pääteeman
+  aineistosta, kun kohteet kootaan, ja merkitsee sen tähdellä; voit myös valita sen. Jos vaihdat
+  pääteeman muunnetussa kaavassa, avustaja kysyy ensin, koska aluevarausten avaimet tulevat
+  pääteemasta.
+- **Kopiot**: saman kohteen eri teemojen tasoilla olevat kopiot (sama kohdetyyppi, kärkipisteet
+  1 cm:n päässä) yhdistetään yhdeksi kaavakohteeksi. Kun kohteet on koottu, solu kertoo kopioiden
+  määrän (esim. *3 kopiota*).
+- **Tuo asetukset…** toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
+  kansalliset teemat, jos sillä ei vielä ole niitä (ristiriita luetellaan), ja uusi teema lisätään
+  tasoineen. Näin voit ottaa esim. kansalliset koodit toisen projektin asetuksista. Vie
+  asetukset… kirjoittaa teemat (asetustiedoston versio 2).
+
+Vaiheessa *2 Määräykset* taulukossa on sarake **Teemat**, yhteenvedossa rivi kopioista (esim.
+"Kopiot: 5 aluevarausta ja 2 muuta kohdetta on useammalla teemalla, ja ne yhdistettiin.
+Kaavakohteita 38 (lähdekohteita 45).") ja yleismääräysrivi jokaiselle teemalle. Kun valitset
+ryhmän rivin, sen kohteet ja niiden kopiot valitaan kartalla kaikilla tasoilla; yleismääräysrivi
+valitsee teeman rajauksen. **Aineiston huomiot** kertovat aineiston eroista, jotka eivät ole
+sääntövirheitä: kopio eri tekstillä tai otsikolla, aluevaraus muulla kuin pääteemalla ja teeman
+rajaus, joka eroaa pääteeman rajauksesta (ero lasketaan QGISissa). Valitse huomion rivi, niin
+kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös vaiheessa *5 Geometria*
+huomiona. Vaihe *4 Kaava* kertoo pääteeman ja yleismääräysryhmät teemoittain.
+
+Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Tuo asetukset…* tiedostosta
+`teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
+tekstillä ja Liikennejärjestelmän rajaus, joka on 5 cm sivussa.
+
 ### Kirjaintunnukset kaavan näkymässä (Kaava aineistosta)
 
 Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
@@ -416,13 +477,14 @@ päättää, pilkotaanko teksti kappaleittain, ja osaa alueista koskevasta lause
   viennistä pois, ja siitä tulee varoitus R-36.
 - Kaavakohdepohjiin yleismääräykset eivät tule, koska Arhon kirjastoissa ei ole yleismääräyksiä.
 - **Telakassa** (*Kaava aineistosta*):
-  - *1 Tasot*: aluerajauksen kohdassa on kentät *Yleismääräysten otsikko* ja *Yleismääräysten
-    teksti*. Ne päätellään nimestä, kun valitset aluerajaustason. Valitse *(ei valittu)*
-    tekstikenttään, jos kaavalla ei ole yleismääräyksiä. Valinta tallentuu projektiin ja
-    asetuksiin.
-  - *2 Määräykset*: taulukon viimeinen rivi on yleismääräysryhmä (kohdetyyppi *Yleismääräys*,
-    kohteita *koko kaava-alue*). Kun valitset rivin, aluerajaus valitaan kartalla ja ryhmä
-    välilehdellä *2 Ehdotus*. Yhteenveto kertoo, mistä kentistä yleismääräykset tulevat.
+  - *1 Tasot*: rajaussolun valikossa *Kentät…* ovat *Yleismääräysten otsikko* ja
+    *Yleismääräysten teksti*. Ne päätellään nimestä, kun teema tehdään. Valitse *(ei valittu)*
+    tekstikenttään, jos teemalla ei ole yleismääräyksiä. Valinta tallentuu projektiin ja
+    asetuksiin. Monen teeman aineistossa jokaisen teeman yleismääräyksistä tulee oma ryhmä.
+  - *2 Määräykset*: taulukon viimeiset rivit ovat yleismääräysryhmät (kohdetyyppi
+    *Yleismääräys*, kohteita *koko kaava-alue*, teemaa kohden yksi). Kun valitset rivin, teeman
+    rajaus valitaan kartalla ja ryhmä välilehdellä *2 Ehdotus*. Yhteenveto kertoo, mistä
+    kentistä yleismääräykset tulevat.
   - *3 Muunnos*: ryhmää muokataan välilehdellä *2 Ehdotus* → *Muokkaa* kuten muitakin ryhmiä.
   - *4 Kaava*: lomakkeen alla kerrotaan yleismääräysryhmä ja sen lähdekentät.
 

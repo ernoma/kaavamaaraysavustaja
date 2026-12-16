@@ -174,6 +174,34 @@ def run_checks(data: CheckInput, should_stop: Callable[[], bool] | None = None) 
     return issues
 
 
+def boundary_differences(
+    boundaries: dict[str, Any], main: str, layers: dict[str, str], inner: float
+) -> tuple[list[Any], list[str]]:
+    """The other themes' boundaries against the main theme's (ADR-0028, plan chapter 4.4): the
+    symmetric difference, of which only the parts wider than the tolerance count (``inner``, as
+    in the other checks). ``boundaries``: theme → ``core.plan.Boundary`` (export system);
+    ``layers``: theme → its boundary layer. Returns (``core.plan.BoundaryDifference`` of the
+    themes that differ, the themes compared)."""
+    from kaavamaaraysavustaja.core.plan import BoundaryDifference
+
+    base = boundaries.get(main)
+    if base is None or not base.geometry:
+        return [], []
+    main_geometry = _usable(to_qgis(base.geometry))
+    found, compared = [], []
+    for name, other in boundaries.items():
+        if name == main or other is None or not other.geometry:
+            continue
+        compared.append(name)
+        difference = main_geometry.symDifference(_usable(to_qgis(other.geometry)))
+        parts = [p for p in _area_parts(difference) if _remains(p, inner)]
+        if not parts:
+            continue
+        union = QgsGeometry.unaryUnion(parts)
+        found.append(BoundaryDifference(name, layers.get(name, name), union.area(), to_geojson(union)))
+    return found, compared
+
+
 def fix_geometry(geometry: dict[str, Any], feature_type: str) -> dict[str, Any] | None:
     """The fixed geometry (K-10) as GeoJSON, of the same dimension as the original, or None."""
     source = to_qgis(geometry)
