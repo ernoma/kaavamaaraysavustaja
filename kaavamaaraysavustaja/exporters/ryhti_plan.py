@@ -221,6 +221,45 @@ def theme_lines(kb: KnowledgeBase, project: ConversionProject) -> list[str]:
     return lines
 
 
+def merge_lines(project: ConversionProject) -> list[str]:
+    """The report section *Teemaprojektit ja yhdistäminen* of a merged plan (ADR-0028 part T3):
+    the theme projects (file, themes, saved, versions), the merger's questions and their answers
+    and what merging noticed. Nothing for a plan made in one project."""
+    source = project.plan_source
+    if source is None or not source.merged_from:
+        return []
+    from pathlib import Path
+
+    from kaavamaaraysavustaja.core.merge import fi_time
+
+    lines = ["", "## Teemaprojektit ja yhdistäminen", ""]
+    lines.append(
+        "Kaava on yhdistetty teemaprojekteista niihin tallennetuista kohteista (lähdetasoja ei tarvittu). Kaavan, "
+        "kohteiden ja ryhmien tunnisteet on laskettu uudelleen yhdistetylle kaavalle (K-20)."
+    )
+    lines.append("")
+    for merged in source.merged_from:
+        versions = f"lisäosa {merged.tool_version or '–'}, tietopohja {merged.knowledge_version or '–'}"
+        lines.append(
+            f"- {Path(merged.file).name}: teemat {', '.join(t or '(nimetön)' for t in merged.themes) or '–'}; "
+            f"tallennettu {fi_time(merged.saved)}; {versions}; tarkistussumma {merged.sha256[:12]}."
+        )
+    if source.merge_questions:
+        lines += ["", "### Yhdistämisen ratkaisut", ""]
+        for question in source.merge_questions:
+            if question.answer is not None:
+                state = f"valittu {question.answer} (yhdistäjä)"
+            else:
+                state = f"ei valittu: käytetty oletusta {question.recommendation}"
+            lines.append(f"- {question.question}: {state}.")
+    notes = list((project.provenance[0].details.get("yhdistaminen") or []) if project.provenance else [])
+    shown = [n for n in notes if not any(n.startswith(q.question) for q in source.merge_questions)]
+    if shown:
+        lines += ["", "### Yhdistämisen huomiot", ""]
+        lines += [f"- {note}" for note in shown]
+    return lines
+
+
 def report_markdown(
     kb: KnowledgeBase,
     project: ConversionProject,
@@ -243,6 +282,14 @@ def report_markdown(
         f"- Kaavakohteita {len(project.features)}{_sources_text(project)}, kaavamääräysryhmiä "
         f"{len({u for f in project.features for u in f.unit_ids()})}, yleismääräysryhmiä "
         f"{sum(1 for u in project.units if is_exported_general(u))}",
+    ]
+    if project.plan_source is not None and project.plan_source.theme_project:
+        names = ", ".join(t.name or "(nimetön)" for t in (project.plan_source.themes or []))
+        lines.append(
+            f"- **Teemaote** (teemaprojekti{f': {names}' if names else ''}): tarkistusta varten, ei toimitettavaksi. "
+            "Koko kaava tehdään yhdistämällä teemaprojektit (ADR-0028, K-19)."
+        )
+    lines += [
         "",
         "## Kaavamääräysryhmät ja kohteet",
         "",
@@ -261,6 +308,7 @@ def report_markdown(
             lines.append(f"| {unit.id}{note} | {title} | {counts[unit.id][0]} | {counts[unit.id][1]} |")
     lines += general_lines(project)
     lines += theme_lines(kb, project)
+    lines += merge_lines(project)
     lines += ["", "## Kaavan tarkistukset", ""]
     if results:
         lines += [

@@ -48,6 +48,7 @@ from kaavamaaraysavustaja.core.model import (
     Rationale,
     SourceDocument,
     SourceUnit,
+    ThemeBoundary,
     ThemeSource,
     UserVersion,
     themes_of,
@@ -57,6 +58,12 @@ from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code,
 
 PLAN_TYPE = "RY_Kaavalaji"
 MERGE_QUESTION = "K16"  # Yhdistetäänkö lähes samat? (K-4)
+# The merger's questions when theme projects are merged (ADR-0028 part T3, core/merge.py): two
+# conversions of the same regulation (K-16 b) and the same theme in two projects. Their answers are
+# in the decision log but not answers to questions of the groups, so the conversion skips them.
+MERGE_GROUP = "KY"
+MERGE_THEME = "KT"
+MERGE_KINDS = (MERGE_GROUP, MERGE_THEME)
 MAIN_USE, SUB_AREA = edit_log.MAIN_USE, edit_log.SUB_AREA
 GEOMETRY_OF_TYPE = {"aluevaraus": "alue", "osa-alue": "alue", "viiva": "viiva", "piste": "piste"}
 GEOJSON_TYPES = {
@@ -116,6 +123,7 @@ SETTINGS_FIELDS = {
     "teemat",
     "kentat",
     "paateema",
+    "teemaprojekti",
     "kaava",
     "ratkaisut",
     "linjaukset",
@@ -272,10 +280,12 @@ def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
                 raise PlanError(f"{old}: versiossa {SETTINGS_VERSION} tasot annetaan teemoittain (teemat).")
         source = _read_themes(data, resolve, partial)
     else:
-        for new in ("teemat", "kentat", "paateema"):
+        for new in ("teemat", "kentat", "paateema", "teemaprojekti"):
             if new in data:
                 raise PlanError(f"{new}: vain asetustiedoston versiossa {SETTINGS_VERSION} (versio: 2).")
         source = _read_layers_v1(data, resolve, partial)
+    # A theme project (ADR-0028 K-19): a part of the plan, its export is a theme extract.
+    source.theme_project = bool(data.get("teemaprojekti"))
     return _read_rest(data, resolve, partial, source, path)
 
 
@@ -840,7 +850,15 @@ def group_features(features: list[SourceFeature]) -> Grouping:
         item.unit_id = unit_of(f)
         for copy_feature in f.copies:
             item.copies.append(
-                FeatureCopy(copy_feature.theme, copy_feature.layer, copy_feature.fid, unit_of(copy_feature))
+                FeatureCopy(
+                    copy_feature.theme,
+                    copy_feature.layer,
+                    copy_feature.fid,
+                    unit_of(copy_feature),
+                    geometry=None if copy_feature.geometry == f.geometry else copy_feature.geometry,
+                    name=copy_feature.name,
+                    description=copy_feature.description,
+                )
             )
     grouping.near, grouping.same_title_other_type = similar_pairs(grouping.units, grouping.types)
     return grouping
@@ -996,10 +1014,10 @@ def apply_merges(project: ConversionProject, grouping: Grouping, decisions: list
         project.unit(drop).duplicates_of = keep
         for feature in project.features:
             if feature.unit_id == drop:
-                feature.unit_id = keep
+                feature.unit_id, feature.source_unit_id = keep, drop
             for copy_item in feature.copies:
                 if copy_item.unit_id == drop:
-                    copy_item.unit_id = keep
+                    copy_item.unit_id, copy_item.source_unit_id = keep, drop
     return warnings
 
 
@@ -1276,6 +1294,22 @@ def combine_copies(
     return canonical, main, boundary, data_notes, notes
 
 
+def theme_boundaries_of(theme_list: list[ThemeSource], data: SourceData) -> dict[str, ThemeBoundary]:
+    """The boundaries of the themes as read, to save with the project (part T3, K-18): theme
+    projects then merge without their layers."""
+    if data.boundaries:
+        found = dict(data.boundaries)
+    elif data.boundary is not None:
+        found = {theme_list[0].name if theme_list else "": data.boundary}
+    else:
+        found = {}
+    return {
+        name: ThemeBoundary(b.name, b.number, b.geometry, b.srid, b.general_title, b.general_text)
+        for name, b in found.items()
+        if b is not None
+    }
+
+
 def build(
     kb: KnowledgeBase,
     settings: PlanSettings,
@@ -1300,7 +1334,8 @@ def build(
     info = plan_info(kb, settings, boundary)
     all_decisions = [*settings.decisions, *(decisions or [])]
     merges = [d for d in all_decisions if d.kind == MERGE_QUESTION]
-    others = [d for d in all_decisions if d.kind != MERGE_QUESTION]
+    merger = [d for d in all_decisions if d.kind in MERGE_KINDS]
+    others = [d for d in all_decisions if d.kind != MERGE_QUESTION and d.kind not in MERGE_KINDS]
     grouping = group_features(features)
     if not grouping.units:
         raise PlanError("Kohteista ei koottu yhtään kaavamääräysryhmää (otsikot puuttuvat).")
@@ -1351,6 +1386,7 @@ def build(
     settings.source.letter_codes = dict(settings.letter_codes)
     settings.source.main_theme_used = main
     settings.source.general_themes = {unit.id: theme.name for unit, theme in generals if theme.name}
+    settings.source.theme_boundaries = theme_boundaries_of(theme_list, data)
     project.plan_source, project.plan, project.features = settings.source, info, grouping.features
     notes = list(data.warnings) + theme_notes + national_notes + list(grouping.problems) + general_notes
     general_sources = {unit.id: theme for unit, theme in generals}
@@ -1397,8 +1433,8 @@ def build(
         engine.apply(unit, plan_level=plan_level, mode="vooka")
         unit.proposal.confidence, unit.proposal.confidence_basis = overall_confidence(unit.proposal)
     notes += apply_merges(project, grouping, merges)
-    if merges:
-        project.decisions = [*project.decisions, *merges]
+    if merges or merger:
+        project.decisions = [*project.decisions, *merges, *merger]
     ns = namespace(info.number or info.name)
     info.key = str(uuid.uuid5(ns, "plan"))
     for feature in project.features:
@@ -1554,6 +1590,11 @@ def source_of_themes(theme_list: list[ThemeSource], main: str, base: PlanSource 
     source.plan = dict(base.plan)
     source.letter_codes = dict(base.letter_codes)
     source.geometry_fixes = list(base.geometry_fixes)
+    # Part T3: the theme project mark and what a merged plan knows of its theme projects.
+    source.theme_project = base.theme_project
+    source.merged_from = list(base.merged_from)
+    source.merge_questions = list(base.merge_questions)
+    source.merge_inputs = list(base.merge_inputs)
     return source
 
 
@@ -2531,6 +2572,8 @@ def _theme_sections(source: PlanSource, base: Path) -> list[dict[str, Any]]:
         sections.append({"kentat": common})
     if source.main_theme:
         sections.append({"paateema": source.main_theme})
+    if source.theme_project:
+        sections.append({"teemaprojekti": True})
     items = []
     for theme in theme_list:
         item: dict[str, Any] = {}
@@ -3794,6 +3837,9 @@ def replace_geometries(project: ConversionProject, data: SourceData, srid: str) 
     for feature in project.features:
         source = read[(feature.layer, str(feature.fid))]
         feature.geometry, feature.srid = source.geometry, source.srid
+        for copy_item in feature.copies:
+            other = read[(copy_item.layer, str(copy_item.fid))].geometry
+            copy_item.geometry = None if other == feature.geometry else other
     main = project.plan_source.main_theme_used if project.plan_source is not None else ""
     boundary = data.boundaries.get(main, data.boundary) if data.boundaries else data.boundary
     if boundary is not None:
@@ -3831,7 +3877,34 @@ def suggested_plan_stem(project: ConversionProject) -> str:
     from kaavamaaraysavustaja.core.workflow import file_stem
 
     info = project.plan
-    return file_stem(info.name if info else "kaava")
+    return theme_extract_stem(project, file_stem(info.name if info else "kaava"))
+
+
+THEME_EXTRACT_SUFFIX = "_teemaote"
+
+
+def is_theme_extract(project: ConversionProject | None) -> bool:
+    """A theme project's export is a theme extract (ADR-0028 K-19): for checking, not delivery."""
+    return bool(project is not None and project.plan_source is not None and project.plan_source.theme_project)
+
+
+def theme_extract_stem(project: ConversionProject, stem: str) -> str:
+    """``<stem>_teemaote`` for a theme project (K-19), else ``stem``."""
+    if is_theme_extract(project) and not stem.endswith(THEME_EXTRACT_SUFFIX):
+        return stem + THEME_EXTRACT_SUFFIX
+    return stem
+
+
+def theme_extract_text(project: ConversionProject | None) -> str:
+    """Step 6: the export of a theme project is a theme extract ("" = not a theme project)."""
+    if not is_theme_extract(project):
+        return ""
+    names = ", ".join(theme_label(t.name) for t in themes_of(project.plan_source))
+    return (
+        f"Tämä on teemaprojekti (teemat {names}), joten vienti on teemaote: tiedostonimen loppu on "
+        f"{THEME_EXTRACT_SUFFIX}, ja raportti kertoo sen. Teemaotteen voi tarkistaa säännöillä ja Sykellä, mutta sitä "
+        "ei toimiteta: koko kaava tehdään yhdistämällä teemaprojektit (Yhdistä teemaprojektit…)."
+    )
 
 
 def existing_plan_exports(directory: Path, stem: str) -> list[Path]:
@@ -3857,7 +3930,7 @@ def export_plan(
     from kaavamaaraysavustaja.core import workflow
     from kaavamaaraysavustaja.exporters import ryhti_plan
 
-    requested = workflow.file_stem(stem)
+    requested = workflow.file_stem(theme_extract_stem(project, workflow.file_stem(stem)))
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     used = requested if overwrite else workflow.free_stem(directory, requested, PLAN_EXPORTS)

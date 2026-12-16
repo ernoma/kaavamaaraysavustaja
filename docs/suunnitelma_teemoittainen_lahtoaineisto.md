@@ -11,7 +11,11 @@
   testiympäristö hyväksyy sen (ADR-0028, *Toteutus T1*). **Osa T2 (telakka, 0.11.1) on
   toteutettu 16.12.2026**: vaihe *1 Tasot* on teemataulukko, telakan vienti on sama kuin
   `kma kaava` -komennon, ja Syke hyväksyy telakasta viedyn kaavan (ADR-0028, *Toteutus T2*).
-  Kokeilut T-51 ja T-52 voivat alkaa. Seuraavaksi T3 (teemaprojektit ja yhdistäminen).
+  Kokeilut T-51 ja T-52 voivat alkaa. **Osa T3 (teemaprojektit ja yhdistäminen, 0.12.0) on
+  toteutettu 16.12.2026**: kaksi synteettistä teemaprojektia yhdistyy telakassa ja
+  `kma kaava yhdista` -komennolla kaavaksi, jonka avaimet ja Ryhti-JSON ovat samat kuin yhdessä
+  projektissa tehdyn, ja Syke hyväksyy sen (ADR-0028, *Toteutus T3*). Suunnitelman osat on
+  toteutettu; kokeilu T-54 voi alkaa.
 - Tavoite: Tampereen vaiheyleiskaavan luonnosvaiheen aineisto (elinkaaren tila 03 Valmistelu)
   muunnetaan Ryhti-yhteensopivaksi kaavasuunnitelmaksi mahdollisimman käyttäjäystävällisesti.
   Aineisto koostuu usean **teemakartan** tasoista. Kaavasuunnittelijat voivat muuntaa kukin

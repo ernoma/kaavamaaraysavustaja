@@ -160,7 +160,8 @@ kanonisesta lähteestä; viedään samana kaavakohteena. Koodissa `PlanFeature.c
 
 **Teemaprojekti (theme project)**:
 Kaavasuunnittelijan yhden teeman muunnosprojekti (`*.kma.json`), joka yhdistetään muiden
-kanssa yhdeksi kaavaksi (ADR-0028, osa T3; ei vielä toteutettu).
+kanssa yhdeksi kaavaksi (ADR-0028, osa T3). Sen vienti on teemaote (`_teemaote`). Koodissa
+`PlanSource.theme_project`, `merged_from`, `core/merge.py`.
 
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
@@ -248,6 +249,7 @@ python -m venv .venv
 | Tarkistus (säännöt, skeema, Syke) | `.\.venv\Scripts\kma validate <projekti>.kma.json [--syke]` |
 | Koko kaava GeoPackage-tasoista (ADR-0025; lähdetason koordinaatisto, ei topologiaa) | `.\.venv\Scripts\kma kaava tests\data\kaava_asetukset.yaml --ulos work\kaava [--syke]` |
 | Monen teeman kaava (ADR-0028; synteettinen aineisto ja sen teko, rikottu aineisto `tests\data\teemat\rikottu\`) | `.\.venv\Scripts\python tools\make_theme_test_data.py` ja `.\.venv\Scripts\kma kaava tests\data\teemat\teemat_asetukset.yaml --ulos work\teemat [--syke]` |
+| Teemaprojektien yhdistäminen (ADR-0028 T3; synteettiset teemaprojektit `tests\data\teemat\projektit\`, asetukset antavat kaavan tiedot ja korttien valinnat) | `.\.venv\Scripts\kma kaava yhdista <a>.kma.json <b>.kma.json --ulos work\yhdistetty [--asetukset tests\data\teemat\teemat_asetukset.yaml] [--syke]` |
 | Kaavakohdepohjat Arhon muodossa (ADR-0026; pohjat muunnoksesta / kirjaston tarkistus) | `.\.venv\Scripts\kma pohjat tee <projekti>.kma.json --ulos work\pohjat.yaml` ja `.\.venv\Scripts\kma pohjat tarkista work\pohjat.yaml [--syke]` |
 | Muokkauksista oppiminen (mittari, sanastoehdotukset, hyväksyttävät) | `.\.venv\Scripts\kma learn <projekti>.kma.json [toinen.kma.json …] [--sanasto work\sanastoehdotukset.yaml]` |
 | Hyväksytyt muunnokset tietopohjaan (sitten rakennus) | `.\.venv\Scripts\python tools\approve_conversions.py <nimi>_hyvaksyttavat.yaml --hyvaksyja <yksikkö> [--valitse 1,3] [--kuiva]` |
@@ -261,6 +263,7 @@ python -m venv .venv
 | QGIS-savutesti, geometriatarkistukset (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_geometry_smoke.py` |
 | QGIS-savutesti, kaavan näkymä (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_plan_smoke.py work\kaava_savu` |
 | QGIS-savutesti, teemataulukko (paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_themes_smoke.py work\teemat_savu` |
+| QGIS-savutesti, teemaprojektien yhdistäminen (paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_merge_smoke.py work\yhdistys_savu` |
 | QGIS-savutesti (paikallinen, ei CI) | `C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_smoke.py` tai `$env:KMA_QGIS_PYTHON="C:\OSGeo4W\bin\python-qgis.bat"; .\.venv\Scripts\python -m pytest -m qgis` |
 
 CI (`.github/workflows/ci.yml`) ajaa ruffin, tietopohjan `--check`-tarkistuksen ja pytestin

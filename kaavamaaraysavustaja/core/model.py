@@ -37,7 +37,14 @@ from typing import Any
 # group of each theme (``general_themes``), the copies of a plan object (``features[].copies``) and
 # the theme projects of a merged plan (``merged_from``, part T3). Older files load as one theme:
 # ``themes`` is empty and ``boundary`` and ``layers`` are that theme (:func:`themes_of`).
-FORMAT_VERSION = 10
+# 11 (0.12.0, ADR-0028 part T3): what merging theme projects needs without the source layers
+# (K-18): the boundary of each theme as read (``plan_source.theme_boundaries``), the geometry, name
+# and description of a copy (``features[].copies[]``; geometry only when not the object's), the
+# unit of a feature's own text after a K16 merge (``source_unit_id``), the theme project mark
+# (``theme_project``, K-19), the theme projects of a merged plan (``merged_from``) with the
+# merger's questions (``merge_questions``) and what was copied from the projects
+# (``merge_inputs``). Older files load: merging uses the object's geometry for its copies.
+FORMAT_VERSION = 11
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -472,12 +479,29 @@ class ThemeSource:
 @dataclass
 class MergedProject:
     """A theme project merged into this plan (ADR-0028, part T3): the file, its checksum, its
-    themes and when it was saved."""
+    themes and when it was saved, and the versions it was made with."""
 
     file: str
     sha256: str
     themes: list[str] = field(default_factory=list)
     saved: str | None = None
+    tool_version: str = ""
+    knowledge_version: str = ""
+    format_version: int = 0
+
+
+@dataclass
+class ThemeBoundary:
+    """The boundary of a source theme as read (ADR-0028, part T3): the plan name and number, the
+    geometry (GeoJSON in ``srid``) and the general regulations of its fields, so that theme
+    projects merge without their layers (K-18)."""
+
+    name: str | None = None
+    number: str | None = None
+    geometry: dict[str, Any] | None = None
+    srid: str = ""
+    general_title: str | None = None
+    general_text: str | None = None
 
 
 @dataclass
@@ -502,7 +526,15 @@ class PlanSource:
     main_theme: str = ""  # the user's choice (K-2); "" = inferred from the data
     main_theme_used: str = ""  # the main theme of the last build (chosen or inferred)
     general_themes: dict[str, str] = field(default_factory=dict)  # general unit id → theme name
-    merged_from: list[MergedProject] = field(default_factory=list)  # part T3
+    # Part T3: the boundaries of the themes as read (theme name → boundary; "" = one-theme data),
+    # the theme project mark (its export is a theme extract, K-19), the theme projects of a merged
+    # plan, the merger's questions (the answers are in the decision log) and the hashes of the
+    # decisions and versions copied from the projects (the merger's own are kept on an update).
+    theme_boundaries: dict[str, ThemeBoundary] = field(default_factory=dict)
+    theme_project: bool = False
+    merged_from: list[MergedProject] = field(default_factory=list)
+    merge_questions: list[InterpretationQuestion] = field(default_factory=list)
+    merge_inputs: list[str] = field(default_factory=list)
 
 
 def themes_of(source: PlanSource | None) -> list[ThemeSource]:
@@ -564,6 +596,13 @@ class FeatureCopy:
     layer: str
     fid: int | str
     unit_id: str | None = None
+    # Format 11 (merging without layers, K-18): the copy's own geometry when it is not exactly the
+    # object's (None = the same), its name and description, and the unit of its own text when a
+    # K16 merge gave it another (None = ``unit_id``).
+    geometry: dict[str, Any] | None = None
+    name: str | None = None
+    description: str | None = None
+    source_unit_id: str | None = None
 
 
 @dataclass
@@ -587,6 +626,7 @@ class PlanFeature:
     description: str | None = None
     theme: str = ""
     copies: list[FeatureCopy] = field(default_factory=list)
+    source_unit_id: str | None = None  # the unit of its own text after a K16 merge (format 11)
 
     def unit_ids(self) -> list[str]:
         """The units (groups) of the object: its own and those of copies with another title or

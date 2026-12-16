@@ -1,0 +1,37 @@
+# SYNTEETTINEN teemaprojekti yhdistämisen testeihin (ADR-0028 osa T3, K-12): teemat Viherverkko
+# ja Liikennejärjestelmä. Viherverkko on myös projektissa A, joten yhdistäjä valitsee, kumman
+# teema otetaan. Ei minkään kaavan todellinen.
+versio: 2
+teemaprojekti: true
+kentat:
+  otsikkokentta: kaavamaarays_otsikko
+  tekstikentta: kaavamaarays_teksti
+teemat:
+  - nimi: Viherverkko
+    kansalliset_teemat: ["17"]
+    tasot:
+      - { tiedosto: ../viherverkko.gpkg, taso: viherverkko_kaavarajaus, nimikentta: kaavan_nimi, numerokentta: kunnan_kaava_nro, yleismaaraystekstikentta: yleismaaraykset }
+      - { tiedosto: ../viherverkko.gpkg, taso: viherverkko_aluevaraukset }
+      - { tiedosto: ../viherverkko.gpkg, taso: viherverkko_täydentävät_aluekohteet }
+      - { tiedosto: ../viherverkko.gpkg, taso: viherverkko_viivakohteet }
+  - nimi: Liikennejärjestelmä
+    kansalliset_teemat: ["12"]
+    tasot:
+      - { tiedosto: ../liikennejarjestelma.gpkg, taso: liikenne_kaavarajaus, nimikentta: kaavan_nimi, numerokentta: kunnan_kaava_nro, yleismaaraystekstikentta: yleismaaraykset }
+      - { tiedosto: ../liikennejarjestelma.gpkg, taso: liikenne_aluevaraukset }
+      - { tiedosto: ../liikennejarjestelma.gpkg, taso: liikenne_taydentavat_aluekohteet }
+      - { tiedosto: ../liikennejarjestelma.gpkg, taso: liikenne_viivakohteet }
+      - { tiedosto: ../liikennejarjestelma.gpkg, taso: liikenne_pistekohteet }
+kaava:
+  kaavalaji: vaiheyleiskaava
+  mittakaava: 8000
+ratkaisut:
+  - { tyyppi: K5, otsikko: KESKUSPUISTOVERKOSTO, valinta: "koodi:virkistysalue" }
+  - { tyyppi: K5, otsikko: OHJEELLINEN LIIKENNEVERKON KEHITTÄMISEN KOHDEALUE, valinta: "koodi:kehittamisalue" }
+  - { tyyppi: K5, otsikko: VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: KEHITETTÄVÄ VALTAKUNNALLINEN PÄÄVÄYLÄ, valinta: "koodi:valtatie" }
+  - { tyyppi: K5, otsikko: UUSI SEUDULLINEN PÄÄVÄYLÄ, valinta: "koodi:seututie" }
+  - { tyyppi: K5, otsikko: UUSI JÄTEVEDENPUHDISTAMO, valinta: "koodi:yhdyskuntateknisenHuollonAlue" }
+  - { tyyppi: K5, otsikko: RAITIOTIEVARIKKO, valinta: "koodi:varikko" }
+kirjaintunnukset:
+  KESKUSPUISTOVERKOSTO: V

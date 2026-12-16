@@ -267,6 +267,25 @@ def to_geojson(
     return json.loads(geometry.asJson(9)), had_z
 
 
+def transform_geojson(geometry: dict[str, Any] | None, from_srid: str, to_srid: str) -> dict[str, Any] | None:
+    """A saved GeoJSON geometry into another coordinate system (merging theme projects saved in
+    different systems and exporting a merged plan without its source layers, ADR-0028 T3)."""
+    if geometry is None or str(from_srid) == str(to_srid):
+        return geometry
+    from osgeo import ogr
+
+    source = QgsCoordinateReferenceSystem(f"EPSG:{from_srid}")
+    target = QgsCoordinateReferenceSystem(f"EPSG:{to_srid}")
+    if not source.isValid() or not target.isValid():
+        raise plan_log.PlanError(f"Koordinaattijärjestelmää EPSG:{from_srid} tai EPSG:{to_srid} ei tunneta.")
+    parsed = ogr.CreateGeometryFromJson(json.dumps(geometry))
+    if parsed is None:
+        raise plan_log.PlanError("Tallennettua geometriaa ei voi lukea koordinaattimuunnosta varten.")
+    shape = QgsGeometry.fromWkt(parsed.ExportToWkt())
+    transform = QgsCoordinateTransform(source, target, QgsProject.instance().transformContext())
+    return to_geojson(shape, transform)[0]
+
+
 def _attributes(feature, fields: list[str]) -> dict[str, Any]:
     out = {}
     for name in fields:

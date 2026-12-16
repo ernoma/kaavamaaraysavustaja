@@ -10,6 +10,7 @@ Examples::
     kma validate work/k1/kooste.kma.json --syke --yksikot u003,u004
     kma learn work/k1/kooste.kma.json work/k2/kooste.kma.json --sanasto work/sanastoehdotukset.yaml
     kma kaava tests/data/kaava_asetukset.yaml --ulos work/kaava [--syke]
+    kma kaava yhdista work/a.kma.json work/b.kma.json --ulos work/kaava [--asetukset kaava.yaml] [--syke]
     kma pohjat tee work/kaava/kaava.kma.json --ulos work/pohjat.yaml
     kma pohjat tarkista work/pohjat.yaml [--syke]
 
@@ -403,11 +404,8 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
 
 
 def cmd_kaava(args: argparse.Namespace) -> int:
-    from kaavamaaraysavustaja.core import geometry
     from kaavamaaraysavustaja.core import plan as plan_log
-    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, blocking
     from kaavamaaraysavustaja.core.workflow import file_stem
-    from kaavamaaraysavustaja.exporters import report, ryhti_plan
     from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 
     if not args.asetukset.exists():
@@ -422,8 +420,19 @@ def cmd_kaava(args: argparse.Namespace) -> int:
         _print(f"Virhe: {error}")
         return EXIT_USAGE
     project, info = result.project, result.project.plan
-    stem = args.tiedostonimi or file_stem(info.name)
+    stem = plan_log.theme_extract_stem(project, args.tiedostonimi or file_stem(info.name))
     out: Path = args.ulos or (Path(settings.out) if settings.out else args.asetukset.parent / f"{stem}_kaava")
+    return _write_plan(args, kb, result, out, stem)
+
+
+def _write_plan(args: argparse.Namespace, kb, result, out: Path, stem: str) -> int:
+    """The files of a plan (project, Ryhti JSON, report), the summary and the checks."""
+    from kaavamaaraysavustaja.core import geometry
+    from kaavamaaraysavustaja.core import plan as plan_log
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine, blocking
+    from kaavamaaraysavustaja.exporters import report, ryhti_plan
+
+    project, info = result.project, result.project.plan
     out.mkdir(parents=True, exist_ok=True)
     paths = {
         "projekti": out / f"{stem}.kma.json",
@@ -461,6 +470,8 @@ def cmd_kaava(args: argparse.Namespace) -> int:
     for note in [*result.notes, *geometry.export_objects(kb, project)[1]]:
         _print(f"  avustaja: {note}")
     source = project.plan_source
+    if plan_log.is_theme_extract(project):
+        _print("Teemaote (teemaprojekti, K-19): tarkistusta varten, ei toimitettavaksi.")
     if source is not None and source.themes:
         from kaavamaaraysavustaja.core import themes
 
@@ -503,6 +514,61 @@ def cmd_kaava(args: argparse.Namespace) -> int:
     if args.syke:
         failed |= _syke_plan(args, plan, project, kb)
     return EXIT_ERROR if failed else EXIT_OK
+
+
+def cmd_kaava_yhdista(args: argparse.Namespace) -> int:
+    """``kma kaava yhdista a.kma.json b.kma.json … --ulos kansio``: theme projects merged into one
+    plan (ADR-0028 part T3). The settings give the plan information, the main theme, the theme
+    order and the answers to the merger's questions (``ratkaisut``: KY and KT by title and file)."""
+    from kaavamaaraysavustaja.core import merge
+    from kaavamaaraysavustaja.core import plan as plan_log
+    from kaavamaaraysavustaja.core.model import themes_of
+    from kaavamaaraysavustaja.core.workflow import file_stem
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    kb = KnowledgeBase.load()
+    settings = None
+    try:
+        if args.asetukset is not None:
+            settings = plan_log.settings_from_yaml(args.asetukset)
+        items = merge.load_theme_projects(args.projektit)
+        check = merge.check_projects(kb, items)
+        _print(f"Teemaprojekteja {len(items)}:")
+        for row in check.rows:
+            _print(
+                f"  {row.file}: teemat {row.themes}; ryhmiä {row.groups}, kohteita {row.features}; tallennettu "
+                f"{row.saved}; {row.versions}"
+            )
+        result = merge.merge_projects(
+            kb,
+            items,
+            plan_values_given=(settings.plan or None) if settings else None,
+            main_theme=settings.source.main_theme if settings else "",
+            decisions=settings.decisions if settings else None,
+            overrides=settings.overrides if settings else None,
+            letter_codes=settings.letter_codes if settings else None,
+            theme_order=[t.name for t in themes_of(settings.source) if t.name] if settings else None,
+        )
+    except plan_log.PlanError as error:
+        _print(f"Virhe: {error}")
+        return EXIT_USAGE
+    for note in result.check.notes:
+        _print(f"  yhdistäminen: {note}")
+    for question in result.questions:
+        if question.answer is not None:
+            _print(f"  {question.question}: valittu {question.answer}.")
+        else:
+            options = "; ".join(f"{o.id}: {o.consequence}" for o in question.options)
+            _print(
+                f"  AVOIN {question.question}: käytetään oletusta {question.recommendation}. Vaihtoehdot: {options}. "
+                f"Ratkaise asetuksissa: ratkaisut: - {{tyyppi: {question.kind}, otsikko: …, valinta: <tiedosto>}}"
+            )
+    for note in result.stale:
+        _print(f"  {note}")
+    project = result.project
+    stem = args.tiedostonimi or file_stem(project.plan.name)
+    out: Path = args.ulos or (Path(settings.out) if settings and settings.out else Path(f"{stem}_kaava"))
+    return _write_plan(args, kb, result.result, out, stem)
 
 
 def _plan_schema_check(kb, plan) -> list[str]:
@@ -774,6 +840,24 @@ def parser() -> argparse.ArgumentParser:
     k.add_argument("--tallenna", type=Path, help="tallenna Syken vastaus JSON-tiedostoon")
     k.set_defaults(func=cmd_kaava)
 
+    # ``kma kaava yhdista …`` (ADR-0028 part T3); main() routes it here.
+    y = sub.add_parser(
+        "kaava-yhdista",
+        help="yhdistä teemaprojektit (*.kma.json) yhdeksi kaavaksi; kirjoitetaan myös: kma kaava yhdista …",
+    )
+    y.add_argument("projektit", type=Path, nargs="+", help="teemaprojektit (*.kma.json)")
+    y.add_argument("--ulos", type=Path, help="tuloskansio (oletus asetuksista tai <kaavan nimi>_kaava)")
+    y.add_argument(
+        "--asetukset",
+        type=Path,
+        help="asetustiedosto (YAML): kaavan tiedot (kaava), pääteema, teemojen järjestys ja ratkaisut (KY, KT)",
+    )
+    y.add_argument("--tiedostonimi", help="tulostiedostojen nimen alku (oletus kaavan nimi)")
+    y.add_argument("--syke", action="store_true", help="validoi kaava Syken julkisella rajapinnalla (avain)")
+    y.add_argument("--ymparisto", choices=["test", "prod"], default="test")
+    y.add_argument("--tallenna", type=Path, help="tallenna Syken vastaus JSON-tiedostoon")
+    y.set_defaults(func=cmd_kaava_yhdista)
+
     learn = sub.add_parser(
         "learn",
         help="kokoa muokkauksista mittari, sanastoehdotukset ja ehdotus hyväksytyiksi muunnoksiksi",
@@ -824,6 +908,9 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     _utf8_stdout()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:2] == ["kaava", "yhdista"]:
+        argv = ["kaava-yhdista", *argv[2:]]
     args = parser().parse_args(argv)
     return args.func(args)
 

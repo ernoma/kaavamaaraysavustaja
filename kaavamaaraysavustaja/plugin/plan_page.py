@@ -53,7 +53,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import geometry, plan, recovery, workflow
+from kaavamaaraysavustaja.core import geometry, merge, plan, recovery, workflow
 from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject, PlanSource, themes_of
 from kaavamaaraysavustaja.linking import geometry as qgeometry
@@ -171,14 +171,14 @@ class ColumnFitter(QObject):
         return False
 
     def fit(self) -> None:
-        columns = self.table.columnCount()
+        shown = [c for c in range(self.table.columnCount()) if not self.table.isColumnHidden(c)]
         width = self.table.viewport().width()
-        if columns < 2 or width <= 0:
+        if len(shown) < 2 or width <= 0:
             return
         first = int(width * self.first)
-        rest = (width - first) // (columns - 1)
-        self.table.setColumnWidth(0, width - rest * (columns - 1))
-        for column in range(1, columns):
+        rest = (width - first) // (len(shown) - 1)
+        self.table.setColumnWidth(shown[0], width - rest * (len(shown) - 1))
+        for column in shown[1:]:
             self.table.setColumnWidth(column, rest)
 
 
@@ -237,6 +237,8 @@ class PlanPage(QWidget):
         self.buttons: list[QPushButton] = []
         self.suggestions: dict[str, plan.LetterCodeSuggestion] = {}  # of the letter code table
         self.geometry_check: geometry.GeometryCheck | None = None  # tab 5 Geometria
+        self._merged_base: ConversionProject | None = None  # a merged plan (ADR-0028 T3)
+        self.merge_card_groups: list = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
@@ -358,6 +360,34 @@ class PlanPage(QWidget):
             self._button("Päivitä tasot", self.refresh_layers, "Päivitä projektin tasojen luettelo.")
         )
         layout.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Yhdistä teemaprojektit…",
+                self.merge_dialog,
+                "Yhdistää kaavasuunnittelijoiden teemaprojektit (*.kma.json) yhdeksi kaavaksi. Yhdistäminen "
+                "käyttää projekteihin tallennettuja kohteita; teemojen tasoja ei tarvita.",
+            )
+        )
+        self.update_merge_button = self._button(
+            "Päivitä yhdistelmä",
+            self.update_merge,
+            "Yhdistää teemaprojektit uudelleen, kun joku on tallentanut omansa uudelleen. Valintasi "
+            "(kortit, kaavan tiedot, kirjaintunnukset ja omat muutoksesi) säilyvät.",
+        )
+        self.update_merge_button.setVisible(False)
+        row.addWidget(self.update_merge_button)
+        layout.addLayout(row)
+        self.merge_state = _wrapped()
+        self.merge_state.setVisible(False)
+        layout.addWidget(self.merge_state)
+        self.theme_project = QCheckBox("Teemaprojekti (osa yhdistettävää kaavaa)")
+        self.theme_project.setToolTip(
+            "Rastita, kun teet kaavasta vain omat teemasi ja kaava yhdistetään muiden teemaprojektien "
+            "kanssa. Viety kaava on silloin teemaote: tarkistusta varten, ei toimitettavaksi Ryhtiin."
+        )
+        self.theme_project.toggled.connect(self._theme_project_toggled)
+        layout.addWidget(self.theme_project)
         fields = QGroupBox("Kentät (kaikki tasot)")
         fields.setToolTip(
             "Kaavamääräyksen otsikon, tekstin ja kirjaintunnuksen kentät kaikilla kohdetasoilla. Tason oman "
@@ -371,7 +401,7 @@ class PlanPage(QWidget):
             form.addRow(plan.FIELD_LABELS[attribute].capitalize(), combo)
             self.common_combos[attribute] = combo
         layout.addWidget(fields)
-        headings = ["Teema", *(plan.ROLE_HEADINGS[r] for r in theme_roles.ROLES), "Kansalliset"]
+        headings = ["Teema", *(plan.ROLE_HEADINGS[r] for r in theme_roles.ROLES), "Kansalliset", "Projekti"]
         self.theme_table = QTableWidget(0, len(headings))
         self.theme_table.setHorizontalHeaderLabels(headings)
         self.theme_table.verticalHeader().setVisible(False)
@@ -391,7 +421,11 @@ class PlanPage(QWidget):
         self._column_fitter = ColumnFitter(self.theme_table, first=0.3)
         for column, role in enumerate(theme_roles.ROLES, start=1):
             self.theme_table.horizontalHeaderItem(column).setToolTip(theme_roles.ROLE_LABELS[role])
-        self.theme_table.horizontalHeaderItem(len(headings) - 1).setToolTip("Kansalliset kaavoitusteemat")
+        self.theme_table.horizontalHeaderItem(len(headings) - 2).setToolTip("Kansalliset kaavoitusteemat")
+        self.theme_table.horizontalHeaderItem(len(headings) - 1).setToolTip(
+            "Teemaprojekti, josta teema on yhdistetty"
+        )
+        self.theme_table.setColumnHidden(len(headings) - 1, True)
         layout.addWidget(self.theme_table)
         row = QHBoxLayout()
         label = QLabel("★ Pääteema")
@@ -657,6 +691,9 @@ class PlanPage(QWidget):
         rows = plan.theme_rows(
             self.kb, self.themes, self.main_used(), counts=counts, features=features, data=data
         )
+        merged_source = project.plan_source if project is not None else self.settings.source
+        files = merge.theme_files(merged_source) if merged_source is not None else {}
+        self.show_merge_state()
         table = self.theme_table
         for n in range(table.rowCount()):  # the old buttons go at once (deleted later)
             for column in range(table.columnCount()):
@@ -675,6 +712,14 @@ class PlanPage(QWidget):
             national.setAutoRaise(True)
             national.clicked.connect(lambda _=False, name=row.name: self._national_dialog(name))
             table.setCellWidget(n, len(theme_roles.ROLES) + 1, national)
+            owner = QToolButton()
+            owner.setAutoRaise(True)
+            file = files.get(row.name, "")
+            owner.setText(file.removesuffix(recovery.PROJECT_SUFFIX) or "–")
+            owner.setToolTip(f"Teemaprojekti: {file}" if file else "Ei yhdistetty teemaprojektista.")
+            table.setCellWidget(n, len(theme_roles.ROLES) + 2, owner)
+        table.setColumnHidden(len(theme_roles.ROLES) + 2, not files)
+        self._column_fitter.fit()
         table.resizeRowsToContents()
         height = table.horizontalHeader().height() + 2 * table.frameWidth()
         height += sum(table.rowHeight(n) for n in range(table.rowCount()))
@@ -748,6 +793,179 @@ class PlanPage(QWidget):
                 combo.addItem(name, name)
             combo.setCurrentIndex(max(0, combo.findData(chosen)) if chosen else 0)
             combo.setEnabled(bool(keys))
+
+    # -- theme projects (ADR-0028 part T3; logic in core/merge.py) ------------------------
+
+    def show_merge_state(self) -> None:
+        """*Päivitä yhdistelmä* and the state of the theme projects (a merged plan), else the
+        tick *Teemaprojekti*."""
+        project = self.project
+        merged = merge.is_merged(project)
+        self.update_merge_button.setVisible(merged)
+        text = merge.update_text(project) if merged else ""
+        self.merge_state.setText(f"<small>{_e(text)}</small>")
+        self.merge_state.setVisible(bool(text))
+        self.theme_project.blockSignals(True)
+        self.theme_project.setChecked(bool(self.settings.source.theme_project))
+        self.theme_project.setVisible(not merged)
+        self.theme_project.blockSignals(False)
+
+    def _theme_project_toggled(self, checked: bool) -> None:
+        self.set_theme_project(checked)
+
+    def set_theme_project(self, checked: bool) -> None:
+        """The plan is a theme project (K-19): its export is a theme extract."""
+        self.settings.source.theme_project = checked
+        project = self.project
+        if project is not None and project.plan_source is not None:
+            project.plan_source.theme_project = checked
+        if self.theme_project.isChecked() != checked:
+            self.theme_project.blockSignals(True)
+            self.theme_project.setChecked(checked)
+            self.theme_project.blockSignals(False)
+        self.fill_export()
+        self.changed()
+
+    def merge_dialog(self) -> None:
+        from kaavamaaraysavustaja.plugin.merge_dialog import MergeDialog
+
+        if not self.ask_save_changes():
+            return
+        paths = [Path(m.file) for m in merge.merged_files(self.project)]
+        dialog = MergeDialog(self.check_theme_projects, paths, self._settings_folder(), self)
+        if dialog.exec():
+            self.merge_theme_projects(dialog.paths)
+
+    def check_theme_projects(self, paths: list[Path]) -> merge.MergeCheck:
+        """The list of *Yhdistä teemaprojektit…* (raises ``merge.MergeError``)."""
+        items = merge.load_theme_projects(paths)
+        return merge.check_projects(self.kb, items, transform=qlayers.transform_geojson)
+
+    def merge_theme_projects(self, paths: list[Path]) -> bool:
+        """Merge the theme projects into a new plan in the view (QgsTask)."""
+        try:
+            items = merge.load_theme_projects(paths)
+        except merge.MergeError as error:
+            self.dock.notify(str(error), warning=True)
+            return False
+        kb = self.kb
+
+        def work(task):
+            result = merge.merge_projects(kb, items, transform=qlayers.transform_geojson)
+            return result, _geometry_check(kb, result.project, task.stopped)
+
+        self.dock.start_task(
+            "Kaavamääräysavustaja: teemaprojektien yhdistäminen", work, lambda t: self._merged(t, False)
+        )
+        return True
+
+    def update_merge(self) -> None:
+        """*Päivitä yhdistelmä*: the theme projects merged again with the merger's choices."""
+        project = self.project
+        if not merge.is_merged(project):
+            self.dock.notify("Kaavaa ei ole yhdistetty teemaprojekteista.", warning=True)
+            return
+        state = self.current_state()
+        decisions, versions = merge.merger_own(state)
+        kb, values, main = self.kb, dict(self.settings.plan), self.main_choice
+        overrides = self.dock._overrides()
+        self.dock.previous = project
+
+        def work(task):
+            result = merge.update_merge(
+                kb,
+                state,
+                plan_values_given=values,
+                main_theme=main,
+                decisions=decisions,
+                versions=versions,
+                overrides=overrides,
+                transform=qlayers.transform_geojson,
+            )
+            return result, _geometry_check(kb, result.project, task.stopped)
+
+        self.dock.start_task(
+            "Kaavamääräysavustaja: yhdistelmän päivitys", work, lambda t: self._merged(t, True)
+        )
+
+    def _merged(self, task, update: bool) -> None:
+        if task.error is not None:
+            what = "Yhdistelmän päivitys" if update else "Teemaprojektien yhdistäminen"
+            self.dock.notify(f"{what} epäonnistui: {task.error}", warning=True, details=task.error_text)
+            return
+        result, (check, geometry_error) = task.result
+        self.show_merged(result, update=update, check=check)
+        if geometry_error:
+            self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
+
+    def show_merged(self, result: merge.MergeResult, *, update: bool = False, check=None) -> None:
+        """A merged plan in the view: the themes of all projects, the groups, the cards."""
+        project = result.project
+        settings = plan.settings_from_project(project)
+        dock = self.dock
+        with self.tracker.quiet():
+            self.settings = settings
+            missing, added = self._show_sources(settings.source)
+            self._merged_base = project
+            self.data = merge.stored_data(project, settings)
+            self._read_themes = copy.deepcopy(self.themes)
+            self.data_notes = self.boundary_diffs = None
+            self.gathered_main = ""
+            self.grouping = result.result.grouping
+            self.geometry_check = check
+            dock.decisions = list(project.decisions)
+            dock.drafts = {}
+            dock.restore_policies(project)
+            if not update:
+                dock.previous = None
+            dock.set_project(project)
+            self.after_project()
+            dock.tabs.setCurrentWidget(self)
+            self.steps.setCurrentIndex(2)
+        if not update:
+            self._saved(None)  # a new plan: Tallenna asks for its name
+        self.changed()
+        files = len(merge.merged_files(project))
+        parts = [
+            f"Päivitetty yhdistelmä ({', '.join(result.changed) or 'ei muuttuneita projekteja'})"
+            if update
+            else f"Yhdistetty {files} teemaprojektia",
+            f"{len(project.features)} kaavakohdetta",
+        ]
+        if result.open_questions:
+            parts.append(f"valitsematta {len(result.open_questions)} korttia (vaihe 3 Muunnos)")
+        if result.stale:
+            parts.append(f"aiempia valintoja ei voitu käyttää {len(result.stale)}")
+        if missing:
+            parts.append(
+                "teemojen tasoja ei ole tällä koneella, joten kaava muunnetaan tallennetuista kohteista"
+            )
+        elif added:
+            parts.append(f"kartalle lisättiin tasot: {', '.join(added)}")
+        dock.status.setText(f"{parts[0]}: {'; '.join(parts[1:])}.")
+
+    def _merged_project(self) -> ConversionProject | None:
+        """The merged plan whose saved objects stand in for missing layers (K-18)."""
+        for project in (self.project, self._merged_base):
+            if merge.is_merged(project):
+                return project
+        return None
+
+    def _layers_missing(self) -> bool:
+        self.read_sources()
+        return any(
+            qlayers.find_layer(source) is None
+            for theme in themes_of(self.settings.source)
+            for _, source in plan.theme_sources(theme)
+        )
+
+    def _prepared_or_stored(self, srid: str | None = None):
+        """(prepared layers, None), or for a merged plan without its layers (None, the saved
+        objects): *Kokoa uudelleen* reads the layers when they are there."""
+        merged = self._merged_project()
+        if merged is not None and self._layers_missing():
+            return None, merge.stored_data(merged, self.settings)
+        return self._prepared(srid), None
 
     # -- the themes into the settings and the QGIS layers ------------------------------
 
@@ -1058,7 +1276,7 @@ class PlanPage(QWidget):
 
     def gather(self) -> None:
         try:
-            prepared = self._prepared()
+            prepared, stored = self._prepared_or_stored()
         except plan.PlanError as error:
             self.dock.notify(str(error), warning=True)
             return
@@ -1066,7 +1284,7 @@ class PlanPage(QWidget):
         read_themes = copy.deepcopy(self.themes)
 
         def work(task):
-            data = qlayers.read(prepared, task.stopped)
+            data = qlayers.read(prepared, task.stopped) if prepared is not None else stored
             found = plan.gather(kb, settings, data)
             differences, compared = _boundary_differences(kb, data, prepared, found.main)
             notes = plan.with_boundary_differences(found.data_notes, differences, compared, found.main)
@@ -1098,7 +1316,7 @@ class PlanPage(QWidget):
     def convert(self) -> None:
         """Read the layers and convert the plan (also *Aja uudelleen ratkaisuin* of a plan)."""
         try:
-            prepared = self._prepared()
+            prepared, stored = self._prepared_or_stored()
             self.store_form()
         except plan.PlanError as error:
             self.dock.notify(str(error), warning=True)
@@ -1111,7 +1329,7 @@ class PlanPage(QWidget):
         read_themes = copy.deepcopy(self.themes)
 
         def work(task):
-            data = qlayers.read(prepared, task.stopped)
+            data = qlayers.read(prepared, task.stopped) if prepared is not None else stored
             result = plan.build(kb, settings, data, decisions=decisions, versions=versions)
             main = result.project.plan_source.main_theme_used if result.project.plan_source else ""
             differences, compared = _boundary_differences(kb, data, prepared, main)
@@ -1151,9 +1369,12 @@ class PlanPage(QWidget):
         project = self.project
         if project is None:
             return
+        if merge.is_merged(project):
+            self._merged_base = project
         self.show_groups()
         self.show_themes()
         self.show_checks()
+        self.show_merge_cards()
         self.fill_form()
         self.fill_export()
         self.show_geometry()
@@ -1169,6 +1390,11 @@ class PlanPage(QWidget):
         layout = QVBoxLayout(page)
         self.convert_summary = _wrapped("Muunna ensin kaava vaiheessa 2 Määräykset.")
         layout.addWidget(self.convert_summary)
+        self.merge_cards = QWidget()  # the differences of the theme projects (ADR-0028 T3)
+        self.merge_cards_layout = QVBoxLayout(self.merge_cards)
+        self.merge_cards_layout.setContentsMargins(0, 0, 0, 0)
+        self.merge_cards.setVisible(False)
+        layout.addWidget(self.merge_cards)
         self.missing_codes = self._button(
             "",
             self.go_to_letter_codes,
@@ -1256,6 +1482,81 @@ class PlanPage(QWidget):
             self.codes.setItem(n, 2, code)
             self.codes.setItem(n, 3, hint)
         self.codes.resizeColumnsToContents()
+
+    def show_merge_cards(self) -> None:
+        """The cards of a merged plan: *Kaksi muunnosta samasta kaavamääräyksestä* and *Sama
+        teema kahdessa teemaprojektissa*. Saving a choice merges the projects again."""
+        layout = self.merge_cards_layout
+        while layout.count():
+            widget = layout.takeAt(0).widget()
+            if widget is not None:
+                widget.hide()
+                widget.setParent(None)
+                widget.deleteLater()
+        self.merge_card_groups = []
+        project = self.project
+        questions = list(project.plan_source.merge_questions) if project and project.plan_source else []
+        self.merge_cards.setVisible(bool(questions))
+        if not questions:
+            return
+        open_count = sum(1 for q in questions if q.answer is None)
+        layout.addWidget(
+            _wrapped(
+                f"<b>Teemaprojektien erot ({len(questions)}"
+                + (f", valitsematta {open_count}" if open_count else "")
+                + ")</b><br><small>Teemaprojekteissa on tehty samasta asiasta eri ratkaisut. Valitse, kumpi "
+                "otetaan yhdistettyyn kaavaan. Kunnes valitset, käytetään oletusta (pääteeman projekti tai "
+                "viimeksi tallennettu). Valinta kirjataan päätöslokiin ja säilyy, kun päivität "
+                "yhdistelmän.</small>"
+            )
+        )
+        for question in questions:
+            box = QGroupBox()
+            box_layout = QVBoxLayout(box)
+            box_layout.addWidget(_wrapped(f"<b>{_e(question.question)}</b>"))
+            box_layout.addWidget(_wrapped(f"<small>{_e(question.basis)}</small>"))
+            group = QButtonGroup(box)
+            chosen = question.answer or question.recommendation
+            for option in question.options:
+                button = QRadioButton(option.description)
+                button.setProperty("option_id", option.id)
+                button.setChecked(option.id == chosen)
+                button.setToolTip(option.consequence or "")
+                group.addButton(button)
+                box_layout.addWidget(button)
+                if option.consequence:
+                    box_layout.addWidget(_wrapped(f"<small>{_e(option.consequence)}</small>"))
+            state = "valintasi" if question.answer is not None else "oletus, ei vielä valittu"
+            box_layout.addWidget(_wrapped(f"<small>Tila: {_e(state)}.</small>"))
+            save = QPushButton("Tallenna valinta")
+            save.clicked.connect(lambda _=False, q=question.id, g=group: self._save_merge_card(q, g))
+            box_layout.addWidget(save)
+            layout.addWidget(box)
+            self.merge_card_groups.append((question, group))
+
+    def _save_merge_card(self, question_id: str, group: QButtonGroup) -> None:
+        button = group.checkedButton()
+        if button is not None:
+            self.answer_merge(question_id, button.property("option_id"))
+
+    def answer_merge(self, question_id: str, option: str) -> bool:
+        """The merger's choice on a card into the decision log; the projects are merged again
+        (the other project's conversion is in its file)."""
+        project = self.project
+        source = project.plan_source if project is not None else None
+        question = next((q for q in (source.merge_questions if source else []) if q.id == question_id), None)
+        if question is None:
+            return False
+        try:
+            decision = merge.answer_decision(question, option)
+        except merge.MergeError as error:
+            self.dock.notify(str(error), warning=True)
+            return False
+        self.dock.decisions = merge.with_answer(self.dock.decisions, decision)
+        self.changed()
+        self.dock.status.setText("Valinta tallennettu: yhdistelmä päivitetään.")
+        self.update_merge()
+        return True
 
     def letter_codes_in_table(self) -> dict[str, str]:
         return {
@@ -1426,6 +1727,13 @@ class PlanPage(QWidget):
         themes_text = plan.plan_themes_text(source, project)
         if themes_text:
             text += f"<br><small><b>Teemat:</b> {_e(themes_text)}</small>"
+        merged = merge.merged_text(project)
+        if merged:
+            lines = "<br>".join(_e(line) for line in merged.splitlines())
+            text += (
+                f"<br><small><b>Yhdistetty teemaprojekteista:</b><br>{lines}<br>Projektien kaavan tiedot "
+                "voivat erota toisistaan: tämän lomakkeen tiedot ovat yhdistetyn kaavan.</small>"
+            )
         self.general_info.setText(text)
 
     def _fill_plan_types(self, form: plan.PlanForm) -> None:
@@ -1528,6 +1836,9 @@ class PlanPage(QWidget):
         self.national_note = _wrapped()
         self.national_note.setVisible(False)
         layout.addWidget(self.national_note)
+        self.extract_note = _wrapped()  # a theme project's export is a theme extract (K-19)
+        self.extract_note.setVisible(False)
+        layout.addWidget(self.extract_note)
         self.result = QTextBrowser()
         self.result.setOpenLinks(False)  # kma:geometria opens the tab 5 Geometria, files open outside
         self.result.anchorClicked.connect(self._result_link)
@@ -1547,6 +1858,13 @@ class PlanPage(QWidget):
         missing = plan.national_missing_text(project.plan_source if project else self.settings.source)
         self.national_note.setText(f"<small>⚠ {_e(missing)}</small>" if missing else "")
         self.national_note.setVisible(bool(missing))
+        extract = plan.theme_extract_text(project) if project is not None else ""
+        if not extract and project is None and self.settings.source.theme_project:
+            extract = (
+                "Teemaprojekti: viety kaava on teemaote (tarkistusta varten, ei toimitettavaksi Ryhtiin)."
+            )
+        self.extract_note.setText(f"<small>ⓘ {_e(extract)}</small>" if extract else "")
+        self.extract_note.setVisible(bool(extract))
         current = project.plan.srid if project else self._srid_setting()
         self._set_items(self.srid, choices, current if any(c == current for c, _ in choices) else default)
         if not self.folder.text():
@@ -1576,12 +1894,18 @@ class PlanPage(QWidget):
         """The task: geometries again in another coordinate system if needed, then the checks,
         the files and Syke."""
         project = self.project
-        prepared = self._prepared(srid) if srid != project.plan.srid else None
+        prepared, transform = None, False
+        if srid != project.plan.srid:
+            # A merged plan without its layers: the saved geometries are transformed (K-18).
+            transform = merge.is_merged(project) and self._layers_missing()
+            prepared = None if transform else self._prepared(srid)
         kb = self.kb
         boundaries = self.boundary_diffs
 
         def work(task):
             nonlocal boundaries
+            if transform:
+                merge.transform_project(project, srid, qlayers.transform_geojson)
             if prepared is not None:
                 data = qlayers.read(prepared, task.stopped)
                 plan.replace_geometries(project, data, srid)
@@ -2040,6 +2364,7 @@ class PlanPage(QWidget):
             self.data, self.grouping = None, None
             self._read_themes = self.data_notes = self.boundary_diffs = None
             self.gathered_main = ""
+            self._merged_base = None
             dock.decisions = list(project.decisions)
             dock.drafts = {}
             dock.restore_policies(project)
@@ -2061,7 +2386,12 @@ class PlanPage(QWidget):
         self._saved(path)
         if unsaved:
             self.changed()
-        if missing:
+        if missing and merge.is_merged(project):  # the layers are on the planners' computers
+            dock.status.setText(
+                "Yhdistetty kaava avattu. Teemojen tasoja ei ole tällä koneella, joten kaava muunnetaan "
+                "tallennetuista kohteista. " + merge.update_text(project)
+            )
+        elif missing:
             dock.notify("Tasoja ei löytynyt: " + "; ".join(missing), warning=True)
         elif added:
             dock.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
@@ -2482,6 +2812,8 @@ class PlanPage(QWidget):
         self._read_themes = self.data_notes = self.boundary_diffs = None
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.data = self.grouping = None
+        self._merged_base = None
+        self.show_merge_cards()
         self.notes_list.clear()
         self.notes_box.setVisible(False)
         self._import_notice = None
@@ -2520,7 +2852,7 @@ def _geometry_check(kb, project, should_stop=None, boundaries=None):
 def _boundary_differences(kb, data, prepared, main: str):
     """The other themes' boundaries against the main theme's (ADR-0028, K-6) in QGIS:
     (differences, the themes compared); nothing for one theme."""
-    if not data.boundaries or len(data.boundaries) < 2 or not main:
-        return [], []
+    if prepared is None or not data.boundaries or len(data.boundaries) < 2 or not main:
+        return [], []  # one theme, or a merged plan converted from its saved objects
     inner = geometry.geometry_settings(kb).inner_buffer
     return qgeometry.boundary_differences(data.boundaries, main, prepared.boundary_layers, inner)

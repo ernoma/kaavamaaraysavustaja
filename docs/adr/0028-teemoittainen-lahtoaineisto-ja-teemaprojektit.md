@@ -1,7 +1,8 @@
 # ADR-0028 Teemoittainen lähtöaineisto, kansalliset kaavoitusteemat ja teemaprojektien yhdistäminen
 
 - Tila: hyväksytty 15.12.2026 (käyttäjän päätökset P-1–P-5 ja K-1–K-20, tehtävät T-49, T-50 ja
-  T-53); osa T1 (ydin ja komentorivi) toteutettu 15.12.2026, ks. *Toteutus T1*.
+  T-53); osa T1 (ydin ja komentorivi) toteutettu 15.12.2026, osa T2 (telakka) 16.12.2026 ja
+  osa T3 (teemaprojektit ja yhdistäminen) 16.12.2026, ks. *Toteutus T1*–*Toteutus T3*.
 - Lähde: [suunnitelma_teemoittainen_lahtoaineisto.md](../suunnitelma_teemoittainen_lahtoaineisto.md)
 - Täydentää: ADR-0025 (kohta K-7: kaavoitusteemat eivät olleet ensimmäisessä versiossa).
   Muuttaa: ADR-0025:n telakan vaiheen *1 Tasot* (tasoluettelo → teemataulukko) ja ryhmien
@@ -141,3 +142,53 @@ kopiot viedään erillisinä kohteina, aluevaraukset leikkaavat toisiaan, ja Ryh
 - **Syke (testiympäristö, 16.12.2026).** Telakasta tarkistettu synteettinen kolmen teeman kaava:
   ei virheitä, Syke hyväksyi (kehitysavain luettiin käyttäjän ympäristöstä vain ajon
   prosessille).
+
+## Toteutus T3 (0.12.0, 16.12.2026)
+
+- **Malli, muotoversio 11.** `PlanSource.theme_project` (teemaprojekti, asetus `teemaprojekti`),
+  `theme_boundaries` (jokaisen teeman rajaus ja yleismääräykset sellaisenaan), `merged_from`
+  (tiedosto, SHA-256, teemat, tallennusaika, avustajan, tietopohjan ja muodon versio),
+  `merge_questions` ja `merge_inputs` (teemaprojekteista kopioidut ratkaisut ja versiot);
+  `FeatureCopy.geometry` (tyhjä, kun sama kuin kohteen), `name`, `description` ja
+  `source_unit_id`. Vanhat projektit avautuvat; muodon 10 kopioille käytetään kohteen geometriaa.
+- **`core/merge.py` (ilman QGISia).** Teemaprojektin tallennetut kohteet ja kopiot palautetaan
+  lähdekohteiksi oman ryhmänsä otsikolla, tekstillä ja kirjaintunnuksella (K-18), järjestetään
+  kuten yksi projekti lukisi ne (teemat, tasot, fid) ja muunnetaan `plan.build`illa. Siksi
+  yhdistetty kaava saa samat kohteet, kopiot, ryhmät, avaimet ja Ryhti-JSONin kuin sama kaava
+  yhdessä projektissa, eikä projektien järjestys vaikuta (K-20, 4.7). Ennen yhdistämistä
+  tarkistetaan muoto- ja tietopohjaversiot, teemat, kaavan tiedot, linjaukset ja
+  koordinaattijärjestelmät (erot näytetään, K-15 b). Kortti *Kaksi muunnosta samasta
+  kaavamääräyksestä* (`KY`) kysytään jokaisesta ryhmästä (myös aluevarauksista, K-16 b), jonka
+  rakenne (`versions.proposal_hash`) tai K16-yhdistäminen eroaa; kortti *Sama teema kahdessa
+  teemaprojektissa* (`KT`). Oletus on pääteeman projekti ja sitten viimeksi tallennettu. Valinta
+  kirjataan päätöslokiin; vain valitun projektin ratkaisut ja käyttäjän versio siirtyvät.
+  Ratkaisut ja versiot tunnistavat ryhmän otsikolla ja kirjaintunnuksella, joten ryhmien
+  uudelleennumerointi ei riko niitä; K16-ratkaisut siirretään sisältöavaimella.
+  *Päivitä yhdistelmä* (`update_merge`) lukee projektit uudelleen ja säilyttää yhdistäjän omat
+  ratkaisut, versiot, kirjaintunnukset, kaavan tiedot ja hyväksytyt geometriakorjaukset; valinta
+  säilyy, kun sen vaihtoehdot (muunnokset) ovat ennallaan, muuten kortti kysytään uudelleen.
+  `rebuild`/`stored_data` muuntaa yhdistetyn kaavan tallennetuista kohteista ilman tasoja.
+- **Teemaote (K-19).** Teemaprojektin viennin tiedostonimen loppu on `_teemaote`, ja raportti ja
+  vaihe *6 Vienti* kertovat, ettei sitä toimiteta.
+- **Raportti.** Kohta *Teemaprojektit ja yhdistäminen*: tiedostot tarkistussummineen,
+  yhdistämisen ratkaisut ja huomiot.
+- **Komentorivi.** `kma kaava yhdista <a.kma.json> <b.kma.json> … --ulos <kansio> [--asetukset
+  kaava.yaml] [--syke]`; asetukset antavat kaavan tiedot ja korttien valinnat (`ratkaisut`,
+  tyyppi `KY` tai `KT`, valinta tiedostonimellä). Komentorivi ei muunna koordinaatteja: eri
+  järjestelmissä tallennetut projektit yhdistetään QGISissa.
+- **Telakka.** Vaiheessa *1 Tasot* rasti *Teemaprojekti*, painike *Yhdistä teemaprojektit…*
+  (`plugin/merge_dialog.py`: tiedosto, teemat, ryhmiä, kohteita, tallennettu ja tarkistusten
+  tulos) ja yhdistetyssä kaavassa *Päivitä yhdistelmä*, muuttuneiden projektien rivi ja
+  teemataulukon sarake *Projekti*. Vaiheessa *3 Muunnos* erojen kortit (*Tallenna valinta*
+  yhdistää heti uudelleen), vaiheessa *4 Kaava* teemaprojektit ja vaiheessa *6 Vienti* teemaote.
+  Ilman tasoja yhdistetty kaava muunnetaan tallennetuista kohteista, ja vienti toiseen
+  koordinaattijärjestelmään muuntaa tallennetut geometriat QGISissa
+  (`linking.layers.transform_geojson`).
+- **Hyväksyntä.** Yksikkötestit `tests/unit/test_merge.py` (synteettiset teemaprojektit
+  `tests/data/teemat/projektit/`). Savutesti `tests/qgis/qgis_merge_smoke.py`: kaksi
+  teemaprojektia telakassa, teemaotteen vienti, yhdistäminen, kortin valinta, päivitys,
+  tallennus ja avaus ilman tasoja; yhdistetyn kaavan Ryhti-JSON on merkki merkiltä sama kuin
+  kolmen teeman kaava yhdessä projektissa. Vanhat savutestit (teemat, kaava, geometria) toimivat.
+- **Syke (testiympäristö, 16.12.2026).** Kaksi synteettistä teemaprojektia yhdistettynä:
+  `kma kaava yhdista … --syke` HTTP 200, ei havaintoja; telakasta (savutesti `KMA_SYKE=1`)
+  ei virheitä, Syke hyväksyi. Kehitysavain luettiin käyttäjän ympäristöstä vain ajon prosessille.

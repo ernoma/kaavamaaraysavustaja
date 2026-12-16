@@ -381,6 +381,96 @@ Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Tuo asetukset
 `teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
 tekstillä ja Liikennejärjestelmän rajaus, joka on 5 cm sivussa.
 
+### Teemaprojektit ja niiden yhdistäminen (Kaava aineistosta, versio 0.12.0)
+
+Kun kaavan teemat tekevät eri kaavasuunnittelijat, kukin tekee **teemaprojektin** omista
+teemoistaan ja tasoistaan omalla koneellaan. Yhdistäjä (yleensä paikkatietoasiantuntija tai
+vastaava kaavasuunnittelija) yhdistää projektit yhdeksi kaavaksi. Yhteisiä asetuksia ei tarvita,
+eikä yhdistäjä tarvitse teemojen tasoja: yhdistäminen käyttää projekteihin tallennettuja
+kohteita.
+
+**Kaavasuunnittelija: teemaprojektin teko**
+
+1. Tee teemasi tavalliseen tapaan vaiheessa *1 Tasot* (*+ Uusi teema…*) ja rastita
+   **Teemaprojekti (osa yhdistettävää kaavaa)**. Jos aluevaraukset ovat toisen teeman tasolla
+   (esim. Kaupunkirakenteen), ota se taso mukaan tavallisesti.
+2. Kokoa, muunna ja ratkaise kysymykset kuten yhden kaavan kanssa.
+3. Halutessasi tarkista ja vie: vienti on **teemaote**. Tiedostonimen loppu on `_teemaote`
+   (esim. `a_teemaote.ryhti.json`), ja raportti ja vaihe *6 Vienti* kertovat sen. Teemaotteen
+   voi tarkistaa säännöillä ja Sykellä, mutta sitä ei toimiteta Ryhtiin.
+4. Tallenna projekti (**Tallenna**, `*.kma.json`) ja anna tiedosto yhdistäjälle. Kun muutat
+   projektia myöhemmin, tallenna se samaan tiedostoon.
+
+**Yhdistäjä: Yhdistä teemaprojektit…**
+
+1. Paina vaiheessa *1 Tasot* **Yhdistä teemaprojektit…** ja lisää tiedostot (*Lisää
+   teemaprojekteja…*). Luettelossa on jokaisesta projektista tiedosto, teemat, ryhmien ja
+   kohteiden määrä ja tallennusaika, ja sen alla tarkistusten tulos: esim. eri kaavanumero
+   (*Kaavan tiedot eroavat: kaavanumero TEEMAT-1 (projekti_a.kma.json), 999
+   (projekti_b.kma.json)*), sama teema kahdessa projektissa tai vanhemmalla versiolla tallennettu
+   projekti. Erot eivät estä yhdistämistä. Vain eri koordinaattijärjestelmä komentorivillä estää
+   (QGIS muuntaa koordinaatit).
+2. Paina **Yhdistä**. Taulukossa ovat kaikkien projektien teemat ja sarake **Projekti**, josta
+   näet, mistä teemaprojektista teema tuli.
+3. Vaiheessa *3 Muunnos* on kohta **Teemaprojektien erot**, jos projekteissa on tehty samasta
+   asiasta eri ratkaisut:
+   - **Kaksi muunnosta samasta kaavamääräyksestä**: sama ryhmä (kohdetyyppi, otsikko, teksti ja
+     kirjaintunnus) on muunnettu projekteissa eri tavoin, esim. toisessa on käyttäjän versio.
+     Kortti näyttää kummankin muunnoksen (kirjaintunnus, kaavamääräykset, lisätiedot). Myös
+     aluevarausten ryhmät kysytään.
+   - **Sama teema kahdessa teemaprojektissa**: valitse, kumman projektin teema otetaan.
+
+   Kunnes valitset, käytetään oletusta: pääteeman projekti tai viimeksi tallennettu. Valitse
+   vaihtoehto ja paina **Tallenna valinta**: valinta kirjataan päätöslokiin, ja kaava yhdistetään
+   heti uudelleen.
+4. Anna yhdistetyn kaavan tiedot vaiheessa *4 Kaava* (nimi, numero, kaavalaji …). Oletuksena
+   ne tulevat pääteeman projektista. Vaihe kertoo myös teemaprojektit ja niiden tallennusajat.
+5. Tarkista ja vie vaiheessa *6 Vienti* kuten yhden kaavan kanssa, ja tallenna yhdistetty kaava
+   omaksi projektikseen.
+
+**Päivitä yhdistelmä.** Kun kaavasuunnittelija tallentaa teemaprojektinsa uudelleen, vaihe
+*1 Tasot* kertoo muuttuneet projektit. **Päivitä yhdistelmä** yhdistää ne uudelleen ja säilyttää
+valintasi (kortit, kaavan tiedot, kirjaintunnukset ja omat muutoksesi). Jos ryhmän muunnos on
+muuttunut niin, että aiempi valinta ei enää koske sitä, kortti kysytään uudelleen ja raportti
+kertoo sen.
+
+**Ilman tasoja.** Yhdistetyn kaavan voi avata koneella, jolla teemojen tasoja ei ole. Avustaja
+kertoo, että kaava muunnetaan tallennetuista kohteista; *Muunna ja tarkista*, ratkaisut ja vienti
+toiseen koordinaattijärjestelmään toimivat silti. Jos tasot ovat saatavilla, *Kokoa
+kaavamääräykset* lukee ne.
+
+**Avaimet.** Yhdistetty kaava saa samat kaavan, kohteiden ja ryhmien avaimet kuin sama kaava
+yhdessä projektissa: avaimet lasketaan yhdistetyn kaavan nimiavaruudessa, ja ryhmän avain
+muodostetaan sen sisällöstä (kohdetyyppi, otsikko, teksti ja kirjaintunnus, K-20). Huomaa, että
+versiosta 0.11.0 alkaen ryhmien avaimet muodostetaan sisällöstä: aiemmin Arhoon viedyn kaavan
+ryhmät tulevat uudelleentuonnissa uusina ryhminä.
+
+Raportissa on kohta *Teemaprojektit ja yhdistäminen*: tiedostot tarkistussummineen ja
+teemoineen, yhdistämisen ratkaisut ja huomiot.
+
+Kokeile synteettisellä aineistolla: tee kaksi teemaprojektia asetuksista
+`tests/data/teemat/projektit/projekti_a_asetukset.yaml` (Kaupunkirakenne ja Viherverkko) ja
+`projekti_b_asetukset.yaml` (Liikennejärjestelmä, kaavanumero 999) ja yhdistä ne. Yhdistetty kaava
+on sama kuin kolmen teeman kaava yhdessä projektissa. `projekti_c_asetukset.yaml` (Viherverkko ja
+Liikennejärjestelmä) näyttää kortin *Sama teema kahdessa teemaprojektissa*. Komentorivillä
+teemaprojekti viedään teemaotteena, ja sen projektitiedosto yhdistetään:
+
+```powershell
+.\.venv\Scripts\kma kaava tests\data\teemat\projektit\projekti_a_asetukset.yaml --ulos work\teemaprojektit --tiedostonimi projekti_a
+```
+
+```powershell
+.\.venv\Scripts\kma kaava tests\data\teemat\projektit\projekti_b_asetukset.yaml --ulos work\teemaprojektit --tiedostonimi projekti_b
+```
+
+```powershell
+.\.venv\Scripts\kma kaava yhdista work\teemaprojektit\projekti_a_teemaote.kma.json work\teemaprojektit\projekti_b_teemaote.kma.json --ulos work\yhdistetty --asetukset tests\data\teemat\teemat_asetukset.yaml --syke
+```
+
+Asetustiedostossa yhdistäjä antaa kaavan tiedot (`kaava`) ja korttien valinnat (`ratkaisut`,
+esim. `{tyyppi: KY, otsikko: KESKUSTATOIMINTOJEN ALUE, valinta: projekti_b.kma.json}` tai
+`{tyyppi: KT, otsikko: Viherverkko, valinta: projekti_a.kma.json}`).
+
 ### Kirjaintunnukset kaavan näkymässä (Kaava aineistosta)
 
 Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
