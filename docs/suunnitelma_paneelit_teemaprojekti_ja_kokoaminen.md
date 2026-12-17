@@ -1,8 +1,10 @@
 # Suunnitelma: omat paneelit teemaprojektille ja kaavan kokoamiselle
 
-- Tila: **luonnos 17.12.2026**. Odottaa käyttäjän päätöksiä K-1–K-11 (luku 11, tehtävä T-55).
-  Hyväksytty suunnitelma kirjataan ADR-0029:ksi. Se muuttaa ADR-0028:n kohtia 6 ja 7
-  (teemataulukko ja teemaprojektit näkymässä *Kaava aineistosta*) ja ADR-0025:n telakkaa.
+- Tila: **hyväksytty 17.12.2026**: käyttäjä hyväksyi suositukset K-1–K-11 (luku 11, tehtävä
+  T-55). Päätös on kirjattu ADR:ksi
+  [ADR-0029](adr/0029-roolien-paneelit-teemaprojekti-ja-kaavan-kokoaminen.md), joka muuttaa
+  ADR-0028:n kohtia 6 ja 7 (teemataulukko ja teemaprojektit näkymässä *Kaava aineistosta*),
+  ADR-0028:n päätöstä K-18 (*Kokoa uudelleen*) ja ADR-0025:n telakkaa. Toteutus alkaa osasta R1.
 - Tavoite: kaavasuunnittelijalla ja paikkatietoasiantuntijalla on lisäosassa kummallakin oma
   QGIS-paneeli, jossa on vain hänen työnsä vaiheet:
   - **Teemaprojekti** (kaavasuunnittelija). Hän muuntaa omien teemojensa paikkatietoaineistosta
@@ -393,6 +395,9 @@ Ydin pysyy ilman QGISia (sääntö 1). Uusia riippuvuuksia ei tule.
 | Avoin kokeilu T-54 tehdään käyttöliittymällä, joka muuttuu | K-10 |
 
 ## 11 Kysymykset käyttäjälle (T-55)
+
+**Päätetty 17.12.2026: kaikki suositukset hyväksyttiin** (K-1 a, K-2 a, K-3 a, K-4 b, K-5 a,
+K-6 a, K-7 a, K-8 a, K-9 a, K-10 a ja K-11 a). Kokeilu T-54 korvautuu kokeilulla T-56.
 
 | # | Kysymys | Vaihtoehdot | Suositus |
 |---|---|---|---|

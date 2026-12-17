@@ -7,6 +7,9 @@
 - Täydentää: ADR-0025 (kohta K-7: kaavoitusteemat eivät olleet ensimmäisessä versiossa).
   Muuttaa: ADR-0025:n telakan vaiheen *1 Tasot* (tasoluettelo → teemataulukko) ja ryhmien
   avainten muodostuksen.
+- Muutettu: ADR-0029 (17.12.2026) siirtää teemaprojektin ja yhdistämisen telakan näkymästä
+  *Kaava aineistosta* omiin paneeleihinsa (kohdat 6 ja 7) ja poistaa *Kokoa uudelleen*
+  -toiminnon yhdistetystä kaavasta (K-18).
 
 ## Tausta
 
