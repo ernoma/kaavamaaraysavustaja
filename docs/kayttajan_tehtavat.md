@@ -94,7 +94,7 @@ epäselvää.
 | T-51 | **Kokeile monen teeman synteettistä testikaavaa QGISissa** (osa T2, kehityskone): luo teemat, tarkista tunnistetut kohdetyypit ja pääteema, valitse kansalliset kaavoitusteemat, kokoa, tarkista kopiot kartalla ja vie. Kirjaa, oliko teemataulukko selvä ja tunnistuivatko tasot oikein. | osa T2 | **voi alkaa** (0.11.1, 16.12.2026). Ohje: avaa QGIS ja lisää tiedostojen `tests/data/teemat/kaupunkirakenne.gpkg`, `viherverkko.gpkg` ja `liikennejarjestelma.gpkg` kaikki tasot; telakka → *Kaava aineistosta* → *1 Tasot* → *+ Uusi teema…* kolmesti (nimet Kaupunkirakenne, Viherverkko, Liikennejärjestelmä; rastita kunkin tiedoston tasot); *Kansalliset* (Kaupunkirakenne 01 ja 02, Viherverkko 17 ja 18, Liikennejärjestelmä 12) tai *Tuo asetukset…* tiedostosta `teemat_asetukset.yaml`; *Kokoa kaavamääräykset* (odotus: 38 kaavakohdetta 45 lähdekohteesta, ★ Kaupunkirakenne, yleismääräysrivi jokaiselle teemalle); valitse ryhmä KESKUSPUISTOVERKOSTO, niin kohteet ja kopiot valitaan kartalla; *Muunna ja tarkista*, ratkaise kysymykset ja vie (*6 Vienti*, valinnaisesti Syke). Kokeile myös rikottua aineistoa `tests/data/teemat/rikottu/` (*Tuo asetukset…* tiedostosta `teemat_rikottu_asetukset.yaml`, Aineiston huomiot). Käyttöohje: *Aineiston teemat* | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 5 ja 10; [kayttoohje.md](kayttoohje.md) *Aineiston teemat* |
 | T-52 | **Muunna Tampereen vaiheyleiskaavan luonnosaineisto toisella koneella** (osa T2): asenna lisäosan zip-paketti (`tools\package_plugin.py`) koneelle, jossa todellinen aineisto on, vie kaava ja tarkista se Sykellä. Kirjaa ilman aineistoa: tason nimet, joiden kohdetyyppiä ei tunnistettu, rajaustason ja kenttien nimet, kopioiden ja aineiston huomiot sekä Syken tulos. | T-51:n jälkeen | **voi alkaa** (0.11.1, 16.12.2026): zip `work\kaavamaaraysavustaja-0.11.1.zip` (tietopohja mukana). Asenna QGISissa *Lisäosat → Hallitse ja asenna → Asenna zip-tiedostosta*, lisää teemakarttojen tasot, tee teemat kuten T-51:ssä (rooli tunnistetaan tason nimestä, muuten valitse), valitse kentät rivillä *Kentät (kaikki tasot)* ja rajaussolun *Kentät…*, kokoa, muunna, vie ja tarkista Sykellä (API-avain *API-avaimet…*) | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 9 ja 10 |
 | T-53 | **Päätä hajautetun työn kysymykset K-14–K-20** (suositukset suunnitelman luvussa 12.2): mitä yhdistetään, yhteiset asetukset, sama kaavamääräys eri tavoin muunnettuna, muiden teemojen aluevaraukset teemaprojektissa, lähdetasot yhdistäessä, teemaprojektin tarkistus ja ryhmien avaimet. | ennen osaa T1 (K-20) ja T3 | tehty 15.12.2026: K-14, K-17 (muun teeman aluevaraustaso mukana tavallisesti), K-18, K-19 ja K-20 suosituksen mukaan, K-15 b (ei yhteisiä asetuksia), K-16 b (eroista kysytään aina); ADR-0028 | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 12.2 |
-| T-54 | **Kokeile teemaprojektien yhdistämistä** (osa T3): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee roolit vaihdellen kaksi teemaprojektia (kaavasuunnittelijana) ja yhdistä ne (paikkatietoasiantuntijana). Kirjaa, olivatko teemaprojektin tekeminen, erojen kortit ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke yhdistetyn kaavan. | osa T3 | **voi alkaa** (0.12.0, 16.12.2026): zip `work\kaavamaaraysavustaja-0.12.0.zip` (tietopohja mukana). **1) Kehityskoneella synteettisellä aineistolla:** lisää QGISiin `tests\data\teemat\`-kansion kolmen GeoPackagen tasot. *Kaavasuunnittelijana:* tee teemat Kaupunkirakenne ja Viherverkko (*+ Uusi teema…*), *Tuo asetukset…* `tests\data\teemat\projektit\projekti_a_asetukset.yaml` (tasot, kaava, ratkaisut, kirjaintunnukset), rastita *Teemaprojekti*, kokoa, muunna, vie (tiedostonimen loppu `_teemaote`) ja tallenna `projekti_a.kma.json`. Tyhjennä näkymä (*Resetoi lomake*), tee samoin teema Liikennejärjestelmä asetuksista `projekti_b_asetukset.yaml`, muuta Muokkaa-välilehdellä jonkin aluevarausryhmän (esim. KESKUSTATOIMINTOJEN ALUE) kirjaintunnus ja tallenna `projekti_b.kma.json`. *Paikkatietoasiantuntijana:* tyhjennä näkymä, *Yhdistä teemaprojektit…*, lisää molemmat, katso luettelo ja erot (kaavanumero 999), *Yhdistä*; tarkista sarake *Projekti*, vaiheen *3 Muunnos* kortti *Kaksi muunnosta samasta kaavamääräyksestä* (valitse ja *Tallenna valinta*), vaihe *4 Kaava*, vie ja tarkista Sykellä ja tallenna yhdistetty kaava. *Kaavasuunnittelijana* avaa B, muuta jotain ja tallenna; *paikkatietoasiantuntijana* avaa yhdistetty kaava, *Päivitä yhdistelmä* ja tarkista, että valintasi säilyi. **2) Toisella koneella todellisella aineistolla:** asenna zip (*Lisäosat → Hallitse ja asenna → Asenna zip-tiedostosta*), tee samoin roolit vaihdellen kaksi teemaprojektia todellisista teemakartoista ja yhdistä ne; kokeile myös yhdistetyn kaavan avaamista koneella, jolla tasoja ei ole. Kirjaa ilman aineistoa: olivatko teemaprojektin teko, luettelon erot, kortit ja *Päivitä yhdistelmä* selviä, montako korttia tuli, ja Syken tulos | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 10 |
+| T-54 | **Kokeile teemaprojektien yhdistämistä** (osa T3): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee roolit vaihdellen kaksi teemaprojektia (kaavasuunnittelijana) ja yhdistä ne (paikkatietoasiantuntijana). Kirjaa, olivatko teemaprojektin tekeminen, erojen kortit ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke yhdistetyn kaavan. | osa T3 | **voi alkaa** (0.12.0, 16.12.2026): zip `work\kaavamaaraysavustaja-0.12.0.zip` (tietopohja mukana); ohje alla kohdassa *T-54: teemaprojektien yhdistäminen* | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 10 |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -248,6 +248,54 @@ synteettinen (kolme kappaletta: hulevedet, viheryhteydet, melu).
    miksi. Tallenna asetukset ja tuo ne uudelleen: valinta säilyy.
 8. Kirjaa havainnot: olivatko kenttien nimet ja rivin merkintä selviä, ja tarvitaanko
    yleismääräyksille muuta lähdettä kuin aluerajaustaso.
+
+### T-54: teemaprojektien yhdistäminen (osa T3)
+
+Arhoa ei tarvita. Syke-tarkistus tarvitsee avaimen. Teet vuorotellen kaksi roolia:
+kaavasuunnittelija tekee teemaprojektin, ja yhdistäjä yhdistää projektit. Kaikki tapahtuu
+näkymässä *Kaava aineistosta*.
+
+**A. Synteettinen aineisto kehityskoneella**
+
+1. Asenna `work\kaavamaaraysavustaja-0.12.0.zip` ja käynnistä QGIS uudelleen. Aloita tyhjästä
+   QGIS-projektista.
+2. *Kaavasuunnittelija 1:* Paina *Tuo asetukset…*, valitse
+   `tests\data\teemat\projektit\projekti_a_asetukset.yaml` ja pidä kaikki rastit. Taulukkoon
+   tulevat teemat Kaupunkirakenne ja Viherverkko, ja niiden tasot lisätään kartalle. Rastita
+   **Teemaprojekti**. Paina *Kokoa kaavamääräykset* ja *Muunna ja tarkista*. Vie kaava
+   vaiheessa *6 Vienti*: tiedostonimen loppu on `_teemaote`. Tallenna projekti nimellä
+   `projekti_a.kma.json` (*Tallenna*).
+3. *Kaavasuunnittelija 2:* Tyhjennä näkymä (*Resetoi lomake*) ja tuo samoin
+   `projekti_b_asetukset.yaml` (teema Liikennejärjestelmä, kaavanumero 999). Rastita
+   **Teemaprojekti**, kokoa ja muunna. Tee yksi oma muutos, jotta yhdistäjä näkee eron: valitse
+   välilehdellä *2 Ehdotus* ryhmä *KESKUSTATOIMINTOJEN ALUE*, vaihda kirjaintunnus C → LX ja
+   tallenna. Tallenna projekti nimellä `projekti_b.kma.json`.
+4. *Yhdistäjä:* Tyhjennä näkymä. Paina *Yhdistä teemaprojektit…*, lisää molemmat tiedostot ja
+   lue luettelo: siinä pitäisi näkyä ero kaavanumerossa. Paina *Yhdistä*.
+   - *1 Tasot*: kolme teemaa ja sarake *Projekti*.
+   - *3 Muunnos*: kortti *Kaksi muunnosta samasta kaavamääräyksestä – KESKUSTATOIMINTOJEN ALUE*.
+     Valitse projekti B ja paina *Tallenna valinta*.
+   - *4 Kaava*: tarkista kaavan tiedot. Vie kaava *6 Vienti* -vaiheessa Syken tarkistuksella ja
+     tallenna yhdistetty kaava omaksi projektikseen.
+5. *Kaavasuunnittelija 2:* Avaa `projekti_b.kma.json`, tee jokin pieni muutos (esim. kaavan
+   kuvaus vaiheessa *4 Kaava*) ja tallenna.
+6. *Yhdistäjä:* Avaa yhdistetty kaava. Vaiheessa *1 Tasot* lukee, että B on muuttunut. Paina
+   *Päivitä yhdistelmä* ja tarkista, että kortin valintasi (B, LX) säilyi.
+
+Teemat voi tehdä myös käsin, kuten todellisella aineistolla: *+ Uusi teema…*, anna teeman nimi
+ja rastita **vain sen teeman tasot** (rooli tunnistetaan tason nimestä; tarkista se). Tee näin
+jokainen omista teemoistasi. Jos aluevaraukset ovat toisen teeman tasolla, rastita myös se taso
+omaan teemaansa (ks. ohjeen luku *Teemaprojektit ja niiden yhdistäminen*).
+
+**B. Todellinen aineisto toisella koneella**
+
+Toista vaiheet 2–6 teemakarttojen tasoilla, ja tee teemat käsin. Jaa teemat kahteen
+teemaprojektiin, esim. Kaupunkirakenne ja Viherverkko yhteen ja Liikennejärjestelmä toiseen.
+Kokeile lopuksi avata yhdistetty kaava koneella tai QGIS-projektissa, jossa teemojen tasoja ei
+ole: kaava muunnetaan tallennetuista kohteista.
+
+**Kirjaa** (ilman aineistoa): oliko jokin vaihe epäselvä, montako korttia tuli ja olivatko ne
+ymmärrettäviä, toimiko *Päivitä yhdistelmä*, ja mikä oli Syken tulos.
 
 ## Vaihe 5 (kaavasuunnittelijoiden ja kaavoittajien kanssa)
 
