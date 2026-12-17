@@ -5,10 +5,13 @@ common fields, the national planning themes and the main theme; one-map data is 
 2 Määräykset (the groups with their feature counts and themes, the copies, the general
 regulations by theme, near-same texts K16, the data notes, selecting a group's features and
 their copies on the map), 3 Muunnos (rule results by severity, letter codes; the questions and the editing are on
-the dock's tab *2 Ehdotus*), 4 Kaava (plan information), 5 Geometria (the geometry checks
-R-32–R-35 and Syke's geometry findings, the temporary map layers and the fixes for the export,
-ADR-0025 part 4C) and 6 Vienti (coordinate system, outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers are read
-in ``linking/layers.py``; the work runs in ``QgsTask``s through the dock (``start_task``).
+the question and edit part, ``plugin/review_panel.py``, now the dock's tab *2 Ehdotus*), 4 Kaava
+(plan information), 5 Geometria (the geometry checks R-32–R-35 and Syke's geometry findings, the
+temporary map layers and the fixes for the export, ADR-0025 part 4C) and 6 Vienti (coordinate
+system, outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers
+are read in ``linking/layers.py``. The view uses its panel's session (``plugin/session.py``,
+ADR-0029 part R1), not the dock: the project, decisions, drafts, policy choices, notices and the
+work in ``QgsTask``s (``start_task``).
 """
 
 from __future__ import annotations
@@ -132,7 +135,7 @@ class CloseGuard(QObject):
         if (
             obj is self.window
             and event.type() == QEvent.Type.Close
-            and not self.page.dock.ask_save_on_close()
+            and not self.page.session.ask_save_on_close()
         ):
             event.ignore()
             return True
@@ -217,10 +220,10 @@ def _scroll(widget: QWidget) -> QScrollArea:
 
 
 class PlanPage(QWidget):
-    def __init__(self, dock):
+    def __init__(self, session):
         super().__init__()
-        self.dock = dock
-        self.kb = dock.kb
+        self.session = session  # the panel's session (plugin/session.py, ADR-0029 R1)
+        self.kb = session.kb
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.data: plan.SourceData | None = None  # the features as last read
         self.grouping: plan.Grouping | None = None
@@ -337,7 +340,7 @@ class PlanPage(QWidget):
 
     @property
     def project(self) -> ConversionProject | None:
-        project = self.dock.project
+        project = self.session.project
         return project if project is not None and project.plan is not None else None
 
     # ==================================================================================
@@ -479,7 +482,7 @@ class PlanPage(QWidget):
         self.show_themes()
         self.changed()
         if notes:
-            self.dock.status.setText(" ".join(notes))
+            self.session.status.setText(" ".join(notes))
 
     def new_theme(self, name: str, layers: list, roles: dict[str, str] | None = None) -> list[str]:
         """A theme of QGIS layers (the dialog's choice; the smoke test calls it directly). The
@@ -518,7 +521,7 @@ class PlanPage(QWidget):
         self.infos = self.layer_infos()
         choices = plan.layer_choices(self.kb, self.infos, self.themes, editing)
         if not choices:
-            self.dock.notify(
+            self.session.notify(
                 "Projektissa ei ole vektoritasoja: lisää ensin aineiston tasot QGISiin.", warning=True
             )
             return
@@ -549,7 +552,7 @@ class PlanPage(QWidget):
         try:
             self.rename_theme(name, new)
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
 
     def remove_theme(self, name: str) -> None:
         self.main_choice = plan.remove_theme(self.themes, name, self.main_choice)
@@ -574,7 +577,7 @@ class PlanPage(QWidget):
         try:
             self.set_cell(name, role, self._qgis_layers.get(layer_id) if layer_id else None)
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
 
     def _sources_of_cell(self, name: str, role: str) -> list:
         theme = next(t for t in self.themes if t.name == name)
@@ -846,7 +849,7 @@ class PlanPage(QWidget):
         try:
             items = merge.load_theme_projects(paths)
         except merge.MergeError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return False
         kb = self.kb
 
@@ -854,7 +857,7 @@ class PlanPage(QWidget):
             result = merge.merge_projects(kb, items, transform=qlayers.transform_geojson)
             return result, _geometry_check(kb, result.project, task.stopped)
 
-        self.dock.start_task(
+        self.session.start_task(
             "Kaavamääräysavustaja: teemaprojektien yhdistäminen", work, lambda t: self._merged(t, False)
         )
         return True
@@ -863,13 +866,13 @@ class PlanPage(QWidget):
         """*Päivitä yhdistelmä*: the theme projects merged again with the merger's choices."""
         project = self.project
         if not merge.is_merged(project):
-            self.dock.notify("Kaavaa ei ole yhdistetty teemaprojekteista.", warning=True)
+            self.session.notify("Kaavaa ei ole yhdistetty teemaprojekteista.", warning=True)
             return
         state = self.current_state()
         decisions, versions = merge.merger_own(state)
         kb, values, main = self.kb, dict(self.settings.plan), self.main_choice
-        overrides = self.dock._overrides()
-        self.dock.previous = project
+        overrides = self.session.overrides()
+        self.session.previous = project
 
         def work(task):
             result = merge.update_merge(
@@ -884,14 +887,14 @@ class PlanPage(QWidget):
             )
             return result, _geometry_check(kb, result.project, task.stopped)
 
-        self.dock.start_task(
+        self.session.start_task(
             "Kaavamääräysavustaja: yhdistelmän päivitys", work, lambda t: self._merged(t, True)
         )
 
     def _merged(self, task, update: bool) -> None:
         if task.error is not None:
             what = "Yhdistelmän päivitys" if update else "Teemaprojektien yhdistäminen"
-            self.dock.notify(f"{what} epäonnistui: {task.error}", warning=True, details=task.error_text)
+            self.session.notify(f"{what} epäonnistui: {task.error}", warning=True, details=task.error_text)
             return
         result, (check, geometry_error) = task.result
         self.show_merged(result, update=update, check=check)
@@ -902,7 +905,7 @@ class PlanPage(QWidget):
         """A merged plan in the view: the themes of all projects, the groups, the cards."""
         project = result.project
         settings = plan.settings_from_project(project)
-        dock = self.dock
+        session = self.session
         with self.tracker.quiet():
             self.settings = settings
             missing, added = self._show_sources(settings.source)
@@ -913,14 +916,14 @@ class PlanPage(QWidget):
             self.gathered_main = ""
             self.grouping = result.result.grouping
             self.geometry_check = check
-            dock.decisions = list(project.decisions)
-            dock.drafts = {}
-            dock.restore_policies(project)
+            session.decisions = list(project.decisions)
+            session.drafts = {}
+            session.restore_policies(project)
             if not update:
-                dock.previous = None
-            dock.set_project(project)
+                session.previous = None
+            session.set_project(project)
             self.after_project()
-            dock.tabs.setCurrentWidget(self)
+            session.show_page(self)
             self.steps.setCurrentIndex(2)
         if not update:
             self._saved(None)  # a new plan: Tallenna asks for its name
@@ -942,7 +945,7 @@ class PlanPage(QWidget):
             )
         elif added:
             parts.append(f"kartalle lisättiin tasot: {', '.join(added)}")
-        dock.status.setText(f"{parts[0]}: {'; '.join(parts[1:])}.")
+        session.status.setText(f"{parts[0]}: {'; '.join(parts[1:])}.")
 
     def _merged_project(self) -> ConversionProject | None:
         """The merged plan whose saved objects stand in for missing layers (K-18)."""
@@ -1169,7 +1172,7 @@ class PlanPage(QWidget):
         self.notes_box.setVisible(bool(self.note_rows))
 
     def _canvas(self):
-        iface = self.dock.iface
+        iface = self.session.iface
         return iface.mapCanvas() if iface is not None and hasattr(iface, "mapCanvas") else None
 
     def select_note(self, index: int) -> int:
@@ -1185,7 +1188,7 @@ class PlanPage(QWidget):
         if not items:
             return
         count = self.select_note(items[0].data(Qt.ItemDataRole.UserRole))
-        self.dock.status.setText(f"Kartalla valittu {count} kohdetta (aineiston huomio).")
+        self.session.status.setText(f"Kartalla valittu {count} kohdetta (aineiston huomio).")
 
     def show_merges(self, units, features) -> None:
         while self.merge_box.count():
@@ -1195,7 +1198,7 @@ class PlanPage(QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         self.merge_groups = []
-        views = plan.merge_views(units, features, self.dock.decisions)
+        views = plan.merge_views(units, features, self.session.decisions)
         if not views:
             self.merge_box.addWidget(_wrapped("<small>Lähes samoja määräyksiä ei löytynyt.</small>"))
             return
@@ -1239,10 +1242,12 @@ class PlanPage(QWidget):
         if button is None:
             return
         decision = plan.merge_decision(view, button.property("option_id"))
-        self.dock.decisions = plan.add_merge_decision(self.dock.decisions, decision)
+        self.session.decisions = plan.add_merge_decision(self.session.decisions, decision)
         self.changed()
-        self.dock._update_counts("Muunna, jotta valinta vaikuttaa ryhmiin.")
-        self.dock.status.setText("Valinta tallennettu. Paina Muunna ja tarkista, jotta se vaikuttaa ryhmiin.")
+        self.session.refresh_counts("Muunna, jotta valinta vaikuttaa ryhmiin.")
+        self.session.status.setText(
+            "Valinta tallennettu. Paina Muunna ja tarkista, jotta se vaikuttaa ryhmiin."
+        )
         units = self.project.units if self.project else self.grouping.units
         features = self.project.features if self.project else self.grouping.features
         self.show_merges(units, features)
@@ -1262,15 +1267,12 @@ class PlanPage(QWidget):
             if not any(names):
                 names = [t.name for t in self.themes if t.boundary is not None][:1]
             qlayers.select_features(self.boundary_layers(names), self.layer_map(), canvas)
-            self.dock.status.setText(f"Yleismääräykset koskevat koko kaava-aluetta (ryhmä {unit_id}).")
+            self.session.status.setText(f"Yleismääräykset koskevat koko kaava-aluetta (ryhmä {unit_id}).")
         else:  # the features of the group and their copies on the other themes' layers
             count = qlayers.select_features(plan.features_of(features, unit_id), self.layer_map(), canvas)
-            self.dock.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
+            self.session.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
         if self.project is not None:  # the same group on the tab 2 Ehdotus
-            for n in range(self.dock.units.count()):
-                if self.dock.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id:
-                    self.dock.units.setCurrentRow(n)
-                    break
+            self.session.select_unit(unit_id)
 
     # -- reading and converting (QgsTask) --------------------------------------------------
 
@@ -1278,7 +1280,7 @@ class PlanPage(QWidget):
         try:
             prepared, stored = self._prepared_or_stored()
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return
         kb, settings = self.kb, copy.deepcopy(self.settings)
         read_themes = copy.deepcopy(self.themes)
@@ -1290,24 +1292,24 @@ class PlanPage(QWidget):
             notes = plan.with_boundary_differences(found.data_notes, differences, compared, found.main)
             return data, found, (differences, found.main), notes, read_themes
 
-        self.dock.start_task("Kaavamääräysavustaja: kohteiden luku", work, self._gathered)
+        self.session.start_task("Kaavamääräysavustaja: kohteiden luku", work, self._gathered)
 
     def _gathered(self, task) -> None:
         if task.error is not None:
-            self.dock.notify(
+            self.session.notify(
                 f"Kohteiden luku epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
         self.data, found, self.boundary_diffs, self.data_notes, self._read_themes = task.result
         self.grouping, self.gathered_main = found.grouping, found.main
         if self.project is not None:  # a new reading: the earlier conversion no longer shows it
-            self.dock.project = None
-            self.dock._fill_units()
+            self.session.project = None
+            self.session.refresh_units()
         self.fill_form()
         self.show_groups()
         self.show_themes()
         notes = list(self.data.warnings) + list(found.notes) + list(self.grouping.problems)
-        self.dock.status.setText(
+        self.session.status.setText(
             f"Luettu {len(self.data.features)} lähdekohdetta, kaavakohteita {len(self.grouping.features)}."
             + (f" Huomautuksia {len(notes)}: {notes[0]}" if notes else "")
         )
@@ -1319,13 +1321,13 @@ class PlanPage(QWidget):
             prepared, stored = self._prepared_or_stored()
             self.store_form()
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return
-        if self.dock.project is not None:
-            self.dock.previous = self.dock.project
+        if self.session.project is not None:
+            self.session.previous = self.session.project
         kb, settings = self.kb, self.settings
-        settings.overrides = self.dock._overrides()
-        decisions, versions = list(self.dock.decisions), list(self.dock.versions())
+        settings.overrides = self.session.overrides()
+        decisions, versions = list(self.session.decisions), list(self.session.versions())
         read_themes = copy.deepcopy(self.themes)
 
         def work(task):
@@ -1339,12 +1341,12 @@ class PlanPage(QWidget):
             check = _geometry_check(kb, result.project, task.stopped, (differences, main))
             return data, result, check, (differences, main), notes, read_themes
 
-        self.dock.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
+        self.session.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
 
     def _converted(self, task) -> None:
         notice, self._import_notice = self._import_notice, None
         if task.error is not None:
-            self.dock.notify(
+            self.session.notify(
                 f"Kaavan muunnos epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
@@ -1353,16 +1355,16 @@ class PlanPage(QWidget):
         )
         self.data_notes, self._read_themes = notes, read
         self.grouping = result.grouping
-        self.dock.drafts = {}
-        self.dock.set_project(result.project)
+        self.session.drafts = {}
+        self.session.set_project(result.project)
         self.after_project()
         if geometry_error:
             self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
         self.changed()  # a new conversion result is not saved yet
-        self.dock.tabs.setCurrentWidget(self)
+        self.session.show_page(self)
         self.steps.setCurrentIndex(2)
         if notice is not None:  # the conversion after Tuo asetukset…
-            self.dock.status.setText(plan.import_status(notice, self.project))
+            self.session.status.setText(plan.import_status(notice, self.project))
 
     def after_project(self) -> None:
         """The views of a converted (or opened) plan."""
@@ -1378,7 +1380,7 @@ class PlanPage(QWidget):
         self.fill_form()
         self.fill_export()
         self.show_geometry()
-        self.dock.status.setText(
+        self.session.status.setText(
             f"Kaava muunnettu: {len(project.features)} kaavakohdetta. {workflow.summary_text(project)}"
         )
 
@@ -1405,7 +1407,7 @@ class PlanPage(QWidget):
         layout.addWidget(
             self._button(
                 "Ratkaise kysymykset ja muokkaa ryhmiä →",
-                lambda: self.dock.tabs.setCurrentIndex(1),
+                lambda: self.session.show_review(),
                 "Avaa välilehden 2 Ehdotus: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
                 "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
             )
@@ -1550,11 +1552,11 @@ class PlanPage(QWidget):
         try:
             decision = merge.answer_decision(question, option)
         except merge.MergeError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return False
-        self.dock.decisions = merge.with_answer(self.dock.decisions, decision)
+        self.session.decisions = merge.with_answer(self.session.decisions, decision)
         self.changed()
-        self.dock.status.setText("Valinta tallennettu: yhdistelmä päivitetään.")
+        self.session.status.setText("Valinta tallennettu: yhdistelmä päivitetään.")
         self.update_merge()
         return True
 
@@ -1579,7 +1581,7 @@ class PlanPage(QWidget):
             if filled[heading] != table[heading]:
                 self.codes.setItem(n, 2, QTableWidgetItem(filled[heading]))
                 changed += 1
-        self.dock.status.setText(
+        self.session.status.setText(
             f"Ehdotukset täytetty {changed} tyhjään kenttään. Tarkista ja paina Tallenna kirjaintunnukset."
             if changed
             else "Tyhjille kentille ei ole ehdotuksia."
@@ -1587,7 +1589,7 @@ class PlanPage(QWidget):
 
     def go_to_letter_codes(self) -> None:
         """*Anna puuttuvat kirjaintunnukset (N)*: the table, at the first missing code."""
-        self.dock.tabs.setCurrentWidget(self)
+        self.session.show_page(self)
         self.steps.setCurrentWidget(self.convert_scroll)
         self.convert_scroll.ensureWidgetVisible(self.codes_box)
         for n in range(self.codes.rowCount()):
@@ -1777,21 +1779,21 @@ class PlanPage(QWidget):
         self.changed()
         project = self.project
         if project is None:
-            self.dock.status.setText("Kaavan tiedot tallennettu; ne viedään, kun kaava on muunnettu.")
+            self.session.status.setText("Kaavan tiedot tallennettu; ne viedään, kun kaava on muunnettu.")
             return
         try:
             again = plan.update_plan_info(self.kb, project, self.settings)
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return
         if again:
-            self.dock.status.setText("Kaavataso muuttui: kaava muunnetaan uudelleen.")
+            self.session.status.setText("Kaavataso muuttui: kaava muunnetaan uudelleen.")
             self.convert()
             return
         self.show_checks()
         self.fill_export()
         self.show_geometry()  # e.g. another plan type: the check is stale
-        self.dock.status.setText("Kaavan tiedot päivitetty.")
+        self.session.status.setText("Kaavan tiedot päivitetty.")
 
     # ==================================================================================
     # 6 Vienti ja validointi
@@ -1868,7 +1870,7 @@ class PlanPage(QWidget):
         current = project.plan.srid if project else self._srid_setting()
         self._set_items(self.srid, choices, current if any(c == current for c, _ in choices) else default)
         if not self.folder.text():
-            self.folder.setText(self.dock.export_dir.text())
+            self.folder.setText(self.session.export_folder())
         if project is not None:
             self.stem.setPlaceholderText(plan.suggested_plan_stem(project))
 
@@ -1884,10 +1886,10 @@ class PlanPage(QWidget):
         try:
             key = auth.load_api_key("syke") or api_key()
         except auth.AuthError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return None
         if not key:
-            self.dock.notify("Syken API-avain puuttuu: tallenna se kohdassa API-avaimet…", warning=True)
+            self.session.notify("Syken API-avain puuttuu: tallenna se kohdassa API-avaimet…", warning=True)
         return key
 
     def _work(self, srid: str, write: tuple[Path, str, bool] | None, key: str | None):
@@ -1928,7 +1930,7 @@ class PlanPage(QWidget):
     def _start(self, write) -> None:
         project = self.project
         if project is None:
-            self.dock.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
+            self.session.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
         key = None
         if self.syke.isChecked():
@@ -1940,10 +1942,10 @@ class PlanPage(QWidget):
         try:
             work = self._work(srid, write, key)
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return
         title = "Kaavamääräysavustaja: kaavan vienti" if write else "Kaavamääräysavustaja: kaavan tarkistus"
-        self.dock.start_task(title, work, self._done)
+        self.session.start_task(title, work, self._done)
 
     def validate(self) -> None:
         self._start(None)
@@ -1951,7 +1953,7 @@ class PlanPage(QWidget):
     def export(self) -> None:
         project = self.project
         if project is None:
-            self.dock.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
+            self.session.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
         folder = self.folder.text().strip()
         if not folder:
@@ -1963,17 +1965,16 @@ class PlanPage(QWidget):
         overwrite = False
         if self.overwrite.isChecked():
             existing = plan.existing_plan_exports(Path(folder), stem)
-            if existing and not self.dock.confirm_overwrite(existing):
-                self.dock.status.setText("Vienti peruttu: tiedostoja ei korvattu.")
+            if existing and not self.session.confirm_overwrite(existing):
+                self.session.status.setText("Vienti peruttu: tiedostoja ei korvattu.")
                 return
             overwrite = bool(existing)
-        self.dock.export_dir.setText(folder)
-        self.dock._save_settings()
+        self.session.remember_export_folder(folder)
         self._start((Path(folder), stem, overwrite))
 
     def _done(self, task) -> None:
         if task.error is not None:
-            self.dock.notify(
+            self.session.notify(
                 f"Kaavan tarkistus tai vienti epäonnistui: {task.error}",
                 warning=True,
                 details=task.error_text,
@@ -2020,7 +2021,7 @@ class PlanPage(QWidget):
         verdict = "ei virheitä" if validation.ok else f"virheitä {validation.errors}"
         if syke is not None:
             verdict += ", Syke hyväksyi" if syke.accepted else ", Syke ei hyväksynyt"
-        self.dock.status.setText(f"{state}: {verdict}.")
+        self.session.status.setText(f"{state}: {verdict}.")
 
     # ==================================================================================
     # 5 Geometria (ADR-0025 part 4C; logic in core/geometry.py, QGIS in linking/geometry.py)
@@ -2108,12 +2109,12 @@ class PlanPage(QWidget):
                 return
             qgeometry.issue_layers(geometry.map_rows(check), check.srid)
         except RuntimeError as error:  # the QGIS project is closing
-            self.dock.status.setText(f"Tarkistustasoja ei voitu päivittää: {error}")
+            self.session.status.setText(f"Tarkistustasoja ei voitu päivittää: {error}")
 
     def check_geometry(self) -> None:
         project = self.project
         if project is None:
-            self.dock.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
+            self.session.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
         kb = self.kb
         boundaries = self.boundary_diffs
@@ -2121,22 +2122,22 @@ class PlanPage(QWidget):
         def work(task):
             return _geometry_check(kb, project, task.stopped, boundaries)
 
-        self.dock.start_task("Kaavamääräysavustaja: geometrian tarkistus", work, self._geometry_done)
+        self.session.start_task("Kaavamääräysavustaja: geometrian tarkistus", work, self._geometry_done)
 
     def _geometry_done(self, task) -> None:
         if task.error is not None:
-            self.dock.notify(
+            self.session.notify(
                 f"Geometrian tarkistus epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
         check, error = task.result
         if error:
-            self.dock.notify(f"Geometrian tarkistus epäonnistui: {error}", warning=True)
+            self.session.notify(f"Geometrian tarkistus epäonnistui: {error}", warning=True)
             return
         self.geometry_check = check
         self.show_geometry()
         self.steps.setCurrentIndex(GEOMETRY_TAB)
-        self.dock.status.setText(geometry.export_line(check))
+        self.session.status.setText(geometry.export_line(check))
 
     def _geometry_selected(self) -> None:
         items = self.geometry_table.selectedItems()
@@ -2160,7 +2161,7 @@ class PlanPage(QWidget):
             selection = self.boundary_layers([*names, self.main_used()])
         count = qlayers.select_features(selection, self.layer_map(), None)
         qgeometry.zoom_to(self._canvas(), geometry.location_box(issue, project), check.srid)
-        self.dock.status.setText(
+        self.session.status.setText(
             f"{issue.target}: {issue.message}" + (f" (valittu {count} kohdetta)" if count else "")
         )
 
@@ -2220,7 +2221,7 @@ class PlanPage(QWidget):
             return
         proposals = self.fix_proposals()
         if not proposals:
-            self.dock.status.setText("Korjattavia geometrioita ei ole.")
+            self.session.status.setText("Korjattavia geometrioita ei ole.")
             return
         if self.show_on_map.isChecked():
             rows = geometry.map_rows(check)
@@ -2240,13 +2241,13 @@ class PlanPage(QWidget):
             qgeometry.issue_layers(rows, check.srid)
         approved = self.ask_fixes(proposals)
         if not approved:
-            self.dock.status.setText("Korjauksia ei hyväksytty: geometriat viedään sellaisinaan.")
+            self.session.status.setText("Korjauksia ei hyväksytty: geometriat viedään sellaisinaan.")
             self._update_map()
             return
         notes = geometry.approve_fixes(project, approved)
         self.settings.source.geometry_fixes = list(project.plan_source.geometry_fixes)
         self.changed()
-        self.dock.status.setText(notes[-1] if len(notes) == 1 else f"Hyväksyttiin {len(notes)} korjausta.")
+        self.session.status.setText(notes[-1] if len(notes) == 1 else f"Hyväksyttiin {len(notes)} korjausta.")
         self.check_geometry()
 
     # ==================================================================================
@@ -2260,13 +2261,13 @@ class PlanPage(QWidget):
         or before the conversion the layers, the plan form, decisions, letter codes and policies."""
         self.store_form()
         if self.project is not None:
-            return plan.project_for_saving(self.project, self.settings, self.dock.decisions)
+            return plan.project_for_saving(self.project, self.settings, self.session.decisions)
         try:
             self.read_sources()
         except plan.PlanError:  # no theme yet: the plan form and letter codes only
             self._source_without_layers()
         return plan.unconverted_project(
-            self.kb, self.settings, list(self.dock.decisions), self.dock._overrides()
+            self.kb, self.settings, list(self.session.decisions), self.session.overrides()
         )
 
     def has_work(self) -> bool:
@@ -2312,10 +2313,10 @@ class PlanPage(QWidget):
         try:
             recovery.save_project(self.current_state(), path)
         except OSError as error:
-            self.dock.notify(f"Projektin tallennus epäonnistui: {error}", warning=True)
+            self.session.notify(f"Projektin tallennus epäonnistui: {error}", warning=True)
             return None
         self._saved(path)
-        self.dock.status.setText(f"Projekti tallennettu: {path}")
+        self.session.status.setText(f"Projekti tallennettu: {path}")
         return path
 
     def _saved(self, path: Path | None) -> None:
@@ -2324,7 +2325,7 @@ class PlanPage(QWidget):
         self.tracker.mark_saved(path)
         recovery.remove_recovery(self.recovery_written)
         self.recovery_written = None
-        self.dock.show_unsaved(False)
+        self.session.show_unsaved(False)
 
     def open_project_file(self) -> None:
         if not self.ask_save_changes():
@@ -2337,7 +2338,7 @@ class PlanPage(QWidget):
         try:
             project = recovery.load_project_file(path)
         except (OSError, ValueError, recovery.RecoveryError) as error:
-            self.dock.notify(f"Projektia ei voi avata: {error}", warning=True)
+            self.session.notify(f"Projektia ei voi avata: {error}", warning=True)
             return False
         if path.name.endswith(recovery.RECOVERY_SUFFIX):  # a recovery opened by hand: unsaved work
             item = recovery.read_recovery(path)
@@ -2355,9 +2356,9 @@ class PlanPage(QWidget):
         try:
             settings = plan.settings_from_project(project)
         except plan.PlanError as error:
-            self.dock.notify(str(error), warning=True)
+            self.session.notify(str(error), warning=True)
             return False
-        dock = self.dock
+        session = self.session
         with self.tracker.quiet():
             self.settings = settings
             missing, added = self._show_sources(settings.source)
@@ -2365,36 +2366,36 @@ class PlanPage(QWidget):
             self._read_themes = self.data_notes = self.boundary_diffs = None
             self.gathered_main = ""
             self._merged_base = None
-            dock.decisions = list(project.decisions)
-            dock.drafts = {}
-            dock.restore_policies(project)
+            session.decisions = list(project.decisions)
+            session.drafts = {}
+            session.restore_policies(project)
             if project.plan is not None:
-                dock.previous = project
-                dock.set_project(project)
+                session.previous = project
+                session.set_project(project)
                 self.after_project()
                 step = 2
             else:  # saved before the conversion
-                dock.previous = None
-                if dock.is_plan():
-                    dock.project = None
-                    dock._fill_units()
+                session.previous = None
+                if session.is_plan():
+                    session.project = None
+                    session.refresh_units()
                 self.fill_form()
                 self.show_themes()
                 step = 0
-            dock.tabs.setCurrentWidget(self)
+            session.show_page(self)
             self.steps.setCurrentIndex(step)
         self._saved(path)
         if unsaved:
             self.changed()
         if missing and merge.is_merged(project):  # the layers are on the planners' computers
-            dock.status.setText(
+            session.status.setText(
                 "Yhdistetty kaava avattu. Teemojen tasoja ei ole tällä koneella, joten kaava muunnetaan "
                 "tallennetuista kohteista. " + merge.update_text(project)
             )
         elif missing:
-            dock.notify("Tasoja ei löytynyt: " + "; ".join(missing), warning=True)
+            session.notify("Tasoja ei löytynyt: " + "; ".join(missing), warning=True)
         elif added:
-            dock.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
+            session.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
         return True
 
     # ==================================================================================
@@ -2405,7 +2406,7 @@ class PlanPage(QWidget):
         file is written after a pause. Filling the forms and opening are not changes."""
         if not self.tracker.mark_changed():
             return
-        self.dock.show_unsaved(True)
+        self.session.show_unsaved(True)
         self._recovery_timer.start()
         from qgis.core import QgsProject
 
@@ -2425,7 +2426,7 @@ class PlanPage(QWidget):
                 qgis_project=self._qgis_file() or None,
             )
         except (OSError, RuntimeError) as error:  # RuntimeError: a layer was deleted under the view
-            self.dock.notify(f"Palautustiedoston tallennus epäonnistui: {error}", warning=True)
+            self.session.notify(f"Palautustiedoston tallennus epäonnistui: {error}", warning=True)
             return None
         if self.recovery_written is not None and self.recovery_written != path:
             recovery.remove_recovery(self.recovery_written)
@@ -2451,13 +2452,13 @@ class PlanPage(QWidget):
         if answer == "jatka":
             if self.open_project(item.project, item.saved_path, unsaved=True):
                 self.recovery_written = item.path
-                self.dock.status.setText(f"Kesken jäänyt kaava palautettu ({item.path.name}).")
+                self.session.status.setText(f"Kesken jäänyt kaava palautettu ({item.path.name}).")
         elif answer == "alusta":
             recovery.remove_recovery(item.path)
-            self.dock.status.setText("Palautustiedosto poistettu; aloitetaan alusta.")
+            self.session.status.setText("Palautustiedosto poistettu; aloitetaan alusta.")
         elif answer == "nayta":
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(item.path.parent)))
-            self.dock.status.setText(
+            self.session.status.setText(
                 f"Palautustiedosto: {item.path}. Avaa se työkalurivin kohdasta Avaa projekti…"
             )
 
@@ -2494,7 +2495,7 @@ class PlanPage(QWidget):
         recovery.remove_recovery(self.recovery_written)
         self.recovery_written = None
         self.tracker.mark_saved(self.tracker.saved_path)
-        self.dock.show_unsaved(False)
+        self.session.show_unsaved(False)
 
     def save_changes_answer(self, text: str) -> str:
         """The dialog (a wrapper: offscreen tests cannot run exec())."""
@@ -2537,7 +2538,7 @@ class PlanPage(QWidget):
         project.aboutToBeCleared.connect(self.qgis_project_clearing)
         project.cleared.connect(self.qgis_project_cleared)
         self._qgis_connected = True
-        iface = self.dock.iface
+        iface = self.session.iface
         window = iface.mainWindow() if iface is not None and hasattr(iface, "mainWindow") else None
         if window is not None:
             self._close_guard = CloseGuard(self, window)
@@ -2583,7 +2584,7 @@ class PlanPage(QWidget):
             self.save_project(own)
         for key, value in recovery.qgis_entries(beside, qgis_file).items():
             QgsProject.instance().writeEntry(recovery.QGIS_SCOPE, key, value)
-        self.dock.status.setText(f"QGIS-projektin mukana tallennettu kaavan muunnosprojekti: {beside}")
+        self.session.status.setText(f"QGIS-projektin mukana tallennettu kaavan muunnosprojekti: {beside}")
         return beside
 
     def qgis_project_clearing(self) -> Path | None:
@@ -2594,10 +2595,10 @@ class PlanPage(QWidget):
             return None
         path = self.write_recovery_now()
         if path is not None:
-            self.dock.notify(recovery.recovery_notice(path))
+            self.session.notify(recovery.recovery_notice(path))
             self.recovery_written = None  # kept: offered when the dock opens next time
         self.tracker.reset()
-        self.dock.show_unsaved(False)
+        self.session.show_unsaved(False)
         return path
 
     def qgis_project_cleared(self) -> None:
@@ -2606,14 +2607,14 @@ class PlanPage(QWidget):
             self.forget_plan()
 
     def forget_plan(self) -> None:
-        dock = self.dock
-        if dock.is_plan() or self.themes:
-            dock.decisions = []
-            dock.drafts = {}
-        if dock.is_plan():
-            dock.project = dock.previous = None
-            dock._fill_units()
-            dock._update_counts()
+        session = self.session
+        if session.is_plan() or self.themes:
+            session.decisions = []
+            session.drafts = {}
+        if session.is_plan():
+            session.project = session.previous = None
+            session.refresh_units()
+            session.refresh_counts()
         self.reset()
 
     def qgis_project_read(self, *_args) -> None:
@@ -2651,7 +2652,7 @@ class PlanPage(QWidget):
     # Settings file (T-28 H4): *Vie asetukset…* and *Tuo asetukset…* (logic in core/plan.py)
 
     def _settings_folder(self) -> str:
-        return self.folder.text().strip() or self.dock.export_dir.text().strip() or ""
+        return self.folder.text().strip() or self.session.export_folder().strip() or ""
 
     def export_settings_file(self) -> None:
         start = str(Path(self._settings_folder() or ".") / "kaava_asetukset.yaml")
@@ -2667,8 +2668,8 @@ class PlanPage(QWidget):
         overwrite = False
         existing = plan.existing_settings_file(path)
         if existing is not None:
-            if not self.dock.confirm_overwrite([existing]):
-                self.dock.status.setText("Vienti peruttu: tiedostoa ei korvattu.")
+            if not self.session.confirm_overwrite([existing]):
+                self.session.status.setText("Vienti peruttu: tiedostoa ei korvattu.")
                 return
             overwrite = True
         self.export_settings(Path(path), overwrite=overwrite)
@@ -2683,15 +2684,15 @@ class PlanPage(QWidget):
             self._source_without_layers()
         self.store_form()
         text = plan.settings_to_yaml(
-            self.settings, list(self.dock.decisions), self.dock._overrides(), path, project=self.project
+            self.settings, list(self.session.decisions), self.session.overrides(), path, project=self.project
         )
         try:
             written = plan.write_settings(path, text, overwrite=overwrite)
             what = plan.settings_parts_text(plan.settings_from_yaml(written))
         except (plan.PlanError, OSError) as error:
-            self.dock.notify(f"Asetusten vienti epäonnistui: {error}", warning=True)
+            self.session.notify(f"Asetusten vienti epäonnistui: {error}", warning=True)
             return None
-        self.dock.status.setText(f"Asetukset viety: {written.name} ({what}). Kansio: {written.parent}")
+        self.session.status.setText(f"Asetukset viety: {written.name} ({what}). Kansio: {written.parent}")
         return written
 
     def import_settings_file(self) -> None:
@@ -2710,7 +2711,7 @@ class PlanPage(QWidget):
             return
         dialog = ImportDialog(self.import_summary(imported), self)
         if not dialog.exec():
-            self.dock.status.setText("Asetusten tuonti peruttu.")
+            self.session.status.setText("Asetusten tuonti peruttu.")
             return
         self.import_settings(imported, dialog.chosen())
 
@@ -2718,7 +2719,7 @@ class PlanPage(QWidget):
         try:
             return plan.settings_from_yaml(path)
         except plan.PlanError as error:
-            self.dock.notify(f"Asetustiedostoa ei voi lukea: {error}", warning=True)
+            self.session.notify(f"Asetustiedostoa ei voi lukea: {error}", warning=True)
             return None
 
     def _current_settings(self) -> plan.PlanSettings:
@@ -2727,8 +2728,8 @@ class PlanPage(QWidget):
         if self.themes:
             self.read_sources()
         current = copy.copy(self.settings)
-        current.decisions = list(self.dock.decisions)
-        current.overrides = self.dock._overrides()
+        current.decisions = list(self.session.decisions)
+        current.overrides = self.session.overrides()
         return current
 
     def _headings(self) -> list[str] | None:
@@ -2756,18 +2757,15 @@ class PlanPage(QWidget):
             headings=self._headings(),
             available=self._layer_available,
         )
-        dock = self.dock
-        dock.decisions = list(new.decisions)
-        new.decisions = []  # the decision log is the dock's (build adds settings.decisions)
+        session = self.session
+        session.decisions = list(new.decisions)
+        new.decisions = []  # the decision log is the session's (build adds settings.decisions)
         self.settings = new
         if notice.taken:
             self.changed()
         if "linjaukset" in notice.taken:
-            changeable = {o.id for o in dock.policy_opts if o.changeable}
             for policy, option in new.overrides.items():
-                box = dock.policy_boxes.get(policy)
-                if box is not None and policy in changeable and box.findData(option) >= 0:
-                    box.setCurrentIndex(box.findData(option))
+                session.choose_policy(policy, option)
         missing = []
         if "tasot" in notice.taken:
             with self.tracker.quiet():
@@ -2775,7 +2773,7 @@ class PlanPage(QWidget):
         if "kaava" in notice.taken or self.level.count():
             self.fill_form()
         if notice.details or missing:
-            dock.notify(
+            session.notify(
                 f"Asetusten tuonti: ristiriitoja {len(notice.conflicts)}, tuntemattomia otsikoita "
                 f"{len(notice.unknown_headings)}; omat valintasi jäivät voimaan.",
                 details="\n".join([*notice.details, *missing]),
@@ -2786,14 +2784,14 @@ class PlanPage(QWidget):
             self.show_merges(units, features)
         if self.project is not None:
             self.show_checks()
-            if notice.taken and workflow.rerun_after_decision(dock.run_settings()):
+            if notice.taken and workflow.rerun_after_decision(session.run_settings()):
                 self._import_notice = notice
                 self.convert()
-                if self._import_notice is not None and not dock.tasks:  # the re-run could not start
+                if self._import_notice is not None and not session.tasks:  # the re-run could not start
                     self._import_notice = None
-                    dock.status.setText(plan.import_status(notice))
+                    session.status.setText(plan.import_status(notice))
                 return notice
-        dock.status.setText(plan.import_status(notice))
+        session.status.setText(plan.import_status(notice))
         return notice
 
     def reset(self) -> None:
@@ -2803,7 +2801,7 @@ class PlanPage(QWidget):
         self._recovery_timer.stop()
         self.tracker.reset()
         self.recovery_written = None
-        self.dock.show_unsaved(False)
+        self.session.show_unsaved(False)
         with self.tracker.quiet():
             self._reset_views()
 

@@ -91,10 +91,10 @@ def code_search_card(dock, out: Path) -> None:
     the narrow dock (the list must not widen it)."""
     from kaavamaaraysavustaja.core import workflow
 
-    button = dock.option_group.buttons()[-1]
+    button = dock.review.option_group.buttons()[-1]
     check(button.property("option_id") == workflow.OWN_CODE, "K5: Valitsen kaavamääräyslajin itse")
     button.setChecked(True)
-    rows = qgis_smoke.search_rows(dock.code_search)
+    rows = qgis_smoke.search_rows(dock.review.code_search)
     headers = [text for value, text in rows if value is None]
     check(
         headers[-1] == "— Kaikki kaavatason koodit —"
@@ -102,18 +102,18 @@ def code_search_card(dock, out: Path) -> None:
         f"haku: ehdotukset otsikon perusteella, sitten kaikki koodit ({headers})",
     )
     qgis_smoke.show_offscreen(dock)
-    qgis_smoke.type_search(dock.code_search, "loma")
+    qgis_smoke.type_search(dock.review.code_search, "loma")
     for _ in range(5):
         QCoreApplication.processEvents()
-    card = dock.question.parentWidget()
+    card = dock.review.question.parentWidget()
     card.grab().save(str(out / "k5_haku.png"))
     check(
-        dock.code_search.results.width() <= card.width() and dock.width() <= 370,
+        dock.review.code_search.results.width() <= card.width() and dock.width() <= 370,
         f"kapea telakka: hakulista ei levennä korttia ({out / 'k5_haku.png'})",
     )
-    qgis_smoke.type_search(dock.code_search, "")
+    qgis_smoke.type_search(dock.review.code_search, "")
     qgis_smoke.hide_offscreen(dock)
-    dock.option_group.buttons()[0].setChecked(True)
+    dock.review.option_group.buttons()[0].setChecked(True)
 
 
 def answer_in_card(dock, held, out: Path) -> None:
@@ -127,9 +127,11 @@ def answer_in_card(dock, held, out: Path) -> None:
     dock.llm.setCurrentIndex(dock.llm.findData("claude"))
     target = next(u.id for u in dock.project.units if u.heading == "LOMA-ASUNTOALUE")
     first = next(
-        n for n in range(dock.units.count()) if dock.units.item(n).data(Qt.ItemDataRole.UserRole) == target
+        n
+        for n in range(dock.review.units.count())
+        if dock.review.units.item(n).data(Qt.ItemDataRole.UserRole) == target
     )
-    dock.units.setCurrentRow(first)
+    dock.review.units.setCurrentRow(first)
     qgis_smoke.select_question(dock, "K5")
     check(
         qgis_smoke.save_buttons(dock) == ["Tallenna ratkaisu"],
@@ -147,7 +149,7 @@ def answer_in_card(dock, held, out: Path) -> None:
         and dock.tabs.currentIndex() == 1,
         f"kaavan näkymä: tallennus muuntaa kaavan heti ({dock.status.text()})",
     )
-    unit, q = dock.current_question()
+    unit, q = dock.review.current_question()
     check(
         unit is not None and unit.heading == "YHTEISÖJEN LOMA-ASUNTOALUE" and q.kind == "K5" and q.is_open,
         f"seuraava avoin kysymys valittu ({unit.heading if unit else None})",
@@ -164,10 +166,12 @@ def answer_in_card(dock, held, out: Path) -> None:
 def select_unit(dock, heading: str):
     unit_id = next(u.id for u in dock.project.units if u.heading == heading and not u.duplicates_of)
     row = next(
-        n for n in range(dock.units.count()) if dock.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id
+        n
+        for n in range(dock.review.units.count())
+        if dock.review.units.item(n).data(Qt.ItemDataRole.UserRole) == unit_id
     )
-    dock.units.setCurrentRow(row)
-    return dock.selected_unit()
+    dock.review.units.setCurrentRow(row)
+    return dock.review.selected_unit()
 
 
 def table_code(page, heading: str) -> str | None:
@@ -207,25 +211,25 @@ def letter_codes(dock, page) -> None:
     # Ehdotus: the row is highlighted and the suggestion is in the field, not saved
     dock.tabs.setCurrentIndex(1)
     select_unit(dock, mixed)
-    view = dock.lc_view
+    view = dock.review.lc_view
     check(
         view is not None
-        and not dock.lc_row.isHidden()
-        and dock.lc_row.property("korostettu")
-        and plan.LETTER_CODE_MISSING in dock.lc_message.text()
-        and not dock.lc_message.isHidden(),
+        and not dock.review.lc_row.isHidden()
+        and dock.review.lc_row.property("korostettu")
+        and plan.LETTER_CODE_MISSING in dock.review.lc_message.text()
+        and not dock.review.lc_message.isHidden(),
         "Ehdotus-välilehdellä korostettu rivi: kirjaintunnus puuttuu",
     )
     check(
         view.suggestion is not None
-        and dock.lc_field.text() == view.suggestion.code == "A/V"
-        and "liite 4, rivit" in dock.lc_basis.text()
+        and dock.review.lc_field.text() == view.suggestion.code == "A/V"
+        and "liite 4, rivit" in dock.review.lc_basis.text()
         and plan.fold_key(mixed) not in settings.letter_codes,
-        f"ehdotus kentässä perusteineen, ei tallennettu ({dock.lc_field.text()}: {view.suggestion})",
+        f"ehdotus kentässä perusteineen, ei tallennettu ({dock.review.lc_field.text()}: {view.suggestion})",
     )
     before = dock.project
-    dock.lc_field.setText("A/V")
-    dock.lc_save.click()
+    dock.review.lc_field.setText("A/V")
+    dock.review.lc_save.click()
     check(
         dock.project is not before
         and dock.status.text()
@@ -238,16 +242,17 @@ def letter_codes(dock, page) -> None:
         "tunnus letter_codes-kentässä ja taulukossa",
     )
     check(
-        dock.selected_unit().proposal.letter_code == "A/V" and dock.lc_row.property("korostettu") is False,
+        dock.review.selected_unit().proposal.letter_code == "A/V"
+        and dock.review.lc_row.property("korostettu") is False,
         "valittu ryhmä sai tunnuksen, rivi ei ole enää korostettu",
     )
 
     # Muokkaa: the group's letter code goes to the same letter_codes
     select_unit(dock, services)
-    dock.detail_tabs.setCurrentIndex(2)
-    dock.group_code.setText("P/TP")
-    dock._code_edited()
-    dock.save_edits()
+    dock.review.detail_tabs.setCurrentIndex(2)
+    dock.review.group_code.setText("P/TP")
+    dock.review._code_edited()
+    dock.review.save_edits()
     check(
         settings.letter_codes.get(plan.fold_key(services)) == "P/TP"
         and table_code(page, services) == "P/TP"
@@ -255,7 +260,7 @@ def letter_codes(dock, page) -> None:
         and "kirjaintunnus puuttuu vielä 2 ryhmältä" in dock.status.text(),
         f"Muokkaa-välilehden tunnus letter_codes-kenttään ({dock.status.text()})",
     )
-    dock.detail_tabs.setCurrentIndex(0)
+    dock.review.detail_tabs.setCurrentIndex(0)
 
     # Käytä ehdotuksia: only the empty fields, nothing saved
     empty = [n for n in range(page.codes.rowCount()) if not page.codes.item(n, 2).text()]
@@ -448,8 +453,8 @@ def settings_file(dock, page, out: Path) -> None:
     dock.tabs.setCurrentIndex(1)
     select_unit(dock, mixed)
     check(
-        "Tuoduissa asetuksissa (tunnukset.yaml) tunnus on A/V-x." in dock.lc_basis.text(),
-        f"tuotu tunnus näkyy Ehdotus-välilehdellä ({dock.lc_basis.text()})",
+        "Tuoduissa asetuksissa (tunnukset.yaml) tunnus on A/V-x." in dock.review.lc_basis.text(),
+        f"tuotu tunnus näkyy Ehdotus-välilehdellä ({dock.review.lc_basis.text()})",
     )
     dock.tabs.setCurrentWidget(page)
 
@@ -752,7 +757,7 @@ def run(out: Path) -> None:
         project.plan.srid == "3067" and first_x(project.features[0].geometry) < 1_000_000,
         "geometriat 3067:ssä",
     )
-    check(dock.units.count() == len(project.units), "ryhmät näkyvät välilehdellä 2 Ehdotus")
+    check(dock.review.units.count() == len(project.units), "ryhmät näkyvät välilehdellä 2 Ehdotus")
     check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
     letter_codes(dock, page)
     for n in range(page.codes.rowCount()):  # the test choices of kaava_asetukset.yaml (kirjaintunnukset)
@@ -785,8 +790,8 @@ def run(out: Path) -> None:
         "yleismääräysrivi valitsee aluerajauksen kartalla",
     )
     check(
-        dock.units.currentItem() is not None
-        and dock.units.currentItem().data(Qt.ItemDataRole.UserRole) == general[0].id,
+        dock.review.units.currentItem() is not None
+        and dock.review.units.currentItem().data(Qt.ItemDataRole.UserRole) == general[0].id,
         "yleismääräysryhmä valittuna välilehdellä 2 Ehdotus",
     )
     dock.rerun_current()

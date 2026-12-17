@@ -1,0 +1,306 @@
+"""The session of a panel (ADR-0029, part R1): one conversion project and what goes with it.
+
+A panel (now the dock *Kaavamääräysavustaja*; in parts R2–R3 also the panels *Teemaprojekti* and
+*Kaavan kokoaminen*) owns one session. The session holds the project, the previous project
+(language model answers are reused on re-runs), the decisions, the drafts of the Muokkaa form,
+the policy choices, the running ``QgsTask``s, the status line and notices, and the display of
+unsaved changes. Sessions are independent of each other: there is no module-level state, and a
+QGIS window may have several sessions at once.
+
+The question and edit part (``plugin/review_panel.py``) gets everything from the session. What
+only the owning panel can do (show the question and edit part, run the conversion again, the
+language model choice, the plan settings, the export folder) the session asks from its *host*
+(``SessionHost``). All conversion logic stays in ``core`` (ADR-0017).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+from qgis.core import Qgis, QgsApplication
+from qgis.PyQt.QtWidgets import QLabel, QMessageBox, QProgressBar, QPushButton, QWidget
+
+from kaavamaaraysavustaja.core import workflow
+from kaavamaaraysavustaja.core.model import ConversionProject
+from kaavamaaraysavustaja.core.recovery import UNSAVED
+from kaavamaaraysavustaja.plugin.tasks import FunctionTask
+
+
+class SessionHost:
+    """What the owning panel provides to its session. The defaults suit a panel without the
+    text conversion: no language model and no plan settings."""
+
+    def show_review(self) -> None:
+        """Show the question and edit part (in the dock the tab *2 Ehdotus*)."""
+
+    def show_page(self, page: QWidget) -> None:
+        """Show a page of the panel (in the dock its tab)."""
+
+    def rerun(self) -> None:
+        """*Aja uudelleen ratkaisuin*: the project converted again with the decisions."""
+
+    def provider(self) -> str:
+        """The language model chosen for the session (``"ei"`` = rule-based only)."""
+        return "ei"
+
+    def run_model(self, project: ConversionProject, provider: str, only: list[str] | None) -> None:
+        """*Pyydä kielimallin ehdotus* for the groups ``only``."""
+
+    def plan_settings(self):
+        """The settings of the plan from spatial data (``core.plan.PlanSettings``) or None."""
+        return None
+
+    def changed(self) -> None:
+        """A change of the project to save (decisions, letter codes, versions, policies; T-28 H6)."""
+
+    def busy(self, on: bool) -> None:
+        """A task started (True) or all tasks ended (False): the panel's own buttons."""
+
+    def project_shown(self, project: ConversionProject) -> None:
+        """A new project was set (e.g. the file name suggestion of the export)."""
+
+    def policy_changed(self, policy_id: str, value) -> None:
+        """A policy choice changed in the session (e.g. a question card switched it)."""
+
+    def export_folder(self) -> str:
+        """The folder suggested for exports."""
+        return ""
+
+    def remember_export_folder(self, folder: str) -> None:
+        """A folder chosen for an export, to suggest next time."""
+
+    def ask_save_on_close(self) -> bool:
+        """QGIS is closing: the panel asks about its unsaved changes. Returns whether to close."""
+        return True
+
+
+def _wrapped(text: str = "") -> QLabel:
+    label = QLabel(text)
+    label.setWordWrap(True)
+    return label
+
+
+class PanelSession:
+    """The state of one panel. ``owner`` is the panel widget: the parent of dialogs and the
+    window whose title shows unsaved changes (``title`` and ``UNSAVED``)."""
+
+    def __init__(
+        self,
+        owner: QWidget,
+        iface=None,
+        *,
+        title: str,
+        host: SessionHost | None = None,
+        unsaved_text: str = "",
+        unsaved_tip: str = "",
+    ):
+        self.owner = owner
+        self.iface = iface
+        self.title = title
+        self.host = host or SessionHost()
+        self.review = None  # the question and edit part (plugin/review_panel.py) when there is one
+        self.kb = None
+        self.glossary = None
+        self.policy_opts: list[workflow.PolicyOption] = []
+        self._policies: dict[str, str | None] = {}  # policy id -> the chosen option
+        self.project: ConversionProject | None = None
+        self.previous: ConversionProject | None = None  # model answers reused on re-runs
+        self.decisions: list = []
+        self.drafts: dict = {}  # unit id -> the group being edited on the Muokkaa tab (ADR-0022)
+        self.tasks: list[FunctionTask] = []
+        self.run_synchronously = False  # tests: run tasks in the calling thread
+        self.last_notice = ""
+        # The status line: progress, Keskeytä, the latest message and unsaved changes. The
+        # panel places the widgets in its layout.
+        self.progress = QProgressBar()
+        self.progress.setVisible(False)
+        self.cancel_button = QPushButton("Keskeytä")
+        self.cancel_button.setEnabled(False)
+        self.cancel_button.clicked.connect(self.cancel)
+        self.status = _wrapped()
+        self.unsaved = _wrapped(unsaved_text)
+        self.unsaved.setToolTip(unsaved_tip)
+        self.unsaved.setVisible(False)
+
+    # -- the knowledge base and the policies --------------------------------------------------
+
+    def use_knowledge(self, kb) -> None:
+        """The knowledge base, its policy options with their default choices and the glossary."""
+        self.kb = kb
+        self.policy_opts = workflow.policy_options(kb)
+        self.glossary = workflow.glossary(kb)
+        self._policies = {
+            o.id: (o.default if o.default in o.options else (o.options[0] if o.options else None))
+            for o in self.policy_opts
+        }
+
+    def policy_value(self, policy_id: str):
+        return self._policies.get(policy_id)
+
+    def set_policy(self, policy_id: str, value) -> None:
+        """The chosen option of a policy; the host shows it (e.g. the dock's policy choices)."""
+        if self._policies.get(policy_id) == value and policy_id in self._policies:
+            return
+        self._policies[policy_id] = value
+        self.host.policy_changed(policy_id, value)
+
+    def choose_policy(self, policy_id: str, value) -> bool:
+        """A choice from elsewhere (an imported settings file): only a changeable policy and
+        one of its options. Returns whether it was taken."""
+        option = next((o for o in self.policy_opts if o.id == policy_id), None)
+        if option is None or not option.changeable or value not in option.options:
+            return False
+        self.set_policy(policy_id, value)
+        return True
+
+    def overrides(self) -> dict[str, str]:
+        """The choices that differ from the recommended ones (``workflow.policy_overrides``)."""
+        return workflow.policy_overrides(self.policy_opts, dict(self._policies))
+
+    def restore_policies(self, project: ConversionProject) -> None:
+        """The policy choices of an opened project (changeable policies only)."""
+        options = {o.id: o for o in self.policy_opts if o.changeable}
+        for choice in project.policy_choices:
+            option = options.get(choice.id)
+            if option is None:
+                continue
+            value = choice.option if choice.option in option.options else (option.options or [None])[0]
+            self.set_policy(choice.id, value)
+
+    # -- the project ------------------------------------------------------------------------
+
+    def is_plan(self) -> bool:
+        """The project is a plan from spatial data."""
+        return self.project is not None and self.project.plan is not None
+
+    def versions(self) -> list:
+        """The user's versions (ADR-0022): of the shown conversion, or of an opened project."""
+        source = self.project or self.previous
+        return list(source.versions) if source is not None else []
+
+    def provider(self) -> str:
+        """The language model of the session (``"ei"`` = none)."""
+        return self.host.provider()
+
+    def run_settings(self) -> workflow.RunSettings:
+        return workflow.RunSettings(provider=self.provider() or "ei", plan=self.is_plan())
+
+    def set_project(self, project: ConversionProject) -> None:
+        """A new result: the question and edit part shows it, and the host shows that part."""
+        self.project = project
+        if self.review is not None:
+            self.review.project_changed()
+        self.host.project_shown(project)
+        self.show_review()
+
+    def refresh_units(self) -> None:
+        """The list of the question and edit part again (e.g. after the project was removed)."""
+        if self.review is not None:
+            self.review.refresh_units()
+
+    def refresh_counts(self, note: str = "") -> None:
+        if self.review is not None:
+            self.review.update_counts(note)
+
+    def select_unit(self, unit_id: str) -> None:
+        """The group ``unit_id`` selected in the question and edit part (if listed)."""
+        if self.review is not None:
+            self.review.select_unit(unit_id)
+
+    def show_review(self) -> None:
+        self.host.show_review()
+
+    def show_page(self, page: QWidget) -> None:
+        self.host.show_page(page)
+
+    def rerun(self) -> None:
+        self.host.rerun()
+
+    def run_model(self, project: ConversionProject, provider: str, only: list[str] | None = None) -> None:
+        self.host.run_model(project, provider, only)
+
+    def plan_settings(self):
+        return self.host.plan_settings()
+
+    def changed(self) -> None:
+        self.host.changed()
+
+    def export_folder(self) -> str:
+        return self.host.export_folder()
+
+    def remember_export_folder(self, folder: str) -> None:
+        self.host.remember_export_folder(folder)
+
+    def ask_save_on_close(self) -> bool:
+        return self.host.ask_save_on_close()
+
+    # -- tasks (QgsTask) --------------------------------------------------------------------
+
+    def start_task(self, description: str, function, on_done: Callable[[FunctionTask], None]) -> None:
+        task = FunctionTask(description, function, lambda t: self._task_done(t, on_done))
+        task.message.connect(self.status.setText)
+        task.progressChanged.connect(lambda value: self.progress.setValue(int(value)))
+        self.tasks.append(task)
+        self.progress.setValue(0)
+        self.progress.setVisible(True)
+        self.cancel_button.setEnabled(True)
+        self.host.busy(True)
+        if self.review is not None:
+            self.review.set_busy(True)
+        self.status.setText(description + " …")
+        if self.run_synchronously:
+            ok = task.run()
+            task.finished(ok)
+        else:
+            QgsApplication.taskManager().addTask(task)
+
+    def _task_done(self, task: FunctionTask, on_done) -> None:
+        if task in self.tasks:
+            self.tasks.remove(task)
+        if not self.tasks:
+            self.progress.setVisible(False)
+            self.cancel_button.setEnabled(False)
+            self.host.busy(False)
+            if self.review is not None:
+                self.review.set_busy(False)
+        on_done(task)
+        if self.review is not None:
+            self.review.task_finished(task)
+
+    def cancel(self) -> None:
+        for task in list(self.tasks):
+            task.cancel()
+        self.status.setText(
+            "Keskeytetään: käsittelyssä oleva kutsu valmistuu, loput jäävät sääntöpohjaisiksi."
+        )
+
+    # -- notices and the status line ----------------------------------------------------------
+
+    def notify(self, text: str, warning: bool = False, details: str = "") -> None:
+        if self.iface is not None:
+            level = Qgis.MessageLevel.Warning if warning else Qgis.MessageLevel.Info
+            self.iface.messageBar().pushMessage("Kaavamääräysavustaja", text, level=level, duration=8)
+            if details:
+                QgsApplication.messageLog().logMessage(
+                    details, "Kaavamääräysavustaja", Qgis.MessageLevel.Warning
+                )
+        else:
+            self.status.setText(text)
+        self.last_notice = text
+
+    def show_unsaved(self, on: bool) -> None:
+        """ "• tallentamattomia muutoksia" in the panel's title and under the status (T-28 H6)."""
+        self.owner.setWindowTitle(f"{self.title} {UNSAVED}" if on else self.title)
+        self.unsaved.setVisible(on)
+
+    def confirm_overwrite(self, paths: list[Path]) -> bool:
+        names = "\n".join(f"• {p.name}" for p in paths)
+        answer = QMessageBox.question(
+            self.owner,
+            "Korvataanko tiedostot?",
+            f"Kansiossa on jo nämä tiedostot:\n{names}\n\nKorvataanko ne? Ei peruu viennin.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes

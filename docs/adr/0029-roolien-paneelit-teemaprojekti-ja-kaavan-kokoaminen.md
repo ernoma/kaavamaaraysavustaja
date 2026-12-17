@@ -1,7 +1,7 @@
 # ADR-0029 Roolien paneelit: teemaprojekti ja kaavan kokoaminen
 
-- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); toteutus alkaa
-  osasta R1.
+- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osa R1 toteutettu
+  (0.12.1, 17.12.2026), seuraavaksi R2.
 - Lähde: [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](../suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md)
   (hyväksytty 17.12.2026); ADR-0017, ADR-0025, ADR-0027, ADR-0028.
 - Muuttaa: ADR-0028:n kohdat 6 ja 7 (teemataulukko ja teemaprojektit telakan näkymässä *Kaava
@@ -57,3 +57,30 @@ valmiutta, eikä kokoaja voi osoittaa havaintoja teemaprojekteittain.
   vaatimukset ja ydin pysyvät (ADR-0024, ADR-0028).
 - Kokeilu T-54 korvautuu kokeilulla T-56 (K-10 a). Käyttöohje kirjoitetaan rooleittain.
 - Uusia riippuvuuksia ei tule.
+
+## Toteutus R1 (0.12.1, 17.12.2026)
+
+- **Paneelin istunto, `plugin/session.py`.** `PanelSession` pitää paneelin tilan: projekti,
+  edellinen projekti (kielimallin vastausten uudelleenkäyttö), ratkaisut, muokkaukset,
+  linjausvalinnat (`set_policy`, `overrides`, `restore_policies`, `choose_policy`), tehtävät
+  `QgsTask`issa (`start_task`, `cancel`), ilmoitukset ja tilarivi (`notify`, `status`, edistyminen
+  ja *Keskeytä*) sekä tallentamattomien muutosten näytön (`show_unsaved`). Istuntoja voi olla
+  useita: moduulissa ei ole tilaa eikä singletonia. Sen, minkä vain paneeli osaa (kysymys- ja
+  muokkausosan näyttäminen, *Aja uudelleen ratkaisuin*, kielimalli, kaavan asetukset,
+  vientikansio, sulkemisen kysymys), istunto kysyy isännältään (`SessionHost`).
+- **Kysymys- ja muokkausosa, `plugin/review_panel.py`.** Telakan välilehden *2 Ehdotus* Qt-koodi
+  (yksiköt, ehdotus, kirjaintunnusrivi, ryhmän Ryhti-JSON, Muokkaa-lomake kortteineen ja
+  lisätietojen paneeli, tulkintakysymykset) on luokka `ReviewPanel`, joka saa kaiken istunnosta
+  eikä viittaa telakkaan. Logiikka on ennallaan ytimessä (`core/workflow.py`, `core/editor.py`,
+  `core/plan.py`).
+- **Telakka ja kaavan näkymä.** `AvustajaDock` omistaa istunnon ja osan ja näyttää ne kuten
+  ennen; sen syöte- ja vientivälilehdet sekä kaavakohdepohjat käyttävät istuntoa telakan
+  ominaisuuksien kautta. Kaavan näkymä (`PlanPage`) saa istunnon telakan sijaan. Siirtymä
+  välilehdelle *2 Ehdotus* on istunnon metodi `show_review`, jotta osan R2 paneeli voi näyttää
+  osan omassa vaiheessaan.
+- **Ei näkyvää muutosta.** Ruff, pytest, tietopohjan tarkistus ja kaikki kuusi QGIS-savutestiä
+  menivät läpi ennen ja jälkeen muutoksen ilman odotusten muutoksia. Savutesteissä päivitettiin
+  vain viittaukset siirrettyihin nimiin (`dock.units` → `dock.review.units` jne.). Savutestien
+  viennit verrattiin ennen ja jälkeen: Ryhti-JSONit ovat tavu tavulta samat, ja raporteissa ja
+  projekteissa erot ovat vain tallennus- ja vientiajoissa ja niistä lasketuissa
+  tarkistussummissa.

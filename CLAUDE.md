@@ -163,6 +163,29 @@ Kaavasuunnittelijan yhden teeman muunnosprojekti (`*.kma.json`), joka yhdistetä
 kanssa yhdeksi kaavaksi (ADR-0028, osa T3). Sen vienti on teemaote (`_teemaote`). Koodissa
 `PlanSource.theme_project`, `merged_from`, `core/merge.py`.
 
+**Kaavan kokoaminen (plan assembly)**:
+Paikkatietoasiantuntijan työ, jossa teemaprojektit yhdistetään yhdeksi kaavaksi ja kaava
+viedään Ryhti-JSONina toimitettavaksi (ADR-0029). Yhdistäminen (`merge`) on sen yksi vaihe.
+Koodissa `assembly`.
+
+**Luovutus (handover)**:
+Kaavasuunnittelijan kirjaus siitä, että teemaprojekti on valmis yhdistettäväksi: aika,
+muistiinpano kokoajalle ja valmiuden yhteenveto (ADR-0029). Koodissa `Handover`.
+
+**Valmius (readiness)**:
+Teemaprojektin tarkistuslista ennen luovutusta. Neuvoa-antava: ei estä luovutusta (ADR-0029,
+K-9). Koodissa `readiness`.
+
+**Palaute teemaprojektille (feedback)**:
+Kokoajan havainnot, jotka koskevat yhden teemaprojektin kohteita tai ryhmiä; kirjoitetaan
+teemaprojektin viereen (`<teemaprojekti>.palaute.json`, ADR-0029). Koodissa `Feedback`.
+
+**Paneelin istunto (panel session)**:
+Paneelin oma tila: projekti, ratkaisut, muokkaukset, linjausvalinnat, tehtävät ja tilarivi.
+Jokaisella paneelilla on oma istuntonsa, ja kysymys- ja muokkausosa saa kaiken siltä
+(ADR-0029, osa R1). Koodissa `PanelSession` (`plugin/session.py`), `ReviewPanel`
+(`plugin/review_panel.py`).
+
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
 kohta lähteessä (ADR-0022). Koodissa `UserVersion`.
