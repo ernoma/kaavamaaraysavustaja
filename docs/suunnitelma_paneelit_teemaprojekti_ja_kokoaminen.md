@@ -6,7 +6,9 @@
   ADR-0028:n kohtia 6 ja 7 (teemataulukko ja teemaprojektit näkymässä *Kaava aineistosta*),
   ADR-0028:n päätöstä K-18 (*Kokoa uudelleen*) ja ADR-0025:n telakkaa. **Osa R1 toteutettu
   17.12.2026 (0.12.1)**: istunto `plugin/session.py` ja kysymys- ja muokkausosa
-  `plugin/review_panel.py` ilman näkyvää muutosta (ADR-0029, *Toteutus R1*). Seuraavaksi R2.
+  `plugin/review_panel.py` ilman näkyvää muutosta (ADR-0029, *Toteutus R1*). **Osa R2 toteutettu
+  17.12.2026 (0.13.0)**: paneeli *Teemaprojekti*, valmius ja luovutus (ADR-0029, *Toteutus R2*).
+  Seuraavaksi R3.
 - Tavoite: kaavasuunnittelijalla ja paikkatietoasiantuntijalla on lisäosassa kummallakin oma
   QGIS-paneeli, jossa on vain hänen työnsä vaiheet:
   - **Teemaprojekti** (kaavasuunnittelija). Hän muuntaa omien teemojensa paikkatietoaineistosta
@@ -378,7 +380,7 @@ Ydin pysyy ilman QGISia (sääntö 1). Uusia riippuvuuksia ei tule.
 | Osa | Sisältö | Hyväksymiskriteeri | Arvio |
 |---|---|---|---|
 | **R1 Istunto ja yhteinen kysymys- ja muokkausosa** (0.12.1, toteutettu 17.12.2026) | `plugin/session.py`, `plugin/review_panel.py`, kaavan näkymä istunnon varaan; ei näkyvää muutosta | nykyiset yksikkö- ja savutestit menevät läpi muuttamatta, ja vienti on merkki merkiltä sama | 1–2 pv |
-| **R2 Teemaprojekti-paneeli** (0.13.0) | paneeli ja sen vaiheet, valmius, luovutus (muotoversio 12), tarkistuksen kaavatiedot, Syke-tarkistus ilman tiedostoja, työkalupalkki; *Kaava aineistosta* jää vielä telakkaan | synteettiset teemaprojektit A ja B tehdään paneelissa ilman telakan muita välilehtiä, ja teemaote on sama kuin nyt | 2–3 pv |
+| **R2 Teemaprojekti-paneeli** (0.13.0, toteutettu 17.12.2026) | paneeli ja sen vaiheet, valmius, luovutus (muotoversio 12), tarkistuksen kaavatiedot, Syke-tarkistus ilman tiedostoja, työkalupalkki; *Kaava aineistosta* jää vielä telakkaan | synteettiset teemaprojektit A ja B tehdään paneelissa ilman telakan muita välilehtiä, ja teemaote on sama kuin nyt | 2–3 pv |
 | **R3 Kaavan kokoaminen -paneeli** (0.13.1) | paneeli ja sen vaiheet, luettelo ja tilat, *Lisää kansiosta…*, *Kokoa avoimesta teemaprojektista*, suhteelliset polut, paneelikohtainen tallennus ja palautus, kaavakohdepohjien lähde, käyttöohje; *Kaava aineistosta* poistuu | koottu kaava on sama kuin `kma kaava yhdista` -komennon, ja Syke hyväksyy sen; paneelit toimivat samassa QGISissa yhtä aikaa; paikkatietoasiantuntija tekee kokeilun T-56 ilman kehittäjää | 2–3 pv |
 | **R4 Palaute teemaprojekteille** (0.13.2) | `feedback`, palautetiedosto, sarake *Teemaprojekti*, palaute teemaprojekti-paneelissa ja raportissa | rikotun aineiston havainnot menevät oikeille projekteille, ja kaavasuunnittelija valitsee kohteet kartalla | 1–2 pv |
 | **R5 Jatko palautteen mukaan** | esim. kansion seuranta (K-6 b) | kokeilu T-56 ja pilotti T-48 | – |

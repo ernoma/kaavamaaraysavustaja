@@ -1,0 +1,621 @@
+"""The panel *Kaavamääräysavustaja: teemaprojekti* (ADR-0029 part R2, plan chapter 5.2).
+
+The planner makes the theme project of one or more source themes, checks it and hands it over to
+the assembler. Steps: 1 Teemat (the theme table without merging), 2 Määräykset, 3 Muunnos (the
+results and the questions and editing in the same panel, ``plugin/review_panel.py``), 4 Tarkistus
+(the plan information the checks need, K-8; the rules, Syke without files, the geometry and the
+optional theme extract) and 5 Luovutus (readiness, K-9, and *Luovuta kokoajalle…*).
+
+The panel has its own session (``plugin/session.py``) and project: the unsaved changes, the
+recovery files (``…/palautus/teemaprojekti``) and *Tallenna*. The views are those of the dock's
+*Kaava aineistosta* (``plugin/plan_page.py``) in the theme role; the readiness and the handover
+are in ``core/panels.py``.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+from qgis.core import QgsSettings
+from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtWidgets import (
+    QCheckBox,
+    QDockWidget,
+    QFileDialog,
+    QFormLayout,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPlainTextEdit,
+    QTabWidget,
+    QTextBrowser,
+    QVBoxLayout,
+    QWidget,
+)
+
+from kaavamaaraysavustaja import __version__
+from kaavamaaraysavustaja.core import geometry, panels, plan, recovery
+from kaavamaaraysavustaja.core.model import ConversionProject
+from kaavamaaraysavustaja.plugin.plan_page import PlanPage, _combo, _e, _scroll, _wrapped
+from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
+from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
+
+TITLE = "Kaavamääräysavustaja: teemaprojekti"
+OBJECT_NAME = "KaavamaaraysavustajaTeemaprojekti"
+SETTINGS = "kaavamaaraysavustaja/teemaprojekti/"
+INTRO = (
+    "Tee teemaprojekti omista teemoistasi: kokoa teemat ja tasot, kokoa ja muunna kaavamääräykset, "
+    "ratkaise kysymykset, tarkista ja luovuta projekti kokoajalle. Kokoaja yhdistää teemaprojektit "
+    "kaavaksi ja vie sen."
+)
+CHECK_INFO_HELP = (
+    "Kaavalaji vaikuttaa siihen, mitkä koodit ovat sallittuja (määrityshierarkiat), joten säännöt "
+    "tarvitsevat sen. Kunta ja elinkaaren tila tarvitaan Syken tarkistukseen. Muut kaavan tiedot antaa "
+    "kokoaja (K-8)."
+)
+HANDOVER_HELP = (
+    "Lista on neuvoa-antava: voit luovuttaa projektin, vaikka siinä on ⚠ tai ✖ (esim. kun kokoaja "
+    "ratkaisee asian). Napsauta kohtaa, niin pääset vaiheeseen, jossa sen voi korjata."
+)
+STATUS_DELAY_MS = 300  # a change refreshes the readiness after this pause
+CONVERSION_RESULTS, CONVERSION_REVIEW = 0, 1  # the tabs of 3 Muunnos
+CHECK_RULES, CHECK_GEOMETRY, CHECK_EXTRACT = 0, 1, 2  # the tabs of 4 Tarkistus
+
+
+class _ThemeHost(SessionHost):
+    """What the panel provides to its session."""
+
+    def __init__(self, panel: ThemeProjectPanel):
+        self.panel = panel
+
+    @property
+    def page(self) -> ThemeProjectPage | None:
+        return getattr(self.panel, "page", None)
+
+    def show_review(self) -> None:
+        if self.page is not None:
+            self.page.show_review_tab()
+
+    def show_page(self, page) -> None:
+        """The views of the plan are the panel itself: 3 Muunnos shows its results."""
+        if self.page is not None:
+            self.page.conversion_tabs.setCurrentIndex(CONVERSION_RESULTS)
+
+    def rerun(self) -> None:
+        if self.page is not None:
+            self.page.convert()
+
+    def plan_settings(self):
+        return self.page.settings if self.page is not None else None
+
+    def changed(self) -> None:
+        if self.page is not None:
+            self.page.changed()
+
+    def busy(self, on: bool) -> None:
+        if self.page is not None:
+            self.page.set_busy(on)
+
+    def export_folder(self) -> str:
+        return str(QgsSettings().value(SETTINGS + "vientikansio", "") or "")
+
+    def remember_export_folder(self, folder: str) -> None:
+        QgsSettings().setValue(SETTINGS + "vientikansio", folder)
+
+    def ask_save_on_close(self) -> bool:
+        return self.page.ask_save_changes() if self.page is not None else True
+
+
+class ThemeProjectPage(PlanPage):
+    """The steps of the theme project: the dock's plan view in the theme role."""
+
+    theme_role = True
+    intro_text = INTRO
+    work_where = "Teemaprojektissa"
+    work_what = "Teemaprojektin"
+    panel_where = "teemaprojektin paneelin"
+    recovery_subfolder = "teemaprojekti"
+
+    def __init__(self, session: PanelSession):
+        self._opened_themes: list | None = None  # the themes of an opened project
+        super().__init__(session)
+        self._status_timer = QTimer(self)
+        self._status_timer.setSingleShot(True)
+        self._status_timer.setInterval(STATUS_DELAY_MS)
+        self._status_timer.timeout.connect(self.refresh_status)
+        self.refresh_status()
+
+    # -- the title row, the tools and the steps -----------------------------------------------
+
+    def _add_header(self, layout: QVBoxLayout) -> None:
+        self.title_row = _wrapped()
+        self.title_row.setToolTip(
+            "Tehtävä, tulos ja projektin tiedosto. ● tallentamaton: projektissa on muutoksia, joita ei ole "
+            "tallennettu."
+        )
+        layout.addWidget(self.title_row)
+
+    def _add_tools(self, tools: QGridLayout) -> None:
+        self.new_button = self._button(
+            "Uusi",
+            self.new_project,
+            "Aloittaa uuden teemaprojektin tässä paneelissa. Tallentamattomista muutoksista kysytään ensin.",
+        )
+        tools.addWidget(self.new_button, 0, 3)
+
+    def _add_steps(self, layout: QVBoxLayout) -> None:
+        self.readiness_row = _wrapped()
+        self.readiness_row.setTextFormat(Qt.TextFormat.RichText)
+        self.readiness_row.setToolTip(
+            "Valmius ennen luovutusta (neuvoa-antava). Napsauta kohtaa, niin pääset vaiheeseen, jossa sen voi "
+            "korjata."
+        )
+        self.readiness_row.linkActivated.connect(self._readiness_link)
+        layout.addWidget(self.readiness_row)
+        self.steps.addTab(_scroll(self._layers_step()), panels.THEME_STEPS[panels.STEP_THEMES])
+        self.steps.addTab(self._groups_step(), panels.THEME_STEPS[panels.STEP_GROUPS])
+        self.convert_scroll = _scroll(self._convert_step())
+        self.review_button.setToolTip(
+            "Tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja ryhmän muokkaus tämän vaiheen "
+            "välilehdellä Kysymykset ja muokkaus. Tallenna ratkaisu muuntaa kaavan heti uudelleen."
+        )
+        self.conversion_tabs = QTabWidget()
+        self.conversion_tabs.addTab(self.convert_scroll, "Tulokset")
+        self.review = ReviewPanel(self.session)
+        self.conversion_tabs.addTab(self.review, "Kysymykset ja muokkaus")
+        self.steps.addTab(self.conversion_tabs, panels.THEME_STEPS[panels.STEP_CONVERSION])
+        self.steps.addTab(self._checks_step(), panels.THEME_STEPS[panels.STEP_CHECKS])
+        self.steps.addTab(_scroll(self._handover_step()), panels.THEME_STEPS[panels.STEP_HANDOVER])
+        layout.addWidget(self.steps, 1)
+
+    # -- 4 Tarkistus ------------------------------------------------------------------------------
+
+    def _checks_step(self) -> QWidget:
+        self.check_tabs = QTabWidget()
+        self.check_tabs.addTab(_scroll(self._rules_tab()), "Säännöt ja Syke")
+        geometry_page = QWidget()
+        layout = QVBoxLayout(geometry_page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(_wrapped(f"<small>ⓘ {_e(panels.COVERAGE_NOTE)}</small>"))
+        layout.addWidget(self._geometry_step(), 1)
+        self.check_tabs.addTab(geometry_page, "Geometria")
+        self.check_tabs.addTab(_scroll(self._extract_tab()), "Teemaote")
+        return self.check_tabs
+
+    def _rules_tab(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        box = QGroupBox("Tarkistuksen kaavatiedot")
+        box.setToolTip(CHECK_INFO_HELP)
+        box_layout = QVBoxLayout(box)
+        box_layout.addWidget(self._plan_step())
+        box_layout.addWidget(_wrapped(f"<small>{_e(CHECK_INFO_HELP)}</small>"))
+        # K-8: the plan type, the municipality and the lifecycle; the rest is the assembler's.
+        for widget in (self.name, self.number, self.level, self.legal, self.scale, self.description):
+            widget.setVisible(False)
+            label = self.plan_form.labelForField(widget)
+            if label is not None:
+                label.setVisible(False)
+        self.general_info.setVisible(False)
+        self.plan_note.setVisible(False)
+        layout.addWidget(box)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Tarkista",
+                self.validate,
+                "Ryhdin skeema, avustajan säännöt ja geometria. Tiedostoja ei kirjoiteta.",
+            )
+        )
+        row.addWidget(
+            self._button(
+                "Tarkista Sykellä",
+                self.validate_syke,
+                "Validoi teemaotteen Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja. Valinnainen: "
+                "kokoaja tarkistaa kootun kaavan.",
+            )
+        )
+        layout.addLayout(row)
+        self.national_note = _wrapped()
+        self.national_note.setVisible(False)
+        layout.addWidget(self.national_note)
+        self.result = QTextBrowser()
+        self.result.setOpenLinks(False)  # kma:geometria opens the tab Geometria, files open outside
+        self.result.anchorClicked.connect(self._result_link)
+        self.result.setMinimumHeight(220)
+        layout.addWidget(self.result, 1)
+        return page
+
+    def _extract_tab(self) -> QWidget:
+        """*Vie teemaote…* (optional, K-19): the Ryhti JSON and the report ending ``_teemaote``."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(
+            _wrapped(
+                "<small>Valinnainen. Teemaote on teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
+                f"{plan.THEME_EXTRACT_SUFFIX}) tarkistusta varten; sitä ei toimiteta Ryhtiin. Kokoaja tarvitsee "
+                "vain luovutetun teemaprojektin.</small>"
+            )
+        )
+        form = QFormLayout()
+        self.srid = _combo()
+        self.srid.setToolTip(
+            "Ryhdin sallimat järjestelmät. Oletus 3067 (ETRS-TM35FIN). Geometriat muunnetaan QGISissa."
+        )
+        form.addRow("Koordinaattijärjestelmä", self.srid)
+        row = QHBoxLayout()
+        self.folder = QLineEdit()
+        row.addWidget(self.folder, 1)
+        row.addWidget(self._button("Valitse…", self.choose_folder))
+        form.addRow("Kansio", row)
+        self.stem = QLineEdit()
+        self.stem.setToolTip("Tiedostonimen alku; oletus kaavan nimestä.")
+        form.addRow("Tiedostonimen alku", self.stem)
+        layout.addLayout(form)
+        self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
+        layout.addWidget(self.overwrite)
+        self.syke = QCheckBox("Validoi myös Syken testiympäristössä")  # Tarkista Sykellä does it here
+        self.syke.setVisible(False)
+        layout.addWidget(self.syke)
+        self.extract_note = _wrapped()
+        self.extract_note.setVisible(False)
+        layout.addWidget(self.extract_note)
+        layout.addWidget(self._button("Vie teemaote…", self.export, "Kirjoittaa teemaotteen kansioon."))
+        layout.addStretch(1)
+        self.fill_export()
+        return page
+
+    def show_geometry_step(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_CHECKS)
+        self.check_tabs.setCurrentIndex(CHECK_GEOMETRY)
+
+    def show_conversion_step(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_CONVERSION)
+        self.conversion_tabs.setCurrentIndex(CONVERSION_RESULTS)
+
+    def show_review_tab(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_CONVERSION)
+        self.conversion_tabs.setCurrentIndex(CONVERSION_REVIEW)
+
+    def _done(self, task) -> None:
+        super()._done(task)
+        if task.error is None:
+            self.check_tabs.setCurrentIndex(CHECK_EXTRACT if task.result[1] is not None else CHECK_RULES)
+
+    # -- 5 Luovutus -------------------------------------------------------------------------------
+
+    def _handover_step(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(QLabel("<b>Valmius</b>"))
+        self.readiness_list = QListWidget()
+        self.readiness_list.setWordWrap(True)
+        self.readiness_list.itemClicked.connect(self._readiness_item_clicked)
+        self.readiness_list.setMinimumHeight(200)
+        layout.addWidget(self.readiness_list)
+        layout.addWidget(_wrapped(f"<small>{_e(HANDOVER_HELP)}</small>"))
+        layout.addWidget(QLabel("Muistiinpano kokoajalle"))
+        self.handover_note = QPlainTextEdit()
+        self.handover_note.setPlaceholderText(
+            "Vapaa teksti, esim. Viherverkon aluevaraustaso on mukana kansallisten teemojen vuoksi."
+        )
+        self.handover_note.setMaximumHeight(90)
+        layout.addWidget(self.handover_note)
+        self.handover_button = self._button(
+            "Luovuta kokoajalle…",
+            self.hand_over,
+            "Tallentaa teemaprojektin (oletuksena viimeksi käytettyyn jaettuun kansioon) ja kirjaa luovutuksen: "
+            "aika, muistiinpano, valmius sekä lisäosan ja tietopohjan versio. Tekijän nimeä ei tallenneta.",
+        )
+        layout.addWidget(self.handover_button)
+        self.handover_info = _wrapped()
+        layout.addWidget(self.handover_info)
+        layout.addStretch(1)
+        return page
+
+    def handover_folder(self) -> str:
+        return str(QgsSettings().value(SETTINGS + "luovutuskansio", "") or "")
+
+    def _handover_start(self) -> str:
+        saved = self.tracker.saved_path
+        project = self.project
+        if saved is not None:
+            name = saved.name
+        else:
+            stem = (
+                plan.suggested_plan_stem(project).removesuffix(plan.THEME_EXTRACT_SUFFIX) if project else ""
+            )
+            name = f"{stem or 'teemaprojekti'}{recovery.PROJECT_SUFFIX}"
+        folder = self.handover_folder() or (str(saved.parent) if saved is not None else "")
+        return str(Path(folder or ".") / name)
+
+    def ask_handover_path(self) -> str:
+        """The dialog of *Luovuta kokoajalle…* (the smoke test replaces it)."""
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Luovuta kokoajalle", self._handover_start(), "Muunnosprojekti (*.kma.json)"
+        )
+        return path
+
+    def _set_handover(self, handover) -> None:
+        self.settings.source.handover = handover
+        project = self.project
+        if project is not None and project.plan_source is not None:
+            project.plan_source.handover = handover
+
+    def hand_over(self) -> Path | None:
+        """*Luovuta kokoajalle…*: the readiness as it is (advisory, K-9), the note and the versions
+        into the project, which is saved where the assembler reads it."""
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return None
+        chosen = self.ask_handover_path()
+        if not chosen:
+            return None
+        items = self.readiness_items(saved=True)
+        handover = panels.make_handover(
+            items,
+            self.handover_note.toPlainText(),
+            tool_version=__version__,
+            knowledge_version=self.kb.version,
+        )
+        previous = self.settings.source.handover
+        self._set_handover(handover)
+        saved = self.save_project(Path(chosen), handing_over=True)
+        if saved is None:
+            self._set_handover(previous)
+            return None
+        QgsSettings().setValue(SETTINGS + "luovutuskansio", str(saved.parent))
+        self.session.status.setText(
+            f"Luovutettu kokoajalle: {saved}. Valmius: {panels.readiness_summary(items) or 'ei kohtia'}."
+        )
+        self.refresh_status()
+        return saved
+
+    def save_project(self, path: Path, *, handing_over: bool = False) -> Path | None:
+        """A plain save after a handover with changes since it marks the project unfinished for
+        the assembler (``Handover.changed_after``)."""
+        if not handing_over:
+            changed = self.tracker.has_unsaved
+            panels.saved_after_handover(self.settings.source, changed)
+            project = self.project
+            if project is not None and project.plan_source is not self.settings.source:
+                panels.saved_after_handover(project.plan_source, changed)
+        return super().save_project(path)
+
+    # -- readiness and the title row --------------------------------------------------------------
+
+    def layers_changed(self) -> bool:
+        """The themes or their layers differ from those of the conversion (or of the opened project)."""
+        if self.project is None:
+            return False
+        if self._read_themes is not None:
+            return self._read_themes != self.themes
+        return self._opened_themes is not None and self._opened_themes != self.themes
+
+    def readiness_items(self, *, saved: bool | None = None) -> list[panels.ReadinessItem]:
+        project = self.project
+        check = self.geometry_check
+        if saved is None:
+            saved = self.tracker.saved_path is not None and not self.tracker.has_unsaved
+        converted = project is not None and project.plan is not None
+        return panels.readiness(
+            project,
+            saved=saved,
+            layers_changed=self.layers_changed(),
+            lines=self.current_check_lines() if converted else [],
+            missing_letter_codes=plan.missing_letter_code_count(project) if converted else 0,
+            geometry_check=check,
+            geometry_stale=bool(
+                check is not None and converted and geometry.is_stale(self.kb, project, check)
+            ),
+            syke=self.syke_result,
+            syke_stale=bool(
+                self.syke_result is not None
+                and converted
+                and self.syke_digest != geometry.check_digest(self.kb, project)
+            ),
+        )
+
+    def refresh_status(self) -> None:
+        """The title row, the readiness row and the list of 5 Luovutus."""
+        if not hasattr(self, "handover_info") or not hasattr(self, "tracker"):
+            return  # still building
+        if hasattr(self, "_status_timer"):
+            self._status_timer.stop()
+        self.show_title()
+        items = self.readiness_items()
+        self.readiness_row.setText(
+            "<small>Valmius: "
+            + " · ".join(f'<a href="kma:{item.key}">{_e(item.mark)} {_e(item.short)}</a>' for item in items)
+            + "</small>"
+        )
+        self.readiness_list.clear()
+        for item in items:
+            entry = QListWidgetItem(item.line)
+            entry.setToolTip(f"{item.text}\n\nVaihe {panels.THEME_STEPS[item.step]}")
+            entry.setData(Qt.ItemDataRole.UserRole, item.key)
+            self.readiness_list.addItem(entry)
+        self._readiness = {item.key: item for item in items}
+        text = panels.handover_text(self.settings.source)
+        self.handover_info.setText(
+            "<small>" + "<br>".join(_e(line) for line in text.splitlines()) + "</small>"
+            if text
+            else "<small>Projektia ei ole luovutettu.</small>"
+        )
+
+    def show_title(self) -> None:
+        saved = self.tracker.saved_path
+        file = saved.name if saved is not None else "ei tallennettu"
+        unsaved = " ● tallentamaton" if self.tracker.has_unsaved else ""
+        state = panels.handover_state(self.settings.source)
+        self.title_row.setText(
+            f"<b>Teemaprojekti</b> · tulos: teemaprojekti kokoajalle<br><small>{_e(file)}{_e(unsaved)} · "
+            f"{_e(state)}</small>"
+        )
+
+    def go_to(self, key: str) -> None:
+        """A readiness item: the step where it is fixed."""
+        item = getattr(self, "_readiness", {}).get(key)
+        if key == "kysymykset":
+            self.show_review_tab()
+        elif key == "kirjaintunnukset":
+            self.go_to_letter_codes()
+        elif key == "geometria":
+            self.show_geometry_step()
+        elif key in ("virheet", "syke"):
+            self.steps.setCurrentIndex(panels.STEP_CHECKS)
+            self.check_tabs.setCurrentIndex(CHECK_RULES)
+        elif item is not None:
+            self.steps.setCurrentIndex(item.step)
+
+    def _readiness_link(self, link: str) -> None:
+        self.go_to(link.removeprefix("kma:"))
+
+    def _readiness_item_clicked(self, entry: QListWidgetItem) -> None:
+        self.go_to(entry.data(Qt.ItemDataRole.UserRole))
+
+    # -- the hooks of the plan view ---------------------------------------------------------------
+
+    def changed(self, *_args) -> None:
+        super().changed()
+        if hasattr(self, "_status_timer"):
+            self.show_title()
+            self._status_timer.start()
+
+    def _saved(self, path: Path | None) -> None:
+        super()._saved(path)
+        self.refresh_status()
+
+    def discard_changes(self) -> None:
+        super().discard_changes()
+        self.refresh_status()
+
+    def after_project(self) -> None:
+        super().after_project()
+        self.refresh_status()
+
+    def show_themes(self) -> None:
+        super().show_themes()
+        if hasattr(self, "_status_timer"):
+            self._status_timer.start()
+
+    def show_geometry(self) -> None:
+        super().show_geometry()
+        if hasattr(self, "_status_timer"):
+            self._status_timer.start()
+
+    def after_checks(self) -> None:
+        self.refresh_status()
+
+    def open_project(
+        self, project: ConversionProject, path: Path | None = None, *, unsaved: bool = False
+    ) -> bool:
+        """Only theme projects: a merged plan belongs to the assembly and a text conversion to the
+        dock (``core/panels.py``, ``project_role``)."""
+        role = panels.project_role(project)
+        if role != panels.THEME_ROLE:
+            self.session.notify(panels.wrong_panel_text(role, panels.THEME_ROLE), warning=True)
+            return False
+        self.geometry_check = None  # of the earlier project
+        self.syke_result = None
+        opened = super().open_project(project, path, unsaved=unsaved)
+        if opened:
+            self._opened_themes = copy.deepcopy(self.themes)
+            handover = project.plan_source.handover if project.plan_source is not None else None
+            self.handover_note.setPlainText(handover.note if handover is not None else "")
+            self.refresh_status()
+        return opened
+
+    def new_project(self) -> bool:
+        """*Uusi*: an empty theme project (unsaved changes ask first)."""
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Keskeytä tai odota se ensin.", warning=True)
+            return False
+        if not self.ask_save_changes():
+            return False
+        self.forget_plan()
+        self.review.clear()
+        self.handover_note.clear()
+        self._opened_themes = None
+        self.session.status.setText("Uusi teemaprojekti.")
+        self.refresh_status()
+        return True
+
+    def reset(self) -> None:
+        super().reset()
+        self._opened_themes = None
+        self.refresh_status()
+
+
+class ThemeProjectPanel(QDockWidget):
+    """The QGIS panel (Näytä → Paneelit) with its own session and project."""
+
+    def __init__(self, iface=None, parent=None):
+        super().__init__(TITLE, parent)
+        self.setObjectName(OBJECT_NAME)
+        self.iface = iface
+        self.page: ThemeProjectPage | None = None
+        self.session = PanelSession(
+            self,
+            iface,
+            title=TITLE,
+            host=_ThemeHost(self),
+            unsaved_text=f"<small><b>{recovery.UNSAVED}</b> teemaprojektissa</small>",
+            unsaved_tip=(
+                "Tallenna työkalurivillä tai luovuta projekti kokoajalle. Muutokset tallentuvat myös "
+                "palautustiedostoon, joka tarjotaan, jos QGIS suljetaan kesken."
+            ),
+        )
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        self.setWidget(root)
+        try:
+            from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+            self.session.use_knowledge(KnowledgeBase.load())
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            self.session.kb = None
+            layout.addWidget(_wrapped(f"<b>Tietopohjaa ei voitu ladata:</b> {_e(error)}"))
+            return
+        self.page = ThemeProjectPage(self.session)
+        layout.addWidget(self.page, 1)
+        row = QHBoxLayout()
+        row.addWidget(self.session.progress, 1)
+        row.addWidget(self.session.cancel_button)
+        layout.addLayout(row)
+        layout.addWidget(self.session.status)
+        layout.addWidget(self.session.unsaved)
+        self.page.connect_qgis()  # removed in shutdown
+
+    @property
+    def kb(self):
+        return self.session.kb
+
+    @property
+    def project(self) -> ConversionProject | None:
+        return self.session.project
+
+    @property
+    def status(self) -> QLabel:
+        return self.session.status
+
+    @property
+    def review(self) -> ReviewPanel | None:
+        return self.page.review if self.page is not None else None
+
+    def offer_recovery(self) -> None:
+        if self.page is not None:
+            self.page.offer_recovery()
+
+    def shutdown(self) -> None:
+        """Plugin unload: tasks cancelled, unsaved changes to the recovery file, the QGIS
+        project's signals and the close filter removed."""
+        self.session.cancel()
+        if self.page is not None:
+            self.page.write_recovery_now()
+            self.page.disconnect_qgis()

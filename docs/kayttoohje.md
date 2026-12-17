@@ -381,6 +381,40 @@ Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Tuo asetukset
 `teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
 tekstillä ja Liikennejärjestelmän rajaus, joka on 5 cm sivussa.
 
+### Kaavasuunnittelija: paneeli Teemaprojekti (versio 0.13.0)
+
+Teemaprojektilla on oma paneeli. Avaa se työkalupalkin painikkeella **Teemaprojekti** (tai
+valikosta *Lisäosat → Kaavamääräysavustaja → Teemaprojekti*). Paneeli avautuu välilehdeksi
+avustajan viereen; voit siirtää sen muualle, ja QGIS muistaa paikan. Paneelin projekti on aina
+teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin vaiheet:
+
+1. **Teemat**: *+ Uusi teema…*, teemojen tasot ja kansalliset kaavoitusteemat kuten näkymässä
+   *Kaava aineistosta*. Pääteemaa voit ehdottaa; kokoaja vahvistaa sen.
+2. **Määräykset**: ryhmät ja *Muunna ja tarkista →*.
+3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
+   välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
+   paneelissa.
+4. **Tarkistus**: *Säännöt ja Syke* (kaavalaji, kunta ja elinkaaren tila sekä **Tarkista** ja
+   **Tarkista Sykellä**, jotka eivät kirjoita tiedostoja), *Geometria* (aluevarausten peittävyys
+   tarkistetaan vasta kootusta kaavasta) ja *Teemaote* (valinnainen **Vie teemaote…**).
+5. **Luovutus**: valmiuslista, **Muistiinpano kokoajalle** ja **Luovuta kokoajalle…**.
+
+Paneelin yläreunassa on otsikkorivi (tiedosto, ● tallentamaton ja luovutuksen tila) ja
+**valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
+kohtaa, niin pääset vaiheeseen, jossa asian voi korjata. Valmius on neuvoa-antava: voit
+luovuttaa projektin, vaikka siinä on ⚠ tai ✖.
+
+**Luovuta kokoajalle…** kysyy tiedoston (oletuksena viimeksi käytetty luovutuskansio, esim.
+jaettu kansio), tallentaa teemaprojektin ja kirjaa siihen luovutuksen: ajan, muistiinpanon,
+valmiuslistan sekä lisäosan ja tietopohjan version. Nimeäsi ei tallenneta. Jos muutat projektia
+luovutuksen jälkeen ja tallennat sen tavallisesti, kokoaja näkee projektin muutettuna; luovuta
+se uudelleen, kun se on valmis. **Uusi** aloittaa uuden teemaprojektin, ja **Avaa projekti…**
+avaa teemaprojektin (yhdistetty kaava avataan kaavan kokoamisessa). Paneeli tallentaa
+projektin QGIS-projektin mukana (`<qgis-projekti>.kma.json`) ja tarjoaa palautustiedoston, jos
+QGIS suljettiin kesken.
+
+Kokoaminen tehdään vielä telakan näkymässä *Kaava aineistosta* (alla, *Yhdistäjä*); omaksi
+paneelikseen se tulee seuraavassa versiossa.
 ### Teemaprojektit ja niiden yhdistäminen (Kaava aineistosta, versio 0.12.0)
 
 Kun kaavan teemat tekevät eri kaavasuunnittelijat, kukin tekee **teemaprojektin** omista
@@ -390,6 +424,9 @@ eikä yhdistäjä tarvitse teemojen tasoja: yhdistäminen käyttää projekteihi
 kohteita.
 
 **Kaavasuunnittelija: teemaprojektin teko**
+
+Versiosta 0.13.0 alkaen tee teemaprojekti paneelissa *Teemaprojekti* (yllä). Telakan näkymässä
+se tehdään näin:
 
 1. Tee teemasi tavalliseen tapaan vaiheessa *1 Tasot* (*+ Uusi teema…*) ja rastita
    **Teemaprojekti (osa yhdistettävää kaavaa)**. Jos aluevaraukset ovat toisen teeman tasolla

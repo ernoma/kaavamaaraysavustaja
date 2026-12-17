@@ -1595,6 +1595,7 @@ def source_of_themes(theme_list: list[ThemeSource], main: str, base: PlanSource 
     source.merged_from = list(base.merged_from)
     source.merge_questions = list(base.merge_questions)
     source.merge_inputs = list(base.merge_inputs)
+    source.handover = copy.deepcopy(base.handover)  # format 12 (ADR-0029)
     return source
 
 

@@ -1,7 +1,7 @@
 # ADR-0029 Roolien paneelit: teemaprojekti ja kaavan kokoaminen
 
-- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osa R1 toteutettu
-  (0.12.1, 17.12.2026), seuraavaksi R2.
+- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osat R1 (0.12.1) ja
+  R2 (0.13.0) toteutettu 17.12.2026, seuraavaksi R3.
 - Lähde: [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](../suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md)
   (hyväksytty 17.12.2026); ADR-0017, ADR-0025, ADR-0027, ADR-0028.
 - Muuttaa: ADR-0028:n kohdat 6 ja 7 (teemataulukko ja teemaprojektit telakan näkymässä *Kaava
@@ -84,3 +84,51 @@ valmiutta, eikä kokoaja voi osoittaa havaintoja teemaprojekteittain.
   viennit verrattiin ennen ja jälkeen: Ryhti-JSONit ovat tavu tavulta samat, ja raporteissa ja
   projekteissa erot ovat vain tallennus- ja vientiajoissa ja niistä lasketuissa
   tarkistussummissa.
+
+## Toteutus R2 (0.13.0, 17.12.2026)
+
+- **Paneeli *Kaavamääräysavustaja: teemaprojekti*, `plugin/theme_project_panel.py`.** Työkalupalkin
+  ja valikon painike *Teemaprojekti* (toinen painike) avaa paneelin; ensimmäisellä avauksella se
+  sijoitetaan välilehdeksi avoimen avustajapaneelin kanssa (`tabifyDockWidget`). Paneelilla on oma
+  istunto ja projekti, kysymys- ja muokkausosa (`ReviewPanel`), *Tallenna* ja *Avaa projekti…*
+  sekä *Uusi*. Otsikkorivi kertoo tehtävän, tuloksen, tiedoston, tallentamattomat muutokset ja
+  luovutuksen tilan.
+- **Vaiheet.** Paneelin sivu `ThemeProjectPage` on kaavan näkymä (`PlanPage`) teemaprojektin
+  roolissa (`theme_role`): *1 Teemat* ilman yhdistämistä ja rastia *Teemaprojekti* (projekti on
+  aina teemaprojekti, ja pääteeman rivi kertoo, että kokoaja vahvistaa pääteeman), *2 Määräykset*
+  ennallaan, *3 Muunnos* välilehtinä *Tulokset* ja *Kysymykset ja muokkaus*, *4 Tarkistus*
+  välilehtinä *Säännöt ja Syke* (tarkistuksen kaavatiedot K-8: kaavalaji, kunta ja elinkaaren tila;
+  *Tarkista* ja *Tarkista Sykellä* kirjoittamatta tiedostoja), *Geometria* (kertoo, että
+  aluevarausten peittävyys tarkistetaan kootusta kaavasta) ja *Teemaote* (*Vie teemaote…*, K-19)
+  sekä *5 Luovutus*. Kaavan näkymään tuli vain roolin koukut (vaiheiden kokoaminen, otsikko,
+  työkalut, geometrian ja muunnoksen vaiheen näyttäminen, `validate_syke`); telakan näkymä
+  *Kaava aineistosta* toimii ennallaan.
+- **Valmius ja luovutus, `core/panels.py`.** `project_role` päättelee projektin paneelin
+  (yhdistetty kaava kokoamiselle, muut kaavaprojektit teemaprojektille, muut tekstimuunnokselle);
+  väärän roolin projektia ei avata teemaprojektina, ja ilmoitus nimeää oikean paneelin.
+  `readiness` antaa valmiuslistan (tallennettu, tasot muunnoksen mukaiset, kysymykset, sääntöjen
+  virheet, kirjaintunnukset, kansalliset teemat, geometria ilman peittävyyttä, Syke päivineen,
+  myös vanhentuneena). Valmiusrivi on aina näkyvissä, ja sen kohta vie vaiheeseen, jossa asian voi
+  korjata. Lista on neuvoa-antava (K-9). *Luovuta kokoajalle…* tallentaa projektin (oletuksena
+  viimeksi käytettyyn luovutuskansioon) ja kirjaa luovutuksen (`Handover`: aika, muistiinpano,
+  valmiuslista, lisäosan ja tietopohjan versio; tekijän nimeä ei). Tavallinen tallennus
+  luovutuksen jälkeen tehdyistä muutoksista merkitsee luovutuksen muuttuneeksi
+  (`changed_after`), jotta kokoaja näkee projektin keskeneräisenä (osa R3).
+- **Muotoversio 12.** `PlanSource.handover`; vanhat projektit avautuvat, ja teemaprojekti ilman
+  luovutusta on *ei luovutettu*. Yhdistetty kaava ei peri teemaprojektien luovutuksia.
+- **Tallennus paneeleittain.** Teemaprojekti tallennetaan QGIS-projektin mukana nimellä
+  `<qgis-projekti>.kma.json` kuten ennen, ja sen palautustiedostot ovat omassa kansiossaan
+  (`…/palautus/teemaprojekti`). Kun teemaprojekti-paneeli on avattu, telakan *Kaava aineistosta*
+  ei kirjoita eikä tarjoa QGIS-projektin vieressä olevaa tiedostoa, jotta paneelit eivät
+  kirjoita samaan tiedostoon; kokoaminen saa oman tiedostonsa osassa R3. Tallennus tehtiin jo
+  väliaikaisen tiedoston kautta (`recovery.write_atomic`). Sulkemisen ja palautuksen kysymykset
+  nimeävät paneelin.
+- **Testit.** `tests/unit/test_panels.py` (rooli, valmiuden kohdat, luovutus, muotoversio 12 ja
+  vanhat projektit) ja savutesti `tests/qgis/qgis_panels_smoke.py`: teemaprojektit A ja B tehdään
+  paneelissa ilman telakkaa, kysymys ratkaistaan ja ryhmää muokataan paneelissa, ja molemmat
+  luovutetaan ja yhdistyvät. A:n teemaote on tavu tavulta sama kuin ennen osaa R2 (telakan
+  savutestin teemaote) ja asetustiedostolla tehdyn teemaprojektin. Nykyiset savutestit menivät
+  läpi; ainoa odotusten muutos on työkalupalkin ja valikon uusi painike *Teemaprojekti*
+  (`qgis_smoke.py`). Kaikkien savutestien Ryhti-JSONit ovat samat kuin ennen.
+- **Syke.** Syken testiympäristö hyväksyi teemaprojektin A teemaotteen paneelin *Tarkista
+  Sykellä* -toiminnolla 17.12.2026 (kehitysavain, tiedostoja ei kirjoitettu).

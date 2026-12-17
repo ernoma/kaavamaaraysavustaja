@@ -94,7 +94,7 @@ def edited_version(unit, letter_code="LX"):
 def test_theme_projects_are_marked_and_keep_what_merging_needs(kb, root, paths):
     project = ConversionProject.load(paths["a"])
     source = project.plan_source
-    assert project.format_version == FORMAT_VERSION == 11
+    assert project.format_version == FORMAT_VERSION == 12
     assert source.theme_project
     assert set(source.theme_boundaries) == {"Kaupunkirakenne", "Viherverkko"}
     assert source.theme_boundaries["Viherverkko"].general_text

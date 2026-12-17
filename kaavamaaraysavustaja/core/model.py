@@ -44,7 +44,10 @@ from typing import Any
 # (``theme_project``, K-19), the theme projects of a merged plan (``merged_from``) with the
 # merger's questions (``merge_questions``) and what was copied from the projects
 # (``merge_inputs``). Older files load: merging uses the object's geometry for its copies.
-FORMAT_VERSION = 11
+# 12 (0.13.0, ADR-0029 part R2): the handover of a theme project to the assembler
+# (``plan_source.handover``: time, note, readiness, versions, changed after). Older files load
+# without it: a theme project without a handover is *ei luovutettu*.
+FORMAT_VERSION = 12
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -491,6 +494,21 @@ class MergedProject:
 
 
 @dataclass
+class Handover:
+    """The planner's record that a theme project is ready to merge (ADR-0029, K-9): when, a note
+    to the assembler, the readiness list as it was (lines with ✔, ⚠, ✖ or –) and the versions.
+    ``changed_after``: the project was saved again after the handover without a new one (the
+    assembler sees it as unfinished). No name of the author (privacy, plan chapter 3)."""
+
+    time: str
+    note: str = ""
+    readiness: list[str] = field(default_factory=list)
+    tool_version: str = ""
+    knowledge_version: str = ""
+    changed_after: bool = False
+
+
+@dataclass
 class ThemeBoundary:
     """The boundary of a source theme as read (ADR-0028, part T3): the plan name and number, the
     geometry (GeoJSON in ``srid``) and the general regulations of its fields, so that theme
@@ -535,6 +553,7 @@ class PlanSource:
     merged_from: list[MergedProject] = field(default_factory=list)
     merge_questions: list[InterpretationQuestion] = field(default_factory=list)
     merge_inputs: list[str] = field(default_factory=list)
+    handover: Handover | None = None  # format 12 (ADR-0029): a theme project handed over
 
 
 def themes_of(source: PlanSource | None) -> list[ThemeSource]:

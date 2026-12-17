@@ -204,7 +204,7 @@ def test_old_project_is_one_theme(root):
     assert theme.name == "" and theme.boundary is old.source.boundary
     assert theme.layers == old.source.layers
     assert themes_of(None) == []
-    assert FORMAT_VERSION == 11  # 11: merging theme projects (ADR-0028 part T3)
+    assert FORMAT_VERSION == 12  # 11: merging theme projects (ADR-0028 part T3), 12: handover (ADR-0029)
 
 
 def test_settings_from_project_keep_themes(result):

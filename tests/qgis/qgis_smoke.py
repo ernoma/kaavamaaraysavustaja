@@ -283,6 +283,7 @@ def run() -> None:
         iface.menu
         == [
             "Kaavamääräysavustaja",
+            "Teemaprojekti",
             "Resetoi lomake",
             "API-avaimet…",
             "Tietoja Kaavamääräysavustajasta",
@@ -292,10 +293,10 @@ def run() -> None:
     )
     toolbar = plugin.toolbar
     check(
-        [a.text() for a in toolbar.actions()] == iface.menu[:4]
+        [a.text() for a in toolbar.actions()] == iface.menu[:5]
         and all(not a.icon().isNull() for a in toolbar.actions())
         and toolbar.objectName() == "KaavamaaraysavustajaToolbar",
-        "oma työkalupalkki: valikon neljä toimintoa kuvakkeineen",
+        "oma työkalupalkki: valikon viisi toimintoa kuvakkeineen",
     )
     toggle = toolbar.toggleViewAction()
     toggle.setChecked(True)

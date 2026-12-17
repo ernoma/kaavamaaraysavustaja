@@ -1,4 +1,5 @@
-"""QGIS plugin: the Kaavamääräysavustaja dock, API keys and the about dialog.
+"""QGIS plugin: the Kaavamääräysavustaja dock (text conversion), the panel Teemaprojekti
+(ADR-0029 part R2), API keys and the about dialog.
 
 ``kma_deps`` (language model SDKs installed with ``pip install --target``, ADR-0002) is added to
 the end of ``sys.path`` so that QGIS's own packages keep precedence.
@@ -34,6 +35,8 @@ class KaavamaaraysavustajaPlugin:
         self.actions: list[QAction] = []
         self.dock = None
         self.dock_action: QAction | None = None
+        self.theme_panel = None  # ADR-0029 part R2
+        self.theme_action: QAction | None = None
         self.toolbar = None
         self.own_actions = 0
         add_dependency_path()
@@ -45,6 +48,15 @@ class KaavamaaraysavustajaPlugin:
         )
         self.dock_action.setCheckable(True)
         self.dock_action.toggled.connect(self.toggle_dock)
+        self.theme_action = QAction(
+            QgsApplication.getThemeIcon("/mActionAddLayer.svg"), "Teemaprojekti", main
+        )
+        self.theme_action.setToolTip(
+            "Teemaprojekti: kaavasuunnittelijan teemat paikkatietoaineistosta, muunnos, tarkistus ja luovutus "
+            "kokoajalle (oma paneeli)."
+        )
+        self.theme_action.setCheckable(True)
+        self.theme_action.toggled.connect(self.toggle_theme_panel)
         reset = QAction(QgsApplication.getThemeIcon("/mActionFileNew.svg"), "Resetoi lomake", main)
         reset.setToolTip(
             "Resetoi lomake: palauttaa telakan alkutilaan (syöte, ratkaisut, muokkaukset, tulos ja "
@@ -64,7 +76,7 @@ class KaavamaaraysavustajaPlugin:
         self.toolbar.setToolTip(TOOLBAR)
         toolbar_toggle = self.toolbar.toggleViewAction()
         toolbar_toggle.setText("Näytä työkalupalkki")
-        own = (self.dock_action, reset, keys, about)
+        own = (self.dock_action, self.theme_action, reset, keys, about)
         for action in own:
             self.toolbar.addAction(action)
         for action in (*own, toolbar_toggle):
@@ -73,6 +85,11 @@ class KaavamaaraysavustajaPlugin:
         self.own_actions = len(own)
 
     def unload(self) -> None:
+        if self.theme_panel is not None:
+            self.theme_panel.shutdown()
+            self.iface.removeDockWidget(self.theme_panel)
+            self.theme_panel.deleteLater()
+            self.theme_panel = None
         if self.dock is not None:
             self.dock.shutdown()
             self.iface.removeDockWidget(self.dock)
@@ -88,6 +105,7 @@ class KaavamaaraysavustajaPlugin:
             action.deleteLater()
         self.actions = []
         self.dock_action = None
+        self.theme_action = None
 
     def toggle_dock(self, visible: bool) -> None:
         if self.dock is None:
@@ -95,10 +113,47 @@ class KaavamaaraysavustajaPlugin:
 
             self.dock = AvustajaDock(self.iface, self.iface.mainWindow())
             self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
+            self._share_sidecar()
             self.dock.visibilityChanged.connect(self._dock_visibility)
             if self.dock.kb is not None:  # unfinished work of an earlier session (T-28 H6)
                 QTimer.singleShot(0, self.dock.offer_recoveries)  # the plan and the templates
         self.dock.setVisible(visible)
+
+    def toggle_theme_panel(self, visible: bool) -> None:
+        """The panel Teemaprojekti: made on the first opening, as a tab with the dock when it is
+        open (``tabifyDockWidget``); QGIS remembers where the user moves it."""
+        if self.theme_panel is None:
+            from kaavamaaraysavustaja.plugin.theme_project_panel import ThemeProjectPanel
+
+            self.theme_panel = ThemeProjectPanel(self.iface, self.iface.mainWindow())
+            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.theme_panel)
+            self.theme_panel.visibilityChanged.connect(self._theme_visibility)
+            self._share_sidecar()
+            main = self.iface.mainWindow()
+            if (
+                self.dock is not None
+                and self.dock.isVisible()
+                and main.dockWidgetArea(self.dock) != Qt.DockWidgetArea.NoDockWidgetArea
+                and main.dockWidgetArea(self.theme_panel) != Qt.DockWidgetArea.NoDockWidgetArea
+            ):
+                main.tabifyDockWidget(self.dock, self.theme_panel)
+            if self.theme_panel.kb is not None:  # unfinished work of an earlier session (T-28 H6)
+                QTimer.singleShot(0, self.theme_panel.offer_recovery)
+        self.theme_panel.setVisible(visible)
+        if visible:
+            self.theme_panel.raise_()
+
+    def _share_sidecar(self) -> None:
+        """The panel Teemaprojekti owns ``<qgis-projekti>.kma.json`` (ADR-0029, plan chapter 5.7):
+        while it exists, the dock's *Kaava aineistosta* does not write or offer it."""
+        if self.dock is not None and self.theme_panel is not None and self.dock.kb is not None:
+            self.dock.plan_page.writes_sidecar = False
+
+    def _theme_visibility(self, visible: bool) -> None:
+        if self.theme_action is not None and self.theme_action.isChecked() != visible:
+            self.theme_action.blockSignals(True)
+            self.theme_action.setChecked(visible)
+            self.theme_action.blockSignals(False)
 
     def _dock_visibility(self, visible: bool) -> None:
         if self.dock_action is not None and self.dock_action.isChecked() != visible:

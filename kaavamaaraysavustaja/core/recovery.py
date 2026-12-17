@@ -259,14 +259,15 @@ def resume_question(item: Recovery) -> str:
     return f"Edellinen kaava jäi kesken ({when}, {project_summary(item.project)}). Jatketaanko?"
 
 
-def save_question(project: ConversionProject) -> str:
-    return f"Kaavan muunnoksessa on tallentamattomia muutoksia ({project_summary(project)}). Tallennetaanko?"
+def save_question(project: ConversionProject, where: str = "Kaavan muunnoksessa") -> str:
+    """``where``: the panel, e.g. *Teemaprojektissa* (ADR-0029)."""
+    return f"{where} on tallentamattomia muutoksia ({project_summary(project)}). Tallennetaanko?"
 
 
-def recovery_notice(path: Path) -> str:
+def recovery_notice(path: Path, what: str = "Kaavan muunnoksen", where: str = "telakan") -> str:
     return (
-        f"Kaavan muunnoksen tallentamattomat muutokset tallennettiin palautustiedostoon {Path(path).name} "
-        f"(kansio {Path(path).parent}). Ne tarjotaan, kun avaat telakan seuraavan kerran."
+        f"{what} tallentamattomat muutokset tallennettiin palautustiedostoon {Path(path).name} "
+        f"(kansio {Path(path).parent}). Ne tarjotaan, kun avaat {where} seuraavan kerran."
     )
 
 
