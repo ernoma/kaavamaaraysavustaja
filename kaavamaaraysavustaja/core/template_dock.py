@@ -6,7 +6,7 @@ in :mod:`core.templates` (part 5A); this module adds what the tab needs on top o
 
 - the template list grouped by feature type like Arho's *Uusi kaavakohde* dock, with a mark
   for the check (error, warning, Ryhti–code list conflict, Arho note),
-- the sources of *Lisää ryhmä…*: the text conversion, the conversion *Kaava aineistosta* and a
+- the sources of *Lisää ryhmä…*: the text conversion, a theme project or an assembled plan (ADR-0029) and a
   loaded group or template library; a group is copied whole into the template (Arho embeds
   groups) and is not edited there (K-2, K-3); a group with the same letter code and title but
   other content elsewhere in the library can be replaced in every template (osa 5C),
@@ -378,7 +378,7 @@ def type_advice(template: PlanObjectTemplate) -> list[str]:
 @dataclass
 class GroupChoice:
     label: str  # TP Työpaikkojen alue
-    source: str  # Tekstimuunnos: …, Kaava aineistosta: …, Kirjasto: …
+    source: str  # Tekstimuunnos: …, Kaava: …, Kirjasto: …
     group: TemplateGroup
     note: str = ""  # e.g. rule errors in the conversion
 
@@ -388,10 +388,10 @@ class GroupChoice:
 
 
 def project_source(project: ConversionProject) -> str:
-    """``Kaava aineistosta: <kaava>`` or ``Tekstimuunnos: <otsikko>``."""
+    """``Kaava: <kaava>`` or ``Tekstimuunnos: <otsikko>``."""
     if project.plan is not None:
         name = project.plan.name or project.meta.title
-        return f"Kaava aineistosta: {name}"
+        return f"Kaava: {name}"
     return f"Tekstimuunnos: {project.meta.title}"
 
 

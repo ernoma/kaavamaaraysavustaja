@@ -1,4 +1,5 @@
-"""Smoke test of the theme table of the dock (ADR-0028 part T2) with QGIS's own Python.
+"""Smoke test of the theme table (ADR-0028 part T2) in the panels Teemaprojekti and Kaavan
+kokoaminen (ADR-0029; the dock's view *Kaava aineistosta* until 0.13.1) with QGIS's own Python.
 
 Run locally (OSGeo4W, not in CI)::
 
@@ -10,9 +11,11 @@ and added to the QGIS project. The script checks the dialog *+ Uusi teema…* (r
 names, an error keeps it open), makes the three themes, takes their national planning themes
 with *Tuo asetukset…* from ``teemat_asetukset.yaml`` (and the plan form, decisions and letter
 codes), gathers (38 plan objects from 45 sources, copies, the main theme ★, the general
-regulations by theme), selects a group's features and their copies on the map, converts and
-exports, and compares the Ryhti-JSON with the command line (``kma kaava``'s core). Then it
-saves and opens the project, and with the broken data (``tests/data/teemat/rikottu/``) checks
+regulations by theme), selects a group's features and their copies on the map and converts in
+the panel Teemaprojekti. The saved theme project is assembled in the panel Kaavan kokoaminen
+(*Kokoa avoimesta teemaprojektista*, the settings imported as ``--asetukset``), exported, and the
+Ryhti-JSON compared with the command line (``kma kaava``'s core). Then it opens the theme
+project again, and with the broken data (``tests/data/teemat/rikottu/``) checks
 the data notes (their features and copies on the map) and the comparison of the boundaries
 (step 2 and step 5). With ``KMA_SYKE=1`` the plan is also validated in Syke's test environment
 (the development key ``RYHTI_API_KEY`` from the user environment; never printed).
@@ -126,12 +129,11 @@ def run(out: Path) -> None:
     iface = PlanIface()
     plugin = classFactory(iface)
     plugin.initGui()
-    plugin.toggle_dock(True)
-    dock = plugin.dock
-    dock.run_synchronously = True
-    page = dock.plan_page
+    plugin.toggle_theme_panel(True)
+    dock = plugin.theme_panel  # the panel Teemaprojekti (ADR-0029)
+    dock.session.run_synchronously = True
+    page = dock.page
     kb = dock.kb
-    dock.tabs.setCurrentWidget(page)
 
     # 1 Tasot: the theme table
     page.refresh_layers()
@@ -235,15 +237,26 @@ def run(out: Path) -> None:
     general_units = [u for u in project.units if u.kind == "yleismaarays"]
     check(len(general_units) == 3, f"kolme yleismääräysryhmää ({len(general_units)})")
 
-    # 4 Kaava and 6 Vienti
-    check("Pääteema Kaupunkirakenne" in page.general_info.text(), "4 Kaava: pääteema")
-    check(page.national_note.isHidden(), "6 Vienti: kaikilla teemoilla kansallinen teema")
+    check(page.national_note.isHidden(), "4 Tarkistus: kaikilla teemoilla kansallinen teema")
+    saved = out / "teemat.kma.json"
+    page.save_project(saved)
+
+    # The panel Kaavan kokoaminen: the saved theme project assembled as one plan (ADR-0029 R3)
+    plugin.toggle_assembly_panel(True)
+    plugin._connect()  # the callbacks are set on the next turn of the event loop
+    assembly = plugin.assembly_panel
+    assembly.session.run_synchronously = True
+    apage = assembly.page
+    check(apage.from_open_theme_project(), f"Kokoa avoimesta teemaprojektista ({assembly.status.text()})")
+    apage.import_settings(yaml_settings, {"kaava", "ratkaisut", "kirjaintunnukset"})
+    check("Pääteema Kaupunkirakenne" in apage.general_info.text(), "3 Kaava: pääteema")
+    check(apage.national_note.isHidden(), "4 Tarkistus: kaikilla teemoilla kansallinen teema")
     cli = plan.build(kb, yaml_settings, plan.read_sources(yaml_settings)).project
-    page.srid.setCurrentIndex(page.srid.findData(cli.plan.srid))
+    apage.srid.setCurrentIndex(apage.srid.findData(cli.plan.srid))
     exports = out / "vienti"
-    page.folder.setText(str(exports))
-    page.stem.setText("teemat")
-    page.export()
+    apage.folder.setText(str(exports))
+    apage.stem.setText("teemat")
+    apage.export()
     dock_json = json.loads((exports / "teemat.ryhti.json").read_text(encoding="utf-8"))
     cli_json = ryhti_plan.plan_json(kb, cli)
     (out / "teemat_cli.ryhti.json").write_text(
@@ -257,15 +270,17 @@ def run(out: Path) -> None:
     )
     check(
         json.dumps(dock_json, sort_keys=True) == json.dumps(cli_json, sort_keys=True),
-        f"telakan vienti on sama kuin komentorivin ({out / 'teemat_cli.ryhti.json'})",
+        f"kootun kaavan vienti on sama kuin komentorivin ({out / 'teemat_cli.ryhti.json'})",
     )
-    check("ei virheitä" in dock.status.text(), f"tarkistus: {dock.status.text()}")
+    check("ei virheitä" in assembly.status.text(), f"tarkistus: {assembly.status.text()}")
     if os.environ.get("KMA_SYKE") == "1":
-        page.syke.setChecked(True)
-        page.validate()
-        page.syke.setChecked(False)
-        print(f"  Syke ({dock.status.text()})")
-        check("Syke hyväksyi" in dock.status.text(), f"Syke hyväksyi kaavan ({dock.status.text()})")
+        apage.validate_syke()
+        print(f"  Syke ({assembly.status.text()})")
+        check("Syke hyväksyi" in assembly.status.text(), f"Syke hyväksyi kaavan ({assembly.status.text()})")
+    apage.save_changes_answer = lambda text: "ala"
+    apage.new_project()
+    del apage.save_changes_answer
+    plugin.toggle_assembly_panel(False)
 
     # The main theme changed in a converted plan: asked first
     asked = []
@@ -274,9 +289,7 @@ def run(out: Path) -> None:
     check(asked and page.main_choice == "", "pääteeman vaihto kysyy; Peruuta jättää valinnan")
     del page.confirm_main_change
 
-    # Saving and opening
-    saved = out / "teemat.kma.json"
-    page.save_project(saved)
+    # Opening the saved theme project
     page.reset()
     check(not page.themes and page.theme_table.rowCount() == 0, "näkymä tyhjennetty")
     page.open_project(ConversionProject.load(saved))
@@ -294,13 +307,12 @@ def run(out: Path) -> None:
         page.steps.setCurrentIndex(index)
         QCoreApplication.processEvents()
         dock.grab().save(str(out / f"teemat_{index + 1}.png"))
-    check(dock.width() <= 370, f"kapea telakka ({dock.width()} px)")
+    check(dock.width() <= 370, f"kapea paneeli ({dock.width()} px)")
     qgis_smoke.hide_offscreen(dock)
 
     # The broken data: data notes and the comparison of the boundaries
-    dock.confirm_reset = lambda: True
     page.save_changes_answer = lambda text: "ala"
-    dock.reset_form()
+    page.new_project()  # Uusi
     del page.save_changes_answer
     QgsProject.instance().clear()
     QCoreApplication.processEvents()
@@ -329,7 +341,7 @@ def run(out: Path) -> None:
     )
     page.convert()
     issues = [i for i in page.geometry_check.all_issues if i.rule_id == "K-6"]
-    check(issues and issues[0].severity == "huomio", "5 Geometria: rajausten ero huomiona")
+    check(issues and issues[0].severity == "huomio", "Geometria: rajausten ero huomiona")
     row = next(
         n
         for n in range(page.geometry_table.rowCount())

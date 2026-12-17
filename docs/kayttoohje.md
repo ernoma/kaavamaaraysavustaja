@@ -76,8 +76,9 @@ Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
    Lisäosa lisää `kma_deps`-kansion Pythonin hakupolun loppuun. Tarkista *Lisäosat →
    Kaavamääräysavustaja → Tietoja*: rivillä "Kielimallien SDK:t" pitäisi lukea "claude ✓".
 4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai lisäosan oman
-   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon neljä toimintoa:
-   telakka, *Resetoi lomake*, *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
+   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon kuusi toimintoa:
+   telakka (tekstimuunnos ja kaavakohdepohjat), paneelit *Teemaprojekti* ja *Kaavan kokoaminen*,
+   *Resetoi lomake*, *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
    alkutilaan: syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja syötteen tyyppi,
    linjausvalinnat ja vientivalinnat palaavat oletuksiin. Tila, kaavataso, kielimalli, budjetti
    ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
@@ -307,7 +308,7 @@ Mitä sinun pitää tehdä:
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
    halutessasi perustelu ja paina **Tallenna ratkaisu** (kortissa on vain tämä yksi
    tallennuspainike). Ratkaisu menee päätöslokiin.
-4. **Uudelleenajo**: sääntöpohjaisessa muunnoksessa ja kaavan näkymässä (*Kaava aineistosta*)
+4. **Uudelleenajo**: sääntöpohjaisessa muunnoksessa ja paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen*
    *Tallenna ratkaisu* ajaa muunnoksen heti uudelleen. Tilarivi kertoo selkokielisesti, mitä
    tallennettiin, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue.
    Muunnos ajettu, avoimia kysymyksiä 3.", ja kortti siirtyy seuraavaan avoimeen kysymykseen.
@@ -320,11 +321,11 @@ Mitä sinun pitää tehdä:
    kielimallivastaukset käytetään uudelleen ilman kustannusta, kun kielimalli on edelleen
    valittuna.
 
-### Aineiston teemat (Kaava aineistosta, vaihe 1 Tasot, versio 0.11.1)
+### Aineiston teemat (paneeli Teemaprojekti, vaihe 1 Teemat, versio 0.11.1)
 
 Kaavan aineisto on usein koottu teemoittain: jokainen teemakartta (esim. Kaupunkirakenne,
 Viherverkko, Liikennejärjestelmä) on oma GeoPackage, jossa on rajaus yleismääräyksineen ja
-kohdetasot. Vaihe *1 Tasot* on **teemataulukko**: yksi rivi teemaa kohden. Yhden kartan aineisto
+kohdetasot. Vaihe *1 Teemat* on **teemataulukko**: yksi rivi teemaa kohden. Yhden kartan aineisto
 on yksi teema. Kokeile synteettisellä aineistolla `tests/data/teemat/` (kolme teemaa, ei
 todellisen kaavan sisältöä): lisää QGISiin tiedostojen `kaupunkirakenne.gpkg`, `viherverkko.gpkg`
 ja `liikennejarjestelma.gpkg` kaikki tasot.
@@ -352,7 +353,7 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
   kertoo sen. Tason oma kenttä (myös kohteen nimi ja kuvaus) annetaan solun valikosta *Kentät…*.
 - **Kansalliset**: valitse koodiston kaavoitusteemat, joihin teeman kaavamääräykset kuuluvat
   (esim. Kaupunkirakenne: 01 ja 02). Valinnat viedään teeman kaavamääräyksille ja -suosituksille.
-  Teeman voi jättää ilman kansallista teemaa, jos sitä ei tiedetä; vaihe *6 Vienti* kertoo silloin
+  Teeman voi jättää ilman kansallista teemaa, jos sitä ei tiedetä; valmiusrivi kertoo silloin
   siitä.
 - **★ Pääteema** on teema, jonka aluevaraustasolla ovat kaikki aluevaraukset (myös muiden
   teemojen). Siitä tulevat kaavan aluerajaus, nimi ja numero. Avustaja päättelee pääteeman
@@ -374,8 +375,9 @@ ryhmän rivin, sen kohteet ja niiden kopiot valitaan kartalla kaikilla tasoilla;
 valitsee teeman rajauksen. **Aineiston huomiot** kertovat aineiston eroista, jotka eivät ole
 sääntövirheitä: kopio eri tekstillä tai otsikolla, aluevaraus muulla kuin pääteemalla ja teeman
 rajaus, joka eroaa pääteeman rajauksesta (ero lasketaan QGISissa). Valitse huomion rivi, niin
-kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös vaiheessa *5 Geometria*
-huomiona. Vaihe *4 Kaava* kertoo pääteeman ja yleismääräysryhmät teemoittain.
+kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös vaiheen *4 Tarkistus*
+välilehdellä *Geometria* huomiona. Kokoamisen vaihe *3 Kaava* kertoo pääteeman ja
+yleismääräysryhmät teemoittain.
 
 Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Tuo asetukset…* tiedostosta
 `teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
@@ -388,8 +390,8 @@ valikosta *Lisäosat → Kaavamääräysavustaja → Teemaprojekti*). Paneeli av
 avustajan viereen; voit siirtää sen muualle, ja QGIS muistaa paikan. Paneelin projekti on aina
 teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin vaiheet:
 
-1. **Teemat**: *+ Uusi teema…*, teemojen tasot ja kansalliset kaavoitusteemat kuten näkymässä
-   *Kaava aineistosta*. Pääteemaa voit ehdottaa; kokoaja vahvistaa sen.
+1. **Teemat**: *+ Uusi teema…*, teemojen tasot ja kansalliset kaavoitusteemat (alla, *Aineiston
+   teemat*). Pääteemaa voit ehdottaa; kokoaja vahvistaa sen.
 2. **Määräykset**: ryhmät ja *Muunna ja tarkista →*.
 3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
@@ -413,71 +415,82 @@ avaa teemaprojektin (yhdistetty kaava avataan kaavan kokoamisessa). Paneeli tall
 projektin QGIS-projektin mukana (`<qgis-projekti>.kma.json`) ja tarjoaa palautustiedoston, jos
 QGIS suljettiin kesken.
 
-Kokoaminen tehdään vielä telakan näkymässä *Kaava aineistosta* (alla, *Yhdistäjä*); omaksi
-paneelikseen se tulee seuraavassa versiossa.
-### Teemaprojektit ja niiden yhdistäminen (Kaava aineistosta, versio 0.12.0)
+Kokoaja yhdistää luovutetut teemaprojektit paneelissa *Kaavan kokoaminen* (alla).
 
-Kun kaavan teemat tekevät eri kaavasuunnittelijat, kukin tekee **teemaprojektin** omista
-teemoistaan ja tasoistaan omalla koneellaan. Yhdistäjä (yleensä paikkatietoasiantuntija tai
-vastaava kaavasuunnittelija) yhdistää projektit yhdeksi kaavaksi. Yhteisiä asetuksia ei tarvita,
-eikä yhdistäjä tarvitse teemojen tasoja: yhdistäminen käyttää projekteihin tallennettuja
-kohteita.
+### Paikkatietoasiantuntija: paneeli Kaavan kokoaminen (versio 0.13.1)
 
-**Kaavasuunnittelija: teemaprojektin teko**
+Kun kaavan teemat tekevät eri kaavasuunnittelijat, kukin tekee **teemaprojektin** paneelissa
+*Teemaprojekti* ja luovuttaa sen. Kokoaja (yleensä paikkatietoasiantuntija) yhdistää
+teemaprojektit yhdeksi kaavaksi ja vie sen Ryhti-JSONina. Avaa paneeli työkalupalkin
+painikkeella **Kaavan kokoaminen** (tai valikosta *Lisäosat → Kaavamääräysavustaja → Kaavan
+kokoaminen*). Paneeli avautuu välilehdeksi avustajan viereen, ja se voi olla auki samaan aikaan
+kuin *Teemaprojekti*: kummallakin on oma projektinsa. Kokoaja ei tarvitse teemojen tasoja:
+kaava tehdään teemaprojekteihin tallennetuista kohteista, eikä paneeli lisää tasoja kartalle.
+Kokoaminen ei kirjoita teemaprojekteihin.
 
-Versiosta 0.13.0 alkaen tee teemaprojekti paneelissa *Teemaprojekti* (yllä). Telakan näkymässä
-se tehdään näin:
+1. **Teemaprojektit**: luettelo teemaprojekteista. **Lisää teemaprojekteja…** lisää tiedostot ja
+   **Lisää kansiosta…** kansion kaikki teemaprojektit (esim. jaettu luovutuskansio; kootut kaavat,
+   tekstimuunnokset ja palautustiedostot jäävät pois). **Poista** poistaa valitut luettelosta, ja
+   **Päivitä luettelo** lukee tiedostot uudelleen (luettelo päivittyy myös, kun paneeli tulee
+   näkyviin). Jokaisella rivillä on tiedosto, teemat (★ pääteema), valmius ja luovutusaika
+   luovutuksesta ja **tila**:
+   - *uusi*: ei vielä yhdistetty
+   - *ajan tasalla*: sama kuin yhdistetty
+   - *muuttunut*: teemaprojekti on tallennettu yhdistämisen jälkeen
+   - *keskeneräinen*: kaavasuunnittelija on tallentanut sen luovutuksen jälkeen
+   - *ei luovutettu*: projektia ei ole luovutettu (sen voi silti yhdistää)
+   - *puuttuu* tai *ei luettavissa*: tiedostoa ei löydy tai se ei ole teemaprojekti; vihje kertoo
+     syyn
 
-1. Tee teemasi tavalliseen tapaan vaiheessa *1 Tasot* (*+ Uusi teema…*) ja rastita
-   **Teemaprojekti (osa yhdistettävää kaavaa)**. Jos aluevaraukset ovat toisen teeman tasolla
-   (esim. Kaupunkirakenteen), ota se taso mukaan tavallisesti.
-2. Kokoa, muunna ja ratkaise kysymykset kuten yhden kaavan kanssa.
-3. Halutessasi tarkista ja vie: vienti on **teemaote**. Tiedostonimen loppu on `_teemaote`
-   (esim. `a_teemaote.ryhti.json`), ja raportti ja vaihe *6 Vienti* kertovat sen. Teemaotteen
-   voi tarkistaa säännöillä ja Sykellä, mutta sitä ei toimiteta Ryhtiin.
-4. Tallenna projekti (**Tallenna**, `*.kma.json`) ja anna tiedosto yhdistäjälle. Kun muutat
-   projektia myöhemmin, tallenna se samaan tiedostoon.
-
-**Yhdistäjä: Yhdistä teemaprojektit…**
-
-1. Paina vaiheessa *1 Tasot* **Yhdistä teemaprojektit…** ja lisää tiedostot (*Lisää
-   teemaprojekteja…*). Luettelossa on jokaisesta projektista tiedosto, teemat, ryhmien ja
-   kohteiden määrä ja tallennusaika, ja sen alla tarkistusten tulos: esim. eri kaavanumero
-   (*Kaavan tiedot eroavat: kaavanumero TEEMAT-1 (projekti_a.kma.json), 999
-   (projekti_b.kma.json)*), sama teema kahdessa projektissa tai vanhemmalla versiolla tallennettu
-   projekti. Erot eivät estä yhdistämistä. Vain eri koordinaattijärjestelmä komentorivillä estää
-   (QGIS muuntaa koordinaatit).
-2. Paina **Yhdistä**. Taulukossa ovat kaikkien projektien teemat ja sarake **Projekti**, josta
-   näet, mistä teemaprojektista teema tuli.
-3. Vaiheessa *3 Muunnos* on kohta **Teemaprojektien erot**, jos projekteissa on tehty samasta
-   asiasta eri ratkaisut:
+   Vihjeessä ovat myös luovutuksen muistiinpano sekä lisäosan ja tietopohjan versio. Luettelon
+   alla ovat projektien erot (esim. *Kaavan tiedot eroavat: kaavanumero TEEMAT-1
+   (projekti_a.kma.json), 999 (projekti_b.kma.json)*), sama teema kahdessa projektissa tai
+   vanhemmalla versiolla tallennettu projekti. Erot eivät estä yhdistämistä. Paina **Yhdistä**.
+   Sen jälkeen taulukossa ovat kaikkien teemaprojektien teemat ja sarake, josta näet, mistä
+   teemaprojektista teema tuli, sekä **pääteeman** valinta: kokoaja vahvistaa pääteeman, ja sen
+   vaihto yhdistää kaavan uudelleen.
+2. **Erot**: kortit, jos teemaprojekteissa on tehty samasta asiasta eri ratkaisut:
    - **Kaksi muunnosta samasta kaavamääräyksestä**: sama ryhmä (kohdetyyppi, otsikko, teksti ja
      kirjaintunnus) on muunnettu projekteissa eri tavoin, esim. toisessa on käyttäjän versio.
-     Kortti näyttää kummankin muunnoksen (kirjaintunnus, kaavamääräykset, lisätiedot). Myös
-     aluevarausten ryhmät kysytään.
+     Kortti näyttää kummankin muunnoksen (kirjaintunnus, kaavamääräykset, lisätiedot).
    - **Sama teema kahdessa teemaprojektissa**: valitse, kumman projektin teema otetaan.
 
    Kunnes valitset, käytetään oletusta: pääteeman projekti tai viimeksi tallennettu. Valitse
    vaihtoehto ja paina **Tallenna valinta**: valinta kirjataan päätöslokiin, ja kaava yhdistetään
-   heti uudelleen.
-4. Anna yhdistetyn kaavan tiedot vaiheessa *4 Kaava* (nimi, numero, kaavalaji …). Oletuksena
-   ne tulevat pääteeman projektista. Vaihe kertoo myös teemaprojektit ja niiden tallennusajat.
-5. Tarkista ja vie vaiheessa *6 Vienti* kuten yhden kaavan kanssa, ja tallenna yhdistetty kaava
-   omaksi projektikseen.
+   heti uudelleen. Vaiheessa ovat myös aineiston huomiot (esim. kopio eri tekstillä).
+3. **Kaava**: kootun kaavan tiedot (nimi, numero, kaavalaji, kunta …). Oletuksena ne tulevat
+   pääteeman projektista. Vaihe kertoo teemaprojektit, yleismääräysryhmät teemoittain ja puuttuvat
+   kirjaintunnukset. Välilehdellä **Korjaa kokoajana** voit poikkeuksena ratkaista kysymyksiä ja
+   muokata kaavamääräysryhmiä; korjaukset säilyvät päivityksessä, mutta pyydä mieluummin
+   kaavasuunnittelijaa korjaamaan teemaprojektinsa.
+4. **Tarkistus**: *Säännöt ja Syke* (**Tarkista** ja **Tarkista Sykellä**) ja *Geometria*, jossa
+   tarkistetaan myös aluevarausten peittävyys koko kaavasta.
+5. **Vienti**: koordinaattijärjestelmä, kansio, tiedostonimi, Syken validointi ja **Vie**. Ennen
+   vientiä vaihe kertoo muuttuneet ja keskeneräiset teemaprojektit ja kortit, joihin et ole vielä
+   valinnut vaihtoehtoa.
 
-**Päivitä yhdistelmä.** Kun kaavasuunnittelija tallentaa teemaprojektinsa uudelleen, vaihe
-*1 Tasot* kertoo muuttuneet projektit. **Päivitä yhdistelmä** yhdistää ne uudelleen ja säilyttää
-valintasi (kortit, kaavan tiedot, kirjaintunnukset ja omat muutoksesi). Jos ryhmän muunnos on
-muuttunut niin, että aiempi valinta ei enää koske sitä, kortti kysytään uudelleen ja raportti
-kertoo sen.
+**Päivitä yhdistelmä.** Kun kaavasuunnittelija luovuttaa teemaprojektinsa uudelleen, sen tila
+on *muuttunut*. **Päivitä yhdistelmä** (vaiheessa *1 Teemaprojektit*) yhdistää luettelon
+projektit uudelleen ja säilyttää valintasi (kortit, kaavan tiedot, kirjaintunnukset ja
+korjauksesi). Jos ryhmän muunnos on muuttunut niin, että aiempi valinta ei enää koske sitä,
+kortti kysytään uudelleen ja raportti kertoo sen.
 
-**Ilman tasoja.** Yhdistetyn kaavan voi avata koneella, jolla teemojen tasoja ei ole. Avustaja
-kertoo, että kaava muunnetaan tallennetuista kohteista; *Muunna ja tarkista*, ratkaisut ja vienti
-toiseen koordinaattijärjestelmään toimivat silti. Jos tasot ovat saatavilla, *Kokoa
-kaavamääräykset* lukee ne.
+**Yhden tekijän kaava.** Kun teet koko kaavan itse, tee se teemaprojektina kaikista teemoista
+paneelissa *Teemaprojekti*, tallenna se ja paina kokoamisen paneelissa **Kokoa avoimesta
+teemaprojektista**. Kaava kootaan yhdestä projektista, ja sen Ryhti-JSON on sama kuin
+komennon `kma kaava`.
 
-**Avaimet.** Yhdistetty kaava saa samat kaavan, kohteiden ja ryhmien avaimet kuin sama kaava
-yhdessä projektissa: avaimet lasketaan yhdistetyn kaavan nimiavaruudessa, ja ryhmän avain
+**Tallennus.** *Tallenna* tallentaa kootun kaavan omaksi projektikseen (`*.kma.json`).
+Teemaprojektien polut tallennetaan myös suhteessa kootun kaavan tiedostoon, joten jaetun kansion
+voi siirtää toiseen paikkaan tai koneelle. QGIS-projektin mukana kokoaminen tallentuu nimellä
+`<qgis-projekti>.kokoaminen.kma.json` (teemaprojekti nimellä `<qgis-projekti>.kma.json`), ja sen
+palautustiedostot ovat kansiossa `…/palautus/kokoaminen`. Jos avaat kootun kaavan
+teemaprojekti-paneelissa (tai teemaprojektin kokoamisessa), avustaja tarjoaa sen avattavaksi
+oikeassa paneelissa. *Tuo asetukset…* ottaa asetustiedostosta kaavan tiedot, ratkaisut,
+linjaukset ja kirjaintunnukset kuten komennon `--asetukset` (tasoja ei).
+
+**Avaimet.** Koottu kaava saa samat kaavan, kohteiden ja ryhmien avaimet kuin sama kaava
+yhdessä projektissa: avaimet lasketaan kootun kaavan nimiavaruudessa, ja ryhmän avain
 muodostetaan sen sisällöstä (kohdetyyppi, otsikko, teksti ja kirjaintunnus, K-20). Huomaa, että
 versiosta 0.11.0 alkaen ryhmien avaimet muodostetaan sisällöstä: aiemmin Arhoon viedyn kaavan
 ryhmät tulevat uudelleentuonnissa uusina ryhminä.
@@ -508,7 +521,7 @@ Asetustiedostossa yhdistäjä antaa kaavan tiedot (`kaava`) ja korttien valinnat
 esim. `{tyyppi: KY, otsikko: KESKUSTATOIMINTOJEN ALUE, valinta: projekti_b.kma.json}` tai
 `{tyyppi: KT, otsikko: Viherverkko, valinta: projekti_a.kma.json}`).
 
-### Kirjaintunnukset kaavan näkymässä (Kaava aineistosta)
+### Kirjaintunnukset paneeleissa Teemaprojekti ja Kaavan kokoaminen
 
 Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
 Muille ryhmille (esim. osa-alueet, viivat ja pisteet) tunnus on valinnainen. Kaavan näkymässä
@@ -545,7 +558,7 @@ syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
 
 ### Asetukset tiedostosta (Tuo asetukset… ja Vie asetukset…)
 
-Kaavan näkymän (*Kaava aineistosta*) yläreunassa, vaiheiden yläpuolella, on rivi
+Paneelien *Teemaprojekti* ja *Kaavan kokoaminen* yläreunassa, vaiheiden yläpuolella, on rivi
 **Asetukset**: *Vie asetukset…* ja *Tuo asetukset…*. Asetukset ovat uudelleen käytettävä
 ”resepti” ilman muunnoksen tulosta ja Muokkaa-välilehden muutoksia; ero projektiin on
 taulukossa luvussa 9 (*Kaavan tallennus, palautustiedosto ja QGIS-projekti*). Asetustiedosto on
@@ -557,7 +570,7 @@ sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yam
   kysyy ennen kuin korvaa sen. Tilarivi kertoo, mitä vietiin, esim. "Asetukset viety:
   kaava_asetukset.yaml (7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa)". Viennin
   koordinaattijärjestelmää ja vientikansiota ei viedä: `kma kaava` käyttää lähdetasojen
-  järjestelmää, ja QGISissa järjestelmä valitaan vaiheessa *6 Vienti*. Tiedostossa ei ole
+  järjestelmää, ja QGISissa järjestelmä valitaan kokoamisen vaiheessa *5 Vienti*. Tiedostossa ei ole
   API-avaimia.
 - **Tuo asetukset…** lukee tiedoston ja näyttää yhteenvedon, jossa on rasti jokaiselle osalle
   (tasot, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset). Tiedostossa voi olla myös vain
@@ -603,17 +616,19 @@ päättää, pilkotaanko teksti kappaleittain, ja osaa alueista koskevasta lause
 - Ilman otsikkoa ryhmän otsikoksi tulee *Yleismääräykset*. Tyhjä tai hylätty ryhmä jätetään
   viennistä pois, ja siitä tulee varoitus R-36.
 - Kaavakohdepohjiin yleismääräykset eivät tule, koska Arhon kirjastoissa ei ole yleismääräyksiä.
-- **Telakassa** (*Kaava aineistosta*):
-  - *1 Tasot*: rajaussolun valikossa *Kentät…* ovat *Yleismääräysten otsikko* ja
+- **Paneelissa** *Teemaprojekti*:
+  - *1 Teemat*: rajaussolun valikossa *Kentät…* ovat *Yleismääräysten otsikko* ja
     *Yleismääräysten teksti*. Ne päätellään nimestä, kun teema tehdään. Valitse *(ei valittu)*
     tekstikenttään, jos teemalla ei ole yleismääräyksiä. Valinta tallentuu projektiin ja
     asetuksiin. Monen teeman aineistossa jokaisen teeman yleismääräyksistä tulee oma ryhmä.
   - *2 Määräykset*: taulukon viimeiset rivit ovat yleismääräysryhmät (kohdetyyppi
     *Yleismääräys*, kohteita *koko kaava-alue*, teemaa kohden yksi). Kun valitset rivin, teeman
-    rajaus valitaan kartalla ja ryhmä välilehdellä *2 Ehdotus*. Yhteenveto kertoo, mistä
+    rajaus valitaan kartalla ja ryhmä vaiheessa *3 Muunnos*. Yhteenveto kertoo, mistä
     kentistä yleismääräykset tulevat.
-  - *3 Muunnos*: ryhmää muokataan välilehdellä *2 Ehdotus* → *Muokkaa* kuten muitakin ryhmiä.
-  - *4 Kaava*: lomakkeen alla kerrotaan yleismääräysryhmä ja sen lähdekentät.
+  - *3 Muunnos*: ryhmää muokataan välilehdellä *Kysymykset ja muokkaus* → *Muokkaa* kuten
+    muitakin ryhmiä.
+  - Kokoamisen vaihe *3 Kaava*: lomakkeen alla kerrotaan yleismääräysryhmät ja niiden
+    lähdekentät.
 
 ### Kaavamääräysryhmän muokkaus (Muokkaa)
 
@@ -627,7 +642,7 @@ muutokset**. Uudelleenajoa ei tarvita.
 1. **Ryhmän tiedot**: *Otsikko*, *Kirjaintunnus* ja *Tyyppi* (aluevaraus, osa-alue, viiva tai
    piste). Tyyppi johdetaan geometriasta sekä pääkäyttötarkoituksesta tai osa-alueesta. Kun
    vaihdat tyypin, myös geometria vaihtuu. *Lähde* näyttää lähteen otsikon ja tunnuksen
-   vertailuna. Kaavan näkymässä (*Kaava aineistosta*) muutettu kirjaintunnus tallentuu samaan
+   vertailuna. Paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen* muutettu kirjaintunnus tallentuu samaan
    paikkaan kuin vaiheen *3 Muunnos* taulukossa: se koskee kaikkia saman otsikon ryhmiä, ja
    tallennus ajaa muunnoksen uudelleen (alla, *Kirjaintunnukset kaavan näkymässä*).
    Tekstimuunnoksessa tunnus koskee vain tätä ryhmää, kuten ennenkin.
@@ -796,9 +811,10 @@ Jokaisen ryhmän alla on kohta **Syke ja paikallinen tarkistus** (ADR-0024):
 Komentorivillä `kma validate <projekti>.kma.json --syke` tulostaa saman vertailun, ja
 `kma validate` ilman Sykeä luettelee ristiriidat erikseen sääntövirheistä.
 
-### Kaavan geometria (Kaava aineistosta, välilehti 5 Geometria, versio 0.9.1)
+### Kaavan geometria (vaihe 4 Tarkistus, välilehti Geometria, versio 0.9.1)
 
-Ryhti hylkää kaavan, jos sen geometriassa on virheitä. Välilehti **5 Geometria** tarkistaa
+Ryhti hylkää kaavan, jos sen geometriassa on virheitä. Vaiheen *4 Tarkistus* välilehti
+**Geometria** tarkistaa
 vietävät geometriat ennen kuin lähetät kaavan Ryhtiin (ADR-0025, osa 4C):
 
 | Sääntö | Tarkistus |
@@ -832,11 +848,12 @@ hyväksytään. Tarkistus tehdään itsestään **muunnoksen jälkeen** ja **enn
   *Geometrian tarkistin* (Vektori → Geometrian tarkistin) korjaa lähdetason kohde kohteelta.
   Kun olet muuttanut lähdetasoa, **kokoa ja muunna kaava uudelleen** (*2 Määräykset*). Tarkistus
   käyttää muunnoksessa luettuja geometrioita.
-- **Syke**: kun viet kaavan Syken validoinnilla (*6 Vienti*), Syken geometriahavainnot tulevat
+- **Syke**: kun tarkistat tai viet kaavan Syken validoinnilla (*Tarkista Sykellä* tai kokoamisen
+  *5 Vienti*), Syken geometriahavainnot tulevat
   samaan luetteloon lähteenä *Syke* ja kohdistuvat samoihin kohteisiin. Jos Syke löytää
   kelvottoman geometrian, se ei tarkista topologiaa lainkaan (GH-03): korjaa ensin R-35.
 
-*6 Vienti* -välilehden yhteenvedossa on rivi *Geometria: virheitä N (ks. 5 Geometria)*. Rivi on
+Vientivaiheen yhteenvedossa on rivi *Geometria: virheitä N (ks. Geometria)*. Rivi on
 linkki välilehdelle, ja sama osa on raportissa (*Geometria ja topologia*).
 
 ### Muokkauksesta oppiminen
@@ -947,7 +964,7 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
 .\.venv\Scripts\kma pohjat tarkista work\pohjat.yaml [--syke]
 ```
 
-- `tee` tekee muunnoksesta (tekstimuunnos tai *Kaava aineistosta* / `kma kaava`) pohjan kutakin
+- `tee` tekee muunnoksesta (tekstimuunnos, teemaprojekti, koottu kaava tai `kma kaava`) pohjan kutakin
   kohdetyyppiä ja ryhmää kohden. Nimi on kirjaintunnus ja otsikko (esim. *TP Työpaikkojen
   alue*), maanalaisuus *maanpäällinen*. Ryhmät, joissa on sääntövirheitä tai joilla ei vielä ole
   kaavamääräyksiä, jäävät pois, ellei anneta `--myos-keskeneraiset`. Tuloste kertoo kunkin pois
@@ -975,7 +992,7 @@ versiot ja käyttää aiemmat kielimallivastaukset. *Uusi muunnos* tyhjentää s
 versiot ja tuloksen. Muokkaa-välilehden tallentamattomat muutokset hylätään uudelleenajossa
 (telakka kertoo sen), joten tallenna ennen kuin ajat uudelleen.
 
-### Kaavan tallennus, palautustiedosto ja QGIS-projekti (Kaava aineistosta, versio 0.7.7)
+### Kaavan tallennus, palautustiedosto ja QGIS-projekti (paneelit, versio 0.7.7)
 
 Kaavan näkymän työkalurivillä vaiheiden yläpuolella on kaksi riviä (versiosta 0.7.8 alkaen),
 kummassakin tallennus vasemmalla ja avaus oikealla:
@@ -1002,29 +1019,32 @@ Asetustiedosto toimii myös komentorivillä (`kma kaava`, luku 7).
   kirjaintunnukset, linjaukset, kaavan tiedot ja muunnoksen tuloksen. Ensimmäisellä kerralla
   kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon kysymättä. Painikkeen nuolesta
   *Tallenna nimellä…* kysyy uuden nimen. Tallentaa voi myös ennen muunnosta: silloin
-  projektissa ovat tasot ja valinnat, ja avaus palauttaa ne vaiheeseen 1 Tasot.
+  projektissa ovat tasot ja valinnat, ja avaus palauttaa ne vaiheeseen 1 Teemat. Kootun kaavan
+  voi tallentaa vasta yhdistämisen jälkeen.
 - **Avaa projekti…** avaa `.kma.json`-projektin tai palautustiedoston (`.palautus.json`).
   Jos kaavassa on tallentamattomia muutoksia, ensin kysytään, tallennetaanko ne.
-- **Tallentamattomat muutokset** näkyvät telakan otsikossa ja alareunassa merkintänä
+- **Tallentamattomat muutokset** näkyvät paneelin otsikossa ja alareunassa merkintänä
   *• tallentamattomia muutoksia*. Muutos merkitsee myös QGIS-projektin muuttuneeksi, joten QGIS
   kysyy suljettaessa omaa tallennuskysymystään.
 - **Palautustiedosto.** Jokainen muutos (tasot ja kentät, lähes samojen valinta, ratkaisut,
   kirjaintunnukset, käyttäjän versiot, linjaukset, kaavan tiedot ja muunnos) tallentuu noin
   kahden sekunnin kuluttua hiljaa palautustiedostoon QGIS-profiilin kansioon:
-  `%APPDATA%\QGIS\QGIS3\profiles\default\kaavamaaraysavustaja\palautus\<kaavan nimi>.palautus.json`.
-  Tiedosto säilyy, vaikka QGIS kaatuisi tai se suljettaisiin väkisin. Kun avaat telakan ja
-  palautus on tallennettua projektia uudempi, telakka kysyy: *Edellinen kaava jäi kesken (12.12.
+  `%APPDATA%\QGIS\QGIS3\profiles\default\kaavamaaraysavustaja\palautus\teemaprojekti\<kaavan nimi>.palautus.json`
+  (kootulla kaavalla kansio `palautus\kokoaminen`).
+  Tiedosto säilyy, vaikka QGIS kaatuisi tai se suljettaisiin väkisin. Kun avaat paneelin ja
+  palautus on tallennettua projektia uudempi, paneeli kysyy: *Edellinen kaava jäi kesken (12.12.
   klo 14.05, 12 ratkaisua). Jatketaanko?* Vaihtoehdot ovat **Jatka** (kaava palautuu
   tallentamattomana: tallenna se), **Aloita alusta** (palautustiedosto poistetaan) ja **Näytä
   tiedosto** (kansio avautuu, tiedosto säilyy). Tallennus ja *Älä tallenna* poistavat
   palautustiedoston.
 - **QGIS-projekti.** Kun tallennat QGIS-projektin (esim. `hervanta.qgz`), kaavan muunnosprojekti
-  tallentuu sen viereen (`hervanta.kma.json`), ja QGIS-projektiin kirjataan vain tämän tiedoston
+  tallentuu sen viereen (teemaprojekti `hervanta.kma.json`, koottu kaava
+  `hervanta.kokoaminen.kma.json`), ja QGIS-projektiin kirjataan vain tämän tiedoston
   polku: ei API-avaimia eikä muuta salaista. Jos olet tallentanut muunnosprojektin muualle,
-  myös se päivittyy. Kun avaat QGIS-projektin uudelleen, telakka kysyy, avataanko viereen
+  myös se päivittyy. Kun avaat QGIS-projektin uudelleen, paneeli kysyy, avataanko viereen
   tallennettu muunnosprojekti.
-- **Sulkemiskysymys.** Kun suljet QGISin ja kaavassa on tallentamattomia muutoksia, lisäosa
-  kysyy: *Kaavan muunnoksessa on tallentamattomia muutoksia (12 ratkaisua, 5 kirjaintunnusta).
+- **Sulkemiskysymys.** Kun suljet QGISin ja paneelissa on tallentamattomia muutoksia, lisäosa
+  kysyy kustakin paneelista erikseen, esim. *Teemaprojektissa on tallentamattomia muutoksia (12 ratkaisua, 5 kirjaintunnusta).
   Tallennetaanko?* **Tallenna…** tallentaa (ensimmäisellä kerralla nimen kysyen), **Älä
   tallenna** hylkää muutokset ja **Peruuta** jättää QGISin auki. Lisäosan kysymys tulee ennen
   QGISin omaa kysymystä. Sama kysymys tulee *Resetoi lomake* -toiminnosta ja toista

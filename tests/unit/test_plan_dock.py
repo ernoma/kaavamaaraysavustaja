@@ -340,7 +340,7 @@ def test_saved_project_reopens_in_the_same_state(kb, yaml_settings, data, decisi
     saved = plan.project_for_saving(result.project, settings, pending)
     path = tmp_path / "kaava.kma.json"
     saved.save(path)
-    assert json.loads(path.read_text(encoding="utf-8"))["format_version"] == FORMAT_VERSION == 12
+    assert json.loads(path.read_text(encoding="utf-8"))["format_version"] == FORMAT_VERSION == 13
     opened = ConversionProject.load(path)
     again = plan.settings_from_project(opened)
     assert again.letter_codes == settings.letter_codes and again.letter_codes[plan.fold_key(MIXED)] == "C/V-1"

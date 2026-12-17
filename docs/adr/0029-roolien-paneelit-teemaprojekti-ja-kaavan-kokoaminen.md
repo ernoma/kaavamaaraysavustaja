@@ -1,7 +1,7 @@
 # ADR-0029 Roolien paneelit: teemaprojekti ja kaavan kokoaminen
 
-- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osat R1 (0.12.1) ja
-  R2 (0.13.0) toteutettu 17.12.2026, seuraavaksi R3.
+- Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osat R1 (0.12.1),
+  R2 (0.13.0) ja R3 (0.13.1) toteutettu 17.12.2026, seuraavaksi R4.
 - Lähde: [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](../suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md)
   (hyväksytty 17.12.2026); ADR-0017, ADR-0025, ADR-0027, ADR-0028.
 - Muuttaa: ADR-0028:n kohdat 6 ja 7 (teemataulukko ja teemaprojektit telakan näkymässä *Kaava
@@ -132,3 +132,55 @@ valmiutta, eikä kokoaja voi osoittaa havaintoja teemaprojekteittain.
   (`qgis_smoke.py`). Kaikkien savutestien Ryhti-JSONit ovat samat kuin ennen.
 - **Syke.** Syken testiympäristö hyväksyi teemaprojektin A teemaotteen paneelin *Tarkista
   Sykellä* -toiminnolla 17.12.2026 (kehitysavain, tiedostoja ei kirjoitettu).
+
+## Toteutus R3 (0.13.1, 17.12.2026)
+
+- **Paneeli *Kaavamääräysavustaja: kaavan kokoaminen*, `plugin/assembly_panel.py`.** Työkalupalkin
+  ja valikon kolmas painike *Kaavan kokoaminen* avaa paneelin; ensimmäisellä avauksella se
+  sijoitetaan välilehdeksi avoimen avustajapaneelin kanssa. Paneelilla on oma istunto ja
+  projekti, *Tallenna*, *Avaa projekti…*, asetusten vienti ja tuonti sekä *Uusi*. Otsikkorivi
+  kertoo tehtävän, tuloksen (kaavasuunnitelman Ryhti-JSON), tiedoston, tallentamattomat muutokset
+  ja teemaprojektien määrän. Paneeli ei lue eikä lisää tasoja: kaava tehdään teemaprojekteihin
+  tallennetuista kohteista (K-18), ja *Kokoa uudelleen* poistui (K-7).
+- **Vaiheet.** *1 Teemaprojektit*: pysyvä luettelo (tiedosto, teemat ★-pääteemoineen, valmius ja
+  luovutusaika luovutuksesta, tila), *Lisää teemaprojekteja…*, *Lisää kansiosta…* (K-6 a; kootut
+  kaavat, tekstimuunnokset ja palautustiedostot jäävät pois), *Poista*, *Päivitä luettelo*,
+  *Kokoa avoimesta teemaprojektista* (K-2 a) ja *Yhdistä* / *Päivitä yhdistelmä*; luettelon alla
+  projektien erot (`check_projects`), teemat (vain luku) ja pääteeman valinta, jonka vaihto
+  yhdistää uudelleen. Tilat (`core/panels.py`, `assembly_row`): uusi, ajan tasalla, muuttunut,
+  keskeneräinen (tallennettu luovutuksen jälkeen), ei luovutettu, puuttuu ja ei luettavissa;
+  vihjeessä syy, versiot ja muistiinpano. Luettelo luetaan uudelleen, kun paneeli tulee
+  näkyviin. *2 Erot*: kortit *Kaksi muunnosta samasta kaavamääräyksestä* ja *Sama teema kahdessa
+  teemaprojektissa* sekä aineiston huomiot. *3 Kaava*: koko kaavan lomake, teemaprojektit,
+  yleismääräykset teemoittain ja puuttuvat kirjaintunnukset sekä välilehti *Korjaa kokoajana*
+  (kysymys- ja muokkausosa, poikkeus K-4 b). *Tuo asetukset…* toimii kuten `--asetukset`
+  (kaavan tiedot, ratkaisut, linjaukset ja kirjaintunnukset; ennen yhdistämistä ne odottavat
+  *Yhdistä*-painiketta, sen jälkeen teemaprojektit yhdistetään uudelleen). *4 Tarkistus*:
+  säännöt, Syke ja geometria (myös peittävyys). *5 Vienti*: koordinaattijärjestelmä, kansio,
+  tiedostonimi, Syke ja *Vie*; muuttuneet ja keskeneräiset projektit ja valitsemattomat kortit
+  mainitaan ennen vientiä (`export_notes`).
+- **Tiedostot.** Muotoversio 13: kootun kaavan teemaprojekteilla on myös polku suhteessa kootun
+  kaavan tiedostoon (`MergedProject.relative`), joten jaetun kansion voi siirtää; avattaessa
+  puuttuva absoluuttinen polku korvataan suhteellisella (`recovery.resolve_merged_paths`).
+  Kokoaminen tallennetaan QGIS-projektin mukana nimellä `<qgis-projekti>.kokoaminen.kma.json`
+  omalla QGIS-projektin avaimellaan (`kokoaminen`), ja sen palautustiedostot ovat kansiossa
+  `…/palautus/kokoaminen`. QGISin sulkeminen kysyy kummastakin paneelista erikseen ja nimeää
+  paneelin. Väärän paneelin projekti tarjotaan avattavaksi omassa paneelissaan (myös telakasta).
+- ***Kaava aineistosta* pois telakasta.** Telakassa ovat tekstimuunnos ja kaavakohdepohjat.
+  Kaavakohdepohjien lähde valitaan: tekstimuunnos, teemaprojekti, koottu kaava tai tallennettu
+  muunnosprojekti. Yhdistämisen ikkuna (`plugin/merge_dialog.py`) poistui. Kaavan näkymä
+  (`plugin/plan_page.py`) on nyt vain paneelien yhteinen pohja.
+- **Testit.** `tests/unit/test_assembly.py` (luettelon tilat, lukukelvoton projekti syineen,
+  *Lisää kansiosta*, siirretty jaettu kansio, oma tiedosto QGIS-projektin vieressä, päivitys
+  luettelon projekteista ja yhden projektin kokoaminen samaksi kuin `kma kaava`).
+  Savutestit siirrettiin paneeleihin: kaavan, geometrian ja teemojen testit tekevät kaavan
+  teemaprojekti-paneelissa ja vievät koko kaavan kokoamisen paneelista, yhdistämisen testi tekee
+  A:n ja B:n teemaprojekti-paneelissa ja kokoaa ne. `qgis_panels_smoke.py` avaa molemmat paneelit
+  ja tarkistaa luettelon, yhdistämisen (Ryhti-JSON sama kuin `kma kaava yhdista`), kortin,
+  kaavan tiedot, B:n muutoksen ja *Päivitä yhdistelmä* -toiminnon valintoineen, QGIS-projektin
+  kaksi tiedostoa ja suhteelliset polut, palautuskansion, sulkemisen kysymykset, *Kokoa avoimesta
+  teemaprojektista* ja kaavakohdepohjien lähteen. Kaikkien savutestien Ryhti-JSONit ovat tavu
+  tavulta samat kuin ennen osaa R3 (yhden tekijän kaavan vienti teemaprojekti-paneelista on
+  teemaote, jonka sisältö on sama).
+- **Syke.** Syken testiympäristö hyväksyi 17.12.2026 kootut kaavat (teemaprojektit A ja B
+  yhdistämisen ja paneelien savutesteissä) ja teemaprojektin A teemaotteen (kehitysavain).

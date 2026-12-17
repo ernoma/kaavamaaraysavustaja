@@ -5,11 +5,13 @@ Tabs: 1 Syöte (input, mode, plan level, policy choices explained, language mode
 its Ryhti JSON, the group edited like Arho's regulation group form and saved as the user's
 version, the interpretation questions) and 3 Vienti (project, report, Ryhti JSON, optional Arho
 YAML, optional proposal for the approved conversions, optional Syke validation; existing files
-are kept unless overwriting is chosen), and the views *Kaava aineistosta* and *Kaavakohdepohjat*.
+are kept unless overwriting is chosen), and the view *Kaavakohdepohjat*. A plan from spatial data
+is made in the panels Teemaprojekti and Kaavan kokoaminen (ADR-0029; until 0.13.1 the dock's
+view *Kaava aineistosta*): a plan project opened here goes to its own panel.
 
 The dock owns one session (``plugin/session.py``, ADR-0029 part R1): the project, decisions,
-drafts, policy choices, tasks and the status line. The tab 2 Ehdotus and the view *Kaava
-aineistosta* use the session, not the dock. All conversion logic is in ``core/workflow.py``; this
+drafts, policy choices, tasks and the status line. The tab 2 Ehdotus uses the session, not the
+dock. All conversion logic is in ``core/workflow.py``; this
 module only builds widgets and runs the work in ``QgsTask``s (``plugin/tasks.py``). The dock
 works without ``iface`` (tests).
 """
@@ -91,6 +93,7 @@ POLICY_INTRO = (
     "kysymyskorteissa. Lukittu 🔒 linjaus on Tampereen päätös, eikä sitä voi muuttaa."
 )
 REVIEW_TAB = 1  # the tab 2 Ehdotus
+TEMPLATES_TAB = 3  # the tab Kaavakohdepohjat
 
 
 class _DockHost(SessionHost):
@@ -113,12 +116,6 @@ class _DockHost(SessionHost):
 
     def run_model(self, project: ConversionProject, provider: str, only: list[str] | None) -> None:
         self.dock.run_model(project, provider, only=only)
-
-    def plan_settings(self):
-        return self.dock.plan_page.settings
-
-    def changed(self) -> None:
-        self.dock._plan_changed()
 
     def busy(self, on: bool) -> None:
         self.dock.set_busy(on)
@@ -151,10 +148,10 @@ class AvustajaDock(QDockWidget):
             iface,
             title=TITLE,
             host=_DockHost(self),
-            unsaved_text=f"<small><b>{UNSAVED}</b> kaavan muunnoksessa</small>",  # T-28 H6
+            unsaved_text=f"<small><b>{UNSAVED}</b> kaavakohdepohjissa</small>",  # T-28 H6
             unsaved_tip=(
-                "Tallenna kaavan näkymän työkalurivillä. Muutokset tallentuvat myös palautustiedostoon, joka "
-                "tarjotaan, jos QGIS suljetaan kesken."
+                "Tallenna kirjasto Kaavakohdepohjat-välilehdellä. Muutokset tallentuvat myös palautustiedostoon, "
+                "joka tarjotaan, jos QGIS suljetaan kesken."
             ),
         )
         self.request: workflow.ConversionRequest | None = None
@@ -170,6 +167,9 @@ class AvustajaDock(QDockWidget):
         self._map_timer.setSingleShot(True)
         self._map_timer.setInterval(500)
         self._map_timer.timeout.connect(self._refresh_maps)
+        # Opens a plan project in its own panel (the plugin sets it): (role, path) → opened.
+        self.open_plan_project = None
+        self._close_guard = None
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -197,16 +197,6 @@ class AvustajaDock(QDockWidget):
         self.review = ReviewPanel(self.session)
         self.tabs.addTab(self.review, "2 Ehdotus")
         self.tabs.addTab(self._export_tab(), "3 Vienti")
-        from kaavamaaraysavustaja.plugin.plan_page import PlanPage  # ADR-0025, 4B
-
-        self.plan_page = PlanPage(self.session)
-        self.plan_page.connect_qgis()  # removed in shutdown (T-28 H6)
-        self.tabs.addTab(self.plan_page, "Kaava aineistosta")
-        self.tabs.setTabToolTip(
-            3,
-            "Koko kaava paikkatietoaineistosta: aluerajaus ja kaavakohteiden tasot → kaavamääräysryhmät → "
-            "Ryhti-JSON.",
-        )
         from kaavamaaraysavustaja.plugin.templates_page import TemplatesPage  # ADR-0026, 5B
 
         self.templates_page = TemplatesPage(self)
@@ -214,12 +204,24 @@ class AvustajaDock(QDockWidget):
         self.level.currentIndexChanged.connect(lambda _=0: self.templates_page.refresh())
         self.tabs.addTab(self.templates_page, "Kaavakohdepohjat")
         self.tabs.setTabToolTip(
-            4,
+            TEMPLATES_TAB,
             "Kaavakohdepohjat Arhon kirjastomuodossa: kohdetyyppi, maanalaisuus ja kaavamääräysryhmät; avaa, kokoa, "
             "tarkista ja tallenna kirjasto, jonka lisäät Arhossa.",
         )
         self._restore_settings()
         self._update_header()
+        self._install_close_guard()
+
+    def _install_close_guard(self) -> None:
+        """Closing QGIS with unsaved templates asks first (T-28 H6); removed in shutdown."""
+        if self.iface is None:
+            return
+        from kaavamaaraysavustaja.plugin.plan_page import CloseGuard
+
+        window = self.iface.mainWindow()
+        if window is not None:
+            self._close_guard = CloseGuard(self.ask_save_on_close, window)
+            window.installEventFilter(self._close_guard)
 
     # -- the session's state, as before ADR-0029 R1 (the dock's own tabs, templates, tests) --------
 
@@ -312,7 +314,7 @@ class AvustajaDock(QDockWidget):
         self.session.show_unsaved(on)
 
     def is_plan(self) -> bool:
-        """The shown conversion is a plan from spatial data (tab *Kaava aineistosta*)."""
+        """The shown conversion is a plan from spatial data (never in the dock since 0.13.1)."""
         return self.session.is_plan()
 
     def versions(self) -> list:
@@ -330,7 +332,6 @@ class AvustajaDock(QDockWidget):
     def set_busy(self, busy: bool) -> None:
         """The session's tasks: Muunna and the views wait while one runs."""
         self.convert_button.setEnabled(not busy)
-        self.plan_page.set_busy(busy)
         self.templates_page.set_busy(busy)
 
     def suggest_stem(self, project: ConversionProject) -> None:
@@ -549,7 +550,6 @@ class AvustajaDock(QDockWidget):
         self.policy_boxes[option.id] = combo
         self.policy_effects[option.id] = effect
         combo.currentIndexChanged.connect(lambda _=0, o=option: self._policy_changed(o))
-        combo.activated.connect(self._plan_changed)  # the user's choice only (T-28 H6)
         self._policy_changed(option, summary=False)
         return row
 
@@ -617,28 +617,29 @@ class AvustajaDock(QDockWidget):
         )
         if path:
             project = ConversionProject.load(Path(path))
-            if project.plan_source is not None:  # a plan: its own view, asks about unsaved changes
-                if self.plan_page.ask_save_changes():
-                    self.plan_page.open_project(project, Path(path))
+            if project.plan_source is not None:  # a plan: its own panel
+                self.open_in_panel(project, Path(path))
                 return
             self.load_project(project)
 
-    def _plan_changed(self, *_args) -> None:
-        """A change in the plan (decisions, letter codes, versions, policies) for H6."""
-        if self.kb is not None and (self.is_plan() or self.plan_page.has_work()):
-            self.plan_page.changed()
+    def open_in_panel(self, project: ConversionProject, path: Path | None) -> bool:
+        """A plan project (a theme project or an assembled plan) in its own panel (ADR-0029)."""
+        from kaavamaaraysavustaja.core import panels
+
+        role = panels.project_role(project)
+        if self.open_plan_project is not None and path is not None:
+            return bool(self.open_plan_project(role, path))
+        self.notify(panels.wrong_panel_text(role, panels.TEXT_ROLE), warning=True)
+        return False
 
     def rerun_current(self) -> None:
-        """*Aja uudelleen ratkaisuin*: a plan is read from its layers and converted again."""
-        if self.is_plan():
-            self.plan_page.convert()
-        else:
-            self.convert()
+        """*Aja uudelleen ratkaisuin*."""
+        self.convert()
 
     def load_project(self, project: ConversionProject) -> None:
         """An earlier conversion: its decisions and model answers are kept on re-runs."""
-        if project.plan is not None:  # a plan from spatial data opens in its own view
-            self.plan_page.open_project(project)
+        if project.plan is not None:  # a plan from spatial data opens in its own panel
+            self.open_in_panel(project, None)
             return
         self.previous = project
         self.decisions = list(project.decisions)
@@ -678,12 +679,7 @@ class AvustajaDock(QDockWidget):
     def has_work(self) -> bool:
         """Something a reset would discard: a text, a heading or a conversion."""
         texts = [self.text.toPlainText(), self.heading.text(), self.letter_code.text(), *self._texts.values()]
-        return (
-            self.project is not None
-            or self.previous is not None
-            or any(t.strip() for t in texts)
-            or self.plan_page.has_layers()
-        )
+        return self.project is not None or self.previous is not None or any(t.strip() for t in texts)
 
     def has_text_work(self) -> bool:
         """Work of the text conversion (tab 1 Syöte) that a reset would discard."""
@@ -709,12 +705,7 @@ class AvustajaDock(QDockWidget):
         if self.tasks:
             self.notify("Muunnos on käynnissä. Keskeytä tai odota se ensin.", warning=True)
             return False
-        if self.plan_page.tracker.has_unsaved:  # the plan: Tallenna… / Älä tallenna / Peruuta (H6)
-            if not self.plan_page.ask_save_changes():
-                return False
-            if self.has_text_work() and not self.confirm_reset():
-                return False
-        elif self.has_work() and not self.confirm_reset():
+        if self.has_work() and not self.confirm_reset():
             return False
         self._map_timer.stop()
         self.new_conversion()
@@ -736,7 +727,6 @@ class AvustajaDock(QDockWidget):
         self.export_result.clear()
         self.last_export = None
         self.review.reset_choices()
-        self.plan_page.reset()
         self.tabs.setCurrentIndex(0)
         self._update_input_fields()
         self._update_header()
@@ -967,22 +957,9 @@ class AvustajaDock(QDockWidget):
     def confirm_overwrite(self, paths: list[Path]) -> bool:
         return self.session.confirm_overwrite(paths)
 
-    def _plan_elsewhere(self) -> bool:
-        """A plan is exported and validated as a whole on the tab *Kaava aineistosta*."""
-        if not self.is_plan():
-            return False
-        self.notify(
-            "Tämä on kaava aineistosta: vie ja validoi se välilehden Kaava aineistosta kohdassa 6 Vienti."
-        )
-        self.tabs.setCurrentWidget(self.plan_page)
-        self.plan_page.steps.setCurrentIndex(4)
-        return True
-
     def export(self) -> None:
         if self.project is None:
             self.notify("Muunna ensin määräys.", warning=True)
-            return
-        if self._plan_elsewhere():
             return
         directory = self.export_dir.text().strip()
         if not directory:
@@ -1054,8 +1031,6 @@ class AvustajaDock(QDockWidget):
         if self.project is None:
             self.notify("Muunna ensin määräys.", warning=True)
             return
-        if self._plan_elsewhere():
-            return
         from kaavamaaraysavustaja.plugin import auth
         from kaavamaaraysavustaja.validation.syke_public_api import api_key
 
@@ -1112,24 +1087,26 @@ class AvustajaDock(QDockWidget):
 
     def shutdown(self) -> None:
         """Plugin unload: running tasks are cancelled (a call in progress finishes); the QGIS
-        project's signals and the close filter are removed, and unsaved changes of the plan go
-        to the recovery file at once (T-28 H6)."""
+        close filter is removed, and unsaved changes of the templates go to the recovery file at
+        once (T-28 H6)."""
         self._map_timer.stop()
         self.cancel_tasks()
         if self.kb is not None:
-            self.plan_page.write_recovery_now()
             self.templates_page.write_recovery_now()
-            self.plan_page.disconnect_qgis()
+        if self._close_guard is not None and self.iface is not None:
+            window = self.iface.mainWindow()
+            if window is not None:
+                window.removeEventFilter(self._close_guard)
+            self._close_guard = None
 
     def ask_save_on_close(self) -> bool:
-        """Closing QGIS: the plan and the template library each ask *Tallenna… / Älä tallenna /
-        Peruuta* when they have unsaved changes (T-28 H6). Returns whether to close."""
+        """Closing QGIS: the template library asks *Tallenna… / Älä tallenna / Peruuta* when it has
+        unsaved changes (T-28 H6; the panels ask for their own). Returns whether to close."""
         if self.kb is None:
             return True
-        return self.plan_page.ask_save_changes() and self.templates_page.ask_save_changes()
+        return self.templates_page.ask_save_changes()
 
     def offer_recoveries(self) -> None:
-        """When the dock opens: unfinished work of an earlier session (the plan, the templates)."""
+        """When the dock opens: unfinished work of an earlier session (the templates)."""
         if self.kb is not None:
-            self.plan_page.offer_recovery()
             self.templates_page.offer_recovery()

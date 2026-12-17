@@ -186,6 +186,12 @@ Jokaisella paneelilla on oma istuntonsa, ja kysymys- ja muokkausosa saa kaiken s
 (ADR-0029, osa R1). Koodissa `PanelSession` (`plugin/session.py`), `ReviewPanel`
 (`plugin/review_panel.py`).
 
+**Kaavan kokoamisen paneeli (assembly panel)**:
+Paikkatietoasiantuntijan QGIS-paneeli *Kaavamääräysavustaja: kaavan kokoaminen*: teemaprojektien
+luettelo tiloineen, erot, kaavan tiedot, tarkistus ja vienti (ADR-0029, osa R3). Kaavan
+kokoaminen tehdään siinä; telakassa ovat tekstimuunnos ja kaavakohdepohjat. Koodissa
+`AssemblyPanel`, `AssemblyPage` (`plugin/assembly_panel.py`), `panels.assembly_rows`.
+
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
 kohta lähteessä (ADR-0022). Koodissa `UserVersion`.
@@ -284,10 +290,10 @@ python -m venv .venv
 | QGIS-savutesti, kaavakohdepohjat (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_templates_smoke.py work\pohjat_savu` |
 | Rikottu testikaava (geometriatarkistukset, 4C) ja sen Syke-vastausten tallennus (avain tarvitaan) | `.\.venv\Scripts\python tools\make_broken_plan.py` ja `.\.venv\Scripts\python tools\record_syke_geometry.py [--kuiva]` |
 | QGIS-savutesti, geometriatarkistukset (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_geometry_smoke.py` |
-| QGIS-savutesti, kaavan näkymä (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_plan_smoke.py work\kaava_savu` |
+| QGIS-savutesti, kaava paneeleissa Teemaprojekti ja Kaavan kokoaminen (paikallinen, ei CI) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_plan_smoke.py work\kaava_savu` |
 | QGIS-savutesti, teemataulukko (paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_themes_smoke.py work\teemat_savu` |
 | QGIS-savutesti, teemaprojektien yhdistäminen (paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_merge_smoke.py work\yhdistys_savu` |
-| QGIS-savutesti, paneeli Teemaprojekti (ADR-0029 R2; paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_panels_smoke.py work\paneelit_savu` |
+| QGIS-savutesti, paneelit Teemaprojekti ja Kaavan kokoaminen (ADR-0029 R2–R3; paikallinen, ei CI; `$env:KMA_SYKE="1"` lisää Syken tarkistuksen kehitysavaimella) | `$env:QT_QPA_PLATFORM="offscreen"; C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_panels_smoke.py work\paneelit_savu` |
 | QGIS-savutesti (paikallinen, ei CI) | `C:\OSGeo4W\bin\python-qgis.bat tests\qgis\qgis_smoke.py` tai `$env:KMA_QGIS_PYTHON="C:\OSGeo4W\bin\python-qgis.bat"; .\.venv\Scripts\python -m pytest -m qgis` |
 
 CI (`.github/workflows/ci.yml`) ajaa ruffin, tietopohjan `--check`-tarkistuksen ja pytestin

@@ -20,7 +20,7 @@ Kehittäjän ohjeet ja komennot: [`CLAUDE.md`](CLAUDE.md).
 |---|---|
 | [`docs/Toteutussuunnitelma_Kaavamaaraysavustaja.md`](docs/Toteutussuunnitelma_Kaavamaaraysavustaja.md) | Toteutussuunnitelma: tavoitteet, arkkitehtuuri, vaiheistus, riskit ja avoimet kysymykset |
 | [`docs/adr/`](docs/adr/) | Arkkitehtuuripäätökset |
-| [`docs/kayttoohje.md`](docs/kayttoohje.md) | **Käyttöohje kaavasuunnittelijalle** (asennus, avaimet, tekstimuunnos, tulkintakysymykset ja muokkaus, kaava aineistosta, vienti ja validointi, kaavakohdepohjat) |
+| [`docs/kayttoohje.md`](docs/kayttoohje.md) | **Käyttöohje kaavasuunnittelijalle** (asennus, avaimet, tekstimuunnos, tulkintakysymykset ja muokkaus, teemaprojekti ja kaavan kokoaminen, vienti ja validointi, kaavakohdepohjat) |
 | [`docs/kayttajan_tehtavat.md`](docs/kayttajan_tehtavat.md) | **Käyttäjän tehtävät: seurattava lista ja tila** (myös kokeiluohjeet) |
 | [`docs/vaihe0_kayttajan_tehtavat.md`](docs/vaihe0_kayttajan_tehtavat.md) | Vaiheen 0 tehtävät, jotka tehdään Tampereen työasemalla tai kaavoittajien kanssa |
 | [`docs/vaihe1_raportti.md`](docs/vaihe1_raportti.md) | Vaiheen 1 tulokset, mittarit, Syke-testi ja Arhon testiohje (vaihe 6) |

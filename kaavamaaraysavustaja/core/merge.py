@@ -117,9 +117,7 @@ def load_theme_project(path: Path | str) -> ThemeProject:
     except (OSError, ValueError) as error:
         raise MergeError(f"Teemaprojektia {path.name} ei voi lukea: {error}") from error
     if project.plan_source is None:
-        raise MergeError(
-            f"{path.name} ei ole kaavan projekti (Kaava aineistosta): siinä ei ole teemoja eikä tasoja."
-        )
+        raise MergeError(f"{path.name} ei ole teemaprojekti: siinä ei ole teemoja eikä tasoja.")
     if project.plan is None or not project.features:
         raise MergeError(
             f"Teemaprojektia {path.name} ei ole muunnettu: muunna ja tallenna se ensin (vaihe 2 Määräykset → "
@@ -499,7 +497,7 @@ def check_projects(
                     )
                     continue
             notes.append(
-                f"Kaavan tiedot eroavat: {label} {shown}. Yhdistetyn kaavan tiedot annetaan kohdassa 4 Kaava."
+                f"Kaavan tiedot eroavat: {label} {shown}. Kootun kaavan tiedot annetaan vaiheessa 3 Kaava."
             )
     policies: dict[str, dict[str, str]] = {}
     for item in items:
@@ -1060,25 +1058,29 @@ def update_merge(
     overrides: dict[str, str] | None = None,
     transform: Transform | None = None,
     srid: str | None = None,
+    paths: list[Path | str] | None = None,
 ) -> MergeResult:
     """*Päivitä yhdistelmä*: the theme projects of a merged plan merged again. The merger's
     answers stay while the conversions they chose between are the same; the merger's own
     decisions, versions, letter codes, plan information and approved fixes stay.
-    ``decisions`` and ``versions`` default to the merger's own in ``project``."""
+    ``decisions`` and ``versions`` default to the merger's own in ``project``. ``paths``: the
+    theme projects to merge now (the assembly's list: projects added or removed since), by
+    default those merged before."""
     files = merged_files(project)
     if not files:
         raise MergeError(
             "Kaavaa ei ole yhdistetty teemaprojekteista: Päivitä yhdistelmä ei ole käytettävissä."
         )
-    missing = [m.file for m in files if not Path(m.file).exists()]
+    wanted = [str(p) for p in paths] if paths is not None else [m.file for m in files]
+    missing = [p for p in wanted if not Path(p).exists()]
     if missing:
         raise MergeError(
             "Teemaprojekteja ei löydy: "
             + ", ".join(missing)
-            + ". Siirrä ne takaisin tai yhdistä teemaprojektit uudelleen (Yhdistä teemaprojektit…)."
+            + ". Siirrä ne takaisin tai poista ne luettelosta (1 Teemaprojektit)."
         )
     before = {Path(m.file).name: m.sha256 for m in files}
-    items = load_theme_projects([m.file for m in files])
+    items = load_theme_projects(wanted)
     own_decisions, own_versions = merger_own(project)
     source = project.plan_source
     result = merge_projects(

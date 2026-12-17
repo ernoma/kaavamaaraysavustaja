@@ -14,7 +14,8 @@ approves the fix and checks again: the validity error is gone, the export uses t
 geometry and the source layer is unchanged. Also the test plan of ``kaava_asetukset.yaml`` as a
 general plan (21): its only gap is the Selvitysalue (T-26).
 
-Then the dock's tab *5 Geometria* (part 4C-2) with the broken plan as QGIS layers: the check runs
+Then the tab *Geometria* of the panel Teemaprojekti's step 4 Tarkistus (part 4C-2; the dock's
+view *Kaava aineistosta* until 0.13.1) with the broken plan as QGIS layers: the check runs
 after the conversion, the list has the expected rows, the group *Ryhti-tarkistus* has the memory
 layers, a row selects its feature, *Korjaa viennissä…* approves the recommended fix, the export's
 report and summary carry the geometry, and the fix survives saving and opening the project.
@@ -124,14 +125,14 @@ TYPES = {
 
 
 def dock_tab(out: Path) -> None:
-    """The tab 5 Geometria of the dock with the broken plan (part 4C-2)."""
+    """The tab Geometria of the panel Teemaprojekti with the broken plan (part 4C-2)."""
     import shutil
 
     from qgis.core import QgsProject, QgsVectorLayer
     from qgis_plan_smoke import PlanIface
 
     from kaavamaaraysavustaja import classFactory
-    from kaavamaaraysavustaja.core import geometry
+    from kaavamaaraysavustaja.core import geometry, panels
     from kaavamaaraysavustaja.core.model import ConversionProject
 
     out = out.resolve()
@@ -147,13 +148,13 @@ def dock_tab(out: Path) -> None:
     iface = PlanIface()
     plugin = classFactory(iface)
     plugin.initGui()
-    plugin.toggle_dock(True)
-    dock = plugin.dock
-    dock.run_synchronously = True
-    page = dock.plan_page
+    plugin.toggle_theme_panel(True)
+    dock = plugin.theme_panel  # the panel Teemaprojekti (ADR-0029)
+    dock.session.run_synchronously = True
+    page = dock.page
     check(
-        [page.steps.tabText(n) for n in range(page.steps.count())][4:] == ["5 Geometria", "6 Vienti"],
-        "välilehdet 5 Geometria ja 6 Vienti",
+        [page.check_tabs.tabText(n) for n in range(page.check_tabs.count())][1:] == ["Geometria", "Teemaote"],
+        "vaiheen 4 Tarkistus välilehdet Geometria ja Teemaote",
     )
     page.refresh_layers()
     from kaavamaaraysavustaja.core import themes
@@ -237,18 +238,21 @@ def dock_tab(out: Path) -> None:
     check(project.layerTreeRoot().findGroup("Ryhti-tarkistus") is None, "tasot pois, kun ruutu tyhjennetään")
     page.show_on_map.setChecked(True)
 
-    # 6 Vienti: the geometry in the summary and the report
+    # Teemaote: the geometry in the summary and the report (the export of a theme project)
     exports = out / "vienti"
     page.folder.setText(str(exports))
     page.stem.setText("rikottu")
     page.export()
-    report = (exports / "rikottu_raportti.md").read_text(encoding="utf-8")
+    report = (exports / "rikottu_teemaote_raportti.md").read_text(encoding="utf-8")
     check("## Geometria ja topologia" in report and "6 virhettä" in report, "raportissa geometria")
     check("korjattiin viennissä" in report, "raportti luettelee korjatun kohteen")
     html = page.result.toHtml()
     check("kma:geometria" in html and "virheitä 6" in html, "viennin yhteenvedossa geometria ja linkki")
     page._result_link(__import__("qgis.PyQt.QtCore", fromlist=["QUrl"]).QUrl("kma:geometria"))
-    check(page.steps.currentIndex() == 4, "linkki avaa välilehden 5 Geometria")
+    check(
+        page.steps.currentIndex() == panels.STEP_CHECKS and page.check_tabs.currentIndex() == 1,
+        "linkki avaa välilehden Geometria",
+    )
 
     # The fix survives saving, opening and a new conversion
     saved = out / "rikottu.kma.json"
@@ -263,7 +267,7 @@ def dock_tab(out: Path) -> None:
         "uusi muunnos: korjaus käytössä",
     )
     qgis_smoke.show_offscreen(dock)
-    page.steps.setCurrentIndex(4)
+    page.show_geometry_step()
     QCoreApplication.processEvents()
     dock.grab().save(str(out / "geometria.png"))
     qgis_smoke.hide_offscreen(dock)

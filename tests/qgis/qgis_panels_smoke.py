@@ -1,4 +1,5 @@
-"""Smoke test of the panel Teemaprojekti (ADR-0029 part R2) with QGIS's own Python.
+"""Smoke test of the panels Teemaprojekti and Kaavan kokoaminen (ADR-0029 parts R2 and R3) with
+QGIS's own Python.
 
 Run locally (OSGeo4W, not in CI)::
 
@@ -13,10 +14,13 @@ settings file (``kma kaava``); the readiness row and its links, the plan informa
 checks (K-8), *Tarkista*, an interpretation question answered in the same panel and the handover
 (the note, the readiness and the versions in the saved file, format 12). A plain save after a
 change marks the handover changed. *Uusi* empties the panel; B gets a user's version on the tab
-Kysymykset ja muokkaus and is handed over. The handed-over projects merge (``core/merge.py``),
-A opens again with its handover, a merged plan is refused, the QGIS project gets the theme project
-next to it, the dock opened later leaves that file to the panel, and the recovery file goes to
-the panel's own folder. With ``KMA_SYKE=1`` A is also checked in Syke's test environment without
+Kysymykset ja muokkaus and is handed over. The panel Kaavan kokoaminen opens beside it (R3):
+*Lisää kansiosta…* and the states of the list, merging (the Ryhti JSON the same as ``kma kaava
+yhdista``), a card, the plan information, B changed and *Päivitä yhdistelmä* keeping the choices,
+the QGIS project with both panels' files and relative paths, the assembly's recovery folder,
+closing QGIS asking about each panel, *Kokoa avoimesta teemaprojektista*, an assembled plan
+opened from the panel Teemaprojekti going to its own panel, and the templates' source. With
+``KMA_SYKE=1`` A and the assembled plan are also checked in Syke's test environment without
 files (the development key ``RYHTI_API_KEY`` from the user environment; never printed).
 """
 
@@ -103,10 +107,11 @@ def run(out: Path) -> None:
     from qgis.core import Qgis
     from qgis_plan_smoke import PlanIface
 
-    from kaavamaaraysavustaja import __version__, classFactory
-    from kaavamaaraysavustaja.core import merge, panels, plan
+    from kaavamaaraysavustaja import __version__, classFactory, cli
+    from kaavamaaraysavustaja.core import panels, plan, recovery
     from kaavamaaraysavustaja.core.model import ConversionProject
     from kaavamaaraysavustaja.exporters import ryhti_plan
+    from kaavamaaraysavustaja.plugin.assembly_panel import TITLE as ASSEMBLY_TITLE
     from kaavamaaraysavustaja.plugin.theme_project_panel import TITLE
 
     print(f"QGIS {Qgis.QGIS_VERSION}")
@@ -121,9 +126,10 @@ def run(out: Path) -> None:
     plugin = classFactory(iface)
     plugin.initGui()
     check(
-        iface.menu[:2] == ["Kaavamääräysavustaja", "Teemaprojekti"]
-        and [a.text() for a in plugin.toolbar.actions()][:2] == ["Kaavamääräysavustaja", "Teemaprojekti"],
-        f"työkalupalkissa ja valikossa Teemaprojekti ({iface.menu})",
+        iface.menu[:3] == ["Kaavamääräysavustaja", "Teemaprojekti", "Kaavan kokoaminen"]
+        and [a.text() for a in plugin.toolbar.actions()][:3]
+        == ["Kaavamääräysavustaja", "Teemaprojekti", "Kaavan kokoaminen"],
+        f"työkalupalkissa ja valikossa Teemaprojekti ja Kaavan kokoaminen ({iface.menu})",
     )
     plugin.theme_action.setChecked(True)
     panel = plugin.theme_panel
@@ -137,7 +143,7 @@ def run(out: Path) -> None:
     steps = [page.steps.tabText(n) for n in range(page.steps.count())]
     check(steps == list(panels.THEME_STEPS), f"vaiheet {steps}")
     check(
-        page.merge_area.isHidden() and page.settings.source.theme_project,
+        not hasattr(page, "merge_area") and page.settings.source.theme_project,
         "ei yhdistämistä eikä rastia Teemaprojekti: projekti on aina teemaprojekti",
     )
     check("ei tallennettu" in page.title_row.text(), f"otsikkorivi ({page.title_row.text()})")
@@ -213,7 +219,7 @@ def run(out: Path) -> None:
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
-        saved.format_version == 12
+        saved.format_version == 13
         and handover is not None
         and handover.note == NOTE
         and handover.tool_version == __version__
@@ -297,17 +303,143 @@ def run(out: Path) -> None:
     page.ask_handover_path = lambda: str(path_b)
     check(page.hand_over() == path_b, "B luovutettu")
 
-    # The handed-over projects merge (the assembly comes in part R3)
-    result = merge.merge_projects(kb, merge.load_theme_projects([path_a, path_b]))
+    # -- R3: the panel Kaavan kokoaminen beside the panel Teemaprojekti ---------------------------
+    plugin.assembly_action.setChecked(True)
+    QCoreApplication.processEvents()  # the callbacks between the panels
+    assembly = plugin.assembly_panel
     check(
-        len(result.project.features) == 38 and result.project.plan_source.handover is None,
-        "luovutetut teemaprojektit yhdistyvät: 38 kaavakohdetta",
+        assembly is not None
+        and assembly in iface.docks
+        and assembly.windowTitle() == ASSEMBLY_TITLE
+        and panel in iface.docks
+        and plugin.dock is None,
+        "Kaavan kokoaminen avautuu omaksi paneelikseen Teemaprojektin rinnalle",
     )
-    merged_path = out / "yhdistetty.kma.json"
-    result.project.save(merged_path)
+    assembly.session.run_synchronously = True
+    apage = assembly.page
+    steps = [apage.steps.tabText(n) for n in range(apage.steps.count())]
+    check(steps == list(panels.ASSEMBLY_STEPS), f"kokoamisen vaiheet {steps}")
 
-    # Open: A with its handover; a merged plan belongs to the assembly
+    # 1 Teemaprojektit: Lisää kansiosta…, the states, the tip
+    (shared / "keskenerainen.kma.json").write_text("{ katkennut", encoding="utf-8")  # broken JSON
+    check(apage.add_folder(shared) == 3, f"Lisää kansiosta: kolme tiedostoa ({assembly.status.text()})")
+    states = {r.file: r.state for r in apage.rows}
+    check(
+        states
+        == {
+            "keskenerainen.kma.json": panels.UNREADABLE,
+            "projekti_a.kma.json": panels.NEW,
+            "projekti_b.kma.json": panels.NEW,
+        },
+        f"tilat: uusi ja ei luettavissa ({states})",
+    )
+    row_a = next(r for r in apage.rows if r.file == "projekti_a.kma.json")
+    check(
+        NOTE in row_a.tip and __version__ in row_a.tip and row_a.readiness,
+        "vihjeessä muistiinpano ja versiot",
+    )
+    check(
+        apage.add_paths([path_a]) == 0 and "Jo luettelossa" in assembly.status.text(), "sama tiedosto kerran"
+    )
+    apage.remove_paths([shared / "keskenerainen.kma.json"])
+    check([r.file for r in apage.rows] == ["projekti_a.kma.json", "projekti_b.kma.json"], "Poista")
+    check(apage.merge_listed(), "Yhdistä")
+    check(
+        len(assembly.project.features) == 38 and [r.state for r in apage.rows] == [panels.CURRENT] * 2,
+        "yhdistetty: 38 kaavakohdetta, ajan tasalla",
+    )
+    check(len(QgsProject.instance().mapLayers()) == len(layers), "kokoaminen ei lisää tasoja kartalle")
+
+    # The same as kma kaava yhdista
+    cli_out = out / "cli"
+    check(
+        cli.main(["kaava", "yhdista", str(path_a), str(path_b), "--ulos", str(cli_out)]) == 0,
+        "kma kaava yhdista",
+    )
+    cli_json = next(cli_out.glob("*.ryhti.json"))
+    exports = out / "kokoaminen"
+    apage.folder.setText(str(exports))
+    apage.srid.setCurrentIndex(apage.srid.findData(srid))
+    apage.stem.setText("koottu")
+    apage.export()
+    check(
+        canonical(json.loads((exports / "koottu.ryhti.json").read_text(encoding="utf-8")))
+        == canonical(json.loads(cli_json.read_text(encoding="utf-8"))),
+        "kootun kaavan Ryhti-JSON on sama kuin kma kaava yhdista",
+    )
+    if os.environ.get("KMA_SYKE") == "1":
+        apage.validate_syke()
+        print(f"  Syke, koottu kaava ({assembly.status.text()})")
+        check(
+            "Syke hyväksyi" in assembly.status.text(),
+            f"Syke hyväksyi kootun kaavan ({assembly.status.text()})",
+        )
+
+    # 2 Erot: a card answered; 3 Kaava: the plan information
+    cards = [q for q, _ in apage.merge_card_groups]
+    if cards:
+        card = cards[0]
+        other = next(o.id for o in card.options if o.id != card.recommendation)
+        apage.answer_merge(card.id, other)
+        check(
+            next(q for q, _ in apage.merge_card_groups if q.id == card.id).answer == other,
+            f"kortti valittu ({card.question[:40]}…)",
+        )
+    apage.description.setText("Koottu savutestissä")
+    apage.save_form()
+    check(assembly.project.plan.description == "Koottu savutestissä", "3 Kaava: kaavan tiedot")
+
+    # B handed over again: muuttunut, Päivitä yhdistelmä keeps the choices
+    data = json.loads(path_b.read_text(encoding="utf-8"))
+    data["provenance"][0]["at"] = "2026-12-17T12:00:00+00:00"
+    path_b.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    apage.refresh_list()
+    check([r.state for r in apage.rows] == [panels.CURRENT, panels.CHANGED], "B muuttunut")
+    apage.merge_listed()
+    check(
+        [r.state for r in apage.rows] == [panels.CURRENT] * 2
+        and assembly.project.plan.description == "Koottu savutestissä"
+        and (not cards or next(q for q, _ in apage.merge_card_groups if q.id == card.id).answer == other),
+        "Päivitä yhdistelmä: valinnat säilyvät",
+    )
+
+    # Saving: the QGIS project gets both panels' files; the assembly's recovery in its own folder
+    QgsProject.instance().write(str(qgz))
+    assembled = out / "kaava.kokoaminen.kma.json"
+    stored = json.loads(assembled.read_text(encoding="utf-8")) if assembled.exists() else {}
+    check(
+        assembled.exists()
+        and panels.project_role(ConversionProject.load(assembled)) == panels.ASSEMBLY_ROLE
+        and beside.exists()
+        and panels.project_role(ConversionProject.load(beside)) == panels.THEME_ROLE,
+        "QGIS-projektin mukana kaava.kma.json ja kaava.kokoaminen.kma.json",
+    )
+    check(
+        [m.get("relative") for m in stored["plan_source"]["merged_from"]]
+        == ["jaettu/projekti_a.kma.json", "jaettu/projekti_b.kma.json"],
+        "kootussa kaavassa suhteelliset polut",
+    )
+    keys = sorted(QgsProject.instance().entryList(recovery.QGIS_SCOPE, ""))
+    check(keys == sorted([recovery.QGIS_KEY, recovery.QGIS_ASSEMBLY_KEY]), f"QGIS-projektin avaimet ({keys})")
+    apage.changed()
+    recovered = apage.write_recovery_now()
+    check(
+        recovered is not None and recovered.parent == out / "palautus" / "kokoaminen",
+        f"kokoamisen palautustiedosto omaan kansioon ({recovered})",
+    )
+
+    # Kokoa avoimesta teemaprojektista: the theme panel's saved project (A)
+    apage.save_changes_answer = lambda text: "ala"
+    check(apage.new_project(), "Uusi kokoaminen")
+    page.discard_changes()
     check(page.open_path(path_a), "A avautuu")
+    check(apage.from_open_theme_project(), f"Kokoa avoimesta teemaprojektista ({assembly.status.text()})")
+    check(
+        [Path(p).name for p in apage.entries] == ["projekti_a.kma.json"] and assembly.project is not None,
+        "avoin teemaprojekti koottu",
+    )
+
+    # Open: A with its handover; an assembled plan is offered to its own panel
     check(
         page.handover_note.toPlainText() == NOTE and "luovutettu" in page.title_row.text(),
         "avattu A: muistiinpano ja luovutus",
@@ -316,26 +448,80 @@ def run(out: Path) -> None:
         items(page)["geometria"].mark == panels.WARN,
         "avattu A: geometriaa ei ole tarkistettu (ei B:n tarkistusta)",
     )
-    check(not page.open_path(merged_path), "yhdistettyä kaavaa ei avata teemaprojektina")
+    page.ask_open_elsewhere = lambda text: False
+    check(not page.open_path(assembled), "koottua kaavaa ei avata teemaprojektina")
     check("kaavan kokoaminen" in panel.session.last_notice, f"ilmoitus ({panel.session.last_notice})")
-
-    # The dock opened later: the panel owns the file next to the QGIS project
-    plugin.toggle_dock(True)
+    page.ask_open_elsewhere = lambda text: True
     check(
-        plugin.dock is not None and not plugin.dock.plan_page.writes_sidecar,
-        "telakka jättää kaava.kma.json paneelille",
+        page.open_path(assembled) and assembly.project is not None and len(apage.entries) == 2,
+        "koottu kaava avautuu kokoamisen paneeliin",
     )
+    del page.ask_open_elsewhere, apage.save_changes_answer
+
+    # The dock opened later: the source of the kaavakohdepohjat
+    plugin.toggle_dock(True)
+    QCoreApplication.processEvents()
+    templates = plugin.dock.templates_page
+    sources = [templates.source_combo.itemData(n) for n in range(templates.source_combo.count())]
+    templates.set_source("teemaprojekti")
+    from_theme = templates.source_project()
+    templates.set_source("kokoaminen")
+    from_assembly = templates.source_project()
+    check(
+        sources == ["tekstimuunnos", "teemaprojekti", "kokoaminen", "tiedosto"]
+        and from_theme is panel.project
+        and from_assembly is assembly.project,
+        "kaavakohdepohjien lähde: teemaprojekti ja koottu kaava",
+    )
+    check(
+        "Kaava aineistosta" not in [plugin.dock.tabs.tabText(n) for n in range(plugin.dock.tabs.count())],
+        "telakassa ei ole Kaava aineistosta",
+    )
+
+    qgis_smoke.show_offscreen(assembly)
+    for index in range(apage.steps.count()):
+        apage.steps.setCurrentIndex(index)
+        QCoreApplication.processEvents()
+        assembly.grab().save(str(out / f"kokoaminen_{index + 1}.png"))
+    check(assembly.width() <= 370, f"kapea kokoamisen paneeli ({assembly.width()} px)")
+    qgis_smoke.hide_offscreen(assembly)
+    apage.discard_changes()
 
     qgis_smoke.show_offscreen(panel)
     for index in range(page.steps.count()):
         page.steps.setCurrentIndex(index)
         QCoreApplication.processEvents()
         panel.grab().save(str(out / f"teemaprojekti_{index + 1}.png"))
+
     check(panel.width() <= 370, f"kapea paneeli ({panel.width()} px)")
     qgis_smoke.hide_offscreen(panel)
+    # Closing QGIS asks about each panel and names it (last: the main window shown changes the
+    # panels' sizes)
+    window = iface.mainWindow()
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    window.show()
+    asked = []
+    page.changed()
+    apage.changed()
+    page.save_changes_answer = lambda text: asked.append(text) or "peruuta"
+    apage.save_changes_answer = lambda text: asked.append(text) or "ala"
+    check(not window.close(), "sulkeminen kysyy kummastakin paneelista, Peruuta jättää QGISin auki")
+    check(
+        len(asked) == 2
+        and any(t.startswith("Kaavan kokoamisessa") for t in asked)
+        and any(t.startswith("Teemaprojektissa") for t in asked),
+        f"kysymykset nimeävät paneelin ({[t[:24] for t in asked]})",
+    )
+    del page.save_changes_answer, apage.save_changes_answer
+    window.hide()
+
     page.discard_changes()
+    apage.discard_changes()
     plugin.unload()
-    check(plugin.theme_panel is None and plugin.dock is None, "unload poistaa paneelit")
+    check(
+        plugin.theme_panel is None and plugin.assembly_panel is None and plugin.dock is None,
+        "unload poistaa paneelit",
+    )
     print(f"Paneelien savutesti läpi. Tiedostot: {out}")
 
 

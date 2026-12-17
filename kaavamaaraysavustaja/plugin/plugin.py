@@ -1,5 +1,9 @@
-"""QGIS plugin: the Kaavamääräysavustaja dock (text conversion), the panel Teemaprojekti
-(ADR-0029 part R2), API keys and the about dialog.
+"""QGIS plugin: the Kaavamääräysavustaja dock (text conversion, kaavakohdepohjat), the panels
+Teemaprojekti (ADR-0029 part R2) and Kaavan kokoaminen (part R3), API keys and the about dialog.
+
+Each panel has its own session and project; the plugin connects them: a project opened in the
+wrong place goes to its own panel, *Kokoa avoimesta teemaprojektista* takes the panel
+Teemaprojekti's saved project, and the templates take their source from any of them.
 
 ``kma_deps`` (language model SDKs installed with ``pip install --target``, ADR-0002) is added to
 the end of ``sys.path`` so that QGIS's own packages keep precedence.
@@ -37,6 +41,8 @@ class KaavamaaraysavustajaPlugin:
         self.dock_action: QAction | None = None
         self.theme_panel = None  # ADR-0029 part R2
         self.theme_action: QAction | None = None
+        self.assembly_panel = None  # ADR-0029 part R3
+        self.assembly_action: QAction | None = None
         self.toolbar = None
         self.own_actions = 0
         add_dependency_path()
@@ -45,6 +51,9 @@ class KaavamaaraysavustajaPlugin:
         main = self.iface.mainWindow()
         self.dock_action = QAction(
             QgsApplication.getThemeIcon("/mActionOpenTable.svg"), "Kaavamääräysavustaja", main
+        )
+        self.dock_action.setToolTip(
+            "Kaavamääräysavustaja: sanallisten määräysten muunnos tekstistä ja kaavakohdepohjat (telakka)."
         )
         self.dock_action.setCheckable(True)
         self.dock_action.toggled.connect(self.toggle_dock)
@@ -57,6 +66,15 @@ class KaavamaaraysavustajaPlugin:
         )
         self.theme_action.setCheckable(True)
         self.theme_action.toggled.connect(self.toggle_theme_panel)
+        self.assembly_action = QAction(
+            QgsApplication.getThemeIcon("/mActionMergeFeatures.svg"), "Kaavan kokoaminen", main
+        )
+        self.assembly_action.setToolTip(
+            "Kaavan kokoaminen: teemaprojektien yhdistäminen kaavaksi, erot, kaavan tiedot, tarkistus ja "
+            "kaavasuunnitelman Ryhti-JSON (oma paneeli)."
+        )
+        self.assembly_action.setCheckable(True)
+        self.assembly_action.toggled.connect(self.toggle_assembly_panel)
         reset = QAction(QgsApplication.getThemeIcon("/mActionFileNew.svg"), "Resetoi lomake", main)
         reset.setToolTip(
             "Resetoi lomake: palauttaa telakan alkutilaan (syöte, ratkaisut, muokkaukset, tulos ja "
@@ -76,7 +94,7 @@ class KaavamaaraysavustajaPlugin:
         self.toolbar.setToolTip(TOOLBAR)
         toolbar_toggle = self.toolbar.toggleViewAction()
         toolbar_toggle.setText("Näytä työkalupalkki")
-        own = (self.dock_action, self.theme_action, reset, keys, about)
+        own = (self.dock_action, self.theme_action, self.assembly_action, reset, keys, about)
         for action in own:
             self.toolbar.addAction(action)
         for action in (*own, toolbar_toggle):
@@ -85,16 +103,13 @@ class KaavamaaraysavustajaPlugin:
         self.own_actions = len(own)
 
     def unload(self) -> None:
-        if self.theme_panel is not None:
-            self.theme_panel.shutdown()
-            self.iface.removeDockWidget(self.theme_panel)
-            self.theme_panel.deleteLater()
-            self.theme_panel = None
-        if self.dock is not None:
-            self.dock.shutdown()
-            self.iface.removeDockWidget(self.dock)
-            self.dock.deleteLater()
-            self.dock = None
+        for name in ("assembly_panel", "theme_panel", "dock"):
+            widget = getattr(self, name)
+            if widget is not None:
+                widget.shutdown()
+                self.iface.removeDockWidget(widget)
+                widget.deleteLater()
+                setattr(self, name, None)
         for action in self.actions:
             self.iface.removePluginMenu(MENU, action)
         if self.toolbar is not None:
@@ -104,8 +119,9 @@ class KaavamaaraysavustajaPlugin:
         for action in self.actions[: self.own_actions]:
             action.deleteLater()
         self.actions = []
-        self.dock_action = None
-        self.theme_action = None
+        self.dock_action = self.theme_action = self.assembly_action = None
+
+    # -- the dock and the panels ------------------------------------------------------------
 
     def toggle_dock(self, visible: bool) -> None:
         if self.dock is None:
@@ -113,53 +129,130 @@ class KaavamaaraysavustajaPlugin:
 
             self.dock = AvustajaDock(self.iface, self.iface.mainWindow())
             self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
-            self._share_sidecar()
-            self.dock.visibilityChanged.connect(self._dock_visibility)
+            self.dock.visibilityChanged.connect(lambda on: self._checked(self.dock_action, on))
+            self._connect()
             if self.dock.kb is not None:  # unfinished work of an earlier session (T-28 H6)
-                QTimer.singleShot(0, self.dock.offer_recoveries)  # the plan and the templates
+                QTimer.singleShot(0, self.dock.offer_recoveries)  # the templates
         self.dock.setVisible(visible)
 
     def toggle_theme_panel(self, visible: bool) -> None:
-        """The panel Teemaprojekti: made on the first opening, as a tab with the dock when it is
-        open (``tabifyDockWidget``); QGIS remembers where the user moves it."""
+        """The panel Teemaprojekti: made on the first opening, as a tab with an open panel
+        (``tabifyDockWidget``); QGIS remembers where the user moves it."""
         if self.theme_panel is None:
             from kaavamaaraysavustaja.plugin.theme_project_panel import ThemeProjectPanel
 
-            self.theme_panel = ThemeProjectPanel(self.iface, self.iface.mainWindow())
-            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.theme_panel)
-            self.theme_panel.visibilityChanged.connect(self._theme_visibility)
-            self._share_sidecar()
-            main = self.iface.mainWindow()
-            if (
-                self.dock is not None
-                and self.dock.isVisible()
-                and main.dockWidgetArea(self.dock) != Qt.DockWidgetArea.NoDockWidgetArea
-                and main.dockWidgetArea(self.theme_panel) != Qt.DockWidgetArea.NoDockWidgetArea
-            ):
-                main.tabifyDockWidget(self.dock, self.theme_panel)
-            if self.theme_panel.kb is not None:  # unfinished work of an earlier session (T-28 H6)
-                QTimer.singleShot(0, self.theme_panel.offer_recovery)
+            self.theme_panel = self._new_panel(ThemeProjectPanel, self.theme_action)
         self.theme_panel.setVisible(visible)
         if visible:
             self.theme_panel.raise_()
 
-    def _share_sidecar(self) -> None:
-        """The panel Teemaprojekti owns ``<qgis-projekti>.kma.json`` (ADR-0029, plan chapter 5.7):
-        while it exists, the dock's *Kaava aineistosta* does not write or offer it."""
-        if self.dock is not None and self.theme_panel is not None and self.dock.kb is not None:
-            self.dock.plan_page.writes_sidecar = False
+    def toggle_assembly_panel(self, visible: bool) -> None:
+        """The panel Kaavan kokoaminen (ADR-0029 part R3), like the panel Teemaprojekti."""
+        if self.assembly_panel is None:
+            from kaavamaaraysavustaja.plugin.assembly_panel import AssemblyPanel
 
-    def _theme_visibility(self, visible: bool) -> None:
-        if self.theme_action is not None and self.theme_action.isChecked() != visible:
-            self.theme_action.blockSignals(True)
-            self.theme_action.setChecked(visible)
-            self.theme_action.blockSignals(False)
+            self.assembly_panel = self._new_panel(AssemblyPanel, self.assembly_action)
+        self.assembly_panel.setVisible(visible)
+        if visible:
+            self.assembly_panel.raise_()
 
-    def _dock_visibility(self, visible: bool) -> None:
-        if self.dock_action is not None and self.dock_action.isChecked() != visible:
-            self.dock_action.blockSignals(True)
-            self.dock_action.setChecked(visible)
-            self.dock_action.blockSignals(False)
+    def _new_panel(self, kind, action: QAction | None):
+        main = self.iface.mainWindow()
+        panel = kind(self.iface, main)
+        self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, panel)
+        panel.visibilityChanged.connect(lambda on: self._checked(action, on))
+        beside = next(
+            (
+                w
+                for w in (self.dock, self.theme_panel, self.assembly_panel)
+                if w is not None and w is not panel and w.isVisible()
+            ),
+            None,
+        )
+        no_area = Qt.DockWidgetArea.NoDockWidgetArea
+        if (
+            beside is not None
+            and main.dockWidgetArea(beside) != no_area
+            and main.dockWidgetArea(panel) != no_area
+        ):
+            main.tabifyDockWidget(beside, panel)
+        if panel.kb is not None:  # unfinished work of an earlier session (T-28 H6)
+            QTimer.singleShot(0, panel.offer_recovery)
+        # The callbacks are set after the panel is stored (the caller does it): next turn of the loop.
+        QTimer.singleShot(0, self._connect)
+        return panel
+
+    def _connect(self) -> None:
+        """The callbacks between the dock and the panels (each has its own session)."""
+        if self.dock is not None and self.dock.kb is not None:
+            self.dock.open_plan_project = self.open_in_panel
+            self.dock.templates_page.panel_project = self.panel_project
+        for panel in (self.theme_panel, self.assembly_panel):
+            if panel is not None and panel.page is not None:
+                panel.page.open_elsewhere = self.open_in_panel
+        if self.assembly_panel is not None and self.assembly_panel.page is not None:
+            self.assembly_panel.page.open_theme_project = self.saved_theme_project
+
+    def panel(self, role: str):
+        """The panel of a project role, made and shown (``core/panels.py``)."""
+        from kaavamaaraysavustaja.core import panels
+
+        if role == panels.THEME_ROLE:
+            self.theme_action.setChecked(True)
+            self.toggle_theme_panel(True)
+            panel = self.theme_panel
+        elif role == panels.ASSEMBLY_ROLE:
+            self.assembly_action.setChecked(True)
+            self.toggle_assembly_panel(True)
+            panel = self.assembly_panel
+        else:
+            self.dock_action.setChecked(True)
+            self.toggle_dock(True)
+            panel = self.dock
+        self._connect()
+        return panel
+
+    def open_in_panel(self, role: str, path: Path) -> bool:
+        """A project opened in the wrong place: in its own panel (unsaved changes ask first)."""
+        from kaavamaaraysavustaja.core import panels
+        from kaavamaaraysavustaja.core.model import ConversionProject
+
+        panel = self.panel(role)
+        if panel is None or panel.kb is None:
+            return False
+        if role == panels.TEXT_ROLE:
+            panel.load_project(ConversionProject.load(Path(path)))
+            return True
+        page = panel.page
+        if page is None or not page.ask_save_changes():
+            return False
+        return page.open_path(Path(path))
+
+    def saved_theme_project(self) -> tuple[Path | None, str]:
+        """*Kokoa avoimesta teemaprojektista*: the panel Teemaprojekti's saved file, or why not."""
+        page = self.theme_panel.page if self.theme_panel is not None else None
+        if page is None or page.project is None:
+            return None, "Avaa ensin teemaprojekti paneelissa Teemaprojekti."
+        if page.tracker.has_unsaved or page.tracker.saved_path is None:
+            return (
+                None,
+                "Tallenna ensin teemaprojekti paneelissa Teemaprojekti: kokoaminen lukee tallennetun tiedoston.",
+            )
+        return page.tracker.saved_path, ""
+
+    def panel_project(self, role: str):
+        """The project of a panel for the templates' source (None if there is none)."""
+        from kaavamaaraysavustaja.core import panels
+
+        panel = {panels.THEME_ROLE: self.theme_panel, panels.ASSEMBLY_ROLE: self.assembly_panel}.get(role)
+        return panel.project if panel is not None else None
+
+    @staticmethod
+    def _checked(action: QAction | None, visible: bool) -> None:
+        if action is not None and action.isChecked() != visible:
+            action.blockSignals(True)
+            action.setChecked(visible)
+            action.blockSignals(False)
 
     def reset_form(self) -> None:
         """Toolbar *Resetoi lomake*: an unopened dock already starts empty, so it is just shown."""

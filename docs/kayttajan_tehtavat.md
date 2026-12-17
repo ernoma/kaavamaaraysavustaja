@@ -96,7 +96,7 @@ epäselvää.
 | T-53 | **Päätä hajautetun työn kysymykset K-14–K-20** (suositukset suunnitelman luvussa 12.2): mitä yhdistetään, yhteiset asetukset, sama kaavamääräys eri tavoin muunnettuna, muiden teemojen aluevaraukset teemaprojektissa, lähdetasot yhdistäessä, teemaprojektin tarkistus ja ryhmien avaimet. | ennen osaa T1 (K-20) ja T3 | tehty 15.12.2026: K-14, K-17 (muun teeman aluevaraustaso mukana tavallisesti), K-18, K-19 ja K-20 suosituksen mukaan, K-15 b (ei yhteisiä asetuksia), K-16 b (eroista kysytään aina); ADR-0028 | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 12.2 |
 | T-54 | **Kokeile teemaprojektien yhdistämistä** (osa T3): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee roolit vaihdellen kaksi teemaprojektia (kaavasuunnittelijana) ja yhdistä ne (paikkatietoasiantuntijana). Kirjaa, olivatko teemaprojektin tekeminen, erojen kortit ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke yhdistetyn kaavan. | osa T3 | rajattu pois 17.12.2026: korvautuu roolien paneelien kokeilulla T-56 (paneelisuunnitelman K-10 a). Ohje alla kohdassa *T-54: teemaprojektien yhdistäminen* jää nykyisen käyttöliittymän (0.12.0) kuvaukseksi | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 10 |
 | T-55 | **Päätä roolien paneelien kysymykset K-1–K-11** (suositukset suunnitelman luvussa 11): paneelien määrä ja tekstimuunnos, yhden tekijän kaava, kysymykset ja muokkaus teemaprojektissa, kokoajan muokkausoikeus, palaute teemaprojekteille, teemaprojektien löytäminen, *Kokoa uudelleen* kokoamisessa, teemaprojektin kaavan tiedot, luovutus ja valmius, avoin kokeilu T-54 sekä paneelien nimet. | ennen osaa R1 | tehty 17.12.2026: kaikki suositukset hyväksytty (K-4 b: kokoaja korjaa ryhmiä vain poikkeuksena, korjaus palautteeseen; K-10 a: T-54 korvautuu T-56:lla); ADR-0029 | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luku 11 |
-| T-56 | **Kokeile roolien paneeleja** (osat R2–R4): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee kaavasuunnittelijana paneelissa *Teemaprojekti* kaksi teemaprojektia ja luovuta ne, ja kokoa ne paikkatietoasiantuntijana paneelissa *Kaavan kokoaminen* (molemmat paneelit auki yhtä aikaa). Kirjaa, olivatko valmiusrivi, luovutus, teemaprojektien luettelo, erojen kortit, palaute ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke kootun kaavan. | osat R3–R4 | odottaa (osa R2 valmis 17.12.2026, odottaa osaa R3) | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luvut 5 ja 9 |
+| T-56 | **Kokeile roolien paneeleja** (osat R2–R4): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee kaavasuunnittelijana paneelissa *Teemaprojekti* kaksi teemaprojektia ja luovuta ne, ja kokoa ne paikkatietoasiantuntijana paneelissa *Kaavan kokoaminen* (molemmat paneelit auki yhtä aikaa). Kirjaa, olivatko valmiusrivi, luovutus, teemaprojektien luettelo, erojen kortit, palaute ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke kootun kaavan. | osat R3–R4 | odottaa (osat R2 ja R3 valmiit 17.12.2026: teemaprojektit ja kokoaminen voi kokeilla jo nyt käyttöohjeen kohtien *Kaavasuunnittelija: paneeli Teemaprojekti* ja *Paikkatietoasiantuntija: paneeli Kaavan kokoaminen* mukaan; palaute tulee osassa R4) | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luvut 5 ja 9 |
 
 ### T-28: kaava testiaineistosta QGISissa
 
@@ -234,17 +234,19 @@ Arhoa ei tarvita. Käyttöohjeen luku 8, *Kaavan geometria*. Kohdan 7 Syke-vient
 Arhoa ei tarvita. Kohdan 6 Syke-vienti tarvitsee avaimen. Testiaineiston yleismääräysteksti on
 synteettinen (kolme kappaletta: hulevedet, viheryhteydet, melu).
 
-1. Päivitä lisäosa versioon 0.10.1 ja käynnistä QGIS uudelleen.
+1. Päivitä lisäosa versioon 0.13.1 ja käynnistä QGIS uudelleen.
 2. Lisää projektiin testiaineiston tasot (`tests\data\kaavarajaus.gpkg` ja kaavakohdetasot) ja
-   avaa *Kaava aineistosta* → *1 Tasot*. Tarkista, että *Yleismääräysten otsikko* ja
+   avaa paneeli *Teemaprojekti* → *1 Teemat* (*+ Uusi teema…*). Tarkista, että *Yleismääräysten otsikko* ja
    *Yleismääräysten teksti* päätellään (`yleismaaraykset_otsikko`, `yleismaaraykset_teksti`).
 3. Kokoa kaavamääräykset. Vaiheessa *2 Määräykset* taulukon viimeinen rivi on
    *YLEISMÄÄRÄYKSET*, kohdetyyppi *Yleismääräys*, kohteita *koko kaava-alue*. Valitse rivi:
    aluerajaus valitaan kartalla.
-4. Muunna. Avaa ryhmä välilehdellä *2 Ehdotus* → *Muokkaa*: kolme sanallista määräystä
+4. Muunna. Avaa ryhmä vaiheen *3 Muunnos* välilehdellä *Kysymykset ja muokkaus* → *Muokkaa*: kolme sanallista määräystä
    (linjaus L-03 kappaleittain) ja niiden sanallisen määräyksen lajit. Muuta jotain ja tallenna.
-5. Kohdassa *4 Kaava* lomakkeen alla kerrotaan yleismääräysryhmä ja kentät. Vie kaava: raportin
-   luku *Yleismääräykset* ja Ryhti-JSONin `generalRegulationGroups`.
+5. Tallenna teemaprojekti ja paina paneelissa *Kaavan kokoaminen* **Kokoa avoimesta
+   teemaprojektista**. Vaiheessa *3 Kaava* lomakkeen alla kerrotaan yleismääräysryhmä ja
+   kentät. Vie kaava (*5 Vienti*): raportin luku *Yleismääräykset* ja Ryhti-JSONin
+   `generalRegulationGroups`.
 6. Vie Syken validoinnilla: ei havaintoja yleismääräyksistä.
 7. Valitse tekstikenttään *(ei valittu)*, kokoa ja muunna: riviä ei ole, ja yhteenveto kertoo
    miksi. Tallenna asetukset ja tuo ne uudelleen: valinta säilyy.
@@ -326,10 +328,10 @@ Arhoa ei tarvita. Kokeilu tehdään yleiskaavan testiaineistolla; Syke-tarkistus
 
 1. Päivitä lisäosa versioon 0.8.8 (`python tools\package_plugin.py` tai säilöstä) ja käynnistä
    QGIS uudelleen. Avaa telakka: viimeisenä on välilehti **Kaavakohdepohjat**.
-2. **Pohjat kaavan muunnoksesta**: tee kaava testiaineistosta *Kaava aineistosta* -välilehdellä
-   (T-28:n kohdat 3–6 tai **Tuo asetukset…** tiedostosta `tests\data\kaava_asetukset.yaml` ja
-   muunna). Jätä osa kysymyksistä ratkaisematta. Siirry *Kaavakohdepohjat*-välilehdelle ja paina
-   **Tee pohjat muunnoksesta…**. Luettelossa on pohja jokaisesta kohdetyypin ja ryhmän
+2. **Pohjat kaavan muunnoksesta**: tee kaava testiaineistosta paneelissa *Teemaprojekti*
+   (versiosta 0.13.1; **Tuo asetukset…** tiedostosta `tests\data\kaava_asetukset.yaml` ja
+   muunna). Jätä osa kysymyksistä ratkaisematta. Siirry *Kaavakohdepohjat*-välilehdelle, valitse
+   **Lähde: teemaprojekti** ja paina **Tee pohjat muunnoksesta…**. Luettelossa on pohja jokaisesta kohdetyypin ja ryhmän
    yhdistelmästä (nimi kirjaintunnus ja otsikko), myös keskeneräisistä. Keskeneräiset eivät
    ole valmiiksi valittuina, ja syy on suluissa (esim. *1 sääntövirhe*, *ei vielä
    kaavamääräyksiä*). Valitse muutama ja paina OK. Uusi kirjasto syntyy, ja pohjat näkyvät

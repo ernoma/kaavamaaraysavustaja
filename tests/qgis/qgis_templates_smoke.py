@@ -65,7 +65,7 @@ def run(out: Path) -> None:
     dock = plugin.dock
     dock.run_synchronously = True
     page = dock.templates_page
-    check(dock.tabs.tabText(4) == "Kaavakohdepohjat", "telakassa on välilehti Kaavakohdepohjat")
+    check(dock.tabs.tabText(3) == "Kaavakohdepohjat", "telakassa on välilehti Kaavakohdepohjat")
     dock.tabs.setCurrentWidget(page)
     check(
         page.library is None and not page.save_button.isEnabled(), "aluksi ei kirjastoa, Tallenna ei käytössä"

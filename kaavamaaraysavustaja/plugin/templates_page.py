@@ -142,10 +142,33 @@ class ChoiceDialog(QDialog):
         ]
 
 
+SOURCE_TEXT, SOURCE_THEME, SOURCE_ASSEMBLY, SOURCE_FILE = (
+    "tekstimuunnos",
+    "teemaprojekti",
+    "kokoaminen",
+    "tiedosto",
+)
+SOURCES = [
+    (SOURCE_TEXT, "Tekstimuunnos (1 Syöte)"),
+    (SOURCE_THEME, "Teemaprojekti (paneeli Teemaprojekti)"),
+    (SOURCE_ASSEMBLY, "Koottu kaava (paneeli Kaavan kokoaminen)"),
+    (SOURCE_FILE, "Muunnosprojekti tiedostosta (*.kma.json)…"),
+]
+SOURCE_MISSING = {
+    SOURCE_TEXT: "Muunna ensin määräykset välilehdellä 1 Syöte.",
+    SOURCE_THEME: "Paneelissa Teemaprojekti ei ole muunnettua teemaprojektia.",
+    SOURCE_ASSEMBLY: "Paneelissa Kaavan kokoaminen ei ole koottua kaavaa.",
+    SOURCE_FILE: "Valitse muunnosprojekti (*.kma.json).",
+}
+
+
 class TemplatesPage(QWidget):
     def __init__(self, dock):
         super().__init__()
         self.dock = dock
+        # The projects of the panels (the plugin sets it): role → the panel's project or None (ADR-0029).
+        self.panel_project = None
+        self.file_project = None  # a conversion project read from a file (the source Tiedosto)
         self.kb = dock.kb
         self.library: TemplateLibrary | None = None
         self.checks: list[templates.TemplateCheck] = []
@@ -224,12 +247,22 @@ class TemplatesPage(QWidget):
         for button in (self.new_button, self.copy_button, self.remove_button):
             row.addWidget(button)
         box_layout.addLayout(row)
+        source_row = QFormLayout()
+        self.source_combo = _combo()
+        for value, label in SOURCES:
+            self.source_combo.addItem(label, value)
+        self.source_combo.setToolTip(
+            "Mistä pohjat ja ryhmät tehdään: tekstimuunnos (1 Syöte), paneelin Teemaprojekti projekti, paneelin "
+            "Kaavan kokoaminen koottu kaava tai tallennettu muunnosprojekti."
+        )
+        self.source_combo.activated.connect(self._source_chosen)
+        source_row.addRow("Lähde:", self.source_combo)
+        box_layout.addLayout(source_row)
         box_layout.addWidget(
             self._button(
                 "Tee pohjat muunnoksesta…",
                 self.templates_from_conversion,
-                "Pohja kutakin nykyisen muunnoksen (tekstimuunnos tai Kaava aineistosta) kohdetyyppiä ja ryhmää "
-                "kohden; valitse rasteilla, mitkä lisätään.",
+                "Pohja kutakin lähteen kohdetyyppiä ja ryhmää kohden; valitse rasteilla, mitkä lisätään.",
             )
         )
         layout.addWidget(box)
@@ -610,9 +643,42 @@ class TemplatesPage(QWidget):
     # ==================================================================================
     # Groups
 
+    def source_project(self):
+        """The project of the chosen source (or None)."""
+        source = self.source_combo.currentData()
+        if source == SOURCE_TEXT:
+            return self.dock.project
+        if source == SOURCE_FILE:
+            return self.file_project
+        return self.panel_project(source) if self.panel_project is not None else None
+
+    def set_source(self, source: str) -> None:
+        self.source_combo.setCurrentIndex(max(0, self.source_combo.findData(source)))
+
+    def _source_chosen(self, *_args) -> None:
+        if self.source_combo.currentData() == SOURCE_FILE:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Muunnosprojekti", self._folder(), "Muunnosprojekti (*.kma.json)"
+            )
+            if path:
+                self.read_source_file(Path(path))
+
+    def read_source_file(self, path: Path) -> bool:
+        """The source Tiedosto: a saved conversion project (a text conversion, a theme project or an
+        assembled plan)."""
+        try:
+            self.file_project = recovery.load_project_file(path)
+        except (OSError, ValueError, recovery.RecoveryError) as error:
+            self.file_project = None
+            self._say(f"Muunnosprojektia ei voi lukea: {error}", warning=True)
+            return False
+        self.set_source(SOURCE_FILE)
+        self._say(f"Lähde: {path.name}.")
+        return True
+
     def group_choices(self) -> list[template_dock.GroupChoice]:
         return template_dock.unique_choices(
-            template_dock.choices_from_project(self.dock.project)
+            template_dock.choices_from_project(self.source_project())
             + self.sources
             + template_dock.choices_from_library(self.library)
         )
@@ -673,8 +739,8 @@ class TemplatesPage(QWidget):
             return rows(self.group_choices())
 
         intro = (
-            "Valitse ryhmät, jotka kopioidaan pohjaan. Lähde: nykyinen muunnos (tekstimuunnos tai Kaava "
-            "aineistosta), avattu kirjasto tai luettu ryhmä- tai pohjakirjasto. "
+            "Valitse ryhmät, jotka kopioidaan pohjaan. Lähde: valittu muunnos (tekstimuunnos, teemaprojekti, "
+            "koottu kaava tai tiedosto), avattu kirjasto tai luettu ryhmä- tai pohjakirjasto. "
             + ("" if choices else "Luettelo on tyhjä: muunna ensin määräykset tai avaa kirjasto.")
         )
         dialog = ChoiceDialog(self, "Lisää ryhmä", intro, rows(choices), ("Avaa kirjasto…", read_library))
@@ -703,9 +769,9 @@ class TemplatesPage(QWidget):
     # Templates from a conversion
 
     def templates_from_conversion(self) -> None:
-        project = self.dock.project
+        project = self.source_project()
         if project is None:
-            self._say("Muunna ensin määräykset (1 Syöte tai Kaava aineistosta).", warning=True)
+            self._say(SOURCE_MISSING[self.source_combo.currentData()], warning=True)
             return
         found, notes = template_dock.candidates(self.kb, project, self.library, plan_level=self.plan_level())
         if not found:

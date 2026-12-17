@@ -3904,7 +3904,7 @@ def theme_extract_text(project: ConversionProject | None) -> str:
     return (
         f"Tämä on teemaprojekti (teemat {names}), joten vienti on teemaote: tiedostonimen loppu on "
         f"{THEME_EXTRACT_SUFFIX}, ja raportti kertoo sen. Teemaotteen voi tarkistaa säännöillä ja Sykellä, mutta sitä "
-        "ei toimiteta: koko kaava tehdään yhdistämällä teemaprojektit (Yhdistä teemaprojektit…)."
+        "ei toimiteta: kokoaja yhdistää teemaprojektit kaavaksi (paneeli Kaavan kokoaminen)."
     )
 
 

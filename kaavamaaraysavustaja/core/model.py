@@ -47,7 +47,10 @@ from typing import Any
 # 12 (0.13.0, ADR-0029 part R2): the handover of a theme project to the assembler
 # (``plan_source.handover``: time, note, readiness, versions, changed after). Older files load
 # without it: a theme project without a handover is *ei luovutettu*.
-FORMAT_VERSION = 12
+# 13 (0.13.1, ADR-0029 part R3): the path of a merged theme project relative to the plan's own file
+# (``merged_from[].relative``), so a shared folder can be moved or opened under another drive letter.
+# Older files load: the absolute path is used.
+FORMAT_VERSION = 13
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -482,7 +485,8 @@ class ThemeSource:
 @dataclass
 class MergedProject:
     """A theme project merged into this plan (ADR-0028, part T3): the file, its checksum, its
-    themes and when it was saved, and the versions it was made with."""
+    themes and when it was saved, and the versions it was made with. ``relative`` (format 13):
+    the path relative to the merged plan's file when on the same drive (ADR-0029, R3)."""
 
     file: str
     sha256: str
@@ -491,6 +495,7 @@ class MergedProject:
     tool_version: str = ""
     knowledge_version: str = ""
     format_version: int = 0
+    relative: str = ""
 
 
 @dataclass

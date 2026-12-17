@@ -32,6 +32,10 @@ PROJECT_SUFFIX = ".kma.json"
 RECOVERY_VERSION = 1
 QGIS_SCOPE = "kaavamaaraysavustaja"
 QGIS_KEY = "muunnosprojekti"
+# The assembled plan next to the QGIS project (ADR-0029 part R3): ``<qgis-projekti>.kokoaminen.kma.json``
+# with its own key, so the panels Teemaprojekti and Kaavan kokoaminen never write the same file.
+ASSEMBLY_KIND = "kokoaminen"
+QGIS_ASSEMBLY_KEY = "kokoaminen"
 DEFAULT_NAME = "kaava"
 UNSAVED = "• tallentamattomia muutoksia"  # the dock's title and status (layer 2)
 
@@ -111,16 +115,53 @@ def write_atomic(path: Path, text: str) -> Path:
 
 
 def save_project(project: ConversionProject, path: Path) -> Path:
-    """*Tallenna*: the project in its unchanged format, written atomically."""
+    """*Tallenna*: the project in its unchanged format, written atomically. A merged plan also
+    records its theme projects relative to ``path`` (:func:`set_relative_paths`)."""
+    set_relative_paths(project, Path(path))
     return write_atomic(Path(path), project.to_json())
 
 
 def load_project_file(path: Path) -> ConversionProject:
-    """*Avaa projekti…*: a ``.kma.json`` project, or the project of a recovery file."""
+    """*Avaa projekti…*: a ``.kma.json`` project, or the project of a recovery file. A merged
+    plan's theme projects are looked up beside it when their absolute paths are gone."""
     path = Path(path)
     if path.name.endswith(RECOVERY_SUFFIX):
-        return read_recovery(path).project
-    return ConversionProject.load(path)
+        item = read_recovery(path)
+        if item.saved_path is not None:
+            resolve_merged_paths(item.project, item.saved_path)
+        return item.project
+    project = ConversionProject.load(path)
+    resolve_merged_paths(project, path)
+    return project
+
+
+def set_relative_paths(project: ConversionProject, path: Path) -> None:
+    """The theme projects of a merged plan relative to the plan's file ``path`` (format 13), when
+    on the same drive; the absolute path stays (ADR-0029, plan chapter 5.7)."""
+    source = project.plan_source
+    for merged in source.merged_from if source is not None else []:
+        try:
+            merged.relative = Path(
+                os.path.relpath(Path(merged.file).resolve(), Path(path).resolve().parent)
+            ).as_posix()
+        except ValueError:  # another drive
+            merged.relative = ""
+
+
+def resolve_merged_paths(project: ConversionProject, path: Path) -> list[str]:
+    """A merged plan opened from ``path``: a theme project missing at its absolute path but found at
+    its relative path (the shared folder moved, another drive letter) gets the found path. Returns
+    the file names so found."""
+    found = []
+    source = project.plan_source
+    for merged in source.merged_from if source is not None else []:
+        if not merged.relative or Path(merged.file).exists():
+            continue
+        candidate = (Path(path).parent / merged.relative).resolve()
+        if candidate.exists():
+            merged.file = str(candidate)
+            found.append(candidate.name)
+    return found
 
 
 # -- the recovery file ----------------------------------------------------------------------------
@@ -274,15 +315,16 @@ def recovery_notice(path: Path, what: str = "Kaavan muunnoksen", where: str = "t
 # -- next to a QGIS project -----------------------------------------------------------------------
 
 
-def sidecar_path(qgis_file: str | Path | None) -> Path | None:
-    """``kaava.qgz`` → ``kaava.kma.json`` in the same folder."""
+def sidecar_path(qgis_file: str | Path | None, kind: str = "") -> Path | None:
+    """``kaava.qgz`` → ``kaava.kma.json`` in the same folder (``kind`` :data:`ASSEMBLY_KIND`:
+    ``kaava.kokoaminen.kma.json``)."""
     if not qgis_file or not str(qgis_file).strip():
         return None
     path = Path(qgis_file)
-    return path.with_name(path.stem + PROJECT_SUFFIX)
+    return path.with_name(path.stem + (f".{kind}" if kind else "") + PROJECT_SUFFIX)
 
 
-def qgis_entries(sidecar: Path, qgis_file: str | Path) -> dict[str, str]:
+def qgis_entries(sidecar: Path, qgis_file: str | Path, key: str = QGIS_KEY) -> dict[str, str]:
     """What is written into the QGIS project (scope :data:`QGIS_SCOPE`): only the path of the
     conversion project, relative when it is in the QGIS project's folder."""
     sidecar, folder = Path(sidecar), Path(qgis_file).parent
@@ -290,7 +332,7 @@ def qgis_entries(sidecar: Path, qgis_file: str | Path) -> dict[str, str]:
         value = str(sidecar.relative_to(folder)) if sidecar.parent == folder else str(sidecar)
     except ValueError:
         value = str(sidecar)
-    return {QGIS_KEY: value}
+    return {key: value}
 
 
 def sidecar_from_entry(entry: str | None, qgis_file: str | Path) -> Path | None:
@@ -300,10 +342,10 @@ def sidecar_from_entry(entry: str | None, qgis_file: str | Path) -> Path | None:
     return path if path.is_absolute() else Path(qgis_file).parent / path
 
 
-def offered_sidecar(entry: str | None, qgis_file: str | Path) -> Path | None:
+def offered_sidecar(entry: str | None, qgis_file: str | Path, kind: str = "") -> Path | None:
     """The conversion project to offer when a QGIS project is opened: the one in its entry, or
     else the one next to it."""
-    for candidate in (sidecar_from_entry(entry, qgis_file), sidecar_path(qgis_file)):
+    for candidate in (sidecar_from_entry(entry, qgis_file), sidecar_path(qgis_file, kind)):
         if candidate is not None and candidate.is_file():
             return candidate
     return None

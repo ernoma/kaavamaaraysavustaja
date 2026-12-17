@@ -1,7 +1,7 @@
 """The session of a panel (ADR-0029, part R1): one conversion project and what goes with it.
 
-A panel (now the dock *Kaavamääräysavustaja*; in parts R2–R3 also the panels *Teemaprojekti* and
-*Kaavan kokoaminen*) owns one session. The session holds the project, the previous project
+A panel (the dock *Kaavamääräysavustaja* and the panels *Teemaprojekti* and *Kaavan kokoaminen*)
+owns one session. The session holds the project, the previous project
 (language model answers are reused on re-runs), the decisions, the drafts of the Muokkaa form,
 the policy choices, the running ``QgsTask``s, the status line and notices, and the display of
 unsaved changes. Sessions are independent of each other: there is no module-level state, and a
@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from qgis.core import Qgis, QgsApplication
-from qgis.PyQt.QtWidgets import QLabel, QMessageBox, QProgressBar, QPushButton, QWidget
+from qgis.PyQt.QtWidgets import QLabel, QMessageBox, QProgressBar, QPushButton, QSizePolicy, QWidget
 
 from kaavamaaraysavustaja.core import workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
@@ -81,6 +81,22 @@ def _wrapped(text: str = "") -> QLabel:
     return label
 
 
+class _StatusLabel(QLabel):
+    """The status line: wrapped, and a long path (no place to wrap) does not widen the narrow
+    panel; the whole text is in the tip."""
+
+    def __init__(self):
+        super().__init__()
+        self.setWordWrap(True)
+        policy = self.sizePolicy()
+        policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+        self.setSizePolicy(policy)
+
+    def setText(self, text: str) -> None:  # noqa: N802 (Qt API name)
+        super().setText(text)
+        self.setToolTip(text)
+
+
 class PanelSession:
     """The state of one panel. ``owner`` is the panel widget: the parent of dialogs and the
     window whose title shows unsaved changes (``title`` and ``UNSAVED``)."""
@@ -118,7 +134,7 @@ class PanelSession:
         self.cancel_button = QPushButton("Keskeytä")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self.cancel)
-        self.status = _wrapped()
+        self.status = _StatusLabel()
         self.unsaved = _wrapped(unsaved_text)
         self.unsaved.setToolTip(unsaved_tip)
         self.unsaved.setVisible(False)

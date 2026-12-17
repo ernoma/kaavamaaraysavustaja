@@ -1023,10 +1023,10 @@ def status_text(check: GeometryCheck | None, stale: bool = False) -> str:
 def export_line(check: GeometryCheck | None, stale: bool = False) -> str:
     """The line of the Vienti summary."""
     if check is None:
-        return "Geometria: ei tarkistettu (ks. 5 Geometria)."
+        return "Geometria: ei tarkistettu (ks. Geometria)."
     if stale:
-        return "Geometria: tarkistus vanhentunut (ks. 5 Geometria)."
-    return f"Geometria: virheitä {check.count('virhe')} (ks. 5 Geometria)."
+        return "Geometria: tarkistus vanhentunut (ks. Geometria)."
+    return f"Geometria: virheitä {check.count('virhe')} (ks. Geometria)."
 
 
 def is_geometry_issue(issue: GeometryIssue) -> bool:

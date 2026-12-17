@@ -1,0 +1,921 @@
+"""The panel *Kaavamääräysavustaja: kaavan kokoaminen* (ADR-0029 part R3, plan chapter 5.3).
+
+The assembler (the GIS specialist) merges the planners' theme projects into one plan and exports
+the plan's Ryhti JSON for delivery. Steps: 1 Teemaprojektit (the lasting list of theme projects
+and their states, *Lisää teemaprojekteja…*, *Lisää kansiosta…*, *Poista*, *Kokoa avoimesta
+teemaprojektista*, *Yhdistä* or *Päivitä yhdistelmä*, the differences of the projects, the
+themes and the main theme), 2 Erot (the cards of the differences and the data notes), 3 Kaava
+(the plan information, the letter codes and, as an exception, *Korjaa kokoajana*: the questions
+and the editing, K-4 b), 4 Tarkistus (the rules, Syke and the geometry, coverage too) and 5 Vienti.
+
+The panel reads the theme projects from their files and never writes them. No layers are read:
+the plan is made of the objects saved in the projects (K-18), and *Kokoa uudelleen* is gone
+(K-7). The panel has its own session (``plugin/session.py``), project, recovery files
+(``…/palautus/kokoaminen``) and file next to the QGIS project
+(``<qgis-projekti>.kokoaminen.kma.json``). The list's states are in ``core/panels.py``, the
+merging in ``core/merge.py``.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+from qgis.core import QgsSettings
+from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QDockWidget,
+    QFileDialog,
+    QFormLayout,
+    QGridLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QTextBrowser,
+    QVBoxLayout,
+    QWidget,
+)
+
+from kaavamaaraysavustaja.core import merge, panels, plan, recovery
+from kaavamaaraysavustaja.core import themes as theme_roles
+from kaavamaaraysavustaja.core.model import ConversionProject
+from kaavamaaraysavustaja.linking import layers as qlayers
+from kaavamaaraysavustaja.plugin.plan_page import (
+    ColumnFitter,
+    PlanPage,
+    _combo,
+    _e,
+    _geometry_check,
+    _scroll,
+    _wrapped,
+)
+from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
+from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
+
+TITLE = "Kaavamääräysavustaja: kaavan kokoaminen"
+OBJECT_NAME = "KaavamaaraysavustajaKokoaminen"
+SETTINGS = "kaavamaaraysavustaja/kokoaminen/"
+INTRO = (
+    "Kokoa kaavasuunnittelijoiden teemaprojektit yhdeksi kaavaksi: lisää ja yhdistä projektit, ratkaise "
+    "erot, anna kaavan tiedot, tarkista koko kaava ja vie kaavasuunnitelman Ryhti-JSON."
+)
+LIST_HEADINGS = ["Teemaprojekti", "Teemat", "Valmius", "Luovutettu", "Tila"]
+LIST_HELP = (
+    "Tila: uusi (ei vielä yhdistetty), ajan tasalla, muuttunut (luovutettu uudelleen yhdistämisen jälkeen), "
+    "keskeneräinen (tallennettu luovutuksen jälkeen ilman uutta luovutusta), ei luovutettu, puuttuu tai ei "
+    "luettavissa. Vihjeessä ovat syy, versiot ja kaavasuunnittelijan muistiinpano. Avustaja lukee "
+    "teemaprojektit tiedostoista eikä koskaan kirjoita niihin."
+)
+FIX_HELP = (
+    "Poikkeus (K-4): korjaa ryhmä täällä vain, jos toimitus ei voi odottaa. Korjauksesi säilyy, kun päivität "
+    "yhdistelmän, mutta kerro siitä kaavasuunnittelijalle, jotta hän tekee saman korjauksen teemaprojektiinsa."
+)
+STATE_COLORS = {
+    panels.CURRENT: "#e3f1df",
+    panels.CHANGED: "#fff3cd",
+    panels.UNFINISHED: "#fff3cd",
+    panels.NEW: "#e8eef8",
+    panels.NOT_HANDED: "#fff3cd",
+    panels.MISSING: "#fde0dd",
+    panels.UNREADABLE: "#fde0dd",
+}
+PLAN_INFO, PLAN_FIX = 0, 1  # the tabs of 3 Kaava
+CHECK_RULES, CHECK_GEOMETRY = 0, 1  # the tabs of 4 Tarkistus
+
+
+class _AssemblyHost(SessionHost):
+    """What the panel provides to its session."""
+
+    def __init__(self, panel: AssemblyPanel):
+        self.panel = panel
+
+    @property
+    def page(self) -> AssemblyPage | None:
+        return getattr(self.panel, "page", None)
+
+    def show_review(self) -> None:
+        if self.page is not None:
+            self.page.show_review_tab()
+
+    def show_page(self, page) -> None:
+        """The views of the plan are the panel itself."""
+
+    def rerun(self) -> None:
+        if self.page is not None:
+            self.page.convert()
+
+    def plan_settings(self):
+        return self.page.settings if self.page is not None else None
+
+    def changed(self) -> None:
+        if self.page is not None:
+            self.page.changed()
+
+    def busy(self, on: bool) -> None:
+        if self.page is not None:
+            self.page.set_busy(on)
+
+    def export_folder(self) -> str:
+        return str(QgsSettings().value(SETTINGS + "vientikansio", "") or "")
+
+    def remember_export_folder(self, folder: str) -> None:
+        QgsSettings().setValue(SETTINGS + "vientikansio", folder)
+
+    def ask_save_on_close(self) -> bool:
+        return self.page.ask_save_changes() if self.page is not None else True
+
+
+class AssemblyPage(PlanPage):
+    """The steps of the assembly: the plan view in the assembly role."""
+
+    role = panels.ASSEMBLY_ROLE
+    intro_text = INTRO
+    work_where = "Kaavan kokoamisessa"
+    work_what = "Kaavan kokoamisen"
+    panel_where = "kaavan kokoamisen paneelin"
+    recovery_subfolder = "kokoaminen"
+    sidecar_kind = recovery.ASSEMBLY_KIND
+    qgis_key = recovery.QGIS_ASSEMBLY_KEY
+
+    def __init__(self, session: PanelSession):
+        self.entries: list[str] = []  # the theme projects of the list (paths)
+        self.rows: list[panels.AssemblyRow] = []
+        self.merge_check: merge.MergeCheck | None = None
+        self.given: plan.PlanSettings | None = None  # imported before the first merge
+        self._merge_on_convert = False
+        # The plugin sets it: () → (the saved theme project of the panel Teemaprojekti, or None, why not).
+        self.open_theme_project = None
+        super().__init__(session)
+        self.refresh_list()
+
+    # -- the title row, the tools and the steps -----------------------------------------------
+
+    def _add_header(self, layout: QVBoxLayout) -> None:
+        self.title_row = _wrapped()
+        self.title_row.setToolTip(
+            "Tehtävä, tulos ja kootun kaavan tiedosto. ● tallentamaton: kaavassa on muutoksia, joita ei ole "
+            "tallennettu."
+        )
+        layout.addWidget(self.title_row)
+
+    def _add_tools(self, tools: QGridLayout) -> None:
+        self.new_button = self._button(
+            "Uusi",
+            self.new_project,
+            "Aloittaa uuden kaavan kokoamisen tässä paneelissa. Tallentamattomista muutoksista kysytään ensin.",
+        )
+        tools.addWidget(self.new_button, 0, 3)
+
+    def _add_steps(self, layout: QVBoxLayout) -> None:
+        # The parts of the plan view this panel shows elsewhere (or not at all): the groups and the
+        # conversion results are built once and their widgets placed in the steps below.
+        hidden = QWidget()
+        hidden_layout = QVBoxLayout(hidden)
+        hidden_layout.addWidget(self._layers_step())  # the layer forms: no layers in this panel
+        hidden_layout.addWidget(self._groups_step())
+        hidden_layout.addWidget(self._convert_step())
+        hidden.setVisible(False)
+        self.review_button.setVisible(False)
+        self.steps.addTab(_scroll(self._projects_step()), panels.ASSEMBLY_STEPS[panels.STEP_PROJECTS])
+        self.steps.addTab(_scroll(self._differences_step()), panels.ASSEMBLY_STEPS[panels.STEP_DIFFERENCES])
+        self.steps.addTab(self._plan_tabs(), panels.ASSEMBLY_STEPS[panels.STEP_PLAN])
+        self.steps.addTab(self._checks_step(), panels.ASSEMBLY_STEPS[panels.STEP_ASSEMBLY_CHECKS])
+        self.steps.addTab(_scroll(self._export_tab()), panels.ASSEMBLY_STEPS[panels.STEP_EXPORT])
+        layout.addWidget(self.steps, 1)
+        layout.addWidget(hidden)
+
+    # -- 1 Teemaprojektit ---------------------------------------------------------------------------
+
+    def _projects_step(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        self.list_table = QTableWidget(0, len(LIST_HEADINGS))
+        self.list_table.setHorizontalHeaderLabels(LIST_HEADINGS)
+        self.list_table.verticalHeader().setVisible(False)
+        self.list_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.list_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.list_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.list_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list_table.setToolTip(LIST_HELP)
+        header = self.list_table.horizontalHeader()
+        header.setMinimumSectionSize(24)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        header.setStretchLastSection(False)
+        self._list_fitter = ColumnFitter(self.list_table, first=0.3)
+        self.list_table.setMinimumHeight(130)
+        layout.addWidget(self.list_table)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Lisää teemaprojekteja…",
+                self.add_files_dialog,
+                "Lisää teemaprojekteja (*.kma.json) luetteloon, esim. jaetusta kansiosta.",
+            )
+        )
+        row.addWidget(
+            self._button(
+                "Lisää kansiosta…",
+                self.add_folder_dialog,
+                "Lisää kansion kaikki teemaprojektit (ei alikansioita). Kootut kaavat, tekstimuunnokset ja "
+                "palautustiedostot jätetään pois.",
+            )
+        )
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(self._button("Poista", self.remove_selected, "Poistaa valitut rivit luettelosta."))
+        row.addWidget(
+            self._button(
+                "Päivitä luettelo",
+                self.refresh_list,
+                "Lukee teemaprojektien tilan tiedostoista uudelleen (esim. uuden luovutuksen jälkeen).",
+            )
+        )
+        layout.addLayout(row)
+        layout.addWidget(
+            self._button(
+                "Kokoa avoimesta teemaprojektista",
+                self.from_open_theme_project,
+                "Ottaa paneelin Teemaprojekti tallennetun projektin luetteloon ilman tiedostoikkunaa ja yhdistää: "
+                "kun teet koko kaavan itse, teet teemaprojektin kaikista teemoista ja kokoat sen tässä.",
+            )
+        )
+        self.merge_button = self._button(
+            "Yhdistä",
+            self.merge_listed,
+            "Yhdistää luettelon teemaprojektit kaavaksi. Yhdistäminen käyttää projekteihin tallennettuja "
+            "kohteita; teemojen tasoja ei tarvita. Päivitä yhdistelmä säilyttää valintasi (kortit, kaavan tiedot, "
+            "kirjaintunnukset ja omat korjauksesi).",
+        )
+        layout.addWidget(self.merge_button)
+        self.list_state = _wrapped()
+        layout.addWidget(self.list_state)
+        self.check_notes = _wrapped()
+        self.check_notes.setVisible(False)
+        layout.addWidget(self.check_notes)
+        layout.addWidget(QLabel("<b>Teemat</b>"))
+        headings = ["Teema", "Teemaprojekti", "Kansalliset", "Kohteita"]
+        self.themes_table = QTableWidget(0, len(headings))
+        self.themes_table.setHorizontalHeaderLabels(headings)
+        self.themes_table.verticalHeader().setVisible(False)
+        self.themes_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.themes_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.themes_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.themes_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.themes_table.setToolTip(
+            "Kootun kaavan teemat. Teemoja ei muokata täällä: ne tulevat teemaprojekteista. Kohteita: kohdetasojen "
+            "kohteet (kopiot suluissa)."
+        )
+        header = self.themes_table.horizontalHeader()
+        header.setMinimumSectionSize(24)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        header.setStretchLastSection(False)
+        self._themes_fitter = ColumnFitter(self.themes_table, first=0.34)
+        layout.addWidget(self.themes_table)
+        row = QHBoxLayout()
+        label = QLabel("★ Pääteema")
+        row.addWidget(label)
+        self.main_combo = _combo()
+        self.main_combo.activated.connect(self._main_chosen)
+        row.addWidget(self.main_combo, 1)
+        self.main_row = QWidget()
+        self.main_row.setLayout(row)
+        layout.addWidget(self.main_row)
+        self.main_text = _wrapped()
+        layout.addWidget(self.main_text)
+        layout.addStretch(1)
+        return page
+
+    def entry_paths(self) -> list[Path]:
+        return [Path(p) for p in self.entries]
+
+    def refresh_list(self) -> None:
+        """The list as the files are now, the check of their differences and the merge button."""
+        if not hasattr(self, "export_result"):
+            return  # still building
+        project = self.project
+        merged = project if merge.is_merged(project) else None
+        self.rows = panels.assembly_rows(self.entries, merged, self.main_used())
+        table = self.list_table
+        table.setRowCount(len(self.rows))
+        for n, row in enumerate(self.rows):
+            values = [row.file, row.themes, row.readiness, row.handed, row.state]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setToolTip(f"{value}\n\n{row.tip}" if column else row.tip)
+                item.setData(Qt.ItemDataRole.UserRole, row.path)
+                if row.state in STATE_COLORS:
+                    from qgis.PyQt.QtGui import QBrush, QColor
+
+                    item.setBackground(QBrush(QColor(STATE_COLORS[row.state])))
+                table.setItem(n, column, item)
+        table.resizeRowsToContents()
+        self._list_fitter.fit()
+        self.merge_button.setText("Päivitä yhdistelmä" if merged is not None else "Yhdistä")
+        self.list_state.setText(f"<small>{_e(panels.assembly_state_text(self.rows, merged))}</small>")
+        readable = [Path(r.path) for r in self.rows if r.state not in (panels.MISSING, panels.UNREADABLE)]
+        notes: list[str] = []
+        self.merge_check = None
+        if readable:
+            try:
+                self.merge_check = self.check_theme_projects(readable)
+                notes = [*self.merge_check.errors, *self.merge_check.notes]
+            except merge.MergeError as error:
+                notes = [str(error)]
+        self.check_notes.setText(
+            "<small>" + "<br>".join(f"• {_e(n)}" for n in notes) + "</small>" if notes else ""
+        )
+        self.check_notes.setVisible(bool(notes))
+        self.fill_export()
+        self.show_title()
+
+    def add_paths(self, paths: list[Path | str]) -> int:
+        """Theme projects to the list (the same file once). Returns how many were added."""
+        before = len(self.entries)
+        self.entries, again = panels.added_paths(self.entries, paths)
+        added = len(self.entries) - before
+        self.refresh_list()
+        text = f"Luetteloon lisätty {added} teemaprojektia."
+        if again:
+            text += f" Jo luettelossa: {', '.join(again)}."
+        if merge.is_merged(self.project) and added:
+            text += " Päivitä yhdistelmä ottaa ne kaavaan."
+        self.session.status.setText(text)
+        return added
+
+    def _projects_folder(self) -> str:
+        return str(QgsSettings().value(SETTINGS + "teemaprojektikansio", "") or "")
+
+    def _remember_projects_folder(self, folder: str | Path) -> None:
+        QgsSettings().setValue(SETTINGS + "teemaprojektikansio", str(folder))
+
+    def add_files_dialog(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, "Lisää teemaprojekteja", self._projects_folder(), "Teemaprojekti (*.kma.json)"
+        )
+        if paths:
+            self._remember_projects_folder(Path(paths[0]).parent)
+            self.add_paths([Path(p) for p in paths])
+
+    def add_folder_dialog(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Lisää kansiosta", self._projects_folder())
+        if folder:
+            self._remember_projects_folder(folder)
+            self.add_folder(Path(folder))
+
+    def add_folder(self, folder: Path) -> int:
+        """*Lisää kansiosta…* (K-6 a): the folder's theme projects."""
+        found, skipped = panels.theme_projects_in(folder)
+        added = self.add_paths(found)
+        if skipped:
+            self.session.status.setText(
+                f"{self.session.status.text()} Ei teemaprojekteja: {'; '.join(skipped)}."
+            )
+        return added
+
+    def remove_selected(self) -> None:
+        chosen = {
+            self.list_table.item(index.row(), 0).data(Qt.ItemDataRole.UserRole)
+            for index in self.list_table.selectionModel().selectedRows()
+        }
+        self.remove_paths([Path(p) for p in chosen])
+
+    def remove_paths(self, paths: list[Path]) -> None:
+        keys = {str(Path(p).resolve()).casefold() for p in paths}
+        kept = [p for p in self.entries if str(Path(p).resolve()).casefold() not in keys]
+        removed = len(self.entries) - len(kept)
+        self.entries = kept
+        self.refresh_list()
+        if removed:
+            self.session.status.setText(
+                f"Luettelosta poistettu {removed} teemaprojektia."
+                + (" Päivitä yhdistelmä poistaa ne kaavasta." if merge.is_merged(self.project) else "")
+            )
+
+    def from_open_theme_project(self) -> bool:
+        """*Kokoa avoimesta teemaprojektista* (K-2 a): the panel Teemaprojekti's saved project."""
+        path, why = self.open_theme_project() if self.open_theme_project is not None else (None, "")
+        if path is None:
+            self.session.notify(
+                why or "Avaa ja tallenna ensin teemaprojekti paneelissa Teemaprojekti.", warning=True
+            )
+            return False
+        self.add_paths([path])
+        return self.merge_listed()
+
+    def merge_listed(self) -> bool:
+        """*Yhdistä* or *Päivitä yhdistelmä*: the theme projects of the list."""
+        if not self.entries:
+            self.session.notify(
+                "Lisää ensin teemaprojektit (Lisää teemaprojekteja… tai Lisää kansiosta…).", warning=True
+            )
+            return False
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return False
+        if merge.is_merged(self.project):
+            self.update_merge(self.entry_paths())
+            return True
+        return self.merge_theme_projects(self.entry_paths())
+
+    def merge_theme_projects(self, paths: list[Path]) -> bool:
+        """The first merge; settings imported before it give the plan information, the main
+        theme, the order of the themes, the card answers and the letter codes (as ``kma kaava
+        yhdista --asetukset``)."""
+        try:
+            items = merge.load_theme_projects(paths)
+        except merge.MergeError as error:
+            self.session.notify(str(error), warning=True)
+            return False
+        kb, given = self.kb, self.given
+        extra: dict = {"main_theme": self.main_choice}
+        if given is not None:
+            extra = {
+                "plan_values_given": dict(given.plan) or None,
+                "main_theme": self.main_choice or given.source.main_theme or "",
+                "decisions": list(given.decisions) or None,
+                "overrides": dict(given.overrides) or None,
+                "letter_codes": dict(given.letter_codes) or None,
+                "theme_order": [t.name for t in given.source.themes if t.name] or None,
+            }
+
+        def work(task):
+            result = merge.merge_projects(kb, items, transform=qlayers.transform_geojson, **extra)
+            return result, _geometry_check(kb, result.project, task.stopped)
+
+        self.session.start_task(
+            "Kaavamääräysavustaja: teemaprojektien yhdistäminen", work, lambda t: self._merged(t, False)
+        )
+        return True
+
+    def show_merged(self, result: merge.MergeResult, *, update: bool = False, check=None) -> None:
+        super().show_merged(result, update=update, check=check)
+        self.given = None
+        self.entries = [m.file for m in merge.merged_files(self.project)]
+        self.refresh_list()
+
+    def show_merge_step(self) -> None:
+        source = self.project.plan_source if self.project is not None else None
+        open_cards = source is not None and any(q.answer is None for q in source.merge_questions)
+        self.steps.setCurrentIndex(panels.STEP_DIFFERENCES if open_cards else panels.STEP_PROJECTS)
+
+    def show_themes(self) -> None:
+        """The themes of the assembled plan (not edited here) and the main theme."""
+        if not hasattr(self, "themes_table"):
+            return
+        project = self.project
+        source = project.plan_source if project is not None else None
+        files = merge.theme_files(source)
+        rows = (
+            plan.theme_rows(
+                self.kb,
+                self.themes,
+                self.main_used(),
+                features=project.features if project is not None else None,
+                data=self.data,
+            )
+            if self.themes
+            else []
+        )
+        table = self.themes_table
+        table.setRowCount(len(rows))
+        for n, row in enumerate(rows):
+            cells = [row.cells[role] for role in theme_roles.ROLES[1:]]
+            count, copies = sum(c.count for c in cells), sum(c.copies for c in cells)
+            values = [
+                (row.label, row.tooltip),
+                (
+                    files.get(row.name, "").removesuffix(recovery.PROJECT_SUFFIX) or "–",
+                    files.get(row.name, ""),
+                ),
+                (row.national, row.national_tip),
+                (f"{count}" + (f" ({copies})" if copies else ""), f"{count} kohdetta, kopioita {copies}"),
+            ]
+            for column, (text, tip) in enumerate(values):
+                item = QTableWidgetItem(text)
+                item.setToolTip(tip or text)
+                table.setItem(n, column, item)
+        self._themes_fitter.fit()
+        table.resizeRowsToContents()
+        height = table.horizontalHeader().height() + 2 * table.frameWidth()
+        height += sum(table.rowHeight(n) for n in range(table.rowCount()))
+        table.setFixedHeight(max(height, 40))
+        self.main_combo.blockSignals(True)
+        self.main_combo.clear()
+        self.main_combo.addItem("(pääteeman projekti)", "")
+        for theme in self.themes:
+            if theme.name:
+                self.main_combo.addItem(theme.name, theme.name)
+        self.main_combo.setCurrentIndex(max(0, self.main_combo.findData(self.main_choice)))
+        self.main_combo.blockSignals(False)
+        many = len(self.themes) > 1
+        self.main_row.setVisible(many)
+        self.main_text.setVisible(many)
+        self.main_text.setText(
+            f"<small>{_e(plan.main_theme_text(self.themes, self.main_choice, self.main_used()))} Vahvista "
+            "pääteema: siitä tulevat kaavan aluerajaus, nimi ja numero sekä kopioiden geometria.</small>"
+        )
+
+    def _main_chosen(self, *_args) -> None:
+        name = self.main_combo.currentData() or ""
+        if self.set_main_theme(name) and merge.is_merged(self.project):
+            self.update_merge(self.entry_paths())
+
+    def _show_sources(self, source) -> tuple[list[str], list[str]]:
+        """The themes of the assembled plan; the planners' layers are not added to the map."""
+        self.themes = plan.dock_themes(source, theme_roles.role_words(self.kb))
+        self.main_choice = source.main_theme or ""
+        self.show_themes()
+        return [], []
+
+    def refresh_layers(self) -> None:
+        self.show_themes()
+
+    def _layers_missing(self) -> bool:
+        return True  # the plan is always made of the objects saved in the theme projects (K-18)
+
+    def _prepared_or_stored(self, srid: str | None = None):
+        merged = self._merged_project()
+        if merged is None:
+            raise plan.PlanError("Yhdistä ensin teemaprojektit (1 Teemaprojektit).")
+        return None, merge.stored_data(merged, self.settings)
+
+    def convert(self) -> None:
+        """Again from the saved objects (letter codes, plan level, *Korjaa kokoajana*); after
+        importing card answers, the projects are merged again."""
+        if self._merge_on_convert:
+            self._merge_on_convert = False
+            self.update_merge(self.entry_paths())
+            return
+        super().convert()
+
+    # -- 2 Erot -------------------------------------------------------------------------------------
+
+    def _differences_step(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        self.differences_text = _wrapped()
+        layout.addWidget(self.differences_text)
+        layout.addWidget(self.merge_cards)  # the cards of the conversion results
+        layout.addWidget(self.notes_box)  # the data notes of the groups
+        self.notes_box.setMinimumHeight(140)
+        layout.addStretch(1)
+        return page
+
+    def show_differences(self) -> None:
+        project = self.project
+        source = project.plan_source if project is not None else None
+        cards = len(source.merge_questions) if source is not None else 0
+        notes = len(self.current_data_notes()) if project is not None else 0
+        if project is None:
+            text = "Yhdistä ensin teemaprojektit (1 Teemaprojektit)."
+        elif not cards and not notes:
+            text = "Teemaprojekteissa ei ole eroja eikä aineiston huomioita."
+        else:
+            text = (
+                f"Kortteja {cards}, aineiston huomioita {notes}. Kortin vihjeessä ovat projektien tallennusajat; "
+                "luovutusajat ja muistiinpanot ovat luettelon vihjeessä (1 Teemaprojektit)."
+            )
+        self.differences_text.setText(f"<small>{_e(text)}</small>")
+
+    # -- 3 Kaava --------------------------------------------------------------------------------------
+
+    def _plan_tabs(self) -> QWidget:
+        self.plan_tabs = QTabWidget()
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(self._plan_step())
+        layout.addWidget(self.missing_codes)
+        layout.addWidget(self.codes_box)
+        layout.addStretch(1)
+        self.plan_scroll = _scroll(page)
+        self.plan_tabs.addTab(self.plan_scroll, "Kaavan tiedot")
+        fix = QWidget()
+        fix_layout = QVBoxLayout(fix)
+        fix_layout.setContentsMargins(0, 0, 0, 0)
+        fix_layout.addWidget(_wrapped(f"<small>⚠ {_e(FIX_HELP)}</small>"))
+        self.review = ReviewPanel(self.session)
+        fix_layout.addWidget(self.review, 1)
+        self.plan_tabs.addTab(fix, "Korjaa kokoajana")
+        return self.plan_tabs
+
+    def show_conversion_step(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_PLAN)
+        self.plan_tabs.setCurrentIndex(PLAN_INFO)
+
+    def show_review_tab(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_PLAN)
+        self.plan_tabs.setCurrentIndex(PLAN_FIX)
+
+    def go_to_letter_codes(self) -> None:
+        self.show_conversion_step()
+        self.plan_scroll.ensureWidgetVisible(self.codes_box)
+        for n in range(self.codes.rowCount()):
+            item = self.codes.item(n, 2)
+            if item is not None and not item.text().strip() and item.data(Qt.ItemDataRole.UserRole):
+                self.codes.setCurrentCell(n, 2)
+                self.codes.setFocus()
+                break
+
+    def import_settings(self, imported: plan.PlanSettings, chosen: set[str]) -> plan.ImportNotice:
+        """*Tuo asetukset…*: the plan information, the card answers, the letter codes and the
+        policies (as ``kma kaava yhdista --asetukset``); the layers come from the theme projects.
+        Before the first merge they wait for *Yhdistä*; after it the projects are merged again."""
+        chosen = set(chosen) - {"tasot"}
+        if self.project is None:  # as kma kaava yhdista --asetukset: the parts chosen
+            given = copy.deepcopy(imported)
+            if "kaava" not in chosen:
+                given.plan = {}
+            if "ratkaisut" not in chosen:
+                given.decisions = []
+            if "linjaukset" not in chosen:
+                given.overrides = {}
+            if "kirjaintunnukset" not in chosen:
+                given.letter_codes = {}
+            self.given = given
+        self._merge_on_convert = True
+        try:
+            notice = super().import_settings(imported, chosen)
+        finally:
+            self._merge_on_convert = False
+        if self._import_notice is not None:  # merged again instead of converted
+            self._import_notice = None
+            self.session.status.setText(plan.import_status(notice))
+        return notice
+
+    # -- 4 Tarkistus ----------------------------------------------------------------------------------
+
+    def _checks_step(self) -> QWidget:
+        self.check_tabs = QTabWidget()
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        row = QHBoxLayout()
+        row.addWidget(
+            self._button(
+                "Tarkista",
+                self.validate,
+                "Koko kaavan Ryhdin skeema, avustajan säännöt ja geometria (myös aluevarausten peittävyys). "
+                "Tiedostoja ei kirjoiteta.",
+            )
+        )
+        row.addWidget(
+            self._button(
+                "Tarkista Sykellä",
+                self.validate_syke,
+                "Validoi kootun kaavan Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja.",
+            )
+        )
+        layout.addLayout(row)
+        self.national_note = _wrapped()
+        self.national_note.setVisible(False)
+        layout.addWidget(self.national_note)
+        self.result = QTextBrowser()
+        self.result.setOpenLinks(False)  # kma:geometria opens the tab Geometria, files open outside
+        self.result.anchorClicked.connect(self._result_link)
+        self.result.setMinimumHeight(160)
+        layout.addWidget(self.result, 1)
+        layout.addWidget(QLabel("<b>Säännöt vakavuuksittain</b>"))
+        self.checks.setMinimumHeight(180)
+        layout.addWidget(self.checks, 1)
+        self.check_tabs.addTab(page, "Säännöt ja Syke")
+        self.check_tabs.addTab(self._geometry_step(), "Geometria")
+        return self.check_tabs
+
+    def show_geometry_step(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_ASSEMBLY_CHECKS)
+        self.check_tabs.setCurrentIndex(CHECK_GEOMETRY)
+
+    # -- 5 Vienti -------------------------------------------------------------------------------------
+
+    def _export_tab(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        form = QFormLayout()
+        self.srid = _combo()
+        self.srid.setToolTip(
+            "Ryhdin sallimat järjestelmät. Oletus 3067 (ETRS-TM35FIN). Tallennetut geometriat muunnetaan QGISissa."
+        )
+        form.addRow("Koordinaattijärjestelmä", self.srid)
+        row = QHBoxLayout()
+        self.folder = QLineEdit()
+        row.addWidget(self.folder, 1)
+        row.addWidget(self._button("Valitse…", self.choose_folder))
+        form.addRow("Kansio", row)
+        self.stem = QLineEdit()
+        self.stem.setToolTip("Tiedostonimen alku; oletus kaavan nimestä.")
+        form.addRow("Tiedostonimen alku", self.stem)
+        layout.addLayout(form)
+        self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
+        layout.addWidget(self.overwrite)
+        self.syke = QCheckBox("Validoi myös Syken testiympäristössä (API-avain)")
+        layout.addWidget(self.syke)
+        layout.addWidget(
+            _wrapped(
+                "<small>Vienti kirjoittaa kaavasuunnitelman Ryhti-JSONina (.ryhti.json), kootun kaavan projektin "
+                "(.kma.json) ja raportin (_raportti.md). Samannimisiä tiedostoja ei korvata: nimeen lisätään "
+                "numero.</small>"
+            )
+        )
+        self.extract_note = _wrapped()  # never a theme extract here
+        self.extract_note.setVisible(False)
+        layout.addWidget(self.extract_note)
+        self.export_notes = _wrapped()
+        self.export_notes.setVisible(False)
+        layout.addWidget(self.export_notes)
+        layout.addWidget(self._button("Vie", self.export, "Kirjoittaa kaavasuunnitelman kansioon."))
+        self.export_result = QTextBrowser()
+        self.export_result.setOpenLinks(False)
+        self.export_result.anchorClicked.connect(self._result_link)
+        self.export_result.setMinimumHeight(160)
+        layout.addWidget(self.export_result, 1)
+        self.fill_export()
+        return page
+
+    def fill_export(self) -> None:
+        super().fill_export()
+        if not hasattr(self, "export_notes"):
+            return
+        notes = panels.export_notes(self.rows, self.project)
+        self.export_notes.setText(
+            "<small>" + "<br>".join(f"⚠ {_e(n)}" for n in notes) + "</small>" if notes else ""
+        )
+        self.export_notes.setVisible(bool(notes))
+
+    def _done(self, task) -> None:
+        super()._done(task)
+        if task.error is not None:
+            return
+        if task.result[1] is not None:  # written
+            self.export_result.setHtml(self.result.toHtml())
+            self.steps.setCurrentIndex(panels.STEP_EXPORT)
+        else:
+            self.steps.setCurrentIndex(panels.STEP_ASSEMBLY_CHECKS)
+            self.check_tabs.setCurrentIndex(CHECK_RULES)
+
+    # -- the title row and the hooks of the plan view ------------------------------------------------
+
+    def show_title(self) -> None:
+        if not hasattr(self, "title_row") or not hasattr(self, "tracker"):
+            return
+        saved = self.tracker.saved_path
+        file = saved.name if saved is not None else "ei tallennettu"
+        unsaved = " ● tallentamaton" if self.tracker.has_unsaved else ""
+        count = len(self.entries)
+        self.title_row.setText(
+            f"<b>Kaavan kokoaminen</b> · tulos: kaavasuunnitelman Ryhti-JSON<br><small>{_e(file)}{_e(unsaved)} · "
+            f"teemaprojekteja {count}</small>"
+        )
+
+    def has_work(self) -> bool:
+        return self.project is not None
+
+    def save_project(self, path: Path) -> Path | None:
+        if not merge.is_merged(self.project):
+            self.session.notify(
+                "Yhdistä ensin teemaprojektit: koottu kaava tallennetaan yhdistämisen jälkeen.", warning=True
+            )
+            return None
+        return super().save_project(path)
+
+    def changed(self, *_args) -> None:
+        super().changed()
+        self.show_title()
+
+    def _saved(self, path: Path | None) -> None:
+        super()._saved(path)
+        self.show_title()
+
+    def discard_changes(self) -> None:
+        super().discard_changes()
+        self.show_title()
+
+    def after_project(self) -> None:
+        super().after_project()
+        self.show_differences()
+        self.show_title()
+
+    def opened_step(self, converted: bool) -> int:
+        return panels.STEP_PROJECTS
+
+    def open_project(
+        self, project: ConversionProject, path: Path | None = None, *, unsaved: bool = False
+    ) -> bool:
+        """Only assembled plans: a theme project is added to the list instead, or opened in its
+        own panel (``core/panels.py``, ``project_role``)."""
+        if panels.project_role(project) != self.role:
+            return super().open_project(project, path, unsaved=unsaved)
+        self.geometry_check = None
+        self.syke_result = None
+        opened = super().open_project(project, path, unsaved=unsaved)
+        if opened:
+            self.entries = [m.file for m in merge.merged_files(self.project)]
+            self.refresh_list()
+            self.session.status.setText(
+                f"Koottu kaava avattu: {len(self.entries)} teemaprojektia. {merge.update_text(self.project)}"
+            )
+        return opened
+
+    def new_project(self) -> bool:
+        """*Uusi*: an empty assembly (unsaved changes ask first)."""
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Keskeytä tai odota se ensin.", warning=True)
+            return False
+        if not self.ask_save_changes():
+            return False
+        self.forget_plan()
+        self.review.clear()
+        self.session.status.setText("Uusi kaavan kokoaminen.")
+        return True
+
+    def reset(self) -> None:
+        self.entries = []
+        self.given = None
+        super().reset()
+        if hasattr(self, "list_table"):
+            self.refresh_list()
+            self.show_differences()
+
+    def _reset_views(self) -> None:
+        super()._reset_views()
+        self.export_result.clear()
+
+
+class AssemblyPanel(QDockWidget):
+    """The QGIS panel (Näytä → Paneelit) with its own session and project."""
+
+    def __init__(self, iface=None, parent=None):
+        super().__init__(TITLE, parent)
+        self.setObjectName(OBJECT_NAME)
+        self.iface = iface
+        self.page: AssemblyPage | None = None
+        self.session = PanelSession(
+            self,
+            iface,
+            title=TITLE,
+            host=_AssemblyHost(self),
+            unsaved_text=f"<small><b>{recovery.UNSAVED}</b> kaavan kokoamisessa</small>",
+            unsaved_tip=(
+                "Tallenna työkalurivillä. Muutokset tallentuvat myös palautustiedostoon, joka tarjotaan, jos QGIS "
+                "suljetaan kesken."
+            ),
+        )
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        self.setWidget(root)
+        try:
+            from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+            self.session.use_knowledge(KnowledgeBase.load())
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            self.session.kb = None
+            layout.addWidget(_wrapped(f"<b>Tietopohjaa ei voitu ladata:</b> {_e(error)}"))
+            return
+        self.page = AssemblyPage(self.session)
+        layout.addWidget(self.page, 1)
+        row = QHBoxLayout()
+        row.addWidget(self.session.progress, 1)
+        row.addWidget(self.session.cancel_button)
+        layout.addLayout(row)
+        layout.addWidget(self.session.status)
+        layout.addWidget(self.session.unsaved)
+        self.page.connect_qgis()  # removed in shutdown
+        self._list_timer = QTimer(self)  # the list again when the panel is shown (new handovers)
+        self._list_timer.setSingleShot(True)
+        self._list_timer.setInterval(200)
+        self._list_timer.timeout.connect(self.page.refresh_list)
+        self.visibilityChanged.connect(lambda visible: visible and self._list_timer.start())
+
+    @property
+    def kb(self):
+        return self.session.kb
+
+    @property
+    def project(self) -> ConversionProject | None:
+        return self.session.project
+
+    @property
+    def status(self) -> QLabel:
+        return self.session.status
+
+    @property
+    def review(self) -> ReviewPanel | None:
+        return self.page.review if self.page is not None else None
+
+    def offer_recovery(self) -> None:
+        if self.page is not None:
+            self.page.offer_recovery()
+
+    def shutdown(self) -> None:
+        """Plugin unload: tasks cancelled, unsaved changes to the recovery file, the QGIS
+        project's signals and the close filter removed."""
+        if self.page is not None:
+            self._list_timer.stop()
+        self.session.cancel()
+        if self.page is not None:
+            self.page.write_recovery_now()
+            self.page.disconnect_qgis()

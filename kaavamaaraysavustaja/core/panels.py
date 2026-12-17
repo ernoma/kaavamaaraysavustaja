@@ -1,20 +1,26 @@
 """The roles of the panels (ADR-0029): which panel a project belongs to, the readiness of a theme
-project and its handover to the assembler. No QGIS here (rule 1); the panels
-(``plugin/theme_project_panel.py``) only show what these return.
+project and its handover to the assembler, and the list of theme projects in the assembly. No QGIS
+here (rule 1); the panels (``plugin/theme_project_panel.py``, ``plugin/assembly_panel.py``) only
+show what these return.
 
 Readiness (``readiness``) is the theme project's checklist before the handover (plan chapter
 5.2, step 5 Luovutus). It is advisory (K-9): ✖ does not prevent the handover. Each item names
 the step of the panel where it is fixed. The handover (``model.Handover``, format 12) keeps the
 list as it was, so the assembler sees it without opening the project.
+
+The assembly's list (``assembly_rows``, plan chapter 5.3, step 1 Teemaprojektit) gives each theme
+project its state: missing, unreadable, not handed over, changed after the handover (unfinished),
+not yet merged (new), saved again since the merge (changed) or current.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 from typing import Any
 
-from kaavamaaraysavustaja.core.model import ConversionProject, Handover, PlanSource
+from kaavamaaraysavustaja.core.model import PROJECT_SUFFIX, ConversionProject, Handover, PlanSource
 
 # The roles (plan chapter 5.1): the text conversion stays in the dock.
 TEXT_ROLE = "tekstimuunnos"
@@ -355,3 +361,194 @@ def handover_text(source: PlanSource | None) -> str:
     if summary:
         lines.append(f"Valmius luovutettaessa: {summary}.")
     return "\n".join(lines)
+
+
+def handover_summary(lines: list[str]) -> str:
+    """The readiness lines of a handover as counts, e.g. "✔ 6 · ⚠ 2" ("" = none)."""
+    return " · ".join(
+        f"{mark} {sum(1 for line in lines if line.startswith(mark))}"
+        for mark in (OK, WARN, FAIL)
+        if any(line.startswith(mark) for line in lines)
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Kaavan kokoaminen: the list of theme projects (plan chapter 5.3, step 1)
+
+ASSEMBLY_STEPS = ("1 Teemaprojektit", "2 Erot", "3 Kaava", "4 Tarkistus", "5 Vienti")
+STEP_PROJECTS, STEP_DIFFERENCES, STEP_PLAN, STEP_ASSEMBLY_CHECKS, STEP_EXPORT = range(5)
+
+NEW = "uusi"  # not merged yet
+CURRENT = "ajan tasalla"
+CHANGED = "muuttunut"  # handed over (saved) again after the merge
+UNFINISHED = "keskeneräinen"  # saved after the handover without a new one
+NOT_HANDED = "ei luovutettu"
+MISSING = "puuttuu"
+UNREADABLE = "ei luettavissa"
+# The states that need the assembler's attention before the export.
+ATTENTION = (CHANGED, UNFINISHED, NOT_HANDED, MISSING, UNREADABLE, NEW)
+
+
+@dataclass(frozen=True)
+class AssemblyRow:
+    """A line of the list of theme projects: the file, its themes (★ the main theme), the
+    readiness of its handover, when it was handed over, its state and the tip (the reason of
+    *ei luettavissa*, the versions and the planner's note)."""
+
+    path: str
+    file: str
+    themes: str
+    readiness: str
+    handed: str
+    state: str
+    tip: str
+    theme_names: tuple[str, ...] = ()
+
+
+def _merged_entry(merged: ConversionProject | None, path: Path):
+    from kaavamaaraysavustaja.core.merge import merged_files
+
+    key = str(path.resolve()).casefold()
+    for entry in merged_files(merged):
+        if str(Path(entry.file).resolve()).casefold() == key:
+            return entry
+    return None
+
+
+def assembly_row(path: Path | str, merged: ConversionProject | None, main_theme: str = "") -> AssemblyRow:
+    """One theme project of the assembly as it is now on the disk (never written)."""
+    from kaavamaaraysavustaja.core.merge import MergeError, load_theme_project
+
+    path = Path(path)
+    entry = _merged_entry(merged, path)
+    merged_note = "Yhdistetty kaavaan." if entry is not None else "Ei vielä yhdistetty."
+    if not path.exists():
+        return AssemblyRow(
+            str(path), path.name, "–", NONE, NONE, MISSING, f"Tiedostoa ei löydy: {path}. {merged_note}"
+        )
+    try:
+        item = load_theme_project(path)
+    except MergeError as error:
+        return AssemblyRow(str(path), path.name, "–", NONE, NONE, UNREADABLE, f"{error} {merged_note}")
+    project = item.project
+    source = project.plan_source
+    names = tuple(t.name or item.stem for t in (source.themes if source is not None else []))
+    themes = ", ".join(("★ " if name == main_theme and main_theme else "") + name for name in names)
+    handover = source.handover if source is not None else None
+    if handover is None:
+        state = NOT_HANDED
+    elif handover.changed_after:
+        state = UNFINISHED
+    elif entry is None:
+        state = NEW
+    elif entry.sha256 != item.sha256:
+        state = CHANGED
+    else:
+        state = CURRENT
+    tip = [
+        f"{path}",
+        f"Tila: {state}. {merged_note}",
+        f"Lisäosa {project.meta.assistant_version or '–'}, tietopohja {project.meta.knowledge_version or '–'}, "
+        f"muoto {project.format_version}.",
+    ]
+    if handover is not None:
+        tip.append(f"Luovutettu {fi_time(handover.time)}.")
+        if handover.changed_after:
+            tip.append("Tallennettu luovutuksen jälkeen ilman uutta luovutusta.")
+        if handover.note:
+            tip.append(f"Muistiinpano: {handover.note}")
+        tip += handover.readiness
+    return AssemblyRow(
+        str(path),
+        path.name,
+        themes or "–",
+        (handover_summary(handover.readiness) or NONE) if handover is not None else NONE,
+        fi_time(handover.time) if handover is not None else NONE,
+        state,
+        "\n".join(tip),
+        names,
+    )
+
+
+def assembly_rows(
+    paths: list[Path | str], merged: ConversionProject | None, main_theme: str = ""
+) -> list[AssemblyRow]:
+    return [assembly_row(p, merged, main_theme) for p in paths]
+
+
+def assembly_state_text(rows: list[AssemblyRow], merged: ConversionProject | None) -> str:
+    """The line below the list: what to do next ("" = nothing listed)."""
+    if not rows:
+        return "Lisää teemaprojektit: Lisää teemaprojekteja… tai Lisää kansiosta…."
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row.state] = counts.get(row.state, 0) + 1
+    shown = ", ".join(f"{state} {count}" for state, count in counts.items())
+    from kaavamaaraysavustaja.core.merge import merged_files
+
+    listed = {str(Path(r.path).resolve()).casefold() for r in rows}
+    merged_now = {str(Path(m.file).resolve()).casefold() for m in merged_files(merged)}
+    if merged is None:
+        advice = "Paina Yhdistä."
+    elif listed != merged_now or counts.get(CHANGED) or counts.get(NEW):
+        advice = "Päivitä yhdistelmä yhdistää luettelon projektit uudelleen; valintasi säilyvät."
+    else:
+        advice = "Kaava on ajan tasalla teemaprojektien kanssa."
+    return f"Teemaprojekteja {len(rows)} ({shown}). {advice}"
+
+
+def export_notes(rows: list[AssemblyRow], project: ConversionProject | None) -> list[str]:
+    """Step 5 Vienti: what the assembler should know before the export (advisory)."""
+    notes = []
+    waiting = [r for r in rows if r.state in ATTENTION]
+    if waiting:
+        notes.append(
+            "Teemaprojekteja, jotka eivät ole ajan tasalla: "
+            + ", ".join(f"{r.file} ({r.state})" for r in waiting)
+            + " (1 Teemaprojektit)."
+        )
+    source = project.plan_source if project is not None else None
+    open_cards = [q for q in (source.merge_questions if source is not None else []) if q.answer is None]
+    if open_cards:
+        notes.append(
+            f"Valitsematta {_count(len(open_cards), 'kortti', 'korttia')}: käytetään oletusta (2 Erot)."
+        )
+    return notes
+
+
+def theme_projects_in(folder: Path | str) -> tuple[list[Path], list[str]]:
+    """*Lisää kansiosta…* (K-6 a): the theme projects of a folder (not its subfolders), by name.
+    Merged plans, text conversions, the assembly's own file and recovery files are skipped;
+    unreadable files are listed (shown as *ei luettavissa*). Returns (paths, skipped notes)."""
+    from kaavamaaraysavustaja.core.recovery import ASSEMBLY_KIND
+
+    found, skipped = [], []
+    for path in sorted(Path(folder).glob(f"*{PROJECT_SUFFIX}"), key=lambda p: p.name.casefold()):
+        if path.name.endswith(f".{ASSEMBLY_KIND}{PROJECT_SUFFIX}"):
+            skipped.append(f"{path.name}: koottu kaava")
+            continue
+        try:
+            role = project_role(ConversionProject.load(path))
+        except (OSError, ValueError):
+            found.append(path)  # shown as ei luettavissa with the reason
+            continue
+        if role == THEME_ROLE:
+            found.append(path)
+        else:
+            skipped.append(f"{path.name}: {'koottu kaava' if role == ASSEMBLY_ROLE else 'tekstimuunnos'}")
+    return found, skipped
+
+
+def added_paths(current: list[Path | str], new: list[Path | str]) -> tuple[list[str], list[str]]:
+    """The list after adding ``new``: (paths, the names already listed). Same file twice is one."""
+    out = [str(p) for p in current]
+    keys = {str(Path(p).resolve()).casefold() for p in out}
+    again = []
+    for path in new:
+        key = str(Path(path).resolve()).casefold()
+        if key in keys:
+            again.append(Path(path).name)
+            continue
+        keys.add(key)
+        out.append(str(path))
+    return out, again

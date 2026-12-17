@@ -270,7 +270,7 @@ def test_group_choices_from_a_text_conversion(kb, library, text_project):
 
 def test_group_choices_from_the_plan_and_the_open_library(kb, library, plan_project):
     choices = template_dock.choices_from_project(plan_project)
-    assert choices[0].source.startswith("Kaava aineistosta: ")
+    assert choices[0].source.startswith("Kaava: ")
     own = template_dock.choices_from_library(library)
     assert [c.label for c in own] == ["TP Työpaikkojen alue", "Kehittämisperiaate", "tv Tuulivoimala"]
     assert len(template_dock.unique_choices(own + own)) == 3

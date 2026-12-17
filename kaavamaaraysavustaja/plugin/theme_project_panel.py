@@ -516,11 +516,9 @@ class ThemeProjectPage(PlanPage):
         self, project: ConversionProject, path: Path | None = None, *, unsaved: bool = False
     ) -> bool:
         """Only theme projects: a merged plan belongs to the assembly and a text conversion to the
-        dock (``core/panels.py``, ``project_role``)."""
-        role = panels.project_role(project)
-        if role != panels.THEME_ROLE:
-            self.session.notify(panels.wrong_panel_text(role, panels.THEME_ROLE), warning=True)
-            return False
+        dock (``core/panels.py``, ``project_role``); they are offered to their own panel."""
+        if panels.project_role(project) != self.role:
+            return super().open_project(project, path, unsaved=unsaved)
         self.geometry_check = None  # of the earlier project
         self.syke_result = None
         opened = super().open_project(project, path, unsaved=unsaved)

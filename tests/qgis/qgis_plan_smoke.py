@@ -1,4 +1,5 @@
-"""Smoke test of the dock view *Kaava aineistosta* (ADR-0025, 4B) with QGIS's own Python.
+"""Smoke test of the plan view (ADR-0025, 4B) in the panel Teemaprojekti (ADR-0029; the dock's
+view *Kaava aineistosta* until 0.13.1) with QGIS's own Python.
 
 Run locally (OSGeo4W, not in CI)::
 
@@ -7,12 +8,14 @@ Run locally (OSGeo4W, not in CI)::
 or through pytest: ``KMA_QGIS_PYTHON=C:\\OSGeo4W\\bin\\python-qgis.bat pytest -m qgis``.
 
 The test data (``tests/data/*.gpkg``, EPSG:3878) is copied to a temporary folder and added to
-the QGIS project as layers. The script opens the dock, makes one theme of the layers (roles
+the QGIS project as layers. The script opens the panel, makes one theme of the layers (roles
 and fields guessed, no name field; one-map data is one theme, ADR-0028), gathers the regulations, answers the near-same question
 (K16) and the regulation types (K5, the test choices of ``kaava_asetukset.yaml``) and gives
 the letter codes, converts the plan into EPSG:3067, selects a group's features, fills the plan
-information, exports (files not replaced, the same keys) and saves and reopens the project.
-The exported ``.ryhti.json`` is checked against the Plan schema by the pytest wrapper.
+information, exports the theme extract (files not replaced, the same keys) and saves and
+reopens the project. Last the panel Kaavan kokoaminen assembles the saved theme project
+(*Kokoa avoimesta teemaprojektista*) and exports the plan, whose ``.ryhti.json`` the pytest
+wrapper checks against the Plan schema.
 No network, no API key.
 """
 
@@ -124,7 +127,6 @@ def answer_in_card(dock, held, out: Path) -> None:
     from kaavamaaraysavustaja.core import workflow
 
     check(len(held) == 2, "kaksi loma-asuntoaluetta jätetty korttiin")
-    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
     target = next(u.id for u in dock.project.units if u.heading == "LOMA-ASUNTOALUE")
     first = next(
         n
@@ -146,7 +148,7 @@ def answer_in_card(dock, held, out: Path) -> None:
         and dock.project.plan is not None
         and dock.status.text()
         == f"Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue. Muunnos ajettu, avoimia kysymyksiä {count}."
-        and dock.tabs.currentIndex() == 1,
+        and dock.page.conversion_tabs.currentWidget() is dock.review,
         f"kaavan näkymä: tallennus muuntaa kaavan heti ({dock.status.text()})",
     )
     unit, q = dock.review.current_question()
@@ -160,7 +162,6 @@ def answer_in_card(dock, held, out: Path) -> None:
         "Ratkaisu tallennettu: YHTEISÖJEN LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue" in dock.status.text(),
         "toinen ratkaisu tallennettu",
     )
-    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
 
 
 def select_unit(dock, heading: str):
@@ -201,15 +202,15 @@ def letter_codes(dock, page) -> None:
     page.missing_codes.click()
     current = page.codes.currentRow()
     check(
-        page.steps.currentWidget() is page.convert_scroll
+        page.conversion_tabs.currentWidget() is page.convert_scroll
         and current >= 0
         and page.codes.item(current, 2).data(Qt.ItemDataRole.UserRole)
         and not page.codes.item(current, 2).text(),
         "linkki vie taulukon ensimmäiseen puuttuvaan tunnukseen",
     )
 
-    # Ehdotus: the row is highlighted and the suggestion is in the field, not saved
-    dock.tabs.setCurrentIndex(1)
+    # Kysymykset ja muokkaus: the row is highlighted and the suggestion is in the field, not saved
+    page.show_review_tab()
     select_unit(dock, mixed)
     view = dock.review.lc_view
     check(
@@ -234,7 +235,7 @@ def letter_codes(dock, page) -> None:
         dock.project is not before
         and dock.status.text()
         == f"Kirjaintunnus tallennettu: {mixed} → A/V. Muunnos ajettu, kirjaintunnus puuttuu vielä 3 ryhmältä."
-        and dock.tabs.currentIndex() == 1,
+        and page.conversion_tabs.currentWidget() is dock.review,
         f"Tallenna ajaa muunnoksen ({dock.status.text()})",
     )
     check(
@@ -298,7 +299,7 @@ def settings_file(dock, page, out: Path) -> None:
 
     mixed = "ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
     before = groups_and_codes(dock.project)
-    codes, decisions = dict(page.settings.letter_codes), list(dock.decisions)
+    codes, decisions = dict(page.settings.letter_codes), list(dock.session.decisions)
 
     # Vie asetukset…
     path = out / "asetukset" / "kaava_asetukset.yaml"
@@ -339,18 +340,20 @@ def settings_file(dock, page, out: Path) -> None:
         f"viety tiedosto toimii kma kaava -komennossa: samat ryhmät ja tunnukset ({[x.message for x in errors][:2]})",
     )
 
-    # The view emptied (Resetoi lomake): the plan's unsaved changes ask first (H6), Älä tallenna
+    # The view emptied (Uusi): the unsaved changes ask first (H6), Älä tallenna
     asked = []
     page.save_changes_answer = lambda text: asked.append(text) or "ala"
-    dock.confirm_reset = lambda: True
-    dock.reset_form()
+    page.new_project()
     check(
-        len(asked) == 1 and asked[0].startswith("Kaavan muunnoksessa on tallentamattomia muutoksia ("),
-        f"Resetoi lomake kysyy kaavan tallentamattomista muutoksista ({asked})",
+        len(asked) == 1 and asked[0].startswith("Teemaprojektissa on tallentamattomia muutoksia ("),
+        f"Uusi kysyy tallentamattomista muutoksista ({asked})",
     )
     del page.save_changes_answer
     check(
-        dock.project is None and not page.themes and not dock.decisions and not page.settings.letter_codes,
+        dock.project is None
+        and not page.themes
+        and not dock.session.decisions
+        and not page.settings.letter_codes,
         "näkymä tyhjennetty",
     )
 
@@ -376,7 +379,7 @@ def settings_file(dock, page, out: Path) -> None:
         theme_layers(page) == 4
         and page.themes[0].boundary.layer == "kaavarajaus"
         and page.description.text() == "Savutestin kaava"
-        and len(dock.decisions) == len(decisions)
+        and len(dock.session.decisions) == len(decisions)
         and not page.settings.letter_codes,
         "tuonti täyttää tasot, kaavan tiedot ja ratkaisut, ei kirjaintunnuksia",
     )
@@ -450,19 +453,18 @@ def settings_file(dock, page, out: Path) -> None:
         "ristiriitoja 1, tuntemattomia otsikoita 1" in dock.iface.messageBar().messages[-1],
         "ristiriidat ilmoitetaan",
     )
-    dock.tabs.setCurrentIndex(1)
+    page.show_review_tab()
     select_unit(dock, mixed)
     check(
         "Tuoduissa asetuksissa (tunnukset.yaml) tunnus on A/V-x." in dock.review.lc_basis.text(),
-        f"tuotu tunnus näkyy Ehdotus-välilehdellä ({dock.review.lc_basis.text()})",
+        f"tuotu tunnus näkyy kysymys- ja muokkausosassa ({dock.review.lc_basis.text()})",
     )
-    dock.tabs.setCurrentWidget(page)
 
 
 def unfinished_work(plugin, iface, out: Path):
     """H6 (T-28): Tallenna and Avaa on the tool row (the second save asks no name), a change
     writes the recovery file and marks the QGIS project changed, closing QGIS asks (Peruuta
-    keeps it open, Älä tallenna closes), a new dock offers the recovery and Jatka restores it,
+    keeps it open, Älä tallenna closes), a new panel offers the recovery and Jatka restores it,
     QgsProject.write saves the conversion project next to it and opening offers it, and
     changing the QGIS project keeps the changes in the recovery file. Returns the new plugin."""
     from qgis.PyQt.QtWidgets import QToolButton
@@ -471,9 +473,9 @@ def unfinished_work(plugin, iface, out: Path):
     from kaavamaaraysavustaja.core import recovery
     from kaavamaaraysavustaja.core.model import ConversionProject
 
-    dock = plugin.dock
-    page = dock.plan_page
-    folder = Path(os.environ["KMA_PALAUTUSKANSIO"])
+    dock = plugin.theme_panel
+    page = dock.page
+    folder = Path(os.environ["KMA_PALAUTUSKANSIO"]) / page.recovery_subfolder  # the panel's own
     qgis_project = QgsProject.instance()
 
     # Tallenna on the tool row, not in step 1; the first time asks the name, the second does not
@@ -510,9 +512,9 @@ def unfinished_work(plugin, iface, out: Path):
     check(
         qgis_project.isDirty()
         and recovery.UNSAVED in dock.windowTitle()
-        and not dock.unsaved.isHidden()
+        and not dock.session.unsaved.isHidden()
         and page._recovery_timer.isActive(),
-        f"muutos merkitsee telakan ja QGIS-projektin ({dock.windowTitle()})",
+        f"muutos merkitsee paneelin ja QGIS-projektin ({dock.windowTitle()})",
     )
     written = page.write_recovery_now()
     item = recovery.read_recovery(written)
@@ -550,33 +552,33 @@ def unfinished_work(plugin, iface, out: Path):
     # QGIS is closed by force: the recovery file stays; a new dock offers it and Jatka restores
     page.description.setText("Kaatumisen jälkeen")
     page.save_form()
-    rows, decisions = page.table.rowCount(), list(dock.decisions)
+    rows, decisions = page.table.rowCount(), list(dock.session.decisions)
     written = page.write_recovery_now()
     plugin.unload()
     check(
         page._close_guard is None and not page._qgis_connected,
         "unload irrottaa signaalit ja tapahtumasuodattimen",
     )
-    check(written.exists(), "palautustiedosto säilyy telakan sulkemisen jälkeen")
+    check(written.exists(), "palautustiedosto säilyy paneelin sulkemisen jälkeen")
     plugin = classFactory(iface)
     plugin.initGui()
-    plugin.toggle_dock(True)
-    dock = plugin.dock
-    dock.run_synchronously = True
-    page = dock.plan_page
+    plugin.toggle_theme_panel(True)
+    dock = plugin.theme_panel
+    dock.session.run_synchronously = True
+    page = dock.page
     offered = []
     page.resume_answer = lambda item: offered.append(recovery.resume_question(item)) or "jatka"
-    QCoreApplication.processEvents()  # the offer is queued when the dock opens
+    QCoreApplication.processEvents()  # the offer is queued when the panel opens
     check(
         len(offered) == 1
         and offered[0].startswith("Edellinen kaava jäi kesken (")
         and "Jatketaanko?" in offered[0],
-        f"uusi telakka tarjoaa palautusta ({offered})",
+        f"uusi paneeli tarjoaa palautusta ({offered})",
     )
     check(
         theme_layers(page) == 4
         and page.table.rowCount() == rows
-        and dock.decisions == decisions
+        and dock.session.decisions == decisions
         and page.description.text() == "Kaatumisen jälkeen"
         and dock.project is not None
         and page.tracker.has_unsaved
@@ -613,7 +615,7 @@ def unfinished_work(plugin, iface, out: Path):
     check(
         theme_layers(page) == 4
         and page.table.rowCount() == rows
-        and dock.decisions == decisions
+        and dock.session.decisions == decisions
         and not page.tracker.has_unsaved
         and page.tracker.saved_path == beside,
         "muunnosprojekti avattu QGIS-projektin vierestä",
@@ -643,7 +645,7 @@ def run(out: Path) -> None:
     from qgis.core import Qgis
 
     from kaavamaaraysavustaja import classFactory
-    from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.core import panels, plan
     from kaavamaaraysavustaja.core.model import ConversionProject
 
     print(f"QGIS {Qgis.QGIS_VERSION}")
@@ -660,12 +662,15 @@ def run(out: Path) -> None:
     iface = PlanIface()
     plugin = classFactory(iface)
     plugin.initGui()
-    plugin.toggle_dock(True)
-    dock = plugin.dock
-    dock.run_synchronously = True
-    page = dock.plan_page
-    check(dock.tabs.tabText(3) == "Kaava aineistosta", "telakassa on välilehti Kaava aineistosta")
-    dock.tabs.setCurrentWidget(page)
+    plugin.toggle_theme_panel(True)
+    dock = plugin.theme_panel  # the panel Teemaprojekti (ADR-0029)
+    dock.session.run_synchronously = True
+    page = dock.page
+    check(
+        plugin.dock is None
+        and [page.steps.tabText(n) for n in range(page.steps.count())] == list(panels.THEME_STEPS),
+        "kaava tehdään paneelissa Teemaprojekti, ei telakassa",
+    )
 
     # 1 Tasot: one-map data is one theme (ADR-0028, K-10)
     page.refresh_layers()
@@ -741,11 +746,12 @@ def run(out: Path) -> None:
     check(group.checkedButton().property("option_id") == "erilliset", "K16 oletuksena erilliset ryhmät")
     page.save_merge(view, group)
     check(
-        any(d.kind == "K16" and d.option == "erilliset" for d in dock.decisions), "K16-valinta päätöslokiin"
+        any(d.kind == "K16" and d.option == "erilliset" for d in dock.session.decisions),
+        "K16-valinta päätöslokiin",
     )
     # K5: the test choices as if answered; the two holiday home areas are answered in the card (H2).
     held = [d for d in yaml_settings.decisions if "LOMA-ASUNTOALUE" in (d.heading or "")]
-    dock.decisions = [*dock.decisions, *(d for d in yaml_settings.decisions if d not in held)]
+    dock.session.decisions = [*dock.session.decisions, *(d for d in yaml_settings.decisions if d not in held)]
 
     # 3 Muunnos
     page.convert()
@@ -757,7 +763,7 @@ def run(out: Path) -> None:
         project.plan.srid == "3067" and first_x(project.features[0].geometry) < 1_000_000,
         "geometriat 3067:ssä",
     )
-    check(dock.review.units.count() == len(project.units), "ryhmät näkyvät välilehdellä 2 Ehdotus")
+    check(dock.review.units.count() == len(project.units), "ryhmät näkyvät kysymys- ja muokkausosassa")
     check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
     letter_codes(dock, page)
     for n in range(page.codes.rowCount()):  # the test choices of kaava_asetukset.yaml (kirjaintunnukset)
@@ -772,7 +778,7 @@ def run(out: Path) -> None:
     lines = plan.check_lines(dock.kb, project)
     errors = [x for x in lines if x.severity == "virhe"]
     check(not errors, f"ei sääntövirheitä ({[x.message for x in errors][:2]})")
-    check("Virheitä 0" in page.checks.toPlainText(), "säännöt vakavuuksittain kohdassa 3 Muunnos")
+    check("Virheitä 0" in page.checks.toPlainText(), "säännöt vakavuuksittain vaiheessa 3 Muunnos")
     row = next(n for n in range(page.table.rowCount()) if MIXED in page.table.item(n, 0).text())
     page.table.selectRow(row)
     layer = page.layer_map()["kaava_aluevaraukset"]
@@ -792,17 +798,17 @@ def run(out: Path) -> None:
     check(
         dock.review.units.currentItem() is not None
         and dock.review.units.currentItem().data(Qt.ItemDataRole.UserRole) == general[0].id,
-        "yleismääräysryhmä valittuna välilehdellä 2 Ehdotus",
+        "yleismääräysryhmä valittuna kysymys- ja muokkausosassa",
     )
-    dock.rerun_current()
+    dock.session.host.rerun()  # Aja uudelleen ratkaisuin
     check(
         dock.project is not project and dock.project.plan is not None,
         "Aja uudelleen ratkaisuin muuntaa kaavan",
     )
     project = dock.project
 
-    # 4 Kaava
-    page.steps.setCurrentIndex(3)
+    # The plan information (step 4 Tarkistus of the panel Teemaprojekti)
+    page.steps.setCurrentIndex(panels.STEP_CHECKS)
     check(page.plan_type.currentText() == "Vaiheyleiskaava", "kaavalaji ehdotetaan nimestä (Vaiheyleiskaava)")
     check(
         "Yleismääräysryhmä YLEISMÄÄRÄYKSET aluerajauksen kentistä" in page.general_info.text(),
@@ -845,7 +851,12 @@ def run(out: Path) -> None:
         == ["Tallenna", "Avaa projekti…", "Vie asetukset…", "Tuo asetukset…"],
         f"työkalurivi ({[b.text() for b in page.buttons[:4]]})",
     )
-    grid = page.save_button.parentWidget().layout().itemAt(1).layout()  # intro, then the tools
+    outer = page.save_button.parentWidget().layout()
+    grid = next(  # the tool grid of the save button
+        outer.itemAt(n).layout()
+        for n in range(outer.count())
+        if outer.itemAt(n).layout() is not None and outer.itemAt(n).layout().indexOf(page.save_button) >= 0
+    )
 
     def cell(widget):
         row, column, _, _ = grid.getItemPosition(grid.indexOf(widget))
@@ -867,7 +878,7 @@ def run(out: Path) -> None:
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
 
-    # 6 Vienti
+    # Teemaote (the export of a theme project)
     exports = out / "vienti"
     page.folder.setText(str(exports))
     check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")
@@ -908,7 +919,7 @@ def run(out: Path) -> None:
 
     # Saving and opening
     saved = out / "kaava.kma.json"
-    decisions = list(dock.decisions)
+    decisions = list(dock.session.decisions)
     page.save_project(saved)
     rows_before = page.table.rowCount()
     page.reset()
@@ -919,7 +930,7 @@ def run(out: Path) -> None:
         "avaus: tasot ja kentät palautuvat",
     )
     check(
-        page.table.rowCount() == rows_before and dock.decisions == decisions,
+        page.table.rowCount() == rows_before and dock.session.decisions == decisions,
         "avaus: ryhmät ja ratkaisut samat",
     )
     check(page.description.text() == "Savutestin kaava", "avaus: kaavan tiedot samat")
@@ -927,17 +938,34 @@ def run(out: Path) -> None:
     page.convert()
     final = plan.validate_local(dock.kb, dock.project)
     check(final.ok, "avattu projekti muunnetaan uudelleen ilman virheitä")
+    page.save_project(saved)
+
+    # The panel Kaavan kokoaminen: the plan of one theme project (ADR-0029 R3)
+    plugin.toggle_assembly_panel(True)
+    plugin._connect()  # the callbacks are set on the next turn of the event loop
+    assembly = plugin.assembly_panel
+    assembly.session.run_synchronously = True
+    apage = assembly.page
+    check(apage.from_open_theme_project(), f"Kokoa avoimesta teemaprojektista ({assembly.status.text()})")
+    final = plan.validate_local(assembly.kb, assembly.project)
+    check(final.ok and assembly.project.plan.description == "Savutestin kaava", "koottu kaava ilman virheitä")
     final_stem = "kaava_3067"
-    page.stem.setText(final_stem)
-    page.export()
+    apage.folder.setText(str(exports))
+    apage.stem.setText(final_stem)
+    apage.export()
+    check((exports / f"{final_stem}.ryhti.json").is_file(), "koottu kaava viety")
     print(f"Kaavan Ryhti-JSON: {exports / f'{final_stem}.ryhti.json'}")
+    apage.save_changes_answer = lambda text: "ala"
+    apage.new_project()
+    del apage.save_changes_answer
+    plugin.toggle_assembly_panel(False)
 
     qgis_smoke.show_offscreen(dock)
     for index in range(page.steps.count()):
         page.steps.setCurrentIndex(index)
         QCoreApplication.processEvents()
         dock.grab().save(str(out / f"kaava_{index + 1}.png"))
-    check(dock.width() <= 370, f"kapea telakka ({dock.width()} px)")
+    check(dock.width() <= 370, f"kapea paneeli ({dock.width()} px)")
     qgis_smoke.hide_offscreen(dock)
     plugin = unfinished_work(plugin, iface, out)
     plugin.unload()

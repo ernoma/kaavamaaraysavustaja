@@ -52,6 +52,11 @@ def paths(kb, root, folder):
         path = folder / f"projekti_{name}.kma.json"
         build(kb, root, name).project.save(path)
         out[name] = path
+    # The same save time: the defaults of the cards (the latest saved) do not depend on whether
+    # the saving crossed a second.
+    stamp = out["a"].stat().st_mtime
+    for path in out.values():
+        os.utime(path, (stamp, stamp))
     return out
 
 
@@ -94,7 +99,7 @@ def edited_version(unit, letter_code="LX"):
 def test_theme_projects_are_marked_and_keep_what_merging_needs(kb, root, paths):
     project = ConversionProject.load(paths["a"])
     source = project.plan_source
-    assert project.format_version == FORMAT_VERSION == 12
+    assert project.format_version == FORMAT_VERSION == 13
     assert source.theme_project
     assert set(source.theme_boundaries) == {"Kaupunkirakenne", "Viherverkko"}
     assert source.theme_boundaries["Viherverkko"].general_text

@@ -1,17 +1,18 @@
-"""The dock view *Kaava aineistosta* (ADR-0025, 4B; plan chapters 4.1–4.4, 4.6–4.7 and 8).
+"""The plan view of the panels (ADR-0025, 4B; ADR-0028; ADR-0029): the base of the panels
+Teemaprojekti (``plugin/theme_project_panel.py``) and Kaavan kokoaminen
+(``plugin/assembly_panel.py``). Until 0.13.1 it was the dock's tab *Kaava aineistosta*.
 
-Steps: 1 Tasot (the theme table of ADR-0028: the source themes with their layers by role, the
-common fields, the national planning themes and the main theme; one-map data is one theme),
-2 Määräykset (the groups with their feature counts and themes, the copies, the general
-regulations by theme, near-same texts K16, the data notes, selecting a group's features and
-their copies on the map), 3 Muunnos (rule results by severity, letter codes; the questions and the editing are on
-the question and edit part, ``plugin/review_panel.py``, now the dock's tab *2 Ehdotus*), 4 Kaava
-(plan information), 5 Geometria (the geometry checks R-32–R-35 and Syke's geometry findings, the
-temporary map layers and the fixes for the export, ADR-0025 part 4C) and 6 Vienti (coordinate
-system, outputs, local and Syke validation). The logic is in ``core/plan.py``; the QGIS layers
-are read in ``linking/layers.py``. The view uses its panel's session (``plugin/session.py``,
-ADR-0029 part R1), not the dock: the project, decisions, drafts, policy choices, notices and the
-work in ``QgsTask``s (``start_task``).
+The parts the panels place in their own steps: the theme table (the source themes with their
+layers by role, the common fields, the national planning themes and the main theme; one-map data
+is one theme), the groups (feature counts and themes, the copies, the general regulations by
+theme, near-same texts K16, the data notes, selecting a group's features and their copies on the
+map), the conversion results (rule results by severity, letter codes, the cards of the theme
+projects' differences), the plan information, the geometry checks (R-32–R-35 and Syke's
+geometry findings, the temporary map layers and the fixes for the export, ADR-0025 part 4C) and
+the checks, the Syke validation and the export. The logic is in ``core/plan.py`` and
+``core/merge.py``; the QGIS layers are read in ``linking/layers.py``. The view uses its panel's
+session (``plugin/session.py``, ADR-0029 part R1): the project, decisions, drafts, policy
+choices, notices and the work in ``QgsTask``s (``start_task``).
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import geometry, merge, plan, recovery, workflow
+from kaavamaaraysavustaja.core import geometry, merge, panels, plan, recovery, workflow
 from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject, PlanSource, themes_of
 from kaavamaaraysavustaja.linking import geometry as qgeometry
@@ -98,7 +99,6 @@ TOOLS_HELP = (
     "Projekti: koko työ tuloksineen saman kaavan jatkamiseen. Asetukset: uudelleen käytettävä ”resepti” "
     "(valinnat ilman tulosta) toisen kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
 )
-GEOMETRY_TAB = 4  # 5 Geometria
 SEVERITY_COLORS = {"virhe": "#fde0dd", "varoitus": "#fff3cd"}
 GEOMETRY_HELP = (
     "Tarkistus koskee vietäviä geometrioita (viennin koordinaatisto, millimetripyöristys). Raja on Syken "
@@ -124,20 +124,17 @@ def recovery_folder() -> Path:
 
 
 class CloseGuard(QObject):
-    """Event filter of QGIS's main window: closing with unsaved changes (the plan, the templates) asks
-    *Tallenna… / Älä tallenna / Peruuta*; *Peruuta* keeps QGIS open (T-28 H6, layer 4)."""
+    """Event filter of QGIS's main window: closing with unsaved changes (each panel's project, the
+    templates) asks *Tallenna… / Älä tallenna / Peruuta*; *Peruuta* keeps QGIS open (T-28 H6,
+    layer 4). ``ask`` returns whether to close."""
 
-    def __init__(self, page: PlanPage, window):
+    def __init__(self, ask, window):
         super().__init__(window)
-        self.page = page
+        self.ask = ask
         self.window = window
 
     def eventFilter(self, obj, event):  # noqa: N802 (Qt API name)
-        if (
-            obj is self.window
-            and event.type() == QEvent.Type.Close
-            and not self.page.session.ask_save_on_close()
-        ):
+        if obj is self.window and event.type() == QEvent.Type.Close and not self.ask():
             event.ignore()
             return True
         return False
@@ -221,16 +218,19 @@ def _scroll(widget: QWidget) -> QScrollArea:
 
 
 class PlanPage(QWidget):
-    """The view *Kaava aineistosta* of the dock. The panel Teemaprojekti (ADR-0029 part R2,
-    ``plugin/theme_project_panel.py``) is a subclass: ``theme_role`` hides the merging, and it
-    builds its own steps (:meth:`_add_steps`)."""
+    """The plan view of a panel. The panels are subclasses that build their own steps
+    (:meth:`_add_steps`): Teemaprojekti (``theme_role``, ADR-0029 part R2) and Kaavan kokoaminen
+    (ADR-0029 part R3)."""
 
+    role = panels.THEME_ROLE  # the projects this page opens (core/panels.py, project_role)
     theme_role = False  # the panel Teemaprojekti: always a theme project, no merging
     intro_text = INTRO
     work_where = "Kaavan muunnoksessa"  # the question of unsaved changes
     work_what = "Kaavan muunnoksen"  # the notice of the recovery file
-    panel_where = "telakan"
+    panel_where = "paneelin"
     recovery_subfolder = ""  # the panel's own recovery files (ADR-0029)
+    sidecar_kind = ""  # the file next to the QGIS project: <qgis-projekti>[.kind].kma.json
+    qgis_key = recovery.QGIS_KEY  # its key in the QGIS project
 
     def __init__(self, session):
         super().__init__()
@@ -238,10 +238,8 @@ class PlanPage(QWidget):
         self.kb = session.kb
         self.settings = plan.PlanSettings(PlanSource(), plan.default_plan_settings(self.kb))
         self.settings.source.theme_project = self.theme_role
-        # The conversion project next to the QGIS project (T-28 H6). While the panel Teemaprojekti
-        # is open, it owns ``<qgis-projekti>.kma.json`` and the dock's view does not write or offer it
-        # (ADR-0029 part R2; the assembly gets its own file in R3).
-        self.writes_sidecar = True
+        # Opens a project of another role in its own panel (the plugin sets it): (role, path) → opened.
+        self.open_elsewhere = None
         self.syke_result: tuple[str, bool] | None = None  # (ISO date, accepted) of the latest Syke check
         self.syke_digest = ""  # the plan the Syke check was of (``geometry.check_digest``)
         self._check_lines: tuple[int, list] | None = None  # (id of the project, plan.check_lines)
@@ -348,23 +346,24 @@ class PlanPage(QWidget):
         """More tools on the rows of the project (the panel Teemaprojekti: *Uusi*)."""
 
     def _add_steps(self, layout: QVBoxLayout) -> None:
-        """The steps of the view *Kaava aineistosta*."""
-        self.steps.addTab(_scroll(self._layers_step()), "1 Tasot")
-        self.steps.addTab(self._groups_step(), "2 Määräykset")
-        self.convert_scroll = _scroll(self._convert_step())
-        self.steps.addTab(self.convert_scroll, "3 Muunnos")
-        self.steps.addTab(_scroll(self._plan_step()), "4 Kaava")
-        self.steps.addTab(self._geometry_step(), "5 Geometria")
-        self.steps.addTab(self._export_step(), "6 Vienti")
-        layout.addWidget(self.steps, 1)
+        """The steps of the panel, made of the parts below (``self.steps``)."""
+        raise NotImplementedError
 
     def show_geometry_step(self) -> None:
-        self.steps.setCurrentIndex(GEOMETRY_TAB)
+        """The geometry check of the panel."""
+        raise NotImplementedError
 
     def show_conversion_step(self) -> None:
-        """The step 3 Muunnos with its results (the letter codes, the cards)."""
-        self.session.show_page(self)
-        self.steps.setCurrentWidget(self.convert_scroll)
+        """The conversion results of the panel (the letter codes, the cards)."""
+        raise NotImplementedError
+
+    def show_merge_step(self) -> None:
+        """After merging the theme projects (the panel Kaavan kokoaminen)."""
+        self.show_conversion_step()
+
+    def opened_step(self, converted: bool) -> int:
+        """The step shown after opening a project."""
+        return panels.STEP_CONVERSION if converted else panels.STEP_THEMES
 
     def _button(self, text: str, slot, tooltip: str = "") -> QPushButton:
         button = QPushButton(text)
@@ -403,40 +402,6 @@ class PlanPage(QWidget):
             self._button("Päivitä tasot", self.refresh_layers, "Päivitä projektin tasojen luettelo.")
         )
         layout.addLayout(row)
-        # Merging and the theme project mark: not in the panel Teemaprojekti (ADR-0029 R2).
-        self.merge_area = QWidget()
-        merge_layout = QVBoxLayout(self.merge_area)
-        merge_layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.merge_area)
-        self.merge_area.setVisible(not self.theme_role)
-        row = QHBoxLayout()
-        row.addWidget(
-            self._button(
-                "Yhdistä teemaprojektit…",
-                self.merge_dialog,
-                "Yhdistää kaavasuunnittelijoiden teemaprojektit (*.kma.json) yhdeksi kaavaksi. Yhdistäminen "
-                "käyttää projekteihin tallennettuja kohteita; teemojen tasoja ei tarvita.",
-            )
-        )
-        self.update_merge_button = self._button(
-            "Päivitä yhdistelmä",
-            self.update_merge,
-            "Yhdistää teemaprojektit uudelleen, kun joku on tallentanut omansa uudelleen. Valintasi "
-            "(kortit, kaavan tiedot, kirjaintunnukset ja omat muutoksesi) säilyvät.",
-        )
-        self.update_merge_button.setVisible(False)
-        row.addWidget(self.update_merge_button)
-        merge_layout.addLayout(row)
-        self.merge_state = _wrapped()
-        self.merge_state.setVisible(False)
-        merge_layout.addWidget(self.merge_state)
-        self.theme_project = QCheckBox("Teemaprojekti (osa yhdistettävää kaavaa)")
-        self.theme_project.setToolTip(
-            "Rastita, kun teet kaavasta vain omat teemasi ja kaava yhdistetään muiden teemaprojektien "
-            "kanssa. Viety kaava on silloin teemaote: tarkistusta varten, ei toimitettavaksi Ryhtiin."
-        )
-        self.theme_project.toggled.connect(self._theme_project_toggled)
-        merge_layout.addWidget(self.theme_project)
         fields = QGroupBox("Kentät (kaikki tasot)")
         fields.setToolTip(
             "Kaavamääräyksen otsikon, tekstin ja kirjaintunnuksen kentät kaikilla kohdetasoilla. Tason oman "
@@ -742,7 +707,6 @@ class PlanPage(QWidget):
         )
         merged_source = project.plan_source if project is not None else self.settings.source
         files = merge.theme_files(merged_source) if merged_source is not None else {}
-        self.show_merge_state()
         table = self.theme_table
         for n in range(table.rowCount()):  # the old buttons go at once (deleted later)
             for column in range(table.columnCount()):
@@ -846,48 +810,8 @@ class PlanPage(QWidget):
 
     # -- theme projects (ADR-0028 part T3; logic in core/merge.py) ------------------------
 
-    def show_merge_state(self) -> None:
-        """*Päivitä yhdistelmä* and the state of the theme projects (a merged plan), else the
-        tick *Teemaprojekti*."""
-        project = self.project
-        merged = merge.is_merged(project) and not self.theme_role
-        self.update_merge_button.setVisible(merged)
-        text = merge.update_text(project) if merged else ""
-        self.merge_state.setText(f"<small>{_e(text)}</small>")
-        self.merge_state.setVisible(bool(text))
-        self.theme_project.blockSignals(True)
-        self.theme_project.setChecked(bool(self.settings.source.theme_project))
-        self.theme_project.setVisible(not merged)
-        self.theme_project.blockSignals(False)
-
-    def _theme_project_toggled(self, checked: bool) -> None:
-        self.set_theme_project(checked)
-
-    def set_theme_project(self, checked: bool) -> None:
-        """The plan is a theme project (K-19): its export is a theme extract."""
-        self.settings.source.theme_project = checked
-        project = self.project
-        if project is not None and project.plan_source is not None:
-            project.plan_source.theme_project = checked
-        if self.theme_project.isChecked() != checked:
-            self.theme_project.blockSignals(True)
-            self.theme_project.setChecked(checked)
-            self.theme_project.blockSignals(False)
-        self.fill_export()
-        self.changed()
-
-    def merge_dialog(self) -> None:
-        from kaavamaaraysavustaja.plugin.merge_dialog import MergeDialog
-
-        if not self.ask_save_changes():
-            return
-        paths = [Path(m.file) for m in merge.merged_files(self.project)]
-        dialog = MergeDialog(self.check_theme_projects, paths, self._settings_folder(), self)
-        if dialog.exec():
-            self.merge_theme_projects(dialog.paths)
-
     def check_theme_projects(self, paths: list[Path]) -> merge.MergeCheck:
-        """The list of *Yhdistä teemaprojektit…* (raises ``merge.MergeError``)."""
+        """The differences of the theme projects to merge (raises ``merge.MergeError``)."""
         items = merge.load_theme_projects(paths)
         return merge.check_projects(self.kb, items, transform=qlayers.transform_geojson)
 
@@ -909,8 +833,9 @@ class PlanPage(QWidget):
         )
         return True
 
-    def update_merge(self) -> None:
-        """*Päivitä yhdistelmä*: the theme projects merged again with the merger's choices."""
+    def update_merge(self, paths: list[Path] | None = None) -> None:
+        """*Päivitä yhdistelmä*: the theme projects (``paths``, by default those merged before)
+        merged again with the merger's choices."""
         project = self.project
         if not merge.is_merged(project):
             self.session.notify("Kaavaa ei ole yhdistetty teemaprojekteista.", warning=True)
@@ -920,6 +845,7 @@ class PlanPage(QWidget):
         kb, values, main = self.kb, dict(self.settings.plan), self.main_choice
         overrides = self.session.overrides()
         self.session.previous = project
+        wanted = [Path(p) for p in paths] if paths is not None else None
 
         def work(task):
             result = merge.update_merge(
@@ -931,6 +857,7 @@ class PlanPage(QWidget):
                 versions=versions,
                 overrides=overrides,
                 transform=qlayers.transform_geojson,
+                paths=wanted,
             )
             return result, _geometry_check(kb, result.project, task.stopped)
 
@@ -971,7 +898,7 @@ class PlanPage(QWidget):
             session.set_project(project)
             self.after_project()
             session.show_page(self)
-            self.steps.setCurrentIndex(2)
+            self.show_merge_step()
         if not update:
             self._saved(None)  # a new plan: Tallenna asks for its name
         self.changed()
@@ -983,7 +910,7 @@ class PlanPage(QWidget):
             f"{len(project.features)} kaavakohdetta",
         ]
         if result.open_questions:
-            parts.append(f"valitsematta {len(result.open_questions)} korttia (vaihe 3 Muunnos)")
+            parts.append(f"valitsematta {len(result.open_questions)} korttia (2 Erot)")
         if result.stale:
             parts.append(f"aiempia valintoja ei voitu käyttää {len(result.stale)}")
         if missing:
@@ -1419,7 +1346,7 @@ class PlanPage(QWidget):
             self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
         self.changed()  # a new conversion result is not saved yet
         self.session.show_page(self)
-        self.steps.setCurrentIndex(2)
+        self.show_conversion_step()
         if notice is not None:  # the conversion after Tuo asetukset…
             self.session.status.setText(plan.import_status(notice, self.project))
 
@@ -1861,57 +1788,7 @@ class PlanPage(QWidget):
         self.session.status.setText("Kaavan tiedot päivitetty.")
 
     # ==================================================================================
-    # 6 Vienti ja validointi
-
-    def _export_step(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        form = QFormLayout()
-        self.srid = _combo()
-        self.srid.setToolTip(
-            "Ryhdin sallimat järjestelmät. Oletus 3067 (ETRS-TM35FIN), jota Arhon oletetaan käyttävän. "
-            "Geometriat muunnetaan QGISissa."
-        )
-        form.addRow("Koordinaattijärjestelmä", self.srid)
-        row = QHBoxLayout()
-        self.folder = QLineEdit()
-        row.addWidget(self.folder, 1)
-        row.addWidget(self._button("Valitse…", self.choose_folder))
-        form.addRow("Kansio", row)
-        self.stem = QLineEdit()
-        self.stem.setToolTip("Tiedostonimen alku; oletus kaavan nimestä.")
-        form.addRow("Tiedostonimen alku", self.stem)
-        layout.addLayout(form)
-        self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
-        layout.addWidget(self.overwrite)
-        self.syke = QCheckBox("Validoi myös Syken testiympäristössä (API-avain)")
-        layout.addWidget(self.syke)
-        layout.addWidget(
-            _wrapped(
-                "<small>Vienti kirjoittaa kaavan Ryhti-JSONina (.ryhti.json), muunnosprojektin (.kma.json) ja "
-                "raportin (_raportti.md). Samannimisiä tiedostoja ei korvata: nimeen lisätään numero. Sama "
-                "aineisto saa samat tunnisteet joka viennissä, joten Arhon uudelleentuonti korvaa saman "
-                "kaavan.</small>"
-            )
-        )
-        row = QHBoxLayout()
-        row.addWidget(
-            self._button("Tarkista", self.validate, "Ryhdin skeema, avustajan säännöt ja valinnaisesti Syke.")
-        )
-        row.addWidget(self._button("Vie", self.export))
-        layout.addLayout(row)
-        self.national_note = _wrapped()
-        self.national_note.setVisible(False)
-        layout.addWidget(self.national_note)
-        self.extract_note = _wrapped()  # a theme project's export is a theme extract (K-19)
-        self.extract_note.setVisible(False)
-        layout.addWidget(self.extract_note)
-        self.result = QTextBrowser()
-        self.result.setOpenLinks(False)  # kma:geometria opens the tab 5 Geometria, files open outside
-        self.result.anchorClicked.connect(self._result_link)
-        layout.addWidget(self.result, 1)
-        self.fill_export()
-        return page
+    # The checks, Syke and the export
 
     def _result_link(self, url: QUrl) -> None:
         if url.toString() == "kma:geometria":
@@ -2353,7 +2230,7 @@ class PlanPage(QWidget):
     def _start_path(self) -> str:
         if self.tracker.saved_path is not None:
             return str(self.tracker.saved_path)
-        beside = recovery.sidecar_path(self._qgis_file())
+        beside = recovery.sidecar_path(self._qgis_file(), self.sidecar_kind)
         if beside is not None:
             return str(beside)
         project = self.project
@@ -2428,7 +2305,11 @@ class PlanPage(QWidget):
         self, project: ConversionProject, path: Path | None = None, *, unsaved: bool = False
     ) -> bool:
         """A saved plan: the layers (added to the map if missing), the choices and the result.
-        A project saved before the conversion fills the layers and the choices only."""
+        A project saved before the conversion fills the layers and the choices only. A project of
+        another role (``core/panels.py``) is offered to its own panel."""
+        role = panels.project_role(project)
+        if role != self.role:
+            return self.open_in_other_panel(role, path)
         try:
             settings = plan.settings_from_project(project)
         except plan.PlanError as error:
@@ -2450,7 +2331,7 @@ class PlanPage(QWidget):
                 session.previous = project
                 session.set_project(project)
                 self.after_project()
-                step = 2
+                step = self.opened_step(True)
             else:  # saved before the conversion
                 session.previous = None
                 if session.is_plan():
@@ -2458,7 +2339,7 @@ class PlanPage(QWidget):
                     session.refresh_units()
                 self.fill_form()
                 self.show_themes()
-                step = 0
+                step = self.opened_step(False)
             session.show_page(self)
             self.steps.setCurrentIndex(step)
         self._saved(path)
@@ -2474,6 +2355,20 @@ class PlanPage(QWidget):
         elif added:
             session.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
         return True
+
+    def open_in_other_panel(self, role: str, path: Path | None) -> bool:
+        """A project of another panel: opened there when the user agrees (the plugin sets
+        ``open_elsewhere``), else a notice naming the panel."""
+        text = panels.wrong_panel_text(role, self.role)
+        if self.open_elsewhere is not None and path is not None and self.ask_open_elsewhere(text):
+            return bool(self.open_elsewhere(role, Path(path)))
+        self.session.notify(text, warning=True)
+        return False
+
+    def ask_open_elsewhere(self, text: str) -> bool:
+        """The question (a wrapper: the smoke tests replace it)."""
+        answer = QMessageBox.question(self, "Kaavamääräysavustaja", f"{text} Avataanko se siellä?")
+        return answer == QMessageBox.StandardButton.Yes
 
     # ==================================================================================
     # Unfinished work (T-28 H6): changes, the recovery file and the QGIS project
@@ -2514,7 +2409,12 @@ class PlanPage(QWidget):
         """A recovery newer than its saved project, when the view is empty."""
         if self.has_work() or self.tracker.has_unsaved:
             return None
-        return recovery.latest_recovery(self.recovery_dir())
+        item = recovery.latest_recovery(self.recovery_dir())
+        if item is None and self.recovery_subfolder:  # the dock's Kaava aineistosta before 0.13.1
+            older = recovery.latest_recovery(recovery_folder())
+            if older is not None and panels.project_role(older.project) == self.role:
+                item = older
+        return item
 
     def offer_recovery(self) -> str | None:
         """When the dock opens: *Jatka / Aloita alusta / Näytä tiedosto*."""
@@ -2623,7 +2523,7 @@ class PlanPage(QWidget):
         iface = self.session.iface
         window = iface.mainWindow() if iface is not None and hasattr(iface, "mainWindow") else None
         if window is not None:
-            self._close_guard = CloseGuard(self, window)
+            self._close_guard = CloseGuard(self.session.ask_save_on_close, window)
             window.installEventFilter(self._close_guard)
 
     def disconnect_qgis(self) -> None:
@@ -2656,15 +2556,15 @@ class PlanPage(QWidget):
         from qgis.core import QgsProject
 
         qgis_file = self._qgis_file()
-        if not self.writes_sidecar or not qgis_file or not (self.has_work() or self.tracker.has_unsaved):
+        if not qgis_file or not (self.has_work() or self.tracker.has_unsaved):
             return None
         own = self.tracker.saved_path
-        beside = self.save_project(recovery.sidecar_path(qgis_file))
+        beside = self.save_project(recovery.sidecar_path(qgis_file, self.sidecar_kind))
         if beside is None:
             return None
         if own is not None and own.resolve() != beside.resolve():
             self.save_project(own)
-        for key, value in recovery.qgis_entries(beside, qgis_file).items():
+        for key, value in recovery.qgis_entries(beside, qgis_file, self.qgis_key).items():
             QgsProject.instance().writeEntry(recovery.QGIS_SCOPE, key, value)
         self.session.status.setText(f"QGIS-projektin mukana tallennettu kaavan muunnosprojekti: {beside}")
         return beside
@@ -2706,10 +2606,10 @@ class PlanPage(QWidget):
     def offer_sidecar(self) -> Path | None:
         from qgis.core import QgsProject
 
-        if not self.writes_sidecar or self.has_work() or self.tracker.has_unsaved:
+        if self.has_work() or self.tracker.has_unsaved:
             return None
-        entry, _ = QgsProject.instance().readEntry(recovery.QGIS_SCOPE, recovery.QGIS_KEY, "")
-        path = recovery.offered_sidecar(entry, self._qgis_file())
+        entry, _ = QgsProject.instance().readEntry(recovery.QGIS_SCOPE, self.qgis_key, "")
+        path = recovery.offered_sidecar(entry, self._qgis_file(), self.sidecar_kind)
         if path is None or not self.open_sidecar_answer(path):
             return None
         return path if self.open_path(path) else None

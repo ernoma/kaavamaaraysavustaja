@@ -41,7 +41,7 @@ def test_rows_status_and_export_line(kb, broken21):
     assert "GH-01" in status  # the note of the split
     assert "uudelleen" in geometry.status_text(check, stale=True)
     assert geometry.status_text(None).startswith("Geometriaa ei ole vielä tarkistettu")
-    assert geometry.export_line(check) == "Geometria: virheitä 7 (ks. 5 Geometria)."
+    assert geometry.export_line(check) == "Geometria: virheitä 7 (ks. Geometria)."
     assert "vanhentunut" in geometry.export_line(check, stale=True)
     assert "ei tarkistettu" in geometry.export_line(None)
     assert [i.key for i in geometry.fixable_issues(check)] == [invalid_key(project)]
