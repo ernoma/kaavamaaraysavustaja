@@ -3221,6 +3221,7 @@ class CheckLine:
     title: str  # what the rule checks
     target: str
     message: str
+    unit_id: str = ""  # the group of a group's own rule result ("" = a plan-level rule, see target)
 
 
 def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine]:
@@ -3248,6 +3249,7 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
                     titles.get(result.rule_id, ""),
                     f"ryhmä {unit.id} {unit.heading or ''}".strip(),
                     workflow.plain_text(result.message, g),
+                    unit.id,
                 )
             )
     for result in PlanRuleEngine(kb).check(project):
@@ -3262,6 +3264,77 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
         )
     order = {s: n for n, s in enumerate(SEVERITY_ORDER)}
     return sorted(lines, key=lambda line: order.get(line.severity, len(order)))
+
+
+# -- the sources of a finding: themes, layers and fids (ADR-0029 part R4, feedback) ------------
+
+
+@dataclass(frozen=True)
+class FindingSources:
+    """What a finding concerns in the planners' data: the source features (theme, layer, fid;
+    an object with its copies on the layers of other themes) and themes without features (a
+    theme's national planning themes, a general regulation group, the plan boundary)."""
+
+    features: tuple[tuple[str, str, int | str], ...] = ()
+    themes: tuple[str, ...] = ()
+
+
+def feature_sources(feature: PlanFeature) -> list[tuple[str, str, int | str]]:
+    """(theme, layer, fid) of the object and of its copies."""
+    return [(feature.theme, feature.layer, feature.fid), *((c.theme, c.layer, c.fid) for c in feature.copies)]
+
+
+def unit_sources(project: ConversionProject, unit_id: str) -> FindingSources:
+    """The sources of a group: the objects and copies whose own group it is (a copy with another
+    title or text has its own, K-4); a general regulation group is its theme's."""
+    found: list[tuple[str, str, int | str]] = []
+    for feature in project.features:
+        if feature.unit_id == unit_id:
+            found.append((feature.theme, feature.layer, feature.fid))
+        for item in feature.copies:
+            if (item.unit_id or feature.unit_id) == unit_id:
+                found.append((item.theme, item.layer, item.fid))
+    themes: tuple[str, ...] = ()
+    source = project.plan_source
+    if not found and source is not None and unit_id in source.general_themes:
+        themes = (source.general_themes[unit_id],)
+    elif not found and source is not None and any(u.id == unit_id for u in general_units(project)):
+        theme_list = themes_of(source)
+        if len(theme_list) == 1:
+            themes = (theme_list[0].name,)
+    return FindingSources(tuple(dict.fromkeys(found)), themes)
+
+
+def _feature_at(project: ConversionProject, layer: str, fid: str) -> PlanFeature | None:
+    for feature in project.features:
+        if feature.layer == layer and str(feature.fid) == fid:
+            return feature
+    for feature in project.features:  # a copy's layer and fid
+        if any(c.layer == layer and str(c.fid) == fid for c in feature.copies):
+            return feature
+    return None
+
+
+def line_sources(project: ConversionProject, line: CheckLine) -> FindingSources:
+    """The sources of a rule result: a group's (its own results and ``ryhmä …`` targets), an
+    object's with its copies (``kohde taso/fid``), a theme (``teema …``) or the plan boundary
+    (``aluerajaus``: the main theme's). The plan itself (``kaava``) has none."""
+    target = line.target
+    if line.unit_id:
+        return unit_sources(project, line.unit_id)
+    if target.startswith("ryhmä "):
+        return unit_sources(project, target.split()[1])
+    if target.startswith("kohde ") and "/" in target:
+        layer, fid = target.removeprefix("kohde ").rsplit("/", 1)
+        feature = _feature_at(project, layer, fid)
+        return FindingSources(tuple(feature_sources(feature))) if feature is not None else FindingSources()
+    if target.startswith("teema "):
+        return FindingSources(themes=(target.removeprefix("teema "),))
+    if target == "aluerajaus" and project.plan_source is not None:
+        source = project.plan_source
+        main = source.main_theme_used or next((t.name for t in themes_of(source)), "")
+        return FindingSources(themes=(main,))
+    return FindingSources()
 
 
 def check_counts(lines: list[CheckLine]) -> dict[str, int]:
@@ -3282,12 +3355,15 @@ def check_summary(lines: list[CheckLine]) -> str:
     return text + " Mikään ei estä vientiä."
 
 
-def checks_html(lines: list[CheckLine]) -> str:
+def checks_html(lines: list[CheckLine], owners: list[str] | None = None) -> str:
+    """The rule results by severity. ``owners`` (the assembly, ADR-0029 part R4): for each line,
+    the theme projects whose objects or groups it concerns ("" = none)."""
     import html
 
     def e(text: Any) -> str:
         return html.escape(str(text if text is not None else ""))
 
+    owner_of = {id(line): owner for line, owner in zip(lines, owners or [], strict=False)}
     out = [f"<p><b>{e(check_summary(lines))}</b></p>"]
     for severity in SEVERITY_ORDER:
         found = [line for line in lines if line.severity == severity]
@@ -3300,7 +3376,15 @@ def checks_html(lines: list[CheckLine]) -> str:
                 if line.title
                 else f"tarkistussääntö {line.rule_id}"
             )
-            out.append(f"<li><b>{e(line.target)}</b>: {e(line.message)}<br><small>{e(rule)}</small></li>")
+            owner = owner_of.get(id(line), "") if owners is not None else ""
+            project = (
+                f" · Teemaprojekti: {owner}"
+                if owner
+                else (" · Teemaprojekti: –" if owners is not None else "")
+            )
+            out.append(
+                f"<li><b>{e(line.target)}</b>: {e(line.message)}<br><small>{e(rule)}{e(project)}</small></li>"
+            )
         out.append("</ul>")
     out.append(
         "<p><small>Aluevarausten peittävyys ja päällekkäisyys, kohteiden sijainti aluerajauksen sisällä ja "
@@ -3869,9 +3953,13 @@ def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None) ->
     if geometry is not None and geo.is_stale(kb, project, geometry):
         geometry = None
     results = PlanRuleEngine(kb).check(project)
-    return ryhti_plan.report_markdown(kb, project, results, plan_notes(project), geometry) + report.markdown(
-        project, kb
-    )
+    text = ryhti_plan.report_markdown(kb, project, results, plan_notes(project), geometry)
+    if project.plan_source is not None and project.plan_source.merged_from:  # ADR-0029 part R4
+        from kaavamaaraysavustaja.core import panels
+
+        lines = panels.feedback_report_lines(panels.feedback(kb, project, geometry_check=geometry))
+        text += "\n".join(lines) + "\n\n" if lines else ""
+    return text + report.markdown(project, kb)
 
 
 def suggested_plan_stem(project: ConversionProject) -> str:

@@ -1,7 +1,9 @@
-"""Kaavan kokoaminen (ADR-0029 part R3, ``core/panels.py`` and ``core/recovery.py``): the list of
-theme projects and its states, *Lisää kansiosta…*, the relative paths of a merged plan (format 13),
-*Päivitä yhdistelmä* with the assembly's list and the plan of one author assembled as one project.
-Theme projects A and B of the synthetic multi-theme data (``tests/data/teemat/projektit/``)."""
+"""Kaavan kokoaminen (ADR-0029 parts R3 and R4, ``core/panels.py`` and ``core/recovery.py``): the
+list of theme projects and its states, *Lisää kansiosta…*, the relative paths of a merged plan
+(format 13), *Päivitä yhdistelmä* with the assembly's list, the plan of one author assembled as one
+project, and the feedback to the theme projects (R4): the findings by the planners' sources, the
+cards, the assembler's fixes and the feedback file. Theme projects A and B of the synthetic
+multi-theme data (``tests/data/teemat/projektit/``)."""
 
 import json
 import shutil
@@ -189,3 +191,259 @@ def test_one_author_plan_assembled_as_one_project(kb, root, tmp_path):
     assembled = merged_plan(kb, [path])
     assert panels.project_role(assembled) == panels.ASSEMBLY_ROLE
     assert canonical(ryhti_plan.plan_json(kb, assembled)) == canonical(ryhti_plan.plan_json(kb, single))
+
+
+# --------------------------------------------------------------------------------------
+# Palaute teemaprojekteille (part R4): the findings by theme project, the file next to it
+
+
+def by_project(pairs):
+    return {path.name: fb for path, fb in pairs}
+
+
+def test_copy_on_two_projects_themes_goes_to_both(kb, shared):
+    """The group SELVITYSALUE is on Kaupunkirakenne (A) and its copy on Liikennejärjestelmä (B):
+    the rule result goes to both, each with its own features."""
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    found = by_project(panels.feedback(kb, merged, plan_file="koottu.kma.json"))
+    assert set(found) == {"projekti_a.kma.json", "projekti_b.kma.json"}
+    rule = {
+        name: [i for i in fb.items if i.kind == "saanto" and i.rule_id == "R-26"]
+        for name, fb in found.items()
+    }
+    (item_a,), (item_b,) = rule["projekti_a.kma.json"], rule["projekti_b.kma.json"]
+    assert [(t.theme, t.layer, t.fid) for t in item_a.features] == [
+        ("Kaupunkirakenne", "kaupunkirakenne_aluevaraukset", 14)
+    ]
+    assert [(t.theme, t.layer, t.fid) for t in item_b.features] == [
+        ("Liikennejärjestelmä", "liikenne_aluevaraukset", 2)
+    ]
+    assert item_a.group == "SELVITYSALUE" and item_a.severity == "varoitus"
+    # the column Teemaprojekti of 4 Tarkistus
+    line = next(line for line in plan.check_lines(kb, merged) if line.rule_id == "R-26")
+    assert panels.line_projects(merged, line) == "projekti_a.kma.json, projekti_b.kma.json"
+    fb = found["projekti_a.kma.json"]
+    assert fb.plan_file == "koottu.kma.json" and fb.handover == "2026-12-17T09:40:00"
+    assert "author" not in fb.to_json() and "tekija" not in fb.to_json()
+
+
+def test_overlap_of_two_projects_goes_to_both(kb, shared):
+    from kaavamaaraysavustaja.core import geometry
+
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    a = next(f for f in merged.features if f.theme == "Kaupunkirakenne" and not f.copies)
+    b = next(f for f in merged.features if f.theme == "Liikennejärjestelmä" and not f.copies)
+    keys = {o.feature.key: o.key for o in geometry.export_objects(kb, merged)[0]}
+
+    def compute(data):
+        return [geometry.RawIssue("paallekkaisyydet", (keys[a.key], keys[b.key]), 12.5)]
+
+    check = geometry.run_check(kb, merged, compute)
+    (issue,) = [i for i in check.all_issues if i.rule_id == "R-33"]
+    assert issue.features == (a.key, b.key)
+    assert panels.issue_projects(merged, issue) == "projekti_a.kma.json, projekti_b.kma.json"
+    found = by_project(panels.feedback(kb, merged, geometry_check=check))
+    for name, feature in (("projekti_a.kma.json", a), ("projekti_b.kma.json", b)):
+        (item,) = [i for i in found[name].items if i.kind == "geometria"]
+        assert item.severity == "virhe" and "päällekkäin" in item.text
+        assert [(t.layer, t.fid) for t in item.features] == [(feature.layer, feature.fid)]
+    # a stale check is left out
+    merged.features.remove(a)
+    assert not [
+        i
+        for _, fb in panels.feedback(kb, merged, geometry_check=check)
+        for i in fb.items
+        if i.kind == "geometria"
+    ]
+
+
+def edited_b(kb, root, folder, paths):
+    """B with a user's version of a group A has too: the card *Kaksi muunnosta…*."""
+    import copy as copy_module
+
+    from kaavamaaraysavustaja.core import versions as versions_log
+
+    a = ConversionProject.load(paths["a"])
+    settings = plan.load_settings(root / DATA / "projektit" / "projekti_b_asetukset.yaml")
+    first = plan.build(kb, settings, plan.read_sources(settings)).project
+    keys_a = set(merge.unit_keys(a).values())
+    keys_b = merge.unit_keys(first)
+    unit = next(
+        u
+        for u in first.units
+        if keys_b.get(u.id) in keys_a and keys_b[u.id][0] == "aluevaraus" and u.proposal
+    )
+    proposal = copy_module.deepcopy(unit.proposal)
+    proposal.letter_code = "LX"
+    version = versions_log.from_proposal(unit, proposal, assistant=unit.proposal, changes=["kirjaintunnus"])
+    project = plan.build(kb, settings, plan.read_sources(settings), versions=[version]).project
+    hand_over(project)
+    recovery.save_project(project, paths["b"])
+    return unit.heading
+
+
+def test_card_of_another_projects_conversion_goes_to_the_other(kb, root, shared):
+    folder, paths = shared
+    heading = edited_b(kb, root, folder, paths)
+    result = merge.merge_projects(kb, merge.load_theme_projects([paths["a"], paths["b"]]))
+    question = next(q for q in result.questions if q.kind == merge.MERGE_GROUP and heading in q.question)
+    assert question.recommendation == "projekti_a.kma.json"
+    found = by_project(panels.feedback(kb, result.project))
+    (card,) = [i for i in found["projekti_b.kma.json"].items if i.kind == "kortti"]
+    assert "ei ole vielä valinnut" in card.text and "projekti_a.kma.json" in card.text
+    assert card.features and all(t.theme == "Liikennejärjestelmä" for t in card.features)
+    assert not [i for i in found["projekti_a.kma.json"].items if i.kind == "kortti"]
+    # the assembler chooses B: A is told to check its conversion
+    choice = merge.answer_decision(question, "projekti_b.kma.json")
+    chosen = merge.merge_projects(kb, merge.load_theme_projects([paths["a"], paths["b"]]), decisions=[choice])
+    found = by_project(panels.feedback(kb, chosen.project))
+    (card,) = [i for i in found["projekti_a.kma.json"].items if i.kind == "kortti"]
+    assert card.text.startswith("Kokoaja valitsi") and "projekti_b.kma.json" in card.text
+    assert card.features and all(t.theme in ("Kaupunkirakenne", "Viherverkko") for t in card.features)
+    assert not [i for i in found["projekti_b.kma.json"].items if i.kind == "kortti"]
+
+
+def test_assemblers_fixes_go_to_the_projects_of_the_group(kb, shared):
+    """K-4 b: *Korjaa kokoajana* (a user's version in the assembled plan) and a letter code the
+    assembler gave go to the projects whose objects the group has."""
+    import copy as copy_module
+
+    from kaavamaaraysavustaja.core import versions as versions_log
+
+    folder, paths = shared
+    items = merge.load_theme_projects([paths["a"], paths["b"]])
+    first = merge.merge_projects(kb, items).project
+    feature = next(f for f in first.features if f.theme == "Viherverkko" and not f.copies)
+    unit = first.unit(feature.unit_id)
+    proposal = copy_module.deepcopy(unit.proposal)
+    proposal.letter_code = "KX"
+    version = versions_log.from_proposal(
+        unit, proposal, assistant=unit.proposal, changes=["kirjaintunnus KX"]
+    )
+    fixed = merge.merge_projects(kb, items, versions=[version], letter_codes={"SELVITYSALUE": "SE"}).project
+    found = by_project(panels.feedback(kb, fixed))
+    (edit,) = [i for i in found["projekti_a.kma.json"].items if i.kind == "korjaus" and "muokkasi" in i.text]
+    assert "kirjaintunnus KX" in edit.text and (feature.layer, feature.fid) in {
+        (t.layer, t.fid) for t in edit.features
+    }
+    assert not [i for i in found["projekti_b.kma.json"].items if "muokkasi" in i.text]
+    codes = {
+        name: [i for i in fb.items if i.kind == "korjaus" and "SE" in i.text] for name, fb in found.items()
+    }
+    assert codes["projekti_a.kma.json"] and codes["projekti_b.kma.json"]  # SELVITYSALUE is on both
+
+
+def test_projects_own_decisions_without_time_are_not_the_assemblers(kb, shared):
+    """A theme project's decision log may hold its settings' decisions without a time or a unit
+    (as the panel Teemaprojekti stores them); the merged plan's log fills them, and they are
+    still the project's, not the assembler's corrections."""
+    from kaavamaaraysavustaja.core.model import Decision
+
+    folder, paths = shared
+    project_a = ConversionProject.load(paths["a"])
+    project_a.decisions = [
+        Decision(
+            question_id=f"-{d.kind}",
+            unit_id="",
+            option=d.option,
+            scope=d.scope,
+            at=None,
+            kind=d.kind,
+            heading=d.heading,
+        )
+        for d in project_a.decisions
+    ]
+    assert project_a.decisions
+    recovery.save_project(project_a, paths["a"])
+    project = merged_plan(kb, [paths["a"], paths["b"]])
+    assert all(d.at for d in project.decisions)
+    assert merge.merger_own(project) == ([], [])
+    found = by_project(panels.feedback(kb, project))
+    assert not [i for fb in found.values() for i in fb.items if i.kind == "korjaus"]
+
+
+def test_missing_letter_codes_and_national_themes(kb, shared):
+    folder, paths = shared
+    project_b = ConversionProject.load(paths["b"])
+    project_b.plan_source.themes[0].national_themes = []
+    recovery.save_project(project_b, paths["b"])
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    feature = next(f for f in merged.features if f.theme == "Liikennejärjestelmä" and not f.copies)
+    unit = next(
+        u
+        for u in merged.units
+        if u.proposal
+        and u.proposal.letter_code
+        and plan._has(u.proposal, plan.MAIN_USE)
+        and all(f.theme == "Kaupunkirakenne" for f in merged.features if u.id in f.unit_ids())
+        and any(u.id in f.unit_ids() for f in merged.features)
+    )
+    unit.proposal.letter_code = None  # as if the conversion gave none
+    assert plan.needs_letter_code(unit) and feature.theme == "Liikennejärjestelmä"
+    found = by_project(panels.feedback(kb, merged))
+    (code,) = [i for i in found["projekti_a.kma.json"].items if i.kind == "kirjaintunnus"]
+    assert code.severity == "virhe" and code.features and unit.heading in code.text
+    assert not [i for i in found["projekti_b.kma.json"].items if i.kind == "kirjaintunnus"]
+    (national,) = [i for i in found["projekti_b.kma.json"].items if i.kind == "kansallinen"]
+    assert "Liikennejärjestelmä" in national.text and not national.features
+    assert not [i for i in found["projekti_a.kma.json"].items if i.kind == "kansallinen"]
+
+
+def test_feedback_file_is_written_next_to_the_project_and_read(kb, shared):
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    before = paths["a"].read_bytes()
+    pairs = panels.feedback(
+        kb, merged, tool_version="0.13.2", knowledge_version="TP", now=datetime(2026, 12, 18, 10, 0)
+    )
+    assert panels.existing_feedback(pairs) == []
+    written = panels.write_feedback(pairs)
+    assert [p.name for p in written] == ["projekti_a.palaute.json", "projekti_b.palaute.json"]
+    assert paths["a"].read_bytes() == before  # the theme project is never written
+    assert panels.existing_feedback(pairs) == written
+    found, skipped = panels.theme_projects_in(folder)
+    assert [p.name for p in found] == ["projekti_a.kma.json", "projekti_b.kma.json"]  # not the feedback
+    item, why = panels.read_feedback(paths["a"])
+    assert why == "" and item == pairs[0][1]
+    assert item.created == "2026-12-18T10:00:00" and item.tool_version == "0.13.2"
+    handover = ConversionProject.load(paths["a"]).plan_source.handover
+    text = panels.feedback_text(item, handover)
+    assert "nykyistä luovutustasi (17.12.2026 klo 09.40)" in text and "24 tuntia luovutuksen jälkeen" in text
+    later = panels.make_handover(
+        [], "", tool_version="", knowledge_version="", now=datetime(2026, 12, 19, 8, 0)
+    )
+    assert "aiempaa luovutusta" in panels.feedback_text(item, later)
+    # a snapshot: the next replaces it; a broken file is told, not raised
+    empty = [(path, dataclasses_replace(fb, items=[])) for path, fb in pairs]
+    panels.write_feedback(empty)
+    assert panels.read_feedback(paths["a"])[0].items == []
+    panels.feedback_path(paths["b"]).write_text("{ rikki", encoding="utf-8")
+    item, why = panels.read_feedback(paths["b"])
+    assert item is None and "projekti_b.palaute.json" in why
+    assert panels.read_feedback(folder / "ei_ole.kma.json") == (None, "")
+    report = plan.plan_report(kb, merged)
+    assert "## Palaute teemaprojekteille" in report and "- projekti_a.kma.json: 1 varoitus" in report
+
+
+def dataclasses_replace(item, **changes):
+    import dataclasses
+
+    return dataclasses.replace(item, **changes)
+
+
+def test_missing_feature_is_told_on_its_row(kb, shared):
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    found = by_project(panels.feedback(kb, merged))
+    fb = found["projekti_a.kma.json"]
+    rows = panels.feedback_rows(fb, {"kaupunkirakenne_aluevaraukset": {1, 2, 14}})
+    (row,) = [r for r in rows if "SELVITYSALUE" in r.text]
+    assert row.selection == {"kaupunkirakenne_aluevaraukset": [14]} and not row.missing
+    rows = panels.feedback_rows(fb, {"kaupunkirakenne_aluevaraukset": {1, 2}})
+    (row,) = [r for r in rows if "SELVITYSALUE" in r.text]
+    assert row.selection == {} and row.missing == ("kaupunkirakenne_aluevaraukset/14",)
+    assert "Ei löydy tasoilta: kaupunkirakenne_aluevaraukset/14" in row.text
+    rows = panels.feedback_rows(fb, {})  # the layer is gone
+    assert rows[0].missing and panels.feedback_rows(fb, None)[0].selection  # unknown: nothing missing

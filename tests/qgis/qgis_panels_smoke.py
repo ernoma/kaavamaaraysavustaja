@@ -1,4 +1,4 @@
-"""Smoke test of the panels Teemaprojekti and Kaavan kokoaminen (ADR-0029 parts R2 and R3) with
+"""Smoke test of the panels Teemaprojekti and Kaavan kokoaminen (ADR-0029 parts R2–R4) with
 QGIS's own Python.
 
 Run locally (OSGeo4W, not in CI)::
@@ -22,6 +22,10 @@ closing QGIS asking about each panel, *Kokoa avoimesta teemaprojektista*, an ass
 opened from the panel Teemaprojekti going to its own panel, and the templates' source. With
 ``KMA_SYKE=1`` A and the assembled plan are also checked in Syke's test environment without
 files (the development key ``RYHTI_API_KEY`` from the user environment; never printed).
+
+R4 last: two theme projects from the broken data (``tests/data/teemat/rikottu/``) are assembled,
+*Palaute teemaprojekteille…* writes each its feedback file with its own findings, and the panel
+Teemaprojekti shows the feedback and selects a row's features on the map.
 """
 
 from __future__ import annotations
@@ -101,6 +105,132 @@ def answer_question(panel, page) -> None:
         f"kysymys ratkaistu paneelissa: avoimia {before_count} → {after} ({panel.status.text()})",
     )
     check(any(d.unit_id == unit.id for d in panel.session.decisions), "ratkaisu paneelin istunnossa")
+
+
+def broken_settings(folder: Path, name: str, themes: list[str]) -> Path:
+    """A theme project's settings from the broken data's settings: only ``themes``."""
+    import yaml
+
+    data = yaml.safe_load((DATA / "rikottu" / "teemat_rikottu_asetukset.yaml").read_text(encoding="utf-8"))
+    data["teemaprojekti"] = True
+    data["teemat"] = [t for t in data["teemat"] if t["nimi"] in themes]
+    for theme in data["teemat"]:
+        for layer in theme["tasot"]:
+            layer["tiedosto"] = str(folder / layer["tiedosto"])
+    path = folder / f"{name}_asetukset.yaml"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def broken_feedback(plugin, out: Path, srid: int) -> None:
+    """R4 with the broken data: A (Kaupunkirakenne) and B (Viherverkko and Liikennejärjestelmä)
+    assembled; *Palaute teemaprojekteille…* gives each its findings: the Viherverkko copies with
+    another text and 2 cm aside are not copies in the merged plan but overlapping area
+    reservations (R-33), to both with each one's own features; the copy outside the boundary
+    (R-34) to B only. The boundary comparison (K-6) needs the boundary layers and is made in the
+    panel Teemaprojekti, not in the assembly. The panel Teemaprojekti shows A's feedback and
+    selects its features on the map."""
+    from kaavamaaraysavustaja.core import panels
+
+    panel, assembly = plugin.theme_panel, plugin.assembly_panel
+    page, apage = panel.page, assembly.page
+    page.discard_changes()
+    apage.discard_changes()
+    QgsProject.instance().clear()
+    QCoreApplication.processEvents()
+    folder = out / "rikottu"
+    layers = add_layers(DATA / "rikottu", folder)
+    shared = out / "rikottu_jaettu"
+    paths = {}
+    for name, themes in (("a", ["Kaupunkirakenne"]), ("b", ["Viherverkko", "Liikennejärjestelmä"])):
+        page.save_changes_answer = lambda text: "ala"
+        page.new_project()
+        del page.save_changes_answer
+        make_themes(page, layers, themes, broken_settings(folder, name, themes), srid)
+        page.convert()
+        path = shared / f"projekti_{name}.kma.json"
+        page.ask_handover_path = lambda path=path: str(path)
+        check(page.hand_over() == path, f"rikottu {name.upper()} luovutettu")
+        paths[name] = path
+    del page.ask_handover_path
+    check(
+        "ei ole palautetta" in page.feedback_info.text() and page.feedback_list.isHidden(),
+        "ei palautetta ennen kokoamista",
+    )
+
+    apage.save_changes_answer = lambda text: "ala"
+    apage.new_project()
+    del apage.save_changes_answer
+    apage.add_paths([paths["a"], paths["b"]])
+    check(
+        apage.merge_listed() and apage.geometry_check is not None,
+        "rikottu: yhdistetty ja geometria tarkistettu",
+    )
+    column = apage.geometry_table.horizontalHeaderItem(3).text()
+    owners = [
+        apage.geometry_table.item(n, 3).text()
+        for n in range(apage.geometry_table.rowCount())
+        if apage.geometry_table.item(n, 3) is not None
+    ]
+    check(
+        column == "Teemaprojekti"
+        and not apage.geometry_table.isColumnHidden(3)
+        and any("projekti_a.kma.json" in o and "projekti_b.kma.json" in o for o in owners),
+        f"geometriassa sarake Teemaprojekti ({sorted(set(owners))})",
+    )
+    check(page.geometry_table.isColumnHidden(3), "teemaprojektin paneelissa ei saraketta Teemaprojekti")
+    asked = []
+    apage.confirm_feedback_overwrite = lambda files: asked.append(files) or True
+    apage.send_feedback()
+    written = {name: panels.read_feedback(path)[0] for name, path in paths.items()}
+    check(
+        all(written.values()) and "Palaute kirjoitettu" in assembly.status.text() and not asked,
+        f"Palaute teemaprojekteille…: kaksi tiedostoa ({assembly.status.text()})",
+    )
+    for name, fb in written.items():
+        print(f"  palaute {name}: " + "; ".join(f"{i.kind} {i.rule_id} {i.theme}" for i in fb.items))
+    rules = {name: {i.rule_id for i in fb.items} for name, fb in written.items()}
+    overlap = {name: [i for i in fb.items if i.rule_id == "R-33"] for name, fb in written.items()}
+    check(
+        overlap["a"]
+        and overlap["b"]
+        and all(t.theme == "Kaupunkirakenne" for i in overlap["a"] for t in i.features)
+        and all(t.theme == "Viherverkko" for i in overlap["b"] for t in i.features)
+        and "R-34" in rules["b"]
+        and "R-34" not in rules["a"],
+        f"havainnot oikeille projekteille: päällekkäisyys molemmille, R-34 B:lle ({rules})",
+    )
+    check(
+        not any(i.kind == "korjaus" for fb in written.values() for i in fb.items),
+        "projektien omat ratkaisut eivät ole kokoajan korjauksia",
+    )
+    apage.send_feedback()
+    check(len(asked) == 1 and len(asked[0]) == 2, "uusi palaute kysyy ennen kuin korvaa")
+    del apage.confirm_feedback_overwrite
+
+    # The panel Teemaprojekti: A's feedback, a row selects its features on the map
+    page.save_changes_answer = lambda text: "ala"
+    check(page.open_path(paths["a"]), "rikottu A avautuu")
+    del page.save_changes_answer
+    rows = page.feedback_rows
+    check(
+        rows
+        and page.feedback_list.count() == len(rows)
+        and not page.feedback_list.isHidden()
+        and "nykyistä luovutustasi" in page.feedback_info.text(),
+        f"Palaute kokoajalta: {len(rows)} riviä ({page.feedback_info.text()[:80]})",
+    )
+    overlap = next(r for r in rows if written["a"].items[r.index].rule_id == "R-33" and r.selection)
+    for layer in page.layer_map().values():
+        layer.removeSelection()
+    page.feedback_list.setCurrentRow(rows.index(overlap))
+    selected = sum(layer.selectedFeatureCount() for layer in page.layer_map().values())
+    check(
+        selected >= 1 and not overlap.missing,
+        f"palauterivin valinta valitsee kohteet kartalla ({selected})",
+    )
+    page.discard_changes()
+    apage.discard_changes()
 
 
 def run(out: Path) -> None:
@@ -517,6 +647,7 @@ def run(out: Path) -> None:
 
     page.discard_changes()
     apage.discard_changes()
+    broken_feedback(plugin, out, srid)
     plugin.unload()
     check(
         plugin.theme_panel is None and plugin.assembly_panel is None and plugin.dock is None,

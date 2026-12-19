@@ -513,6 +513,73 @@ class Handover:
     changed_after: bool = False
 
 
+# --------------------------------------------------------------------------------------
+# Feedback to a theme project (ADR-0029 part R4): its own file next to the theme project
+# (``<teemaprojekti>.palaute.json``), not part of the conversion project (its format is not
+# FORMAT_VERSION). Version 1 (0.13.2).
+FEEDBACK_SUFFIX = ".palaute.json"
+FEEDBACK_FORMAT_VERSION = 1
+FEEDBACK_KINDS = ("saanto", "geometria", "kirjaintunnus", "kansallinen", "kortti", "korjaus")
+
+
+@dataclass
+class FeedbackTarget:
+    """A source feature as the planner has it: the theme (its name in the theme project, "" =
+    unnamed), the layer (the table, else the file name) and the fid. Not the keys of the
+    assembled plan, which the planner never sees."""
+
+    theme: str
+    layer: str
+    fid: int | str
+
+
+@dataclass
+class FeedbackItem:
+    """One finding of the assembler for one theme project: ``kind`` one of FEEDBACK_KINDS,
+    ``severity`` virhe, varoitus or huomio, the text in plain language, the rule, the group
+    (title and letter code) and theme it concerns, and the project's features it concerns."""
+
+    kind: str
+    severity: str
+    text: str
+    rule_id: str = ""
+    group: str = ""
+    theme: str = ""
+    features: list[FeedbackTarget] = field(default_factory=list)
+
+
+@dataclass
+class Feedback:
+    """The assembler's feedback to one theme project (K-5 a): a snapshot, the next replaces it.
+    ``handover`` is the time of the theme project's handover the assembled plan was made of
+    ("" = none), ``plan_file`` the assembled plan's file ("" = not saved). No name of the
+    author (privacy, plan chapter 3)."""
+
+    project: str
+    created: str
+    plan_file: str = ""
+    handover: str = ""
+    tool_version: str = ""
+    knowledge_version: str = ""
+    items: list[FeedbackItem] = field(default_factory=list)
+    format_version: int = FEEDBACK_FORMAT_VERSION
+
+    def to_json(self) -> str:
+        return json.dumps(_to_plain(self), ensure_ascii=False, indent=1) + "\n"
+
+    @classmethod
+    def from_json(cls, text: str) -> Feedback:
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            raise ValueError("Palautetiedosto ei ole JSON-olio.")
+        version = data.get("format_version", FEEDBACK_FORMAT_VERSION)
+        if not isinstance(version, int) or version > FEEDBACK_FORMAT_VERSION:
+            raise ValueError(
+                f"Palautetiedoston muoto {version} on uudempi kuin tämä versio tukee ({FEEDBACK_FORMAT_VERSION})"
+            )
+        return _from_plain(cls, data)
+
+
 @dataclass
 class ThemeBoundary:
     """The boundary of a source theme as read (ADR-0028, part T3): the plan name and number, the

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDockWidget,
@@ -41,7 +42,8 @@ from qgis.PyQt.QtWidgets import (
 from kaavamaaraysavustaja import __version__
 from kaavamaaraysavustaja.core import geometry, panels, plan, recovery
 from kaavamaaraysavustaja.core.model import ConversionProject
-from kaavamaaraysavustaja.plugin.plan_page import PlanPage, _combo, _e, _scroll, _wrapped
+from kaavamaaraysavustaja.linking import layers as qlayers
+from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _combo, _e, _scroll, _wrapped
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 
@@ -61,6 +63,10 @@ CHECK_INFO_HELP = (
 HANDOVER_HELP = (
     "Lista on neuvoa-antava: voit luovuttaa projektin, vaikka siinä on ⚠ tai ✖ (esim. kun kokoaja "
     "ratkaisee asian). Napsauta kohtaa, niin pääset vaiheeseen, jossa sen voi korjata."
+)
+NO_FEEDBACK = (
+    "<small>Kokoajalta ei ole palautetta tälle projektille. Palaute tulee projektin viereen "
+    "(&lt;teemaprojekti&gt;.palaute.json), kun kokoaja antaa sen.</small>"
 )
 STATUS_DELAY_MS = 300  # a change refreshes the readiness after this pause
 CONVERSION_RESULTS, CONVERSION_REVIEW = 0, 1  # the tabs of 3 Muunnos
@@ -315,8 +321,84 @@ class ThemeProjectPage(PlanPage):
         layout.addWidget(self.handover_button)
         self.handover_info = _wrapped()
         layout.addWidget(self.handover_info)
+        layout.addWidget(self._feedback_box())
         layout.addStretch(1)
         return page
+
+    # -- Palaute kokoajalta (part R4) ------------------------------------------------------------
+
+    def _feedback_box(self) -> QGroupBox:
+        box = QGroupBox("Palaute kokoajalta")
+        box.setToolTip(panels.FEEDBACK_HELP)
+        layout = QVBoxLayout(box)
+        self.feedback_info = _wrapped()
+        layout.addWidget(self.feedback_info)
+        self.feedback_list = QListWidget()
+        self.feedback_list.setWordWrap(True)
+        self.feedback_list.setToolTip(panels.FEEDBACK_HELP)
+        self.feedback_list.setMinimumHeight(160)
+        self.feedback_list.itemSelectionChanged.connect(self._feedback_selected)
+        layout.addWidget(self.feedback_list)
+        layout.addWidget(
+            self._button(
+                "Lue palaute uudelleen",
+                self.load_feedback,
+                "Lukee projektin vieressä olevan palautetiedoston (<teemaprojekti>.palaute.json) uudelleen. Palaute "
+                "luetaan myös, kun projekti avataan tai tallennetaan.",
+            )
+        )
+        self.feedback = None
+        self.feedback_rows: list[panels.FeedbackRow] = []
+        self.feedback_info.setText(NO_FEEDBACK)
+        self.feedback_list.setVisible(False)
+        return box
+
+    def feedback_layers(self) -> dict[str, set]:
+        """The planner's layers on the map: key name → fids (a missing feature is told)."""
+        return {key: set(layer.allFeatureIds()) for key, layer in self.layer_map().items()}
+
+    def load_feedback(self) -> panels.Feedback | None:
+        """The feedback next to the saved project (``<teemaprojekti>.palaute.json``)."""
+        self.feedback, why = panels.read_feedback(self.tracker.saved_path)
+        self.show_feedback(why)
+        return self.feedback
+
+    def show_feedback(self, why_not: str = "") -> None:
+        self.feedback_rows = panels.feedback_rows(
+            self.feedback, self.feedback_layers() if self.feedback else None
+        )
+        text = panels.feedback_text(self.feedback, self.settings.source.handover, why_not)
+        self.feedback_info.setText(
+            "<small>" + "<br>".join(_e(line) for line in text.splitlines()) + "</small>"
+            if text
+            else NO_FEEDBACK
+        )
+        self.feedback_list.clear()
+        for row in self.feedback_rows:
+            entry = QListWidgetItem(row.text)
+            entry.setToolTip(row.tip)
+            entry.setData(Qt.ItemDataRole.UserRole, row.index)
+            if row.severity in SEVERITY_COLORS:
+                entry.setBackground(QBrush(QColor(SEVERITY_COLORS[row.severity])))
+            self.feedback_list.addItem(entry)
+        self.feedback_list.setVisible(bool(self.feedback_rows))
+
+    def select_feedback(self, index: int) -> int:
+        """A row's features on the planner's source layers (and the map moves to them)."""
+        row = next(r for r in self.feedback_rows if r.index == index)
+        return qlayers.select_features(row.selection, self.layer_map(), self._canvas())
+
+    def _feedback_selected(self) -> None:
+        items = self.feedback_list.selectedItems()
+        if not items:
+            return
+        index = items[0].data(Qt.ItemDataRole.UserRole)
+        count = self.select_feedback(index)
+        row = next(r for r in self.feedback_rows if r.index == index)
+        text = f"Kartalla valittu {count} kohdetta (palaute kokoajalta)."
+        if row.missing:
+            text += f" Ei löydy tasoilta: {', '.join(row.missing[:5])} (taso tai fid on muuttunut)."
+        self.session.status.setText(text)
 
     def handover_folder(self) -> str:
         return str(QgsSettings().value(SETTINGS + "luovutuskansio", "") or "")
@@ -490,6 +572,7 @@ class ThemeProjectPage(PlanPage):
     def _saved(self, path: Path | None) -> None:
         super()._saved(path)
         self.refresh_status()
+        self.load_feedback()
 
     def discard_changes(self) -> None:
         super().discard_changes()
@@ -527,6 +610,7 @@ class ThemeProjectPage(PlanPage):
             handover = project.plan_source.handover if project.plan_source is not None else None
             self.handover_note.setPlainText(handover.note if handover is not None else "")
             self.refresh_status()
+            self.load_feedback()
         return opened
 
     def new_project(self) -> bool:
@@ -542,12 +626,15 @@ class ThemeProjectPage(PlanPage):
         self._opened_themes = None
         self.session.status.setText("Uusi teemaprojekti.")
         self.refresh_status()
+        self.load_feedback()
         return True
 
     def reset(self) -> None:
         super().reset()
         self._opened_themes = None
         self.refresh_status()
+        if hasattr(self, "feedback_list"):
+            self.load_feedback()
 
 
 class ThemeProjectPanel(QDockWidget):

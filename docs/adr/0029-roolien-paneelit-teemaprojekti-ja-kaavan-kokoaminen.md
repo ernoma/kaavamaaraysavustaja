@@ -1,7 +1,8 @@
 # ADR-0029 Roolien paneelit: teemaprojekti ja kaavan kokoaminen
 
 - Tila: hyväksytty 17.12.2026 (käyttäjän päätökset K-1–K-11, tehtävä T-55); osat R1 (0.12.1),
-  R2 (0.13.0) ja R3 (0.13.1) toteutettu 17.12.2026, seuraavaksi R4.
+  R2 (0.13.0) ja R3 (0.13.1) toteutettu 17.12.2026 ja R4 (0.13.2) 19.12.2026. Kokeilu T-56
+  odottaa käyttäjää.
 - Lähde: [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](../suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md)
   (hyväksytty 17.12.2026); ADR-0017, ADR-0025, ADR-0027, ADR-0028.
 - Muuttaa: ADR-0028:n kohdat 6 ja 7 (teemataulukko ja teemaprojektit telakan näkymässä *Kaava
@@ -184,3 +185,51 @@ valmiutta, eikä kokoaja voi osoittaa havaintoja teemaprojekteittain.
   teemaote, jonka sisältö on sama).
 - **Syke.** Syken testiympäristö hyväksyi 17.12.2026 kootut kaavat (teemaprojektit A ja B
   yhdistämisen ja paneelien savutesteissä) ja teemaprojektin A teemaotteen (kehitysavain).
+
+## Toteutus R4 (0.13.2, 19.12.2026)
+
+- **Palaute ytimessä, `core/panels.py`.** `feedback` kokoaa kootun kaavan havainnot
+  teemaprojekteittain: sääntöjen virheet ja varoitukset ryhmistä, joiden kohteet tai kopiot ovat
+  projektin teemoilla (myös yleismääräykset teemoittain); geometrian virheet ja varoitukset (kahden
+  projektin kohteiden päällekkäisyys menee kummallekin omine kohteineen) ja rajausten ero;
+  puuttuvat kirjaintunnukset ja kansalliset kaavoitusteemat; kortit, joissa kokoaja valitsi toisen
+  projektin muunnoksen tai teeman (tai ei ole vielä valinnut); kokoajan omat korjaukset (ratkaisut,
+  *Korjaa kokoajana* -versiot ja kokoajan kirjaintunnukset, K-4 b). Kohteet yksilöidään
+  kaavasuunnittelijan lähteen mukaan (teema, taso, fid; kanoninen kohde ja `PlanFeature.copies`),
+  ei kootun kaavan avaimilla. Havaintojen lähteet: `plan.line_sources` (tarkistusrivit, myös
+  ryhmän tunnus `CheckLine.unit_id`) ja `geometry.issue_sources` (havainnon kohteet
+  `GeometryIssue.features`, muuten taso ja fid, rajaustaso tai pääteema).
+- **Palautetiedosto.** `<teemaprojekti>.palaute.json` teemaprojektin vieressä (`Feedback`,
+  `core/model.py`; oma muotoversio 1): aika, lisäosan ja tietopohjan versio, kootun kaavan
+  tiedosto, luovutus, jota palaute koskee (vain jos tarkistussumma täsmää), ja rivit. Tekijän
+  nimeä ei tallenneta. Tiedosto on tilannekuva: uusi palaute korvaa vanhan, ja se kirjoitetaan
+  väliaikaisen tiedoston kautta. Muunnosprojektin muotoversio pysyy 13:ssa.
+- **Kokoamisen paneeli, vaihe *4 Tarkistus*.** Havainnoissa on tieto *Teemaprojekti*
+  (geometriassa oma sarake, säännöissä rivin lopussa; kopioiden vuoksi projekteja voi olla
+  useampi). **Palaute teemaprojekteille…** kirjoittaa tiedostot, kysyy ennen kuin korvaa
+  olemassa olevan ja kertoo tilarivillä ja paneelissa, mitä kirjoitettiin; puuttuvasta tai
+  vanhentuneesta geometrian tarkistuksesta se huomauttaa. Raportissa on kohta *Palaute
+  teemaprojekteille*. Kokoaminen ei muuten kirjoita teemaprojekteihin.
+- **Teemaprojekti-paneeli, vaihe *5 Luovutus*.** Kohta *Palaute kokoajalta* lukee tiedoston, kun
+  projekti avataan tai tallennetaan (ja painikkeella *Lue palaute uudelleen*). Rivin valinta
+  valitsee kohteet lähdetasoilla; kohde, jonka taso tai fid on muuttunut, kerrotaan rivillä.
+  Palautteen ikä suhteessa luovutukseen näkyy (nykyinen tai aiempi luovutus).
+- **Korjaus.** Teemaprojektin päätöslokin ratkaisut ilman aikaa ja yksikköä (asetuksista tuodut)
+  saivat kootussa kaavassa ajan, joten `merge.merger_own` piti niitä kokoajan omina ja palaute
+  olisi kertonut ne kokoajan korjauksina. Yhdistäminen vertaa nyt ratkaisua siihen muotoon, jonka
+  päätösloki siitä tekee (`_recorded_as`).
+- **Rajaus.** Rajausten vertailu (K-6) tarvitsee teemojen rajaustasot, joten se tehdään
+  teemaprojekti-paneelissa; kokoaminen ei lue tasoja, joten K-6-rivejä tulee palautteeseen vain,
+  jos kootun kaavan geometrian tarkistuksessa on niitä.
+- **Testit.** `tests/unit/test_assembly.py`: kopio kahden projektin teemoilla, kahden projektin
+  kohteiden päällekkäisyys, kokoajan valitsema toisen projektin muunnos, kokoajan korjaukset,
+  puuttuvat kirjaintunnukset ja kansalliset teemat, projektien omat ratkaisut ilman aikaa,
+  palautetiedoston kirjoitus ja luku sekä puuttuva kohde. `qgis_panels_smoke.py` tekee rikotusta
+  aineistosta teemaprojektit A (Kaupunkirakenne) ja B (Viherverkko ja Liikennejärjestelmä),
+  kokoaa ne ja antaa palautteen: Viherverkon eri tekstillä ja 2 cm sivuun piirretyt kopiot ovat
+  kootussa kaavassa päällekkäisiä aluevarauksia (R-33), jotka menevät kummallekin omine
+  kohteineen, ja rajauksen ylitys (R-34) vain B:lle; teemaprojekti-paneeli näyttää palautteen,
+  ja rivin valinta valitsee kohteet kartalla. Kaikkien seitsemän savutestin Ryhti-JSONit ovat
+  tavu tavulta samat kuin osan R3 jälkeen.
+- **Syke.** Syken testiympäristö hyväksyi 19.12.2026 kootut kaavat (paneelien ja yhdistämisen
+  savutestit) ja teemaprojektin A teemaotteen (kehitysavain).

@@ -11,6 +11,15 @@ list as it was, so the assembler sees it without opening the project.
 The assembly's list (``assembly_rows``, plan chapter 5.3, step 1 Teemaprojektit) gives each theme
 project its state: missing, unreadable, not handed over, changed after the handover (unfinished),
 not yet merged (new), saved again since the merge (changed) or current.
+
+The feedback (``feedback``, part R4, plan chapter 5.4, K-5 a) gathers the assembler's findings of
+the assembled plan by theme project: the rule results and the geometry of the objects and groups
+on the project's themes (an object and its copies may be on the themes of two projects: both get
+it), the missing letter codes and national planning themes, the cards where another project's
+conversion was taken and the assembler's own fixes (K-4 b). The features are named as the planner
+has them (theme, layer, fid), never by the keys of the assembled plan. The file
+``<teemaprojekti>.palaute.json`` next to the theme project is a snapshot: the next one replaces it.
+It is the only file the assembly writes beside a theme project; the project itself is never written.
 """
 
 from __future__ import annotations
@@ -20,7 +29,17 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from kaavamaaraysavustaja.core.model import PROJECT_SUFFIX, ConversionProject, Handover, PlanSource
+from kaavamaaraysavustaja.core.model import (
+    FEEDBACK_SUFFIX,
+    PROJECT_SUFFIX,
+    ConversionProject,
+    Feedback,
+    FeedbackItem,
+    FeedbackTarget,
+    Handover,
+    PlanSource,
+    themes_of,
+)
 
 # The roles (plan chapter 5.1): the text conversion stays in the dock.
 TEXT_ROLE = "tekstimuunnos"
@@ -552,3 +571,522 @@ def added_paths(current: list[Path | str], new: list[Path | str]) -> tuple[list[
         keys.add(key)
         out.append(str(path))
     return out, again
+
+
+# --------------------------------------------------------------------------------------
+# Palaute teemaprojekteille (part R4, plan chapter 5.4, K-5 a)
+
+KIND_LABELS = {
+    "saanto": "Säännöt",
+    "geometria": "Geometria",
+    "kirjaintunnus": "Kirjaintunnus",
+    "kansallinen": "Kansallinen kaavoitusteema",
+    "kortti": "Kokoajan valinta",
+    "korjaus": "Kokoajan korjaus",
+}
+FEEDBACK_SEVERITIES = ("virhe", "varoitus")  # of the rules and the geometry
+SEVERITY_MARKS = {"virhe": FAIL, "varoitus": WARN, "huomio": "ⓘ"}
+LETTER_CODE_RULE = "R-11"  # the missing letter codes are their own items (kirjaintunnus)
+FEEDBACK_HELP = (
+    "Palaute on kokoajan tilannekuva kootusta kaavasta: seuraava palaute korvaa sen. Korjaa asiat omiin "
+    "tasoihisi ja teemaprojektiisi ja luovuta projekti uudelleen. Valitse rivi: sen kohteet valitaan "
+    "lähdetasoilla."
+)
+
+
+def finding_projects(project: ConversionProject | None, sources: Any) -> list[str]:
+    """The theme projects (file names) of a finding's sources (``plan.FindingSources``): the
+    column *Teemaprojekti* of 4 Tarkistus. An object and its copies may be in two."""
+    from kaavamaaraysavustaja.core.merge import theme_files
+
+    files = theme_files(project.plan_source if project is not None else None)
+    names = [files.get(theme) for theme, _, _ in sources.features] + [files.get(t) for t in sources.themes]
+    return list(dict.fromkeys(name for name in names if name))
+
+
+def line_projects(project: ConversionProject | None, line: Any) -> str:
+    """A rule result's theme projects as text ("" = none, e.g. the plan information)."""
+    from kaavamaaraysavustaja.core.plan import line_sources
+
+    if project is None:
+        return ""
+    return ", ".join(finding_projects(project, line_sources(project, line)))
+
+
+def issue_projects(project: ConversionProject | None, issue: Any) -> str:
+    """A geometry issue's theme projects as text (both of an overlap)."""
+    from kaavamaaraysavustaja.core.geometry import issue_sources
+
+    if project is None:
+        return ""
+    return ", ".join(finding_projects(project, issue_sources(issue, project)))
+
+
+def feedback_path(theme_project: Path | str) -> Path:
+    """``<teemaprojekti>.palaute.json`` next to the theme project (``projekti_a.kma.json`` →
+    ``projekti_a.palaute.json``; not a ``*.kma.json``, so *Lisää kansiosta…* skips it)."""
+    path = Path(theme_project)
+    stem = path.name.removesuffix(PROJECT_SUFFIX).removesuffix(".json")
+    return path.with_name(stem + FEEDBACK_SUFFIX)
+
+
+@dataclass
+class _Owner:
+    """A merged theme project: its file, the planner's names of its themes (an unnamed theme
+    was named after the file in the plan), the handover merged and its letter codes."""
+
+    path: Path
+    file: str
+    names: dict[str, str]
+    handover: str = ""
+    letter_codes: dict[str, str] | None = None  # None = the file could not be read
+
+
+def _owners(project: ConversionProject) -> tuple[list[_Owner], dict[str, _Owner]]:
+    """The theme projects of an assembled plan and the owner of each theme of the plan (a theme
+    in two projects is the chosen one's). The files are only read."""
+    from kaavamaaraysavustaja.core.merge import MergeError, file_sha256, load_theme_project, theme_files
+
+    source = project.plan_source
+    owners: list[_Owner] = []
+    by_file: dict[str, _Owner] = {}
+    for entry in source.merged_from if source is not None else []:
+        path = Path(entry.file)
+        originals: set[str] | None = None
+        handover, codes = "", None
+        try:
+            item = load_theme_project(path)
+            originals = {t.name for t in themes_of(item.project.plan_source)}
+            codes = dict(item.project.plan_source.letter_codes)
+            merged = item.project.plan_source.handover
+            if merged is not None and file_sha256(path) == entry.sha256:
+                handover = merged.time
+        except (MergeError, OSError):
+            pass
+        names = {
+            name: "" if originals is not None and name not in originals and "" in originals else name
+            for name in entry.themes
+        }
+        owner = _Owner(path, path.name, names, handover, codes)
+        owners.append(owner)
+        by_file.setdefault(owner.file, owner)
+    theme_owner = {theme: by_file[file] for theme, file in theme_files(source).items() if file in by_file}
+    return owners, theme_owner
+
+
+def _group_label(project: ConversionProject, unit_id: str) -> str:
+    unit = next((u for u in project.units if u.id == unit_id), None)
+    if unit is None:
+        return ""
+    code = (unit.proposal.letter_code if unit.proposal else None) or ""
+    return f"{code} {unit.heading or ''}".strip()
+
+
+def _units_by_heading(project: ConversionProject, heading: str | None) -> list[str]:
+    from kaavamaaraysavustaja.core.plan import fold_key
+
+    return [u.id for u in project.units if heading and fold_key(u.heading) == fold_key(heading)]
+
+
+def _merged_sources(project: ConversionProject, unit_ids: list[str]):
+    from kaavamaaraysavustaja.core.plan import FindingSources, unit_sources
+
+    features: list = []
+    themes: list[str] = []
+    for unit_id in unit_ids:
+        found = unit_sources(project, unit_id)
+        features += found.features
+        themes += found.themes
+    return FindingSources(tuple(dict.fromkeys(features)), tuple(dict.fromkeys(themes)))
+
+
+def _option_files(description: str) -> list[str]:
+    """The files of a card's option (*Muunnos projektista a.kma.json, b.kma.json*)."""
+    return [name.strip() for name in description.split("projektista ", 1)[-1].split(", ") if name.strip()]
+
+
+def feedback(
+    kb: Any,
+    project: ConversionProject | None,
+    *,
+    lines: list[Any] | None = None,
+    geometry_check: Any = None,
+    plan_file: str = "",
+    tool_version: str = "",
+    knowledge_version: str = "",
+    now: datetime | None = None,
+) -> list[tuple[Path, Feedback]]:
+    """*Palaute teemaprojekteille…*: the assembled plan's findings by theme project (the path of
+    the theme project and its feedback; an empty one too, so that it replaces an older one).
+    ``lines`` are the rule results (``plan.check_lines``; None = computed), ``geometry_check`` the
+    latest geometry check (a stale one is left out)."""
+    from kaavamaaraysavustaja.core import decisions as decision_log
+    from kaavamaaraysavustaja.core import geometry as geo
+    from kaavamaaraysavustaja.core import merge, plan
+    from kaavamaaraysavustaja.core import versions as versions_log
+
+    source = project.plan_source if project is not None else None
+    if project is None or source is None or not source.merged_from:
+        return []
+    owners, theme_owner = _owners(project)
+    found: dict[str, list[FeedbackItem]] = {o.file: [] for o in owners}
+
+    def add(kind, severity, text, sources, *, rule_id="", group="", only: set[str] | None = None) -> None:
+        targets: dict[str, list[FeedbackTarget]] = {}
+        themes: dict[str, list[str]] = {}
+        for theme, layer, fid in sources.features:
+            owner = theme_owner.get(theme)
+            if owner is None or (only is not None and owner.file not in only):
+                continue
+            name = owner.names.get(theme, theme)
+            target = FeedbackTarget(name, layer, fid)
+            if target not in targets.setdefault(owner.file, []):
+                targets[owner.file].append(target)
+            if name not in themes.setdefault(owner.file, []):
+                themes[owner.file].append(name)
+        for theme in sources.themes:
+            owner = theme_owner.get(theme)
+            if owner is None or (only is not None and owner.file not in only):
+                continue
+            targets.setdefault(owner.file, [])
+            name = owner.names.get(theme, theme)
+            if name not in themes.setdefault(owner.file, []):
+                themes[owner.file].append(name)
+        for file, items in targets.items():
+            labels = ", ".join(plan.theme_label(t) for t in themes.get(file, []))
+            found[file].append(FeedbackItem(kind, severity, text, rule_id, group, labels, items))
+
+    # The rule results of the groups and objects on the project's themes
+    for line in plan.check_lines(kb, project) if lines is None else lines:
+        if line.severity not in FEEDBACK_SEVERITIES or line.rule_id == LETTER_CODE_RULE:
+            continue
+        unit_id = line.unit_id or (line.target.split()[1] if line.target.startswith("ryhmä ") else "")
+        add(
+            "saanto",
+            line.severity,
+            line.message,
+            plan.line_sources(project, line),
+            rule_id=line.rule_id,
+            group=_group_label(project, unit_id) if unit_id else "",
+        )
+    # The geometry: both projects of an overlap, a theme's boundary (K-6)
+    check = geometry_check
+    if check is not None and not geo.is_stale(kb, project, check):
+        for issue in check.all_issues:
+            if issue.severity not in FEEDBACK_SEVERITIES and issue.rule_id != geo.BOUNDARY_NOTE:
+                continue
+            text = issue.message + (" (Syke)" if issue.source == "Syke" else "")
+            add("geometria", issue.severity, text, geo.issue_sources(issue, project), rule_id=issue.rule_id)
+    # The letter codes Ryhti requires and the national planning themes
+    for unit in project.units:
+        if plan.needs_letter_code(unit):
+            add(
+                "kirjaintunnus",
+                "virhe",
+                f"Kirjaintunnus puuttuu ryhmältä {unit.heading or unit.id}: Ryhti vaatii sen ryhmältä, jossa on "
+                "pääkäyttötarkoitus (R-11). Anna se teemaprojektissa (3 Muunnos, Kirjaintunnukset) tai "
+                "lähdetason kirjaintunnuskentässä.",
+                plan.unit_sources(project, unit.id),
+                rule_id=LETTER_CODE_RULE,
+                group=_group_label(project, unit.id),
+            )
+    for theme in themes_of(source):
+        if theme.name and not theme.national_themes:
+            add(
+                "kansallinen",
+                "varoitus",
+                f"Teemalla {theme.name} ei ole kansallista kaavoitusteemaa: valitse se vaiheessa 1 Teemat "
+                "(sarake Kansalliset).",
+                plan.FindingSources(themes=(theme.name,)),
+            )
+    # The cards: another project's conversion or theme taken
+    by_file = {o.file: o for o in owners}
+    for question in source.merge_questions:
+        chosen = question.answer or question.recommendation or ""
+        decided = (
+            "Kokoaja valitsi"
+            if question.answer is not None
+            else "Kokoaja ei ole vielä valinnut; kaavassa käytetään oletusta:"
+        )
+        losers = {
+            name
+            for option in question.options
+            if option.id != chosen
+            for name in _option_files(option.description)
+            if name in by_file
+        } - set(_option_files(next((o.description for o in question.options if o.id == chosen), "")))
+        if not losers:
+            continue
+        if question.kind == merge.MERGE_THEME:
+            name = question.id.split("-", 1)[1]
+            for file in sorted(losers):
+                found[file].append(
+                    FeedbackItem(
+                        "kortti",
+                        "huomio",
+                        f"{decided} teeman {plan.theme_label(name)} projektista {chosen}, joten tämän projektin "
+                        f"teema {plan.theme_label(name)} ei ole kootussa kaavassa. Sovi kokoajan kanssa, kumman "
+                        f"projektin teema on oikea (kortti {merge.THEME_QUESTION}).",
+                        theme=plan.theme_label(by_file[file].names.get(name, name)),
+                    )
+                )
+            continue
+        text = question.question.split(" – ", 1)[1] if " – " in question.question else ""
+        heading = text.rsplit(" (", 1)[0] if " (" in text else text
+        units = _units_by_heading(project, None if heading == "(ei otsikkoa)" else heading)
+        add(
+            "kortti",
+            "huomio",
+            f"{decided} ryhmälle {heading} projektin {chosen} muunnoksen, ja tämän projektin muunnos on erilainen. "
+            f"Tarkista, muutetaanko omasi samaksi (kortti {merge.GROUP_QUESTION}).",
+            _merged_sources(project, units),
+            group=heading,
+            only=losers,
+        )
+    # The assembler's own fixes (Korjaa kokoajana, K-4 b) and letter codes
+    own_decisions, own_versions = merge.merger_own(project)
+    for decision in own_decisions:
+        if decision.kind in merge.MERGE_KINDS:
+            continue
+        units = [u.id for u in project.units if decision_log.targets(decision, u)]
+        question = next(
+            (
+                q.question
+                for u in project.units
+                if u.id in units and u.proposal is not None
+                for q in u.proposal.questions
+                if q.id == decision.question_id
+            ),
+            "",
+        )
+        what = f" ({question})" if question else ""
+        add(
+            "korjaus",
+            "huomio",
+            f"Kokoaja ratkaisi ryhmän {decision.heading or decision.unit_id} tulkintakysymyksen {decision.kind}"
+            f"{what}: {decision.option}. Tee sama ratkaisu teemaprojektissa (3 Muunnos, Kysymykset ja "
+            "muokkaus).",
+            _merged_sources(project, units),
+            group=decision.heading or "",
+        )
+    for version in own_versions:
+        units = [u.id for u in project.units if versions_log.matches(version, u)]
+        changes = "; ".join(version.changes) or "ryhmän rakennetta muutettiin"
+        add(
+            "korjaus",
+            "huomio",
+            f"Kokoaja muokkasi ryhmää {version.heading or version.unit_id} (Korjaa kokoajana): {changes}. Tee sama "
+            "muutos teemaprojektissa (3 Muunnos, Kysymykset ja muokkaus).",
+            _merged_sources(project, units),
+            group=version.heading or "",
+        )
+    theirs: dict[str, set[str]] = {}
+    for owner in owners:
+        for heading, code in (owner.letter_codes or {}).items():
+            theirs.setdefault(plan.fold_key(heading), set()).add(code)
+    if all(o.letter_codes is not None for o in owners):
+        for heading, code in sorted(source.letter_codes.items()):
+            if code in theirs.get(plan.fold_key(heading), set()):
+                continue
+            add(
+                "korjaus",
+                "huomio",
+                f"Kokoaja antoi ryhmälle {heading} kirjaintunnuksen {code}. Anna sama tunnus teemaprojektissa "
+                "(3 Muunnos, Kirjaintunnukset), jos ryhmä on sinun.",
+                _merged_sources(project, _units_by_heading(project, heading)),
+                group=f"{code} {heading}",
+            )
+    created = (now or datetime.now()).replace(microsecond=0).isoformat()
+    return [
+        (
+            owner.path,
+            Feedback(
+                owner.file,
+                created,
+                plan_file,
+                owner.handover,
+                tool_version,
+                knowledge_version,
+                found[owner.file],
+            ),
+        )
+        for owner in owners
+    ]
+
+
+def feedback_counts(item: Feedback) -> dict[str, int]:
+    return {s: sum(1 for i in item.items if i.severity == s) for s in ("virhe", "varoitus", "huomio")}
+
+
+def feedback_count_text(item: Feedback) -> str:
+    """E.g. "2 virhettä, 1 varoitus, 3 huomiota" ("ei havaintoja")."""
+    words = {
+        "virhe": ("virhe", "virhettä"),
+        "varoitus": ("varoitus", "varoitusta"),
+        "huomio": ("huomio", "huomiota"),
+    }
+    parts = [_count(n, *words[s]) for s, n in feedback_counts(item).items() if n]
+    return ", ".join(parts) or "ei havaintoja"
+
+
+def feedback_summary(pairs: list[tuple[Path, Feedback]]) -> str:
+    """The status line after *Palaute teemaprojekteille…*."""
+    return "; ".join(f"{fb.project}: {feedback_count_text(fb)}" for _, fb in pairs)
+
+
+def existing_feedback(pairs: list[tuple[Path, Feedback]]) -> list[Path]:
+    """The feedback files that would be replaced (asked first)."""
+    return [feedback_path(path) for path, _ in pairs if feedback_path(path).exists()]
+
+
+def write_feedback(pairs: list[tuple[Path, Feedback]]) -> list[Path]:
+    """The feedback files next to the theme projects (atomically; the theme projects are not
+    touched). A theme project that is gone gets none."""
+    from kaavamaaraysavustaja.core.recovery import write_atomic
+
+    written = []
+    for path, item in pairs:
+        if not Path(path).parent.exists():
+            continue
+        written.append(write_atomic(feedback_path(path), item.to_json()))
+    return written
+
+
+def read_feedback(theme_project: Path | str | None) -> tuple[Feedback | None, str]:
+    """The feedback next to a theme project: (feedback, "") or (None, why not; "" = none)."""
+    if theme_project is None:
+        return None, ""
+    path = feedback_path(theme_project)
+    if not path.exists():
+        return None, ""
+    try:
+        return Feedback.from_json(path.read_text(encoding="utf-8")), ""
+    except (OSError, ValueError, TypeError) as error:
+        return None, f"Palautetiedostoa {path.name} ei voi lukea: {error}"
+
+
+def feedback_report_lines(pairs: list[tuple[Path, Feedback]]) -> list[str]:
+    """The report's summary of the feedback (Markdown lines; nothing for a plan of one author
+    without findings)."""
+    if not pairs:
+        return []
+    lines = ["## Palaute teemaprojekteille", ""]
+    lines.append(
+        "Kokoajan havainnot teemaprojekteittain (paneeli Kaavan kokoaminen, 4 Tarkistus → Palaute "
+        f"teemaprojekteille… kirjoittaa ne teemaprojektin viereen tiedostoon <teemaprojekti>{FEEDBACK_SUFFIX})."
+    )
+    lines.append("")
+    for _, item in pairs:
+        kinds: dict[str, int] = {}
+        for entry in item.items:
+            kinds[entry.kind] = kinds.get(entry.kind, 0) + 1
+        shown = ", ".join(f"{KIND_LABELS[k].lower()} {n}" for k, n in kinds.items())
+        lines.append(f"- {item.project}: {feedback_count_text(item)}" + (f" ({shown})." if shown else "."))
+    return [*lines, ""]
+
+
+# -- the planner's side: the panel Teemaprojekti, step 5 Luovutus ------------------------------
+
+
+@dataclass(frozen=True)
+class FeedbackRow:
+    """A row of *Palaute kokoajalta*: the text, the tip, the features to select (layer → fids)
+    and those not found on the planner's layers (``taso/fid``: the layer or the fid changed)."""
+
+    text: str
+    tip: str
+    selection: dict[str, list]
+    missing: tuple[str, ...]
+    severity: str
+    index: int
+
+
+def feedback_rows(item: Feedback | None, available: dict[str, set] | None = None) -> list[FeedbackRow]:
+    """The rows of the feedback. ``available``: the planner's layers (key name → fids on the
+    map); None = not known, nothing is marked missing."""
+    if item is None:
+        return []
+    rows = []
+    for n, entry in enumerate(item.items):
+        selection: dict[str, list] = {}
+        missing: list[str] = []
+        for target in entry.features:
+            fids = available.get(target.layer) if available is not None else None
+            if available is not None and (fids is None or not _has_fid(fids, target.fid)):
+                missing.append(f"{target.layer}/{target.fid}")
+                continue
+            selection.setdefault(target.layer, [])
+            if target.fid not in selection[target.layer]:
+                selection[target.layer].append(target.fid)
+        label = KIND_LABELS.get(entry.kind, entry.kind)
+        where = entry.group or entry.theme
+        text = (
+            f"{SEVERITY_MARKS.get(entry.severity, '')} {label}{f' · {where}' if where else ''}: {entry.text}"
+        )
+        if entry.features:
+            text += f" (kohteita {len(entry.features)})"
+        if missing:
+            text += (
+                f" ⚠ Ei löydy tasoilta: {', '.join(missing[:5])}{' …' if len(missing) > 5 else ''} (taso tai fid on "
+                "muuttunut)."
+            )
+        tip = [entry.text]
+        if entry.rule_id:
+            tip.append(f"Sääntö {entry.rule_id}.")
+        if entry.theme:
+            tip.append(f"Teema: {entry.theme}.")
+        if entry.features:
+            tip.append("Kohteet: " + ", ".join(f"{t.layer}/{t.fid}" for t in entry.features[:12]))
+        rows.append(FeedbackRow(text.strip(), "\n".join(tip), selection, tuple(missing), entry.severity, n))
+    return rows
+
+
+def _has_fid(fids: set, fid: int | str) -> bool:
+    return fid in fids or str(fid) in {str(f) for f in fids}
+
+
+def _age(start: datetime, end: datetime) -> str:
+    seconds = (end - start).total_seconds()
+    if seconds < 0:
+        return ""
+    if seconds < 2 * 3600:
+        return _count(max(1, round(seconds / 60)), "minuutti", "minuuttia")
+    if seconds < 2 * 86400:
+        return _count(round(seconds / 3600), "tunti", "tuntia")
+    return _count(round(seconds / 86400), "päivä", "päivää")
+
+
+def feedback_text(item: Feedback | None, handover: Handover | None, why_not: str = "") -> str:
+    """The lines above the rows: when the feedback was given, from which plan, and its age
+    relative to the planner's handover ("" = no feedback)."""
+    if item is None:
+        return why_not
+    lines = [
+        f"Palaute kokoajalta {fi_time(item.created)}: {feedback_count_text(item)}."
+        + (f" Koottu kaava: {Path(item.plan_file).name}." if item.plan_file else "")
+    ]
+    created = datetime.fromisoformat(item.created)
+    if not item.handover:
+        lines.append(
+            "Kokoaja yhdisti projektin, jota ei ollut luovutettu tai joka oli tallennettu luovutuksen jälkeen."
+        )
+    elif handover is not None and handover.time == item.handover:
+        age = _age(datetime.fromisoformat(item.handover), created)
+        lines.append(
+            f"Palaute koskee nykyistä luovutustasi ({fi_time(item.handover)})"
+            + (f"; se annettiin {age} luovutuksen jälkeen." if age else ".")
+        )
+        if handover.changed_after:
+            lines.append(
+                "Olet muuttanut projektia luovutuksen jälkeen: osa havainnoista voi olla jo korjattu."
+            )
+    elif handover is not None and datetime.fromisoformat(handover.time) > datetime.fromisoformat(
+        item.handover
+    ):
+        lines.append(
+            f"Palaute koskee aiempaa luovutusta ({fi_time(item.handover)}). Olet luovuttanut projektin sen jälkeen "
+            f"({fi_time(handover.time)}): osa havainnoista voi olla jo korjattu."
+        )
+    else:
+        lines.append(f"Palaute koskee luovutusta {fi_time(item.handover)}.")
+    return "\n".join(lines)

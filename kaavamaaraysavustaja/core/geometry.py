@@ -498,6 +498,9 @@ class GeometryIssue:
     source: str = "avustaja"
     ryhti: list[str] = field(default_factory=list)
     fixable: bool = False  # an invalid geometry that the export may fix (K-10)
+    # The objects of the issue (planObjectKey): both of an overlap, the reservations inside a gap
+    # (ADR-0029 part R4: the theme projects of the feedback). Empty = ``layer`` and ``fid``.
+    features: tuple[str, ...] = ()
 
     @property
     def target(self) -> str:
@@ -619,6 +622,9 @@ def issues_from_raw(
                 fixable=item.check == "kelvollisuus"
                 and feature is not None
                 and feature.feature_type != "piste",
+                features=tuple(
+                    dict.fromkeys(by_key[k].feature.key for k in (*item.keys, *item.related) if k in by_key)
+                ),
             )
         )
     return sort_issues(issues)
@@ -1153,6 +1159,35 @@ def selection(issue: GeometryIssue, project: ConversionProject) -> dict[str, lis
                 if fid not in out[layer]:
                     out[layer].append(fid)
     return out
+
+
+def issue_sources(issue: GeometryIssue, project: ConversionProject):
+    """What an issue concerns in the planners' data (``plan.FindingSources``): its objects with
+    their copies (both of an overlap), else the object at its layer and fid (Syke's findings);
+    a boundary comparison row (K-6) or a finding of the plan area concerns a theme."""
+    from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.core.model import themes_of
+
+    by_key = {f.key: f for f in project.features}
+    features = [by_key[k] for k in issue.features if k in by_key]
+    if not features and issue.layer is not None and issue.fid is not None:
+        features = [
+            f
+            for f in project.features
+            if any(layer == issue.layer and str(fid) == str(issue.fid) for layer, fid in f.sources())
+        ][:1]
+    if features:
+        found = [s for f in features for s in plan.feature_sources(f)]
+        return plan.FindingSources(tuple(dict.fromkeys(found)))
+    theme_list = themes_of(project.plan_source)
+    if issue.layer is not None:  # a theme's boundary layer
+        names = [
+            t.name for t in theme_list if t.boundary is not None and plan.layer_key(t.boundary) == issue.layer
+        ]
+        return plan.FindingSources(themes=tuple(names))
+    source = project.plan_source
+    main = (source.main_theme_used if source is not None else "") or next((t.name for t in theme_list), "")
+    return plan.FindingSources(themes=(main,)) if theme_list else plan.FindingSources()
 
 
 def fixes_summary(proposals: list[FixProposal]) -> str:

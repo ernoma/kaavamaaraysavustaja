@@ -1011,9 +1011,20 @@ def merge_projects(
     return MergeResult(project, check, questions, notes, result, stale=stale)
 
 
+def _recorded_as(given: Decision, stored: Decision) -> bool:
+    """``stored`` is ``given`` as the conversion's decision log recorded it: the log fills a
+    missing time and a missing title and letter code from the unit (``decisions.record``)."""
+    filled = dataclasses.replace(
+        given,
+        at=given.at or stored.at,
+        heading=given.heading if given.heading is not None else stored.heading,
+        letter_code=given.letter_code if given.heading is not None else stored.letter_code,
+    )
+    return decision_sig(filled) == decision_sig(stored)
+
+
 def _copied(decision: Decision, copied: list[Decision], own: list[Decision]) -> bool:
-    sig = decision_sig(decision)
-    return any(decision_sig(c) == sig for c in copied) and not any(decision_sig(o) == sig for o in own)
+    return any(_recorded_as(c, decision) for c in copied) and not any(_recorded_as(o, decision) for o in own)
 
 
 # --------------------------------------------------------------------------------------

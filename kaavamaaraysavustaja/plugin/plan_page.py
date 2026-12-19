@@ -100,6 +100,7 @@ TOOLS_HELP = (
     "(valinnat ilman tulosta) toisen kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
 )
 SEVERITY_COLORS = {"virhe": "#fde0dd", "varoitus": "#fff3cd"}
+GEOMETRY_PROJECT_COLUMN = 3  # Teemaprojekti: shown in the assembly (ADR-0029 part R4)
 GEOMETRY_HELP = (
     "Tarkistus koskee vietäviä geometrioita (viennin koordinaatisto, millimetripyöristys). Raja on Syken "
     "testiympäristön mukainen: alle 1 cm:n rako, päällekkäisyys tai ylitys hyväksytään. Valitse rivi: kohde "
@@ -1437,7 +1438,7 @@ class PlanPage(QWidget):
         self.convert_summary.setText(
             f"<b>{len(project.features)} kaavakohdetta.</b> {_e(workflow.summary_text(project))}"
         )
-        self.checks.setHtml(plan.checks_html(lines))
+        self.checks.setHtml(plan.checks_html(lines, self.line_owners(lines)))
         link = plan.missing_letter_codes_text(project)
         self.missing_codes.setText(f"{link} →" if link else "")
         self.missing_codes.setVisible(bool(link))
@@ -1976,6 +1977,14 @@ class PlanPage(QWidget):
     def after_checks(self) -> None:
         """After a check or an export (the panel Teemaprojekti: its readiness)."""
 
+    def line_owners(self, lines: list) -> list[str] | None:
+        """The theme projects of the rule results (the assembly, part R4); None = not shown."""
+        return None
+
+    def issue_owner(self, issue) -> str:
+        """The theme projects of a geometry issue (the column Teemaprojekti of the assembly)."""
+        return ""
+
     # ==================================================================================
     # 5 Geometria (ADR-0025 part 4C; logic in core/geometry.py, QGIS in linking/geometry.py)
 
@@ -2004,8 +2013,10 @@ class PlanPage(QWidget):
         layout.addLayout(row)
         # Narrow dock: the target, the description (wrapped) and the source; the severity is the
         # colour of the row and in its tip.
-        self.geometry_table = QTableWidget(0, 3)
-        self.geometry_table.setHorizontalHeaderLabels(["Kohde", "Kuvaus", "Lähde"])
+        self.geometry_table = QTableWidget(0, 4)
+        self.geometry_table.setHorizontalHeaderLabels(["Kohde", "Kuvaus", "Lähde", "Teemaprojekti"])
+        # The assembly shows whose objects a row concerns (part R4); one project needs no column.
+        self.geometry_table.setColumnHidden(GEOMETRY_PROJECT_COLUMN, self.role != panels.ASSEMBLY_ROLE)
         self.geometry_table.verticalHeader().setVisible(False)
         self.geometry_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.geometry_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -2015,6 +2026,7 @@ class PlanPage(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(GEOMETRY_PROJECT_COLUMN, QHeaderView.ResizeMode.ResizeToContents)
         self._row_fitter = RowFitter(self.geometry_table)
         self.geometry_table.itemSelectionChanged.connect(self._geometry_selected)
         layout.addWidget(self.geometry_table, 1)
@@ -2040,8 +2052,9 @@ class PlanPage(QWidget):
         self.geometry_status.setText(_e(geometry.status_text(check, stale)).replace("\n", "<br>"))
         rows = geometry.issue_rows(check) if check is not None else []
         self.geometry_table.setRowCount(len(rows))
+        issues = check.all_issues if check is not None else []
         for n, row in enumerate(rows):
-            values = [row.target, row.text, row.source]
+            values = [row.target, row.text, row.source, self.issue_owner(issues[row.index]) or "–"]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 item.setToolTip(f"{row.severity}: {row.text}\n\n{row.tooltip}")

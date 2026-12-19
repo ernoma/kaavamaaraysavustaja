@@ -6,9 +6,11 @@ and their states, *Lisää teemaprojekteja…*, *Lisää kansiosta…*, *Poista*
 teemaprojektista*, *Yhdistä* or *Päivitä yhdistelmä*, the differences of the projects, the
 themes and the main theme), 2 Erot (the cards of the differences and the data notes), 3 Kaava
 (the plan information, the letter codes and, as an exception, *Korjaa kokoajana*: the questions
-and the editing, K-4 b), 4 Tarkistus (the rules, Syke and the geometry, coverage too) and 5 Vienti.
+and the editing, K-4 b), 4 Tarkistus (the rules, Syke and the geometry, coverage too, with the
+column Teemaprojekti, and *Palaute teemaprojekteille…*, part R4) and 5 Vienti.
 
-The panel reads the theme projects from their files and never writes them. No layers are read:
+The panel reads the theme projects from their files and never writes them; the only file it writes
+beside them is the feedback ``<teemaprojekti>.palaute.json`` (part R4). No layers are read:
 the plan is made of the objects saved in the projects (K-18), and *Kokoa uudelleen* is gone
 (K-7). The panel has its own session (``plugin/session.py``), project, recovery files
 (``…/palautus/kokoaminen``) and file next to the QGIS project
@@ -42,7 +44,8 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import merge, panels, plan, recovery
+from kaavamaaraysavustaja import __version__
+from kaavamaaraysavustaja.core import geometry, merge, panels, plan, recovery
 from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.linking import layers as qlayers
@@ -85,6 +88,13 @@ STATE_COLORS = {
     panels.MISSING: "#fde0dd",
     panels.UNREADABLE: "#fde0dd",
 }
+FEEDBACK_HELP = (
+    "Kirjoittaa havainnot teemaprojekteittain tiedostoon <teemaprojekti>.palaute.json teemaprojektin "
+    "viereen: sääntöjen virheet ja varoitukset, geometria (kahden projektin päällekkäisyys kummallekin), "
+    "puuttuvat kirjaintunnukset ja kansalliset teemat, kortit, joissa valitsit toisen projektin muunnoksen, "
+    "ja omat korjauksesi. Kohteet yksilöidään kaavasuunnittelijan tasoilla (teema, taso, fid). Uusi palaute "
+    "korvaa vanhan (kysytään ensin). Teemaprojekteihin ei kirjoiteta."
+)
 PLAN_INFO, PLAN_FIX = 0, 1  # the tabs of 3 Kaava
 CHECK_RULES, CHECK_GEOMETRY = 0, 1  # the tabs of 4 Tarkistus
 
@@ -671,6 +681,15 @@ class AssemblyPage(PlanPage):
             )
         )
         layout.addLayout(row)
+        self.feedback_button = self._button(
+            "Palaute teemaprojekteille…",
+            self.send_feedback,
+            FEEDBACK_HELP,
+        )
+        layout.addWidget(self.feedback_button)
+        self.feedback_result = _wrapped()
+        self.feedback_result.setVisible(False)
+        layout.addWidget(self.feedback_result)
         self.national_note = _wrapped()
         self.national_note.setVisible(False)
         layout.addWidget(self.national_note)
@@ -689,6 +708,90 @@ class AssemblyPage(PlanPage):
     def show_geometry_step(self) -> None:
         self.steps.setCurrentIndex(panels.STEP_ASSEMBLY_CHECKS)
         self.check_tabs.setCurrentIndex(CHECK_GEOMETRY)
+
+    # The column Teemaprojekti (part R4): whose objects or groups a result concerns.
+
+    def line_owners(self, lines: list) -> list[str] | None:
+        project = self.project
+        return [panels.line_projects(project, line) for line in lines] if merge.is_merged(project) else None
+
+    def issue_owner(self, issue) -> str:
+        project = self.project
+        return panels.issue_projects(project, issue) if merge.is_merged(project) else ""
+
+    def feedback_pairs(self) -> list:
+        """The feedback of the assembled plan by theme project (``core/panels.py``)."""
+        saved = self.tracker.saved_path
+        return panels.feedback(
+            self.kb,
+            self.project,
+            lines=self.current_check_lines(),
+            geometry_check=self.geometry_check,
+            plan_file=str(saved) if saved is not None else "",
+            tool_version=__version__,
+            knowledge_version=self.kb.version,
+        )
+
+    def confirm_feedback_overwrite(self, paths: list[Path]) -> bool:
+        """Asked before older feedback is replaced (the smoke test replaces it)."""
+        from qgis.PyQt.QtWidgets import QMessageBox
+
+        names = "\n".join(f"• {p.name}" for p in paths)
+        answer = QMessageBox.question(
+            self,
+            "Korvataanko palaute?",
+            f"Teemaprojektien vieressä on jo palautetta:\n{names}\n\nUusi palaute korvaa sen (palaute on "
+            "tilannekuva). Korvataanko? Ei peruu.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def send_feedback(self) -> list[Path]:
+        """*Palaute teemaprojekteille…*: the findings into ``<teemaprojekti>.palaute.json`` next to
+        each theme project (the only file the assembly writes there; the projects are not
+        touched). Older feedback is replaced after asking."""
+        project = self.project
+        if not merge.is_merged(project):
+            self.session.notify("Yhdistä ensin teemaprojektit (1 Teemaprojektit).", warning=True)
+            return []
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return []
+        check = self.geometry_check
+        stale = check is not None and geometry.is_stale(self.kb, project, check)
+        pairs = self.feedback_pairs()
+        existing = panels.existing_feedback(pairs)
+        if existing and not self.confirm_feedback_overwrite(existing):
+            self.session.status.setText("Palautetta ei kirjoitettu: aiempaa palautetta ei korvattu.")
+            return []
+        try:
+            written = panels.write_feedback(pairs)
+        except OSError as error:
+            self.session.notify(f"Palautetta ei voitu kirjoittaa: {error}", warning=True)
+            return []
+        lines = [
+            f"<b>Palaute kirjoitettu {len(written)} teemaprojektille</b> ({_e(panels.fi_time(pairs[0][1].created))}):"
+        ]
+        lines += [
+            f"• {_e(fb.project)}: {_e(panels.feedback_count_text(fb))} → {_e(panels.feedback_path(path).name)}"
+            for path, fb in pairs
+            if panels.feedback_path(path) in written
+        ]
+        missing = [fb.project for path, fb in pairs if panels.feedback_path(path) not in written]
+        if missing:
+            lines.append(f"⚠ Ei kirjoitettu (kansiota ei löydy): {_e(', '.join(missing))}")
+        if check is None or stale:
+            lines.append(
+                "⚠ Geometriaa ei ole tarkistettu tai tarkistus on vanhentunut: palautteessa ei ole geometrian "
+                "havaintoja. Tarkista geometria ja anna palaute uudelleen."
+            )
+        self.feedback_result.setText("<small>" + "<br>".join(lines) + "</small>")
+        self.feedback_result.setVisible(True)
+        self.session.status.setText(
+            f"Palaute kirjoitettu: {panels.feedback_summary([p for p in pairs if panels.feedback_path(p[0]) in written])}."
+        )
+        return written
 
     # -- 5 Vienti -------------------------------------------------------------------------------------
 
@@ -843,6 +946,9 @@ class AssemblyPage(PlanPage):
     def _reset_views(self) -> None:
         super()._reset_views()
         self.export_result.clear()
+        if hasattr(self, "feedback_result"):
+            self.feedback_result.clear()
+            self.feedback_result.setVisible(False)
 
 
 class AssemblyPanel(QDockWidget):
