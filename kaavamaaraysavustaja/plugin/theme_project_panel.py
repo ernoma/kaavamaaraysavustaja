@@ -210,14 +210,7 @@ class ThemeProjectPage(PlanPage):
         self.general_info.setVisible(False)
         self.plan_note.setVisible(False)
         layout.addWidget(box)
-        row = QHBoxLayout()
-        row.addWidget(
-            self._button(
-                "Tarkista",
-                self.validate,
-                "Ryhdin skeema, avustajan säännöt ja geometria. Tiedostoja ei kirjoiteta.",
-            )
-        )
+        row = QHBoxLayout()  # Tarkista Sykellä is the only check to run (ADR-0030 3.3)
         row.addWidget(
             self._button(
                 "Tarkista Sykellä",

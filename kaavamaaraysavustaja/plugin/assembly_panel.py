@@ -664,15 +664,7 @@ class AssemblyPage(PlanPage):
         self.check_tabs = QTabWidget()
         page = QWidget()
         layout = QVBoxLayout(page)
-        row = QHBoxLayout()
-        row.addWidget(
-            self._button(
-                "Tarkista",
-                self.validate,
-                "Koko kaavan Ryhdin skeema, avustajan säännöt ja geometria (myös aluevarausten peittävyys). "
-                "Tiedostoja ei kirjoiteta.",
-            )
-        )
+        row = QHBoxLayout()  # Tarkista Sykellä is the only check to run (ADR-0030 3.3)
         row.addWidget(
             self._button(
                 "Tarkista Sykellä",

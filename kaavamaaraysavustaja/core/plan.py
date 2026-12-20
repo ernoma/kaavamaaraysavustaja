@@ -1407,8 +1407,11 @@ def build(
         unit.proposal.geometry_types = [GEOMETRY_OF_TYPE[feature_type]]
         if unit.proposal.status != "muokattu":
             notes += apply_feature_type(kb, unit, feature_type)
-        # The user's letter codes (3 Muunnos, Ehdotus and Muokkaa, H3) decide over the conversion.
+        # The user's letter codes (Muokkaa, H3) decide over the conversion; a group's own code
+        # (ADR-0030 K-6 a) over the code of its title.
         code = settings.letter_codes.get(fold_key(unit.heading))
+        if code and own_letter_code(project, unit):
+            code = None
         if code and unit.proposal.letter_code != code:
             unit.proposal.letter_code = code
             unit.proposal.rationale.append(
@@ -3485,6 +3488,43 @@ def save_letter_code(settings: PlanSettings, heading: str | None, code: str) -> 
     return code.strip()
 
 
+def own_letter_code(project: ConversionProject, unit: SourceUnit) -> bool:
+    """Whether the group's letter code is its own (*vain tälle ryhmälle*, ADR-0030 K-6 a): the
+    user's version in use says so."""
+    from kaavamaaraysavustaja.core import versions as versions_log
+
+    version = versions_log.find(project.versions, unit)
+    return bool(
+        version is not None
+        and version.letter_code_own
+        and unit.proposal is not None
+        and unit.proposal.status == "muokattu"
+    )
+
+
+def record_group_letter_code(
+    project: ConversionProject, settings: PlanSettings, unit: SourceUnit, only_this_group: bool
+) -> bool:
+    """After *Tallenna muutokset* of the Muokkaa tab in a plan (ADR-0030 K-6 a): the code for
+    every group of the title (``letter_codes``) or for this group only (its user's version). True
+    when ``letter_codes`` changed, so the conversion runs again."""
+    from kaavamaaraysavustaja.core import versions as versions_log
+
+    if project.plan is None or unit.proposal is None:
+        return False
+    after = (unit.proposal.letter_code or "").strip()
+    version = versions_log.find(project.versions, unit)
+    if version is not None:
+        version.letter_code_own = bool(only_this_group and after)
+    if only_this_group:
+        return False
+    key = fold_key(unit.heading or "")
+    if after == settings.letter_codes.get(key, ""):
+        return False
+    set_letter_codes(settings, {unit.heading or "": after})
+    return True
+
+
 def record_edited_letter_code(
     project: ConversionProject, settings: PlanSettings, unit: SourceUnit, before: str | None
 ) -> bool:
@@ -4066,6 +4106,24 @@ def validate_local(kb: KnowledgeBase, project: ConversionProject) -> PlanValidat
     )
 
 
+def local_checks_html(lines: list[CheckLine], geometry_line: str | None) -> str:
+    """Step 4 without a button (ADR-0030 3.3): the assistant's check, up to date after every
+    conversion, and the geometry; Syke's validation is the only check to run."""
+    import html
+
+    counts = check_counts(lines)
+    out = [
+        f"<p><b>{'✖' if counts['virhe'] else '✔'} Avustajan tarkistus: {html.escape(check_summary(lines))}</b></p>"
+    ]
+    if geometry_line:
+        out.append(f'<p><a href="kma:geometria">{html.escape(geometry_line)}</a></p>')
+    out.append(
+        "<p><small>Tarkistus päivittyy jokaisen muunnoksen ja ratkaisun jälkeen, ja geometria tarkistetaan "
+        "muunnoksen jälkeen. Ryhdin validointi tehdään Syken testiympäristössä: Tarkista Sykellä.</small></p>"
+    )
+    return "".join(out)
+
+
 def validation_html(validation: PlanValidation) -> str:
     import html
 
@@ -4073,11 +4131,8 @@ def validation_html(validation: PlanValidation) -> str:
         return html.escape(str(text if text is not None else ""))
 
     out = []
-    if validation.schema_skipped:
-        out.append(
-            "<p>Ryhdin skeema (Plan): paikallista tarkistusta ei tehty, koska QGISista puuttuu jsonschema-paketti. "
-            "Tämä ei ole virhe; Syken validointi tarkistaa saman.</p>"
-        )
+    if validation.schema_skipped:  # QGIS has no jsonschema: nothing to tell the planner (ADR-0030 3.3)
+        pass
     elif validation.schema_errors:
         out.append(f"<p>✖ Ryhdin skeema (Plan): {len(validation.schema_errors)} virhettä.</p><ul>")
         out += [f"<li>{e(x)}</li>" for x in validation.schema_errors[:10]]

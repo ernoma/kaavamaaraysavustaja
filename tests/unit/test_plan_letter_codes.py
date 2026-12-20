@@ -260,6 +260,31 @@ def test_muokkaa_code_goes_to_letter_codes(kb, yaml_settings, data, without):
     assert unit_of(again, MIXED).proposal.letter_code == "A/V-1"
 
 
+def test_muokkaa_code_for_every_group_or_this_group_only(kb, yaml_settings, data, without):
+    """ADR-0030 K-6 a: *kaikille ryhmille, joilla on sama otsikko* or *vain tälle ryhmälle*."""
+    settings, project = without
+    settings, project = copy.deepcopy(settings), copy.deepcopy(project)
+    plan.set_letter_codes(settings, {MIXED: "A/V"})
+    unit = unit_of(project, MIXED)
+    draft = editor.start(project, unit)
+    editor.set_letter_code(draft, "A/V-2")
+    editor.save(kb, project, unit, draft)
+    # this group only: the title's code stays, the version is the group's own
+    assert not plan.record_group_letter_code(project, settings, unit, only_this_group=True)
+    assert settings.letter_codes == {plan.fold_key(MIXED): "A/V"}
+    assert plan.own_letter_code(project, unit)
+    versions = list(project.versions)
+    again = plan.build(kb, settings, data, decisions=list(yaml_settings.decisions), versions=versions).project
+    assert unit_of(again, MIXED).proposal.letter_code == "A/V-2"  # its own code over the title's
+    # saved and opened: the choice is in the user's version (format 14)
+    reopened = ConversionProject.from_json(again.to_json())
+    assert plan.own_letter_code(reopened, unit_of(reopened, MIXED))
+    # every group of the title: into letter_codes, no longer its own
+    assert plan.record_group_letter_code(again, settings, unit_of(again, MIXED), only_this_group=False)
+    assert settings.letter_codes == {plan.fold_key(MIXED): "A/V-2"}
+    assert not plan.own_letter_code(again, unit_of(again, MIXED))
+
+
 def test_use_suggestions_fills_only_empty(kb, without):
     settings, project = without
     suggestions = plan.letter_code_suggestions(kb, project, settings)

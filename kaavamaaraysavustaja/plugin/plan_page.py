@@ -1408,26 +1408,18 @@ class PlanPage(QWidget):
         codes_layout = QVBoxLayout(codes)
         codes_layout.addWidget(
             _wrapped(
-                "<small>Muunnos ei antanut näille ryhmille kirjaintunnusta. Kirjoita tunnus (esim. A/V); sama "
-                "tunnus annetaan kaikille saman otsikon ryhmille. Ryhti vaatii tunnuksen ryhmältä, jossa on "
-                "pääkäyttötarkoitus (korostettu rivi). Ehdotus ei tallennu ennen kuin painat Tallenna.</small>"
+                "<small>Muunnos ei antanut näille ryhmille kirjaintunnusta. Ryhti vaatii tunnuksen ryhmältä, jossa "
+                "on pääkäyttötarkoitus (korostettu rivi). Napsauta riviä: ryhmä avautuu Muokkaa-välilehdelle "
+                "ehdotuksen kanssa, ja tallennat tunnuksen siellä (ADR-0030).</small>"
             )
         )
         self.codes = QTableWidget(0, 4)
         self.codes.setHorizontalHeaderLabels(["Otsikko", "Kohdetyyppi", "Kirjaintunnus", "Ehdotus"])
         self.codes.setMinimumHeight(160)
+        self.codes.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)  # edited on Muokkaa
+        self.codes.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.codes.cellClicked.connect(self._letter_code_row_clicked)
         codes_layout.addWidget(self.codes)
-        row = QHBoxLayout()
-        row.addWidget(
-            self._button(
-                "Käytä ehdotuksia",
-                self.use_suggestions,
-                "Täyttää tyhjät kentät ehdotuksilla (aiempi tunnus, hyväksytyt muunnokset tai liite 4). Ei "
-                "tallenna: tarkista ja paina Tallenna kirjaintunnukset.",
-            )
-        )
-        row.addWidget(self._button("Tallenna kirjaintunnukset ja aja uudelleen", self.save_letter_codes))
-        codes_layout.addLayout(row)
         layout.addWidget(codes)
         layout.addWidget(self._button("Aja muunnos uudelleen", self.convert))
         layout.addStretch(1)
@@ -1443,6 +1435,7 @@ class PlanPage(QWidget):
             f"<b>{len(project.features)} kaavakohdetta.</b> {_e(workflow.summary_text(project))}"
         )
         self.checks.setHtml(plan.checks_html(lines, self.line_owners(lines)))
+        self.show_check_summary()
         link = plan.missing_letter_codes_text(project)
         self.missing_codes.setText(f"{link} →" if link else "")
         self.missing_codes.setVisible(bool(link))
@@ -1555,26 +1548,18 @@ class PlanPage(QWidget):
             for n in range(self.codes.rowCount())
         }
 
-    def save_letter_codes(self) -> None:
-        plan.set_letter_codes(self.settings, self.letter_codes_in_table())
-        self.changed()
-        self.convert()
+    def _letter_code_row_clicked(self, row: int, _column: int = 0) -> None:
+        item = self.codes.item(row, 0)
+        if item is not None:
+            self.edit_letter_code(item.text())
 
-    def use_suggestions(self) -> None:
-        """*Käytä ehdotuksia*: only the empty fields are filled; nothing is saved."""
-        table = self.letter_codes_in_table()
-        filled = plan.fill_empty_letter_codes(table, self.suggestions)
-        changed = 0
-        for n in range(self.codes.rowCount()):
-            heading = self.codes.item(n, 0).text()
-            if filled[heading] != table[heading]:
-                self.codes.setItem(n, 2, QTableWidgetItem(filled[heading]))
-                changed += 1
-        self.session.status.setText(
-            f"Ehdotukset täytetty {changed} tyhjään kenttään. Tarkista ja paina Tallenna kirjaintunnukset."
-            if changed
-            else "Tyhjille kentille ei ole ehdotuksia."
-        )
+    def edit_letter_code(self, heading: str) -> bool:
+        """A row of the table: the title's first group on the Muokkaa tab (ADR-0030 K-6 a)."""
+        review = self.session.review
+        if review is None:
+            return False
+        self.session.show_review()
+        return review.edit_letter_code(heading)
 
     def current_check_lines(self) -> list:
         """The rule results of the shown plan (computed by :meth:`show_checks`)."""
@@ -1974,6 +1959,7 @@ class PlanPage(QWidget):
         if syke is not None:
             verdict += ", Syke hyväksyi" if syke.accepted else ", Syke ei hyväksynyt"
         summary = f"{state}: {verdict}."
+        self._result_project = self.project  # kept until the project changes
         self.result.setHtml(f"<p><b>{_e(summary)}</b></p>" + "".join(parts))  # the summary first (ADR-0030)
         self.show_checks()
         if validation.ok and (syke is None or syke.accepted):
@@ -1984,6 +1970,21 @@ class PlanPage(QWidget):
         else:  # errors: a warning, not a success
             self.session.notify(summary, warning=True)
         self.after_checks()
+
+    def show_check_summary(self) -> None:
+        """Step 4's result (ADR-0030 3.3): the assistant's check and the geometry, unless it shows
+        Syke's validation or an export of this very project."""
+        project = self.project
+        if (
+            project is None
+            or not hasattr(self, "result")
+            or project is getattr(self, "_result_project", None)
+        ):
+            return
+        lines = plan.check_lines(self.kb, project)
+        check = self.geometry_check
+        line = geometry.export_line(check) if check is not None else None
+        self.result.setHtml(plan.local_checks_html(lines, line))
 
     def after_checks(self) -> None:
         """After a check or an export (the panel Teemaprojekti: its readiness)."""
@@ -2113,6 +2114,7 @@ class PlanPage(QWidget):
             return
         self.geometry_check = check
         self.show_geometry()
+        self.show_check_summary()
         self.show_geometry_step()
         self.session.status.setText(geometry.export_line(check))
 

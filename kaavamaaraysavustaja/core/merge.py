@@ -38,7 +38,6 @@ from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import plan, themes
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.model import (
-    FORMAT_VERSION,
     PROJECT_SUFFIX,
     ConversionProject,
     Decision,
@@ -450,7 +449,7 @@ def check_projects(
         for name in names:
             owners.setdefault(name, []).append(item.name)
         row_notes = []
-        if project.format_version < FORMAT_VERSION:
+        if project.format_version < 11:  # before the copies' own geometry and the theme boundaries
             row_notes.append(
                 f"Tallennettu vanhemmalla versiolla (muoto {project.format_version}): kopioiden geometria tulee "
                 "kohteesta ja muiden kuin pääteeman rajaukset puuttuvat."

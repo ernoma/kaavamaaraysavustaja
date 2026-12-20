@@ -57,6 +57,8 @@ FILTERS = [
     ("valmis", "Valmiit"),
 ]
 SCOPES = [("merkinta", "Vain tämä merkintä"), ("projekti", "Kaikki samankaltaiset tässä muunnoksessa")]
+EDIT_TAB = 2  # Ehdotus, Ryhti-JSON, Muokkaa
+ALL_GROUPS, THIS_GROUP = "otsikko", "ryhma"  # the scope of a letter code in a plan (ADR-0030 K-6 a)
 
 
 def _e(text) -> str:
@@ -495,19 +497,18 @@ class ReviewPanel(QWidget):
         layout.setContentsMargins(4, 4, 4, 4)
         self.lc_message = _wrapped()
         layout.addWidget(self.lc_message)
-        row = QHBoxLayout()
+        row = QHBoxLayout()  # read only: the code is edited on the Muokkaa tab (ADR-0030 K-6 a)
         row.addWidget(QLabel("Kirjaintunnus"))
         self.lc_field = QLineEdit()
-        self.lc_field.setPlaceholderText("esim. A/V")
-        self.lc_field.returnPressed.connect(self.save_letter_code)
+        self.lc_field.setReadOnly(True)
         row.addWidget(self.lc_field, 1)
-        self.lc_save = QPushButton("Tallenna")
-        self.lc_save.setToolTip(
-            "Tallentaa tunnuksen kaikille saman otsikon ryhmille (sama kuin vaiheen 3 Muunnos taulukossa) ja "
-            "ajaa muunnoksen heti uudelleen."
+        self.lc_edit = QPushButton("Muokkaa →")
+        self.lc_edit.setToolTip(
+            "Avaa Muokkaa-välilehden kirjaintunnuksen. Puuttuvan tunnuksen kohdalla kenttään tulee ehdotus, "
+            "jonka tallennat painikkeella Tallenna muutokset."
         )
-        self.lc_save.clicked.connect(self.save_letter_code)
-        row.addWidget(self.lc_save)
+        self.lc_edit.clicked.connect(self.edit_selected_letter_code)
+        row.addWidget(self.lc_edit)
         layout.addLayout(row)
         self.lc_basis = _wrapped()
         layout.addWidget(self.lc_basis)
@@ -526,7 +527,10 @@ class ReviewPanel(QWidget):
             return
         self.lc_message.setText(f"<b>⚠ {_e(view.message)}</b>")
         self.lc_message.setVisible(view.missing)
-        self.lc_field.setText(view.value)
+        self.lc_field.setText(view.code or "")
+        self.lc_field.setPlaceholderText(
+            f"ehdotus {view.suggestion.code}" if view.suggestion else "ei tunnusta"
+        )
         self.lc_field.setCursorPosition(0)
         self.lc_basis.setText(f"<small>{_e(view.basis)}</small>")
         self.lc_row.setProperty("korostettu", view.missing)
@@ -536,14 +540,36 @@ class ReviewPanel(QWidget):
             else ""
         )
 
-    def save_letter_code(self) -> None:
-        """*Tallenna* of the row Kirjaintunnus: to ``letter_codes`` of the plan (all groups of the
-        title); the conversion runs again at once by the rule of H2."""
+    def edit_selected_letter_code(self) -> None:
+        """*Muokkaa →* of the row Kirjaintunnus: the Muokkaa tab; a missing code gets the
+        suggestion as an unsaved change."""
         unit = self.selected_unit()
-        if unit is None or self.lc_view is None:
+        if unit is None:
             return
-        code = plan.save_letter_code(self.session.plan_settings(), unit.heading, self.lc_field.text())
-        self._letter_code_saved(unit.heading, code)
+        self.detail_tabs.setCurrentIndex(EDIT_TAB)
+        view = self.lc_view
+        if view is not None and not view.code and view.suggestion is not None and self.form.available:
+            code = view.suggestion.code
+            self._edit(lambda d: editor.set_letter_code(d, code))
+            self.session.status.setText(
+                f"Kirjaintunnuksen ehdotus {code} kentässä ({view.suggestion.basis}): tallenna painikkeella "
+                "Tallenna muutokset."
+            )
+        self.group_code.setFocus()
+
+    def edit_letter_code(self, heading: str) -> bool:
+        """The row of a title in step 3: its first group on the Muokkaa tab."""
+        project = self.session.project
+        if project is None:
+            return False
+        self.filter.setCurrentIndex(0)  # Kaikki: the group may be filtered out
+        for n in range(self.units.count()):
+            unit = project.unit(self.units.item(n).data(Qt.ItemDataRole.UserRole))
+            if (unit.heading or "") == heading:
+                self.units.setCurrentRow(n)
+                self.edit_selected_letter_code()
+                return True
+        return False
 
     def _letter_code_saved(self, heading: str | None, code: str) -> None:
         self.session.changed()
@@ -724,6 +750,14 @@ class ReviewPanel(QWidget):
         row.addWidget(QLabel("Tyyppi"))
         row.addWidget(self.group_type, 1)
         form.addRow("Kirjaintunnus", row)
+        self.group_code_scope = QComboBox()  # a plan only (ADR-0030 K-6 a)
+        self.group_code_scope.addItem("kaikille ryhmille, joilla on sama otsikko", ALL_GROUPS)
+        self.group_code_scope.addItem("vain tälle ryhmälle", THIS_GROUP)
+        self.group_code_scope.setToolTip(
+            "Kaikille: tunnus tallentuu kaavan asetuksiin otsikolle, ja muunnos antaa sen jokaiselle saman otsikon "
+            "ryhmälle. Vain tälle: tunnus tallentuu tämän ryhmän versioon."
+        )
+        form.addRow("Tunnus koskee", self.group_code_scope)
         self.group_source = _wrapped()
         form.addRow("Lähde", self.group_source)
         layout.addWidget(self.group_box)
@@ -950,6 +984,15 @@ class ReviewPanel(QWidget):
         self.group_type.blockSignals(True)
         self.group_type.setCurrentIndex(max(0, self.group_type.findData(view.group_type)))
         self.group_type.blockSignals(False)
+        in_plan = self.session.is_plan()
+        self.group_code_scope.setVisible(in_plan)
+        label = self.group_box.layout().labelForField(self.group_code_scope)
+        if label is not None:
+            label.setVisible(in_plan)
+        own = in_plan and plan.own_letter_code(self.session.project, unit)
+        self.group_code_scope.setCurrentIndex(
+            self.group_code_scope.findData(THIS_GROUP if own else ALL_GROUPS)
+        )
         self.group_source.setText(f"<small>{_e(view.source)}</small>")
         self._fill_cards(view)
         self.recs_label.setText(
@@ -1244,7 +1287,7 @@ class ReviewPanel(QWidget):
         if unit is None or draft is None:
             return
         draft.basis = self.edit_basis.text().strip()
-        before = unit.proposal.letter_code if unit.proposal is not None else None
+        only = self.group_code_scope.currentData() == THIS_GROUP  # read before the form is shown again
         try:
             editor.save(self.session.kb, self.session.project, unit, draft)
         except editor.EditError as error:
@@ -1254,9 +1297,17 @@ class ReviewPanel(QWidget):
         self.edit_basis.clear()
         self.session.changed()
         self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa ja Ryhti-JSONissa.")
-        # In a plan the letter code has one place, letter_codes of all groups of the title (H3).
-        if plan.record_edited_letter_code(self.session.project, self.session.plan_settings(), unit, before):
+        # In a plan the letter code is of every group of the title or of this group (ADR-0030 K-6 a).
+        if not self.session.is_plan():
+            return
+        if plan.record_group_letter_code(self.session.project, self.session.plan_settings(), unit, only):
             self._letter_code_saved(unit.heading, unit.proposal.letter_code or "")
+            return
+        self._show_edits(unit)  # the scope as saved
+        if only:
+            self.session.status.setText(
+                f"Kirjaintunnus {unit.proposal.letter_code or '(ei tunnusta)'} tallennettu vain tälle ryhmälle."
+            )
 
     def cancel_edits(self) -> None:
         unit = self.selected_unit()

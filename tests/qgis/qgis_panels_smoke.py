@@ -319,9 +319,15 @@ def run(out: Path) -> None:
     ]
     shown = [w.isHidden() for w in (page.plan_type, page.municipality, page.lifecycle)]
     check(all(hidden) and not any(shown), "tarkistuksen kaavatiedot: kaavalaji, kunta ja elinkaaren tila")
-    page.validate()
-    check(panel.status.text().startswith("Kaava tarkistettu"), f"Tarkista ({panel.status.text()})")
-    check(not (out / "vienti").exists(), "Tarkista ei kirjoita tiedostoja")
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    buttons = [b.text() for b in page.check_tabs.widget(0).findChildren(QPushButton)]
+    check("Tarkista" not in buttons and "Tarkista Sykellä" in buttons, f"vain Tarkista Sykellä ({buttons})")
+    check(
+        "Avustajan tarkistus:" in page.result.toPlainText() and "Geometria" in page.result.toPlainText(),
+        f"avustajan tarkistus ja geometria näkyvät ilman painiketta ({page.result.toPlainText()[:80]})",
+    )
+    check(not (out / "vienti").exists(), "tarkistus ei kirjoita tiedostoja")
     if os.environ.get("KMA_SYKE") == "1":
         page.validate_syke()
         print(f"  Syke ({panel.status.text()})")
@@ -352,7 +358,7 @@ def run(out: Path) -> None:
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
-        saved.format_version == 13
+        saved.format_version == 14
         and handover is not None
         and handover.note == NOTE
         and handover.tool_version == __version__

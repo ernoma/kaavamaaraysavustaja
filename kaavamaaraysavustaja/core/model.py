@@ -50,7 +50,7 @@ from typing import Any
 # 13 (0.13.1, ADR-0029 part R3): the path of a merged theme project relative to the plan's own file
 # (``merged_from[].relative``), so a shared folder can be moved or opened under another drive letter.
 # Older files load: the absolute path is used.
-FORMAT_VERSION = 13
+FORMAT_VERSION = 14
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -309,6 +309,9 @@ class UserVersion:
     source_hash: str
     title: dict[str, str] = field(default_factory=dict)
     group_letter_code: str | None = None  # the letter code of the group (Kirjaintunnus)
+    # In a plan: the code is this group's only, not of every group of the title (ADR-0030 K-6 a;
+    # format 14). False: the code is in the plan's letter codes of the title.
+    letter_code_own: bool = False
     group_type: str = ""  # aluevaraus | osa-alue | viiva | piste ("" = from the geometry)
     geometry_types: list[str] = field(default_factory=list)
     regulations: list[Regulation] = field(default_factory=list)  # in order; verbal text not stored

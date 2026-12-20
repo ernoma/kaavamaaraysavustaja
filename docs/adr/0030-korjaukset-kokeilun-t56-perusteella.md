@@ -1,7 +1,7 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
-- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3) ja
-  S2 (0.13.4) toteutettu 20.12.2026, seuraavaksi osa S3.
+- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
+  S2 (0.13.4) ja S3 (0.14.0) toteutettu 20.12.2026, seuraavaksi osa S4.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -82,3 +82,23 @@ päällekkäisiä.
   tallennuksessa ja tekstimuunnoksen viennissä. Ei teemaprojektin tavallisessa tallennuksessa
   eikä luovutuksessa (K-8 a). Komentorivin `--tiedostonimi`-oletus ei muuttunut.
 - Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin 0.13.3:ssa).
+
+## Toteutus S3 (0.14.0, 20.12.2026)
+
+- *Tarkista* poistui paneeleista Teemaprojekti ja Kaavan kokoaminen. Vaiheen *4 Tarkistus*
+  tulosruutu näyttää avustajan tarkistuksen ja geometrian tilan aina ajan tasalla
+  (`plan.local_checks_html`, `PlanPage.show_check_summary`); Syken tai viennin tulos jää näkyviin,
+  kunnes kaava muuttuu. Geometria tarkistettiin jo muunnoksen ja yhdistämisen jälkeen; *Tarkista
+  geometriat* jää uudelleentarkistukseen (K-3 a). Puuttuvan `jsonschema`-paketin ilmoitus
+  poistui (`validation_html`); komentorivillä ja kehityksessä skeematarkistus säilyy.
+- Kirjaintunnus muokataan vain Muokkaa-välilehdellä (K-6 a): valinta *kaikille ryhmille, joilla
+  on sama otsikko* (kaavan `letter_codes`, `plan.record_group_letter_code`) tai *vain tälle
+  ryhmälle* (`UserVersion.letter_code_own`, muunnosprojektin muotoversio 14; muunnos ei korvaa
+  ryhmän omaa tunnusta otsikon tunnuksella, `plan.own_letter_code`). Ehdotus-välilehdellä tunnus
+  ja ehdotus näkyvät vain luettavina ja *Muokkaa →* vie Muokkaa-välilehdelle ehdotuksen kanssa.
+  Vaiheen *3 Muunnos* taulukko on vain luettava; rivi avaa ryhmän Muokkaa-välilehdelle. Painikkeet
+  *Käytä ehdotuksia* ja *Tallenna kirjaintunnukset ja aja uudelleen* poistuivat.
+- Korjattu: kokoaminen varoitti jokaisesta edellisen muotoversion teemaprojektista
+  "kopioiden geometria tulee kohteesta"; varoitus koskee vain muotoa alle 11.
+- Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin
+  0.13.4:ssa), ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.

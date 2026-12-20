@@ -183,9 +183,13 @@ def table_code(page, heading: str) -> str | None:
 
 
 def letter_codes(dock, page) -> None:
-    """H3 (T-28): the missing letter code on the Ehdotus tab, Tallenna, the Muokkaa tab's code in
-    the same ``letter_codes``, *Käytä ehdotuksia* and the link of the summary."""
+    """H3 (T-28) and ADR-0030 K-6 a: the missing letter code shown on the Ehdotus tab and edited
+    only on the Muokkaa tab, for every group of the title or this group only; the table of step 3
+    read only, a row opens its group; the link of the summary."""
+    from qgis.PyQt.QtWidgets import QAbstractItemView
+
     from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.plugin import review_panel
 
     mixed = "ASUMISEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
     services = "PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE"
@@ -223,20 +227,32 @@ def letter_codes(dock, page) -> None:
     )
     check(
         view.suggestion is not None
-        and dock.review.lc_field.text() == view.suggestion.code == "A/V"
+        and view.suggestion.code == "A/V"
+        and dock.review.lc_field.isReadOnly()
+        and dock.review.lc_field.text() == ""
+        and "A/V" in dock.review.lc_field.placeholderText()
         and "liite 4, rivit" in dock.review.lc_basis.text()
         and plan.fold_key(mixed) not in settings.letter_codes,
-        f"ehdotus kentässä perusteineen, ei tallennettu ({dock.review.lc_field.text()}: {view.suggestion})",
+        f"Ehdotus: tunnus vain luettavana, ehdotus perusteineen ({dock.review.lc_field.placeholderText()})",
+    )
+    # Muokkaa →: the Muokkaa tab with the suggestion as an unsaved change
+    dock.review.lc_edit.click()
+    check(
+        dock.review.detail_tabs.currentIndex() == review_panel.EDIT_TAB
+        and dock.review.group_code.text() == "A/V"
+        and dock.review.group_code_scope.currentData() == review_panel.ALL_GROUPS
+        and not dock.review.group_code_scope.isHidden()
+        and plan.fold_key(mixed) not in settings.letter_codes,
+        "Muokkaa →: ehdotus Muokkaa-välilehdellä, kaikille saman otsikon ryhmille, ei vielä tallennettu",
     )
     before = dock.project
-    dock.review.lc_field.setText("A/V")
-    dock.review.lc_save.click()
+    dock.review.save_edits()
     check(
         dock.project is not before
         and dock.status.text()
         == f"Kirjaintunnus tallennettu: {mixed} → A/V. Muunnos ajettu, kirjaintunnus puuttuu vielä 3 ryhmältä."
         and page.conversion_tabs.currentWidget() is dock.review,
-        f"Tallenna ajaa muunnoksen ({dock.status.text()})",
+        f"Tallenna muutokset ajaa muunnoksen ({dock.status.text()})",
     )
     check(
         settings.letter_codes.get(plan.fold_key(mixed)) == "A/V" and table_code(page, mixed) == "A/V",
@@ -261,25 +277,54 @@ def letter_codes(dock, page) -> None:
         and "kirjaintunnus puuttuu vielä 2 ryhmältä" in dock.status.text(),
         f"Muokkaa-välilehden tunnus letter_codes-kenttään ({dock.status.text()})",
     )
+
+    # Vain tälle ryhmälle: the title's code stays; then back to every group (the same end state)
+    select_unit(dock, services)
+    dock.review.detail_tabs.setCurrentIndex(review_panel.EDIT_TAB)
+    dock.review.group_code.setText("P/TP-9")
+    dock.review._code_edited()
+    dock.review.group_code_scope.setCurrentIndex(
+        dock.review.group_code_scope.findData(review_panel.THIS_GROUP)
+    )
+    dock.review.save_edits()
+    unit = dock.review.selected_unit()
+    check(
+        settings.letter_codes.get(plan.fold_key(services)) == "P/TP"
+        and unit.proposal.letter_code == "P/TP-9"
+        and plan.own_letter_code(dock.project, unit)
+        and "vain tälle ryhmälle" in dock.status.text(),
+        f"vain tälle ryhmälle: otsikon tunnus säilyy ({dock.status.text()})",
+    )
+    dock.review.group_code.setText("P/TP")
+    dock.review._code_edited()
+    dock.review.group_code_scope.setCurrentIndex(
+        dock.review.group_code_scope.findData(review_panel.ALL_GROUPS)
+    )
+    dock.review.save_edits()
+    unit = dock.review.selected_unit()
+    check(
+        unit.proposal.letter_code == "P/TP" and not plan.own_letter_code(dock.project, unit),
+        "takaisin kaikille saman otsikon ryhmille",
+    )
     dock.review.detail_tabs.setCurrentIndex(0)
 
-    # Käytä ehdotuksia: only the empty fields, nothing saved
-    empty = [n for n in range(page.codes.rowCount()) if not page.codes.item(n, 2).text()]
-    saved_codes = dict(settings.letter_codes)
-    page.use_suggestions()
-    filled = [n for n in empty if page.codes.item(n, 2).text()]
-    check(
-        filled
-        and table_code(page, mixed) == "A/V"
-        and table_code(page, services) == "P/TP"
-        and settings.letter_codes == saved_codes,
-        f"Käytä ehdotuksia täyttää vain tyhjät ({len(filled)}/{len(empty)}) eikä tallenna",
-    )
+    # 3 Muunnos: the table is read only and a row opens its group on the Muokkaa tab
     centres = "KESKUSTATOIMINTOJEN JA VIRKISTYKSEN SEKOITTUNUT ALUE"
+    row = next(n for n in range(page.codes.rowCount()) if page.codes.item(n, 0).text() == centres)
     check(
-        table_code(page, centres) == page.suggestions[centres].code,
-        f"ehdotus taulukossa ({table_code(page, centres)}, {page.suggestions[centres].basis})",
+        page.codes.editTriggers() == QAbstractItemView.EditTrigger.NoEditTriggers
+        and page.suggestions[centres].code in page.codes.item(row, 3).text(),
+        f"taulukko vain luettava, ehdotus näkyy ({page.codes.item(row, 3).text()})",
     )
+    page._letter_code_row_clicked(row)
+    check(
+        dock.review.detail_tabs.currentIndex() == review_panel.EDIT_TAB
+        and dock.review.selected_unit().heading == centres
+        and dock.review.group_code.text() == page.suggestions[centres].code,
+        "taulukon rivi avaa ryhmän Muokkaa-välilehdelle ehdotuksen kanssa",
+    )
+    dock.review.cancel_edits()
+    dock.review.detail_tabs.setCurrentIndex(0)
 
 
 def groups_and_codes(project) -> list[tuple]:
@@ -766,10 +811,15 @@ def run(out: Path) -> None:
     check(dock.review.units.count() == len(project.units), "ryhmät näkyvät kysymys- ja muokkausosassa")
     check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
     letter_codes(dock, page)
-    for n in range(page.codes.rowCount()):  # the test choices of kaava_asetukset.yaml (kirjaintunnukset)
-        code = yaml_settings.letter_codes.get(plan.fold_key(page.codes.item(n, 0).text()), "")
-        page.codes.item(n, 2).setText(code)
-    page.save_letter_codes()
+    codes = {  # the test choices of kaava_asetukset.yaml (kirjaintunnukset), as Muokkaa would save them
+        page.codes.item(n, 0).text(): yaml_settings.letter_codes.get(
+            plan.fold_key(page.codes.item(n, 0).text()), ""
+        )
+        for n in range(page.codes.rowCount())
+    }
+    plan.set_letter_codes(page.settings, codes)
+    page.changed()
+    page.convert()
     check(
         plan.missing_letter_code_count(dock.project) == 0 and page.missing_codes.isHidden(),
         "kaikki Ryhdin vaatimat kirjaintunnukset annettu, yhteenvedon linkki piilossa",

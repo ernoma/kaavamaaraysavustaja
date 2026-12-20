@@ -198,9 +198,9 @@ Mitä avustaja tekee laadintatilassa:
 - **Lista**: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
 - **Ehdotus**-välilehti valitusta yksiköstä:
-  - kaavan näkymässä ylimpänä rivi **Kirjaintunnus** (kenttä, ehdotus perusteineen ja
-    *Tallenna*), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7, *Kirjaintunnukset
-    kaavan näkymässä*)
+  - kaavan näkymässä ylimpänä rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
+    perusteineen ja **Muokkaa →**), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7,
+    *Kirjaintunnukset kaavan näkymässä*)
   - otsikko, kirjaintunnus, geometria, **varmuus** ja sen peruste
   - **Rakenne** kaavoittajan kielellä (esim. "Asuinpientaloalue (Pääkäyttötarkoitus)",
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
@@ -396,8 +396,10 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
 3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
    paneelissa.
-4. **Tarkistus**: *Säännöt ja Syke* (kaavalaji, kunta ja elinkaaren tila sekä **Tarkista** ja
-   **Tarkista Sykellä**, jotka eivät kirjoita tiedostoja), *Geometria* (aluevarausten peittävyys
+4. **Tarkistus**: *Säännöt ja Syke* (kaavalaji, kunta ja elinkaaren tila, avustajan tarkistus ja
+   geometrian tila aina ajan tasalla ilman painiketta sekä **Tarkista Sykellä**, joka ei kirjoita
+   tiedostoja; versio 0.14.0), *Geometria* (tarkistetaan automaattisesti muunnoksen jälkeen;
+   **Tarkista geometriat** tarkistaa uudelleen; aluevarausten peittävyys
    tarkistetaan vasta kootusta kaavasta) ja *Teeman Ryhti-JSON* (valinnainen **Vie teeman
    Ryhti-JSON…**: teeman Ryhti-JSON ja raportti tarkistukseen, tiedostonimen loppu `_teema`;
    sitä ei toimiteta Ryhtiin).
@@ -492,7 +494,8 @@ Kokoaminen ei kirjoita teemaprojekteihin; palaute on erillinen tiedosto niiden v
    kirjaintunnukset. Välilehdellä **Korjaa kokoajana** voit poikkeuksena ratkaista kysymyksiä ja
    muokata kaavamääräysryhmiä; korjaukset säilyvät päivityksessä, mutta pyydä mieluummin
    kaavasuunnittelijaa korjaamaan teemaprojektinsa.
-4. **Tarkistus**: *Säännöt ja Syke* (**Tarkista** ja **Tarkista Sykellä**) ja *Geometria*, jossa
+4. **Tarkistus**: *Säännöt ja Syke* (avustajan tarkistus ajan tasalla ja **Tarkista Sykellä**) ja
+   *Geometria* (tarkistetaan automaattisesti yhdistämisen jälkeen), jossa
    tarkistetaan myös aluevarausten peittävyys koko kaavasta. Jokainen havainto kertoo
    **Teemaprojekti**-tiedon: geometriassa se on oma sarakkeensa, säännöissä rivin lopussa.
    Kopioiden ja päällekkäisyyksien vuoksi projekteja voi olla useampi. **Palaute
@@ -566,18 +569,24 @@ esim. `{tyyppi: KY, otsikko: KESKUSTATOIMINTOJEN ALUE, valinta: projekti_b.kma.j
 
 Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
 Muille ryhmille (esim. osa-alueet, viivat ja pisteet) tunnus on valinnainen. Kaavan näkymässä
-tunnuksella on **yksi tallennuspaikka**: annoitpa sen vaiheen *3 Muunnos* taulukossa,
-Ehdotus-välilehdellä tai Muokkaa-välilehdellä, se tallentuu kaavan kirjaintunnuksiin. Sama
-tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projektissa
-(`.kma.json`).
+tunnusta **muokataan vain Muokkaa-välilehdellä** (versio 0.14.0). Kentän *Kirjaintunnus* alla on
+valinta **Tunnus koskee**:
 
-- **Ehdotus-välilehti**: ylimpänä on rivi **Kirjaintunnus**, jossa on kenttä ja painike
-  **Tallenna**. Kun Ryhdin vaatima tunnus puuttuu, rivi on korostettu ja siinä lukee
-  "Kirjaintunnus puuttuu (Ryhti vaatii sen). Anna se tähän." Kentässä on valmiina ehdotus, ja sen
-  peruste näkyy alla (esim. "liite 4, rivi 25 (Vapaa-ajan asumisen alue)"). Ehdotusta ei
-  tallenneta, ennen kuin painat **Tallenna**. Tallennus ajaa muunnoksen heti uudelleen, ja
-  tilarivi kertoo tuloksen, esim. "Kirjaintunnus tallennettu: LOMA-ASUNTOALUE → RA. Muunnos
-  ajettu, kirjaintunnus puuttuu vielä 4 ryhmältä."
+- **kaikille ryhmille, joilla on sama otsikko** (oletus): tunnus tallentuu kaavan
+  kirjaintunnuksiin otsikolle, ja muunnos antaa sen jokaiselle saman otsikon ryhmälle.
+  *Tallenna muutokset* ajaa muunnoksen heti uudelleen, ja tilarivi kertoo tuloksen, esim.
+  "Kirjaintunnus tallennettu: LOMA-ASUNTOALUE → RA. Muunnos ajettu, kirjaintunnus puuttuu vielä
+  4 ryhmältä."
+- **vain tälle ryhmälle**: tunnus tallentuu tämän ryhmän versioon, ja otsikon tunnus jää muille
+  ryhmille.
+
+Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
+
+- **Ehdotus-välilehti**: ylimpänä on rivi **Kirjaintunnus**, jossa tunnus näkyy vain luettavana.
+  Kun Ryhdin vaatima tunnus puuttuu, rivi on korostettu ja siinä lukee "Kirjaintunnus puuttuu
+  (Ryhti vaatii sen)". Ehdotus ja sen peruste näkyvät rivillä (esim. "liite 4, rivi 25
+  (Vapaa-ajan asumisen alue)"). **Muokkaa →** avaa Muokkaa-välilehden; puuttuvan tunnuksen
+  kohdalla kenttään tulee ehdotus, joka tallentuu vasta, kun painat *Tallenna muutokset*.
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
   annettu tunnus, (2) tuodut asetukset (*Tuo asetukset…*, peruste esim. "tuodut asetukset
   (kaava_asetukset.yaml)"; alla), (3) hyväksytyt muunnokset ja
@@ -587,12 +596,9 @@ tunnus koskee kaikkia saman otsikon ryhmiä, ja se säilyy tallennetussa projekt
   virkistyksen sekoittunut alue* → A/V, *Keskustatoimintojen ja virkistyksen sekoittunut alue* →
   C/V). Liite 4 on vain ehdotusten lähde; tunnus puuttuu siksi, että Ryhti vaatii sen.
 - **3 Muunnos**: yhteenvedon alla on painike **Anna puuttuvat kirjaintunnukset (N) →**, joka vie
-  taulukon ensimmäiseen puuttuvaan tunnukseen. Taulukossa Ryhdin vaatimat tunnukset on
-  korostettu, ja sarakkeessa *Ehdotus* on ehdotus perusteineen. **Käytä ehdotuksia** täyttää vain
-  tyhjät kentät ehdotuksilla eikä tallenna mitään: tarkista ne ja paina **Tallenna
-  kirjaintunnukset ja aja uudelleen**.
-- **Muokkaa-välilehti**: ryhmän *Kirjaintunnus*-kentän muutos tallentuu samaan paikkaan, kun
-  painat *Tallenna muutokset*, ja muunnos ajetaan uudelleen.
+  taulukon ensimmäiseen puuttuvaan tunnukseen. Taulukko on vain luettava: Ryhdin vaatimat
+  tunnukset on korostettu, ja sarakkeessa *Ehdotus* on ehdotus perusteineen. Napsauta riviä, niin
+  otsikon ensimmäinen ryhmä avautuu Muokkaa-välilehdelle ehdotuksen kanssa.
 
 Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.

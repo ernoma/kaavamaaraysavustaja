@@ -181,7 +181,7 @@ def test_handover_is_saved_and_read(kb, project_a, tmp_path):
     path = tmp_path / "a.kma.json"
     project.save(path)
     data = json.loads(path.read_text(encoding="utf-8"))
-    assert data["format_version"] == FORMAT_VERSION == 13
+    assert data["format_version"] == FORMAT_VERSION == 14
     assert data["plan_source"]["handover"]["note"] == "Viherverkon aluevaraustaso on mukana."
     again = ConversionProject.load(path)
     assert again.plan_source.handover == handover
