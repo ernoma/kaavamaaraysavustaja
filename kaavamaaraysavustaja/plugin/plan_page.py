@@ -1817,7 +1817,7 @@ class PlanPage(QWidget):
         if not self.folder.text():
             self.folder.setText(self.session.export_folder())
         if project is not None:
-            self.stem.setPlaceholderText(plan.suggested_plan_stem(project))
+            self.stem.setPlaceholderText(plan.suggested_export_stem(project))
 
     def choose_folder(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Vientikansio", self.folder.text())
@@ -1911,7 +1911,7 @@ class PlanPage(QWidget):
             folder = self.folder.text().strip()
             if not folder:
                 return
-        stem = self.stem.text().strip() or plan.suggested_plan_stem(project)
+        stem = self.stem.text().strip() or plan.suggested_export_stem(project)
         overwrite = False
         if self.overwrite.isChecked():
             existing = plan.existing_plan_exports(Path(folder), stem)
@@ -2258,7 +2258,7 @@ class PlanPage(QWidget):
         if beside is not None:
             return str(beside)
         project = self.project
-        name = (
+        name = workflow.dated_stem(  # Tallenna nimellä…: dated (ADR-0030 K-8 a)
             plan.suggested_plan_stem(project) if project else workflow.file_stem(self.name.text() or "kaava")
         )
         return str(Path(self.folder.text() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
@@ -2644,7 +2644,7 @@ class PlanPage(QWidget):
         missing, added = [], []
         for theme in themes_of(source):
             for _, layer_source in plan.theme_sources(theme):
-                layer, new = qlayers.find_or_add_layer(layer_source)
+                layer, new = qlayers.find_or_add_layer(layer_source, group=theme.name or "")
                 if layer is None:
                     missing.append(f"{layer_source.path} ({layer_source.layer or ''})")
                 elif new:
@@ -2661,7 +2661,7 @@ class PlanPage(QWidget):
         return self.folder.text().strip() or self.session.export_folder().strip() or ""
 
     def export_settings_file(self) -> None:
-        start = str(Path(self._settings_folder() or ".") / "kaava_asetukset.yaml")
+        start = str(Path(self._settings_folder() or ".") / f"{workflow.dated_stem('kaava_asetukset')}.yaml")
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Vie kaavan asetukset",

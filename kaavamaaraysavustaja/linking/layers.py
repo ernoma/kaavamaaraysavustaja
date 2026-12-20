@@ -99,9 +99,11 @@ def find_layer(
 
 
 def find_or_add_layer(
-    source: BoundarySource | LayerSource, project: QgsProject | None = None
+    source: BoundarySource | LayerSource, project: QgsProject | None = None, group: str = ""
 ) -> tuple[QgsVectorLayer | None, bool]:
-    """(layer, added): a layer missing from the QGIS project is added from its file."""
+    """(layer, added): a layer missing from the QGIS project is added from its file. ``group``
+    (the theme's name, ADR-0030 3.2): the layer goes to the layer tree group of that name, made at
+    the top of the tree when missing. A layer already in the project is not moved (K-2 a)."""
     project = project or QgsProject.instance()
     found = find_layer(source, project)
     if found is not None:
@@ -112,7 +114,13 @@ def find_or_add_layer(
     layer = QgsVectorLayer(uri, source.layer or Path(source.path).stem, "ogr")
     if not layer.isValid():
         return None, False
-    project.addMapLayer(layer)
+    if not group:
+        project.addMapLayer(layer)
+        return layer, True
+    root = project.layerTreeRoot()
+    node = root.findGroup(group) or root.insertGroup(0, group)
+    project.addMapLayer(layer, False)
+    node.addLayer(layer)
     return layer, True
 
 

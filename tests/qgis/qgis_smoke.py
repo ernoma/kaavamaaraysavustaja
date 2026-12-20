@@ -372,7 +372,10 @@ def run() -> None:
     dock.convert()
     project = dock.project
     check(project is not None and project.meta.mode == "laadinta", "uusi määräys muunnettu (laadinta)")
-    check(dock.export_stem.text() == "Pientalovaltainen_asuntoalue", "tiedostonimi ryhmän otsikosta (P1-08)")
+    check(
+        dock.export_stem.text() == workflow.dated_stem("Pientalovaltainen_asuntoalue"),
+        "tiedostonimi ryhmän otsikosta päivämäärän jälkeen (P1-08, ADR-0030)",
+    )
     p = project.units[0].proposal
     check(any(r.type.value == "sallittuKerrosala" and r.value.number == 6000 for r in p.regulations), "suure")
     check(
@@ -534,7 +537,7 @@ def run() -> None:
     check(project.meta.mode == "vooka" and len(project.units) == 2, "voimassa oleva selite muunnettu (VOOKA)")
     check(project.meta.map == "Kartta 1 - Yhdyskuntarakenne", "tekstin kartta kirjattu")
     check(
-        dock.export_stem.text() == "Keskustatoimintojen_alue",
+        dock.export_stem.text() == workflow.dated_stem("Keskustatoimintojen_alue"),
         "tiedostonimi päivittyy muunnoksen mukaan (P1-08)",
     )
     for unit in project.units:

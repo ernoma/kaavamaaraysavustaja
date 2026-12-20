@@ -885,7 +885,7 @@ def run(out: Path) -> None:
     page.export()
     files = sorted(p.name for p in exports.iterdir())
     check(len(files) == 3, f"viety kolme tiedostoa ({files})")
-    stem = plan.suggested_plan_stem(dock.project)
+    stem = plan.suggested_export_stem(dock.project)  # dated (ADR-0030 K-8 a)
     plan_json = json.loads((exports / f"{stem}.ryhti.json").read_text(encoding="utf-8"))
     check(plan_json["geographicalArea"]["srid"] == "3067", "Ryhti-JSON EPSG:3067:ssä")
     page.export()

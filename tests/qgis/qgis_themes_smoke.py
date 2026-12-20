@@ -327,6 +327,17 @@ def run(out: Path) -> None:
         [t.name for t in page.themes] == list(PREFIX) and len(page.layer_map()) == 13,
         f"rikottu aineisto: teemat tuotu ja tasot lisätty kartalle ({len(page.layer_map())})",
     )
+    root = QgsProject.instance().layerTreeRoot()  # the layers in the themes' groups (ADR-0030 3.2)
+    groups = {
+        name: sorted(n.name() for n in root.findGroup(name).findLayers()) if root.findGroup(name) else None
+        for name in PREFIX
+    }
+    check(
+        all(groups.values())
+        and sum(len(v) for v in groups.values()) == len(page.layer_map())
+        and not [n for n in root.children() if n.nodeType() == n.NodeType.NodeLayer],
+        f"tuodut tasot teemojen tasoryhmissä ({ {k: len(v or []) for k, v in groups.items()} })",
+    )
     page.gather()
     rows = page.note_rows
     check(not page.notes_box.isHidden() and rows, f"Aineiston huomiot näkyvät ({len(rows)})")

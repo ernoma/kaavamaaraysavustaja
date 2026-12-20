@@ -971,7 +971,9 @@ class AvustajaDock(QDockWidget):
         if not formats:
             self.notify("Valitse vähintään yksi vietävä tiedosto.", warning=True)
             return
-        stem = workflow.file_stem(self.export_stem.text() or workflow.suggested_stem(self.project))
+        stem = workflow.file_stem(
+            self.export_stem.text() or workflow.dated_stem(workflow.suggested_stem(self.project))
+        )
         overwrite = False
         if self.overwrite.isChecked():
             existing = workflow.existing_exports(Path(directory), stem, formats)

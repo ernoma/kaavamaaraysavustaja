@@ -708,6 +708,15 @@ def file_stem(text: str) -> str:
     return text[:60] or "muunnos"
 
 
+_DATE_PREFIX = re.compile(r"^\d{8}_")
+
+
+def dated_stem(stem: str, today: date | None = None) -> str:
+    """``20261220_<stem>`` (ADR-0030 K-8 a): the suggested names of exports and *Tallenna
+    nimellä…*. A date already at the start is replaced by today's, not doubled."""
+    return f"{(today or date.today()).strftime('%Y%m%d')}_{_DATE_PREFIX.sub('', stem)}"
+
+
 def suggested_stem(project: ConversionProject) -> str:
     """File name from the first group's title, or its letter code (P1-08)."""
     from kaavamaaraysavustaja.exporters import ryhti_json
@@ -725,7 +734,7 @@ def stem_after_conversion(
     current: str, previous_suggestion: str | None, project: ConversionProject
 ) -> tuple[str, str]:
     """(file name for the field, the new suggestion): a name typed by the user is kept."""
-    suggestion = suggested_stem(project)
+    suggestion = dated_stem(suggested_stem(project))
     edited = bool(current.strip()) and current.strip() != (previous_suggestion or "")
     return (current if edited else suggestion), suggestion
 

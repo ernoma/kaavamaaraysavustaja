@@ -1,7 +1,7 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
-- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osa S1 toteutettu
-  (0.13.3, 20.12.2026), seuraavaksi osa S2.
+- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3) ja
+  S2 (0.13.4) toteutettu 20.12.2026, seuraavaksi osa S3.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -69,3 +69,16 @@ päällekkäisiä.
   *Avaa kansio*, Syke, palautteen kirjoitus, yhdistäminen, asetusten vienti); viennin ja
   tarkistuksen tulosruudun alussa on yhteenvetorivi. Virheellinen tarkistus on varoitus.
 - *Lue palaute uudelleen* poistettu: palaute luetaan myös, kun paneeli tulee näkyviin.
+
+## Toteutus S2 (0.13.4, 20.12.2026)
+
+- Tasot teemojen tasoryhmiin: `linking/layers.find_or_add_layer(…, group=teeman nimi)` lisää
+  puuttuvan tason teeman nimiseen ryhmään, joka tehdään tarvittaessa tasopuun alkuun. Jo
+  QGIS-projektissa olevaa tasoa ei siirretä (K-2 a). Nimetön teema (yhden kartan aineisto)
+  lisätään juureen kuten ennen. Teemojen savutesti tarkistaa ryhmät.
+- Päivämäärä tiedostonimien alkuun: `workflow.dated_stem` (`20261220_<nimi>`, vanha päivämäärä
+  vaihdetaan) ja `plan.suggested_export_stem`. Käytössä kaavan ja teeman viennin nimiehdotuksessa,
+  *Tallenna nimellä…* -ikkunan alkunimessä, asetusten viennissä, kaavakohdepohjakirjaston
+  tallennuksessa ja tekstimuunnoksen viennissä. Ei teemaprojektin tavallisessa tallennuksessa
+  eikä luovutuksessa (K-8 a). Komentorivin `--tiedostonimi`-oletus ei muuttunut.
+- Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin 0.13.3:ssa).

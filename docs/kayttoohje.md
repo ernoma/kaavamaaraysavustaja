@@ -623,7 +623,9 @@ sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yam
   - Kirjaintunnukset otsikoille, joita kaavassa ei ole, luetellaan tiedoksi. Niitä ei tallenneta,
     mutta ne ovat ehdotuksia, jos otsikko tulee myöhemmin.
   - Tasot otetaan vain, jos ne löytyvät (tiedosto tai projektin taso). Puuttuva taso lisätään
-    kartalle tiedostostaan.
+    kartalle tiedostostaan tasoryhmään, jonka nimi on teeman nimi (esim. *Kaupunkirakenne*;
+    ryhmä tehdään tasopuun alkuun, versio 0.13.4). Taso, joka on jo QGIS-projektissa, jää
+    paikalleen.
   - Lähes samojen valinnat koskevat ryhmien tunnisteita, joten ne sopivat vain samaan
     aineistoon.
   - Jos kaava on jo muunnettu, muunnos ajetaan heti uudelleen, ja tilarivi kertoo tuloksen, esim.
@@ -804,8 +806,15 @@ näet jokaisesta linjauksesta selitteen, valinnan ja sen **vaikutuksen**.
 *3 Vienti*: valitse kansio ja tiedostonimen alku, rastita muodot ja paina **Vie**.
 
 - **Tiedostonimen alku** ehdotetaan ehdotuksen ensimmäisen kaavamääräysryhmän otsikosta (tai
-  kirjaintunnuksesta), esim. `Pientalovaltainen_asuntoalue`. Ehdotus päivittyy jokaisen
-  muunnoksen jälkeen, ellet ole kirjoittanut nimeä itse.
+  kirjaintunnuksesta) tämän päivän päivämäärän jälkeen, esim.
+  `20261220_Pientalovaltainen_asuntoalue`. Ehdotus päivittyy jokaisen muunnoksen jälkeen, ellet ole
+  kirjoittanut nimeä itse.
+- **Päivämäärä tiedostonimen alussa** (`vvvvkkpp_`, versio 0.13.4): kaikki ehdotetut nimet
+  vienneissä (Ryhti-JSON, teeman Ryhti-JSON, raportti, Arho-YAML), *Tallenna nimellä…*, asetusten
+  vienti ja kaavakohdepohjakirjaston tallennus alkavat päivämäärällä. Jos nimi alkaa jo
+  päivämäärällä, se vaihdetaan tämän päivän päivämääräksi. Teemaprojektin tavallinen tallennus ja
+  luovutus samaan tiedostoon pitävät nimen, jotta kokoajan luettelossa sama teemaprojekti ei
+  ole kahdesti.
 - Vienti **ei korvaa** olemassa olevia tiedostoja: jos kansiossa on jo samannimisiä, nimeen
   lisätään juokseva numero (`…_2`, `…_3`), ja tulos kertoo sen. Valinta *Korvaa samannimiset
   tiedostot (kysytään ensin)* korvaa ne, kun vahvistat; *Ei* peruu viennin.

@@ -3,6 +3,7 @@
 import dataclasses
 import json
 import re
+from datetime import date
 
 import pytest
 
@@ -429,14 +430,22 @@ def test_p1_08_suggestion_follows_every_conversion_unless_edited(kb):
     first = workflow.rule_based(kb, drafting())
     second = workflow.rule_based(kb, workflow.ConversionRequest(text=LEGEND, legend=True))
     stem, suggestion = workflow.stem_after_conversion("", None, first)
-    assert stem == suggestion == "Pientalovaltainen_asuntoalue"
+    dated = workflow.dated_stem  # the date first (ADR-0030 K-8 a)
+    assert stem == suggestion == dated("Pientalovaltainen_asuntoalue")
     stem, suggestion = workflow.stem_after_conversion(stem, suggestion, second)
-    assert stem == suggestion == "Keskustatoimintojen_alue"
+    assert stem == suggestion == dated("Keskustatoimintojen_alue")
     assert workflow.stem_after_conversion("oma_nimi", suggestion, first) == (
         "oma_nimi",
-        "Pientalovaltainen_asuntoalue",
+        dated("Pientalovaltainen_asuntoalue"),
     )
     assert workflow.file_stem(" c-1 / Täydentyvä keskusta ") == "c-1_Täydentyvä_keskusta"
+
+
+def test_dated_stem():
+    day = date(2026, 12, 20)
+    assert workflow.dated_stem("kaava", day) == "20261220_kaava"
+    assert workflow.dated_stem("20261101_kaava", day) == "20261220_kaava"  # replaced, not doubled
+    assert workflow.dated_stem("2026_kaava", day) == "20261220_2026_kaava"
 
 
 # -- P1-09 export never overwrites without asking ------------------------------------------

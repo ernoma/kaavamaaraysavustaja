@@ -3965,6 +3965,13 @@ def suggested_plan_stem(project: ConversionProject) -> str:
     return theme_extract_stem(project, file_stem(info.name if info else "kaava"))
 
 
+def suggested_export_stem(project: ConversionProject, today: Any = None) -> str:
+    """The suggested start of the export's file names: dated (ADR-0030 K-8 a; ``today`` a date)."""
+    from kaavamaaraysavustaja.core.workflow import dated_stem
+
+    return dated_stem(suggested_plan_stem(project), today)
+
+
 THEME_EXTRACT_SUFFIX = "_teema"  # "_teemaote" until 0.13.2 (ADR-0030 K-5)
 
 

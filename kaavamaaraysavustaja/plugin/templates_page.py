@@ -47,7 +47,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import arho_library, recovery, template_dock, templates
+from kaavamaaraysavustaja.core import arho_library, recovery, template_dock, templates, workflow
 from kaavamaaraysavustaja.core.templates import TemplateLibrary
 
 INTRO = (
@@ -851,7 +851,10 @@ class TemplatesPage(QWidget):
 
     def ask_save_path(self) -> str:
         """The dialog of *Tallenna nimellä…*: the overwrite question is ours (smoke test replaces it)."""
-        start = str(Path(self._folder() or ".") / template_dock.suggested_file_name(self.library))
+        name = template_dock.suggested_file_name(self.library)  # dated (ADR-0030 K-8 a)
+        start = str(
+            Path(self._folder() or ".") / f"{workflow.dated_stem(Path(name).stem)}{Path(name).suffix}"
+        )
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Tallenna kaavakohdepohjakirjasto",
