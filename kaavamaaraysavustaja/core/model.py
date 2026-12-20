@@ -517,11 +517,13 @@ class Handover:
 
 
 # --------------------------------------------------------------------------------------
-# Feedback to a theme project (ADR-0029 part R4): its own file next to the theme project
-# (``<teemaprojekti>.palaute.json``), not part of the conversion project (its format is not
-# FORMAT_VERSION). Version 1 (0.13.2).
-FEEDBACK_SUFFIX = ".palaute.json"
-FEEDBACK_FORMAT_VERSION = 1
+# Feedback to a theme project (ADR-0029 part R4, ADR-0030 K-7 a): its own file next to the theme
+# project (``<teemaprojekti>.kokoajalta.json``; until 0.14.1 ``.palaute.json``, still read), not
+# part of the conversion project (its format is not FORMAT_VERSION). Version 1 (0.13.2): the tool's
+# findings; 2 (0.14.2): also the assembler's own text to the planner (``message``).
+FEEDBACK_SUFFIX = ".kokoajalta.json"
+OLD_FEEDBACK_SUFFIX = ".palaute.json"
+FEEDBACK_FORMAT_VERSION = 2
 FEEDBACK_KINDS = ("saanto", "geometria", "kirjaintunnus", "kansallinen", "kortti", "korjaus")
 
 
@@ -553,10 +555,11 @@ class FeedbackItem:
 
 @dataclass
 class Feedback:
-    """The assembler's feedback to one theme project (K-5 a): a snapshot, the next replaces it.
-    ``handover`` is the time of the theme project's handover the assembled plan was made of
-    ("" = none), ``plan_file`` the assembled plan's file ("" = not saved). No name of the
-    author (privacy, plan chapter 3)."""
+    """What the assembler sends to one theme project (K-5 a): a snapshot, the next replaces it.
+    ``message`` is the assembler's own text to the planner (*Palaute kaavasuunnittelijalle*,
+    format 2), ``items`` the tool's findings (*havainnot*). ``handover`` is the time of the theme
+    project's handover the assembled plan was made of ("" = none), ``plan_file`` the assembled
+    plan's file ("" = not saved). No name of the author (privacy, plan chapter 3)."""
 
     project: str
     created: str
@@ -565,6 +568,7 @@ class Feedback:
     tool_version: str = ""
     knowledge_version: str = ""
     items: list[FeedbackItem] = field(default_factory=list)
+    message: str = ""
     format_version: int = FEEDBACK_FORMAT_VERSION
 
     def to_json(self) -> str:
@@ -580,7 +584,9 @@ class Feedback:
             raise ValueError(
                 f"Palautetiedoston muoto {version} on uudempi kuin tämä versio tukee ({FEEDBACK_FORMAT_VERSION})"
             )
-        return _from_plain(cls, data)
+        item = _from_plain(cls, data)
+        item.format_version = FEEDBACK_FORMAT_VERSION  # version 1 is version 2 without a message
+        return item
 
 
 @dataclass

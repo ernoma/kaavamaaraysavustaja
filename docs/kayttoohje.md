@@ -403,7 +403,8 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
    tarkistetaan vasta kootusta kaavasta) ja *Teeman Ryhti-JSON* (valinnainen **Vie teeman
    Ryhti-JSON…**: teeman Ryhti-JSON ja raportti tarkistukseen, tiedostonimen loppu `_teema`;
    sitä ei toimiteta Ryhtiin).
-5. **Luovutus**: valmiuslista, **Muistiinpano kokoajalle** ja **Luovuta kokoajalle…**.
+5. **Luovutus**: **Palaute kokoajalta** ja **Havainnot kokoajan työkalusta** (kun kokoaja on
+   lähettänyt ne), valmiuslista, **Muistiinpano kokoajalle** ja **Luovuta kokoajalle…**.
 
 Paneelin yläreunassa on otsikkorivi (tiedosto, ● tallentamaton ja luovutuksen tila) ja
 **valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
@@ -427,12 +428,20 @@ avaa teemaprojektin (yhdistetty kaava avataan kaavan kokoamisessa). Paneeli tall
 projektin QGIS-projektin mukana (`<qgis-projekti>.kma.json`) ja tarjoaa palautustiedoston, jos
 QGIS suljettiin kesken.
 
-**Palaute kokoajalta** (vaihe *5 Luovutus*, versio 0.13.2). Kun kokoaja antaa palautteen,
-teemaprojektisi viereen tulee tiedosto `<teemaprojekti>.palaute.json` (esim.
-`projekti_a.kma.json` → `projekti_a.palaute.json`). Paneeli lukee sen, kun avaat tai tallennat
-projektin ja kun paneeli tulee näkyviin (versio 0.13.3). Palautteen yläpuolella näet, milloin se
-annettiin ja koskeeko se nykyistä luovutustasi vai aiempaa (esim. *se annettiin 2 tuntia
-luovutuksen jälkeen*). Rivit koskevat vain sinun teemojesi kohteita ja ryhmiä:
+**Palaute ja havainnot kokoajalta** (vaihe *5 Luovutus*, versio 0.14.2). *Palaute* on kokoajan
+itse kirjoittama teksti sinulle, *havainnot* ovat kokoajan työkalun tuottamia rivejä. Kun kokoaja
+lähettää ne, teemaprojektisi viereen tulee tiedosto `<teemaprojekti>.kokoajalta.json` (esim.
+`projekti_a.kma.json` → `projekti_a.kokoajalta.json`; versioiden 0.13.2–0.14.1 tiedosto
+`projekti_a.palaute.json` luetaan edelleen). Paneeli lukee sen, kun avaat tai tallennat projektin
+ja kun paneeli tulee näkyviin. Kun avaat projektin ja kokoaja on lähettänyt jotain luovutuksesi
+jälkeen, QGISin viestipalkki kertoo sen (esim. *Kokoajalta on palaute ja havainnot: 1 virhe,
+1 varoitus*), ja painike **Näytä** vie vaiheeseen 5.
+
+Vaiheen *5 Luovutus* alussa on **Palaute kokoajalta** (kokoajan teksti, jos hän kirjoitti sen) ja
+sen alla **Havainnot kokoajan työkalusta**. Havaintojen yläpuolella näet, milloin ne annettiin ja
+koskevatko ne nykyistä luovutustasi vai aiempaa (esim. *ne annettiin 2 tuntia luovutuksen
+jälkeen*). Valmiuslistassa on kohta *palaute*: ⚠, jos havainnoissa on virheitä nykyisestä
+luovutuksestasi. Havainnot koskevat vain sinun teemojesi kohteita ja ryhmiä:
 
 - ✖ virheet ja ⚠ varoitukset säännöistä ja geometriasta (esim. kahden teemaprojektin
   aluevaraukset päällekkäin: sama rivi on myös toisen projektin palautteessa)
@@ -442,8 +451,8 @@ luovutuksen jälkeen*). Rivit koskevat vain sinun teemojesi kohteita ja ryhmiä:
   korjaus teemaprojektiisi, niin seuraava kokoaminen ei tarvitse sitä
 
 Kun valitset rivin, sen kohteet valitaan lähdetasoillasi kartalla. Jos tason nimi tai kohteen
-fid on muuttunut, rivi kertoo sen (*Ei löydy tasoilta: …*). Palaute on tilannekuva: seuraava
-palaute korvaa edellisen. Korjaa projekti ja luovuta se uudelleen.
+fid on muuttunut, rivi kertoo sen (*Ei löydy tasoilta: …*). Palaute ja havainnot ovat
+tilannekuva: seuraavat korvaavat edelliset. Korjaa projekti ja luovuta se uudelleen.
 
 Kokoaja yhdistää luovutetut teemaprojektit paneelissa *Kaavan kokoaminen* (alla).
 
@@ -456,8 +465,8 @@ painikkeella **Kaavan kokoaminen** (tai valikosta *Lisäosat → Kaavamääräys
 kokoaminen*). Paneeli avautuu välilehdeksi avustajan viereen, ja se voi olla auki samaan aikaan
 kuin *Teemaprojekti*: kummallakin on oma projektinsa. Kokoaja ei tarvitse teemojen tasoja:
 kaava tehdään teemaprojekteihin tallennetuista kohteista, eikä paneeli lisää tasoja kartalle.
-Kokoaminen ei kirjoita teemaprojekteihin; palaute on erillinen tiedosto niiden vieressä
-(vaihe *4 Tarkistus*).
+Kokoaminen ei kirjoita teemaprojekteihin; palaute ja havainnot ovat erillinen tiedosto niiden
+vieressä (vaihe *4 Tarkistus*).
 
 1. **Teemaprojektit**: luettelo teemaprojekteista. **Lisää teemaprojekteja…** lisää tiedostot ja
    **Lisää kansiosta…** kansion kaikki teemaprojektit (esim. jaettu luovutuskansio; kootut kaavat,
@@ -473,7 +482,14 @@ Kokoaminen ei kirjoita teemaprojekteihin; palaute on erillinen tiedosto niiden v
    - *puuttuu* tai *ei luettavissa*: tiedostoa ei löydy tai se ei ole teemaprojekti; vihje kertoo
      syyn
 
-   Vihjeessä ovat myös luovutuksen muistiinpano sekä lisäosan ja tietopohjan versio. Luettelon
+   Sarake **Muistiinpano** näyttää kaavasuunnittelijan muistiinpanon alun, *ei muistiinpanoa* tai
+   *ei luovutettu* (versio 0.14.2). Kun valitset rivin, koko muistiinpano näkyy luettelon alla, ja
+   kenttään **Palaute kaavasuunnittelijalle** voit kirjoittaa tekstin tämän teemaprojektin
+   kaavasuunnittelijalle. Teksti lähtee havaintojen kanssa (*4 Tarkistus*). Kun avaat kootun kaavan
+   uudelleen, kentässä on viimeksi lähetetty teksti. Lähettämätön teksti ei tallennu kootun kaavan
+   mukana, joten lähetä se ennen kuin suljet kokoamisen.
+
+   Vihjeessä ovat myös luovutuksen tiedot sekä lisäosan ja tietopohjan versio. Luettelon
    alla ovat projektien erot (esim. *Kaavan tiedot eroavat: kaavanumero TEEMAT-1
    (projekti_a.kma.json), 999 (projekti_b.kma.json)*), sama teema kahdessa projektissa tai
    vanhemmalla versiolla tallennettu projekti. Erot eivät estä yhdistämistä. Paina **Yhdistä**.
@@ -498,16 +514,18 @@ Kokoaminen ei kirjoita teemaprojekteihin; palaute on erillinen tiedosto niiden v
    *Geometria* (tarkistetaan automaattisesti yhdistämisen jälkeen), jossa
    tarkistetaan myös aluevarausten peittävyys koko kaavasta. Jokainen havainto kertoo
    **Teemaprojekti**-tiedon: geometriassa se on oma sarakkeensa, säännöissä rivin lopussa.
-   Kopioiden ja päällekkäisyyksien vuoksi projekteja voi olla useampi. **Palaute
-   teemaprojekteille…** kirjoittaa jokaisen teemaprojektin viereen tiedoston
-   `<teemaprojekti>.palaute.json` (versio 0.13.2). Siinä ovat projektin kohteiden ja ryhmien
-   virheet ja varoitukset, puuttuvat kirjaintunnukset ja kansalliset kaavoitusteemat, kortit,
-   joissa valitsit toisen projektin muunnoksen, ja omat korjauksesi. Kohteet yksilöidään
-   kaavasuunnittelijan lähteen mukaan (teema, taso ja fid). Tarkista geometria ennen palautetta,
-   niin geometrian havainnot ovat mukana. Jos tiedosto on jo olemassa, paneeli kysyy ennen kuin
-   korvaa sen. Tilarivi kertoo, mitä kirjoitettiin, ja palautteen tiivistelmä on raportissa
-   (*Palaute teemaprojekteille*). Palautetiedosto on ainoa, jonka kokoaminen kirjoittaa
-   teemaprojektien viereen; itse teemaprojekteihin se ei kirjoita.
+   Kopioiden ja päällekkäisyyksien vuoksi projekteja voi olla useampi. **Lähetä havainnot ja
+   palaute…** (versio 0.14.2; ennen *Palaute teemaprojekteille…*) kirjoittaa jokaisen
+   teemaprojektin viereen tiedoston `<teemaprojekti>.kokoajalta.json`. Siinä ovat palautteesi
+   kaavasuunnittelijalle (*1 Teemaprojektit*) ja työkalun havainnot: projektin kohteiden ja
+   ryhmien virheet ja varoitukset, puuttuvat kirjaintunnukset ja kansalliset kaavoitusteemat,
+   kortit, joissa valitsit toisen projektin muunnoksen, ja omat korjauksesi. Kohteet yksilöidään
+   kaavasuunnittelijan lähteen mukaan (teema, taso ja fid). Tarkista geometria ennen lähetystä,
+   niin geometrian havainnot ovat mukana. Ennen kirjoitusta ikkuna näyttää projekteittain
+   havaintojen määrän, palautteesi ja sen, korvataanko aiempi; *Ei* peruu. Viestipalkki kertoo,
+   mitä lähetettiin, ja tiivistelmä on raportissa (*Havainnot ja palaute teemaprojekteille*). Tämä
+   tiedosto on ainoa, jonka kokoaminen kirjoittaa teemaprojektien viereen; itse
+   teemaprojekteihin se ei kirjoita.
 5. **Vienti**: koordinaattijärjestelmä, kansio, tiedostonimi, Syken validointi ja **Vie**. Ennen
    vientiä vaihe kertoo muuttuneet ja keskeneräiset teemaprojektit ja kortit, joihin et ole vielä
    valinnut vaihtoehtoa.

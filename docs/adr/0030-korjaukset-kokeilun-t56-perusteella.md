@@ -1,7 +1,7 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
-  S2 (0.13.4) ja S3 (0.14.0) toteutettu 20.12.2026, seuraavaksi osa S4.
+  S2 (0.13.4), S3 (0.14.0) ja S4 (0.14.2) toteutettu 20.12.2026, seuraavaksi osa S5.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -106,3 +106,29 @@ päällekkäisiä.
   taulukkoon painikkeena *Käytä kaikkia ehdotuksia…*. Se näyttää tunnuksettomien otsikoiden
   ehdotukset perusteineen ja tallentaa ne hyväksyttäessä kaikille saman otsikon ryhmille
   (`plan.suggestions_to_save`, `plan.suggestions_question`); taulukko pysyy vain luettavana.
+
+## Toteutus S4 (0.14.2, 20.12.2026)
+
+Versio 0.14.1 käytettiin kirjaintunnusten kertatäyttöön, joten S4 on 0.14.2 ja S5 0.14.3.
+
+- Termit erotettiin: *palaute* on kokoajan kirjoittama teksti kaavasuunnittelijalle,
+  *muistiinpano* kaavasuunnittelijan teksti kokoajalle ja *havainnot* työkalun tuotos.
+- Tiedosto `<teemaprojekti>.kokoajalta.json` (K-7 a), muoto 2: `Feedback.message` (kokoajan
+  palaute) ja `items` (havainnot). Vanha `.palaute.json` (muoto 1) luetaan, jos uutta ei ole;
+  sitä ei kirjoiteta eikä poisteta.
+- Kaavan kokoaminen, *1 Teemaprojektit*: sarake *Muistiinpano* (alku, *ei muistiinpanoa* tai *ei
+  luovutettu*), koko muistiinpano luettelon alla valitulle riville ja kenttä *Palaute
+  kaavasuunnittelijalle*. Kentän teksti ei tallennu koottuun kaavaan (muunnosprojektin muoto ei
+  muutu); avattaessa kenttä täytetään teemaprojektien vieressä olevista tiedostoista
+  (`panels.sent_messages`), eli siinä on viimeksi lähetetty teksti.
+- *4 Tarkistus*: *Palaute teemaprojekteille…* → *Lähetä havainnot ja palaute…*. Ennen kirjoitusta
+  ikkuna näyttää projekteittain havaintojen määrän, palautteen ja korvattavan tiedoston
+  (`panels.feedback_question`), myös ensimmäisellä kerralla.
+- Teemaprojekti: avattaessa viestipalkki kertoo luovutusta uudemmasta palautteesta painikkeella
+  *Näytä* (`panels.feedback_notice`, `PanelSession.inform`); vaiheen *5 Luovutus* alussa
+  *Palaute kokoajalta* ja sen alla *Havainnot kokoajan työkalusta*; valmiuslistan kohta
+  *palaute* (`panels.feedback_readiness`): ⚠ nykyisen luovutuksen havaintojen virheistä, –
+  aiemman luovutuksen havainnoista.
+- Raportin luku *Havainnot ja palaute teemaprojekteille* (palaute mukana).
+- Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin 0.14.1:ssä),
+  ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.

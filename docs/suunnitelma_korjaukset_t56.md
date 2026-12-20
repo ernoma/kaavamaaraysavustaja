@@ -2,8 +2,9 @@
 
 - Tila: **hyväksytty 20.12.2026**: käyttäjä hyväksyi suositukset K-1–K-10 (luku 4, tehtävä
   T-57). Päätös on kirjattu ADR:ksi
-  [ADR-0030](adr/0030-korjaukset-kokeilun-t56-perusteella.md). Osat S1 (0.13.3), S2 (0.13.4) ja
-  S3 (0.14.0) toteutettu 20.12.2026; seuraavaksi osa S4.
+  [ADR-0030](adr/0030-korjaukset-kokeilun-t56-perusteella.md). Osat S1 (0.13.3), S2 (0.13.4),
+  S3 (0.14.0) ja S4 (0.14.2; 0.14.1 oli kirjaintunnusten kertatäyttö) toteutettu 20.12.2026;
+  seuraavaksi osa S5 (0.14.3).
 - Lähde: käyttäjän palaute kokeilusta T-56 (roolien paneelit 0.13.2, 20.12.2026).
 - Liittyy: [ADR-0029](adr/0029-roolien-paneelit-teemaprojekti-ja-kaavan-kokoaminen.md) (paneelit,
   luovutus ja palaute), ADR-0022 (käyttäjän versio), ADR-0027 (kaavasuunnittelija ensisijainen
@@ -238,8 +239,8 @@ Painikerivillä on vain *Uusi*, *Avaa…* ja *Tallenna* (nuolesta *Tallenna nime
 | **S1 Tekstit ja ilmoitukset** | 3.1, 3.4, 3.5, 3.6 (K-5), 3.7; *Lue palaute uudelleen* pois | 0.13.3 | 1 pv |
 | **S2 Tasot ja päivämäärä** | 3.2, 3.10 | 0.13.4 | 0,5 pv |
 | **S3 Tarkistus ja kirjaintunnus** | 3.3, 3.8 | 0.14.0 | 1–2 pv |
-| **S4 Palaute ja havainnot** | 3.9 (palautetiedoston muoto 2) | 0.14.1 | 1–2 pv |
-| **S5 Kokoajan vienti** | 3.11 | 0.14.2 | 1 pv |
+| **S4 Palaute ja havainnot** | 3.9 (palautetiedoston muoto 2) | 0.14.2 | 1–2 pv |
+| **S5 Kokoajan vienti** | 3.11 | 0.14.3 | 1 pv |
 | **S6 Tallenna ja Avaa** | 3.12, esikatselu; ADR-0030 | 0.15.0 | 2–3 pv |
 
 Jokaisessa osassa: yksikkötestit ytimelle (CI), savutestien päivitys (painikkeiden ja tekstien

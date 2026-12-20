@@ -400,7 +400,7 @@ def test_feedback_file_is_written_next_to_the_project_and_read(kb, shared):
     )
     assert panels.existing_feedback(pairs) == []
     written = panels.write_feedback(pairs)
-    assert [p.name for p in written] == ["projekti_a.palaute.json", "projekti_b.palaute.json"]
+    assert [p.name for p in written] == ["projekti_a.kokoajalta.json", "projekti_b.kokoajalta.json"]
     assert paths["a"].read_bytes() == before  # the theme project is never written
     assert panels.existing_feedback(pairs) == written
     found, skipped = panels.theme_projects_in(folder)
@@ -421,10 +421,86 @@ def test_feedback_file_is_written_next_to_the_project_and_read(kb, shared):
     assert panels.read_feedback(paths["a"])[0].items == []
     panels.feedback_path(paths["b"]).write_text("{ rikki", encoding="utf-8")
     item, why = panels.read_feedback(paths["b"])
-    assert item is None and "projekti_b.palaute.json" in why
+    assert item is None and "projekti_b.kokoajalta.json" in why
     assert panels.read_feedback(folder / "ei_ole.kma.json") == (None, "")
     report = plan.plan_report(kb, merged)
-    assert "## Palaute teemaprojekteille" in report and "- projekti_a.kma.json: 1 varoitus" in report
+    assert "## Havainnot ja palaute teemaprojekteille" in report
+    assert "- projekti_a.kma.json: havainnot 1 varoitus" in report
+
+
+def test_feedback_message_format_2_and_the_old_file(kb, shared):
+    """ADR-0030 3.9: the assembler's text to the planner with the findings in
+    ``<teemaprojekti>.kokoajalta.json`` (format 2); the file of 0.13.2–0.14.1 is still read."""
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    text = "Tarkista Viherverkon rajaus.\nKiitos!"
+    pairs = panels.feedback(
+        kb,
+        merged,
+        now=datetime(2026, 12, 18, 10, 0),
+        messages={panels.message_key(paths["a"]): text, panels.message_key(paths["b"]): "  "},
+    )
+    assert [fb.message for _, fb in pairs] == [text, ""]
+    question = panels.feedback_question(pairs)
+    assert (
+        "• projekti_a.kma.json: havainnot 1 varoitus; palaute: Tarkista Viherverkon rajaus. Kiitos!"
+        in question
+    )
+    assert "• projekti_b.kma.json: havainnot" in question and "ei palautetta" in question
+    assert "korvaa aiemman" not in question
+    panels.write_feedback(pairs)
+    assert "(korvaa aiemman)" in panels.feedback_question(pairs)
+    data = json.loads(panels.feedback_path(paths["a"]).read_text(encoding="utf-8"))
+    assert data["format_version"] == 2 and data["message"] == text
+    assert panels.sent_messages([paths["a"], paths["b"]]) == {panels.message_key(paths["a"]): text}
+    # the planner's side
+    item, _ = panels.read_feedback(paths["a"])
+    assert panels.message_text(item) == f"18.12.2026 klo 10.00:\n{text}"
+    handover = ConversionProject.load(paths["a"]).plan_source.handover
+    assert panels.feedback_notice(item, handover) == "Kokoajalta on palaute ja havainnot: 1 varoitus."
+    later = panels.make_handover(
+        [], "", tool_version="", knowledge_version="", now=datetime(2026, 12, 19, 8, 0)
+    )
+    assert panels.feedback_notice(item, later) == ""  # handed over after it
+    assert panels.feedback_notice(item, None) != ""
+    # the readiness item palaute: of the current handover
+    found = panels.feedback_readiness(item, handover)
+    assert found.mark == panels.OK and "ei ole virheitä" in found.text
+    errors = dataclasses_replace(item, items=[dataclasses_replace(item.items[0], severity="virhe")])
+    found = panels.feedback_readiness(errors, handover)
+    assert found.mark == panels.WARN and "1 virhe nykyisestä luovutuksesta" in found.text
+    assert panels.feedback_readiness(errors, later).mark == panels.NONE
+    assert panels.feedback_readiness(None, handover) is None
+    # the old file (format 1, no message) is read when there is no new one
+    old = panels.old_feedback_path(paths["b"])
+    assert old.name == "projekti_b.palaute.json"
+    old_data = json.loads(panels.feedback_path(paths["b"]).read_text(encoding="utf-8"))
+    old_data.pop("message")
+    old_data["format_version"] = 1
+    old.write_text(json.dumps(old_data), encoding="utf-8")
+    panels.feedback_path(paths["b"]).unlink()
+    item, why = panels.read_feedback(paths["b"])
+    assert why == "" and item.message == "" and item.format_version == 2
+    assert panels.message_text(item).startswith("Kokoaja ei kirjoittanut palautetta")
+    assert (
+        panels.feedback_notice(item, None) == f"Kokoajalta on havainnot: {panels.feedback_count_text(item)}."
+    )
+
+
+def test_note_column(shared):
+    """The column Muistiinpano and the note in full below the list (ADR-0030 3.9)."""
+    folder, paths = shared
+    rows = panels.assembly_rows([paths["a"], folder / "ei_ole.kma.json"], None)
+    handover = ConversionProject.load(paths["a"]).plan_source.handover
+    assert rows[0].note == handover.note
+    assert rows[0].note_shown == (panels.note_column(handover))
+    assert panels.note_text(rows[0]).startswith("Muistiinpano kokoajalle (projekti_a.kma.json):")
+    assert panels.note_text(rows[1]) == "ei_ole.kma.json: puuttuu." and panels.note_text(None) == ""
+    assert panels.note_column(None) == "ei luovutettu"
+    blank = panels.make_handover([], "  ", tool_version="", knowledge_version="")
+    assert panels.note_column(blank) == "ei muistiinpanoa"
+    long = panels.make_handover([], "sana " * 30, tool_version="", knowledge_version="")
+    assert len(panels.note_column(long)) == panels.NOTE_LENGTH and panels.note_column(long).endswith("…")
 
 
 def dataclasses_replace(item, **changes):

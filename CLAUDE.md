@@ -177,9 +177,13 @@ muistiinpano kokoajalle ja valmiuden yhteenveto (ADR-0029). Koodissa `Handover`.
 Teemaprojektin tarkistuslista ennen luovutusta. Neuvoa-antava: ei estä luovutusta (ADR-0029,
 K-9). Koodissa `readiness`.
 
-**Palaute teemaprojektille (feedback)**:
-Kokoajan havainnot, jotka koskevat yhden teemaprojektin kohteita tai ryhmiä; kirjoitetaan
-teemaprojektin viereen (`<teemaprojekti>.palaute.json`, ADR-0029). Koodissa `Feedback`.
+**Palaute ja havainnot teemaprojektille (feedback)**:
+Mitä kokoaja lähettää yhdelle teemaprojektille: *palaute* on kokoajan oma teksti
+kaavasuunnittelijalle (`Feedback.message`), *havainnot* ovat työkalun tuottamat rivit, jotka
+koskevat projektin kohteita tai ryhmiä (`Feedback.items`). Ihmisen kirjoittama teksti on palautetta
+tai muistiinpano, työkalun tuotos havaintoja (ADR-0030). Kirjoitetaan teemaprojektin viereen
+(`<teemaprojekti>.kokoajalta.json`, muoto 2; ennen 0.14.2 `.palaute.json`, luetaan yhä, ADR-0029).
+Koodissa `Feedback`.
 
 **Paneelin istunto (panel session)**:
 Paneelin oma tila: projekti, ratkaisut, muokkaukset, linjausvalinnat, tehtävät ja tilarivi.

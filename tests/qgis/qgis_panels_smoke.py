@@ -24,8 +24,10 @@ opened from the panel Teemaprojekti going to its own panel, and the templates' s
 files (the development key ``RYHTI_API_KEY`` from the user environment; never printed).
 
 R4 last: two theme projects from the broken data (``tests/data/teemat/rikottu/``) are assembled,
-*Palaute teemaprojekteille…* writes each its feedback file with its own findings, and the panel
-Teemaprojekti shows the feedback and selects a row's features on the map.
+the column Muistiinpano, *Palaute kaavasuunnittelijalle* and *Lähetä havainnot ja palaute…*
+(ADR-0030 3.9) write each its file with the assembler's text and its own findings, and the panel
+Teemaprojekti tells about it when opened, shows the text and the findings and selects a row's
+features on the map.
 """
 
 from __future__ import annotations
@@ -124,12 +126,12 @@ def broken_settings(folder: Path, name: str, themes: list[str]) -> Path:
 
 def broken_feedback(plugin, out: Path, srid: int) -> None:
     """R4 with the broken data: A (Kaupunkirakenne) and B (Viherverkko and Liikennejärjestelmä)
-    assembled; *Palaute teemaprojekteille…* gives each its findings: the Viherverkko copies with
+    assembled; *Lähetä havainnot ja palaute…* gives each its findings: the Viherverkko copies with
     another text and 2 cm aside are not copies in the merged plan but overlapping area
     reservations (R-33), to both with each one's own features; the copy outside the boundary
     (R-34) to B only. The boundary comparison (K-6) needs the boundary layers and is made in the
-    panel Teemaprojekti, not in the assembly. The panel Teemaprojekti shows A's feedback and
-    selects its features on the map."""
+    panel Teemaprojekti, not in the assembly. The panel Teemaprojekti shows A's feedback (the
+    assembler's text and the findings) and selects its features on the map."""
     from kaavamaaraysavustaja.core import panels
 
     panel, assembly = plugin.theme_panel, plugin.assembly_panel
@@ -154,7 +156,9 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         paths[name] = path
     del page.ask_handover_path
     check(
-        "ei ole palautetta" in page.feedback_info.text() and page.feedback_list.isHidden(),
+        "ei ole palautetta" in page.feedback_info.text()
+        and page.feedback_list.isHidden()
+        and page.message_box.isHidden(),
         "ei palautetta ennen kokoamista",
     )
 
@@ -179,13 +183,40 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         f"geometriassa sarake Teemaprojekti ({sorted(set(owners))})",
     )
     check(page.geometry_table.isColumnHidden(3), "teemaprojektin paneelissa ei saraketta Teemaprojekti")
+    # 1 Teemaprojektit: the column Muistiinpano, the note in full and the feedback to A's planner
+    notes = [apage.list_table.item(n, 5).text() for n in range(apage.list_table.rowCount())]
+    check(
+        apage.list_table.horizontalHeaderItem(5).text() == "Muistiinpano"
+        and notes == ["ei muistiinpanoa"] * 2,
+        f"sarake Muistiinpano ({notes})",
+    )
+    apage.list_table.selectRow(0)
+    check(
+        "ei kirjoittanut muistiinpanoa" in apage.note_view.text() and apage.message_field.isEnabled(),
+        f"valittu rivi: muistiinpano ja palautekenttä ({apage.note_view.text()})",
+    )
+    message = "Tarkista Kaupunkirakenteen aluevaraus, joka on Viherverkon päällä."
+    apage.message_field.setPlainText(message)
+    apage.list_table.selectRow(1)
+    check(apage.message_field.toPlainText() == "", "B:n palautekenttä on oma")
     asked = []
-    apage.confirm_feedback_overwrite = lambda files: asked.append(files) or True
+    apage.confirm_feedback = lambda question: asked.append(question) or True
     apage.send_feedback()
     written = {name: panels.read_feedback(path)[0] for name, path in paths.items()}
     check(
-        all(written.values()) and "Palaute kirjoitettu" in assembly.status.text() and not asked,
-        f"Palaute teemaprojekteille…: kaksi tiedostoa ({assembly.status.text()})",
+        all(written.values())
+        and "Havainnot ja palaute lähetetty" in assembly.status.text()
+        and written["a"].message == message
+        and written["b"].message == ""
+        and panels.feedback_path(paths["a"]).name == "projekti_a.kokoajalta.json",
+        f"Lähetä havainnot ja palaute…: kaksi tiedostoa, A:lle palaute ({assembly.status.text()})",
+    )
+    check(
+        len(asked) == 1
+        and f"projekti_a.kma.json: havainnot {panels.feedback_count_text(written['a'])}; palaute: {message}"
+        in asked[0]
+        and "korvaa aiemman" not in asked[0],
+        "ennen lähetystä näytetään havaintojen määrä ja palaute",
     )
     for name, fb in written.items():
         print(f"  palaute {name}: " + "; ".join(f"{i.kind} {i.rule_id} {i.theme}" for i in fb.items))
@@ -204,22 +235,39 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         not any(i.kind == "korjaus" for fb in written.values() for i in fb.items),
         "projektien omat ratkaisut eivät ole kokoajan korjauksia",
     )
+    apage.confirm_feedback = lambda question: asked.append(question) and False
     apage.send_feedback()
-    check(len(asked) == 1 and len(asked[0]) == 2, "uusi palaute kysyy ennen kuin korvaa")
-    del apage.confirm_feedback_overwrite
+    check(
+        len(asked) == 2
+        and asked[1].count("(korvaa aiemman)") == 2
+        and panels.read_feedback(paths["a"])[0] == written["a"],
+        "uusi lähetys kertoo korvattavat; Ei ei kirjoita",
+    )
+    del apage.confirm_feedback
 
     # The panel Teemaprojekti: A's feedback, a row selects its features on the map
     page.save_changes_answer = lambda text: "ala"
     check(page.open_path(paths["a"]), "rikottu A avautuu")
     del page.save_changes_answer
+    check(
+        panel.session.last_notice.startswith("Kokoajalta on palaute ja havainnot:"),
+        f"avattaessa ilmoitus kokoajan palautteesta ({panel.session.last_notice})",
+    )
+    check(
+        not page.message_box.isHidden() and message in page.message_text.text(),
+        f"5 Luovutus: Palaute kokoajalta näkyvästi ({page.message_text.text()[:60]})",
+    )
     rows = page.feedback_rows
     check(
         rows
         and page.feedback_list.count() == len(rows)
         and not page.feedback_list.isHidden()
         and "nykyistä luovutustasi" in page.feedback_info.text(),
-        f"Palaute kokoajalta: {len(rows)} riviä ({page.feedback_info.text()[:80]})",
+        f"Havainnot kokoajan työkalusta: {len(rows)} riviä ({page.feedback_info.text()[:80]})",
     )
+    page.refresh_status()
+    found = next((i for i in page.readiness_items() if i.key == "palaute"), None)
+    check(found is not None, f"valmiuslistassa kohta palaute ({found.text if found else '-'})")
     overlap = next(r for r in rows if written["a"].items[r.index].rule_id == "R-33" and r.selection)
     for layer in page.layer_map().values():
         layer.removeSelection()

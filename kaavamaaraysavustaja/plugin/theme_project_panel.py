@@ -65,8 +65,8 @@ HANDOVER_HELP = (
     "ratkaisee asian). Napsauta kohtaa, niin pääset vaiheeseen, jossa sen voi korjata."
 )
 NO_FEEDBACK = (
-    "<small>Kokoajalta ei ole palautetta tälle projektille. Palaute tulee projektin viereen "
-    "(&lt;teemaprojekti&gt;.palaute.json), kun kokoaja antaa sen.</small>"
+    "<small>Kokoajalta ei ole palautetta eikä havaintoja tälle projektille. Ne tulevat projektin viereen "
+    "(&lt;teemaprojekti&gt;.kokoajalta.json), kun kokoaja lähettää ne.</small>"
 )
 STATUS_DELAY_MS = 300  # a change refreshes the readiness after this pause
 CONVERSION_RESULTS, CONVERSION_REVIEW = 0, 1  # the tabs of 3 Muunnos
@@ -296,6 +296,8 @@ class ThemeProjectPage(PlanPage):
     def _handover_step(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.addWidget(self._message_box())  # what the assembler sent first (ADR-0030 3.9)
+        layout.addWidget(self._feedback_box())
         layout.addWidget(QLabel("<b>Valmius</b>"))
         self.readiness_list = QListWidget()
         self.readiness_list.setWordWrap(True)
@@ -319,14 +321,23 @@ class ThemeProjectPage(PlanPage):
         layout.addWidget(self.handover_button)
         self.handover_info = _wrapped()
         layout.addWidget(self.handover_info)
-        layout.addWidget(self._feedback_box())
         layout.addStretch(1)
         return page
 
-    # -- Palaute kokoajalta (part R4) ------------------------------------------------------------
+    # -- Palaute kokoajalta and Havainnot kokoajan työkalusta (part R4, ADR-0030 3.9) -------------
+
+    def _message_box(self) -> QGroupBox:
+        self.message_box = QGroupBox("Palaute kokoajalta")
+        self.message_box.setToolTip("Kokoajan oma teksti sinulle. Kokoajan työkalun havainnot ovat alla.")
+        layout = QVBoxLayout(self.message_box)
+        self.message_text = _wrapped()
+        self.message_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.message_text)
+        self.message_box.setVisible(False)
+        return self.message_box
 
     def _feedback_box(self) -> QGroupBox:
-        box = QGroupBox("Palaute kokoajalta")
+        box = QGroupBox("Havainnot kokoajan työkalusta")
         box.setToolTip(panels.FEEDBACK_HELP)
         layout = QVBoxLayout(box)
         self.feedback_info = _wrapped()
@@ -348,12 +359,29 @@ class ThemeProjectPage(PlanPage):
         return {key: set(layer.allFeatureIds()) for key, layer in self.layer_map().items()}
 
     def load_feedback(self) -> panels.Feedback | None:
-        """The feedback next to the saved project (``<teemaprojekti>.palaute.json``)."""
+        """What the assembler sent, next to the saved project (``<teemaprojekti>.kokoajalta.json``;
+        the file of 0.13.2–0.14.1 ``.palaute.json`` is read too)."""
         self.feedback, why = panels.read_feedback(self.tracker.saved_path)
         self.show_feedback(why)
+        if hasattr(self, "_status_timer"):
+            self._status_timer.start()  # the readiness item palaute
         return self.feedback
 
+    def notify_feedback(self) -> str:
+        """When a project is opened: the message bar tells about the assembler's feedback that is
+        newer than the handover, with a button to 5 Luovutus ("" = nothing new)."""
+        text = panels.feedback_notice(self.feedback, self.settings.source.handover)
+        if text:
+            self.session.inform(text, "Näytä", self.show_handover_step)
+        return text
+
+    def show_handover_step(self) -> None:
+        self.steps.setCurrentIndex(panels.STEP_HANDOVER)
+
     def show_feedback(self, why_not: str = "") -> None:
+        message = panels.message_text(self.feedback)
+        self.message_text.setText("<br>".join(_e(line) for line in message.splitlines()))
+        self.message_box.setVisible(bool(message))
         self.feedback_rows = panels.feedback_rows(
             self.feedback, self.feedback_layers() if self.feedback else None
         )
@@ -385,7 +413,7 @@ class ThemeProjectPage(PlanPage):
         index = items[0].data(Qt.ItemDataRole.UserRole)
         count = self.select_feedback(index)
         row = next(r for r in self.feedback_rows if r.index == index)
-        text = f"Kartalla valittu {count} kohdetta (palaute kokoajalta)."
+        text = f"Kartalla valittu {count} kohdetta (havainto kokoajan työkalusta)."
         if row.missing:
             text += f" Ei löydy tasoilta: {', '.join(row.missing[:5])} (taso tai fid on muuttunut)."
         self.session.status.setText(text)
@@ -487,6 +515,7 @@ class ThemeProjectPage(PlanPage):
                 check is not None and converted and geometry.is_stale(self.kb, project, check)
             ),
             syke=self.syke_result,
+            feedback=getattr(self, "feedback", None),
             syke_stale=bool(
                 self.syke_result is not None
                 and converted
@@ -607,6 +636,7 @@ class ThemeProjectPage(PlanPage):
             self.handover_note.setPlainText(handover.note if handover is not None else "")
             self.refresh_status()
             self.load_feedback()
+            self.notify_feedback()
         return opened
 
     def new_project(self) -> bool:

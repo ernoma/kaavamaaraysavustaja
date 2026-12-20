@@ -12,13 +12,15 @@ The assembly's list (``assembly_rows``, plan chapter 5.3, step 1 Teemaprojektit)
 project its state: missing, unreadable, not handed over, changed after the handover (unfinished),
 not yet merged (new), saved again since the merge (changed) or current.
 
-The feedback (``feedback``, part R4, plan chapter 5.4, K-5 a) gathers the assembler's findings of
-the assembled plan by theme project: the rule results and the geometry of the objects and groups
+The feedback (``feedback``, part R4, plan chapter 5.4, K-5 a; ADR-0030 3.9) is what the assembler
+sends to each theme project: the assembler's own text to the planner (*palaute*, ``message``) and
+the tool's findings (*havainnot*) of the assembled plan by theme project: the rule results and the geometry of the objects and groups
 on the project's themes (an object and its copies may be on the themes of two projects: both get
 it), the missing letter codes and national planning themes, the cards where another project's
 conversion was taken and the assembler's own fixes (K-4 b). The features are named as the planner
 has them (theme, layer, fid), never by the keys of the assembled plan. The file
-``<teemaprojekti>.palaute.json`` next to the theme project is a snapshot: the next one replaces it.
+``<teemaprojekti>.kokoajalta.json`` next to the theme project (until 0.14.1 ``.palaute.json``, still
+read) is a snapshot: the next one replaces it.
 It is the only file the assembly writes beside a theme project; the project itself is never written.
 """
 
@@ -31,6 +33,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core.model import (
     FEEDBACK_SUFFIX,
+    OLD_FEEDBACK_SUFFIX,
     PROJECT_SUFFIX,
     ConversionProject,
     Feedback,
@@ -151,12 +154,14 @@ def readiness(
     geometry_stale: bool = False,
     syke: tuple[str, bool] | None = None,
     syke_stale: bool = False,
+    feedback: Feedback | None = None,
 ) -> list[ReadinessItem]:
     """The checklist of a theme project (plan chapter 5.2, step 5). ``project`` is the converted
     project (None or without groups = not converted); ``lines`` are its rule results
     (``plan.check_lines``), ``geometry_check`` the latest geometry check and ``syke`` (ISO date,
     accepted) the latest validation in Syke's test environment, if any (``syke_stale``: the plan
-    has changed since)."""
+    has changed since), ``feedback`` what the assembler sent (its errors of the current handover
+    are an item, ADR-0030 3.9)."""
     items = [
         ReadinessItem(
             "tallennettu",
@@ -312,7 +317,35 @@ def readiness(
                 STEP_CHECKS,
             )
         )
+    found = feedback_readiness(feedback, source.handover)
+    if found is not None:
+        items.append(found)
     return items
+
+
+def feedback_readiness(item: Feedback | None, handover: Handover | None) -> ReadinessItem | None:
+    """The item *palaute*: ⚠ when the assembler's findings of the current handover have errors
+    (None = no feedback)."""
+    if item is None:
+        return None
+    if not item.handover or handover is None or handover.time != item.handover:
+        return ReadinessItem(
+            "palaute",
+            NONE,
+            "palaute",
+            "Kokoajan havainnot koskevat aiempaa versiota projektista (5 Luovutus).",
+            STEP_HANDOVER,
+        )
+    errors = feedback_counts(item)["virhe"]
+    return ReadinessItem(
+        "palaute",
+        WARN if errors else OK,
+        _count(errors, "virhe kokoajalta", "virhettä kokoajalta") if errors else "palaute",
+        f"Kokoajan havainnoissa on {_count(errors, 'virhe', 'virhettä')} nykyisestä luovutuksesta (5 Luovutus)."
+        if errors
+        else "Kokoajan havainnoissa ei ole virheitä nykyisestä luovutuksesta.",
+        STEP_HANDOVER,
+    )
 
 
 def readiness_counts(items: list[ReadinessItem]) -> dict[str, int]:
@@ -427,6 +460,36 @@ class AssemblyRow:
     state: str
     tip: str
     theme_names: tuple[str, ...] = ()
+    note: str = ""  # the planner's note to the assembler in full ("" = none)
+    note_shown: str = NONE  # the column Muistiinpano (ADR-0030 3.9)
+
+
+NO_NOTE = "ei muistiinpanoa"
+NOTE_LENGTH = 60  # the start of the note in the column
+
+
+def note_column(handover: Handover | None) -> str:
+    """The column *Muistiinpano*: the start of the planner's note, *ei muistiinpanoa* or *ei
+    luovutettu*."""
+    if handover is None:
+        return NOT_HANDED
+    text = " ".join(handover.note.split())
+    if not text:
+        return NO_NOTE
+    return text if len(text) <= NOTE_LENGTH else text[: NOTE_LENGTH - 1].rstrip() + "…"
+
+
+def note_text(row: AssemblyRow | None) -> str:
+    """Below the list: the selected theme project's note in full."""
+    if row is None:
+        return ""
+    if row.state in (MISSING, UNREADABLE):
+        return f"{row.file}: {row.state}."
+    if row.note_shown == NOT_HANDED:
+        return f"{row.file}: ei luovutettu, joten muistiinpanoa ei ole."
+    if not row.note:
+        return f"{row.file}: kaavasuunnittelija ei kirjoittanut muistiinpanoa."
+    return f"Muistiinpano kokoajalle ({row.file}):\n{row.note}"
 
 
 def _merged_entry(merged: ConversionProject | None, path: Path):
@@ -491,6 +554,8 @@ def assembly_row(path: Path | str, merged: ConversionProject | None, main_theme:
         state,
         "\n".join(tip),
         names,
+        handover.note if handover is not None else "",
+        note_column(handover),
     )
 
 
@@ -593,8 +658,8 @@ FEEDBACK_SEVERITIES = ("virhe", "varoitus")  # of the rules and the geometry
 SEVERITY_MARKS = {"virhe": FAIL, "varoitus": WARN, "huomio": "ⓘ"}
 LETTER_CODE_RULE = "R-11"  # the missing letter codes are their own items (kirjaintunnus)
 FEEDBACK_HELP = (
-    "Palaute on kokoajan tilannekuva kootusta kaavasta: seuraava palaute korvaa sen. Korjaa asiat omiin "
-    "tasoihisi ja teemaprojektiisi ja luovuta projekti uudelleen. Valitse rivi: sen kohteet valitaan "
+    "Havainnot ovat kokoajan työkalun tilannekuva kootusta kaavasta: seuraavat korvaavat ne. Korjaa asiat "
+    "omiin tasoihisi ja teemaprojektiisi ja luovuta projekti uudelleen. Valitse rivi: sen kohteet valitaan "
     "lähdetasoilla."
 )
 
@@ -633,6 +698,12 @@ def feedback_path(theme_project: Path | str) -> Path:
     path = Path(theme_project)
     stem = path.name.removesuffix(PROJECT_SUFFIX).removesuffix(".json")
     return path.with_name(stem + FEEDBACK_SUFFIX)
+
+
+def old_feedback_path(theme_project: Path | str) -> Path:
+    """The file of 0.13.2–0.14.1 (``<teemaprojekti>.palaute.json``): read, never written."""
+    path = feedback_path(theme_project)
+    return path.with_name(path.name.removesuffix(FEEDBACK_SUFFIX) + OLD_FEEDBACK_SUFFIX)
 
 
 @dataclass
@@ -720,9 +791,11 @@ def feedback(
     tool_version: str = "",
     knowledge_version: str = "",
     now: datetime | None = None,
+    messages: dict[str, str] | None = None,
 ) -> list[tuple[Path, Feedback]]:
-    """*Palaute teemaprojekteille…*: the assembled plan's findings by theme project (the path of
+    """*Lähetä havainnot ja palaute…*: the assembled plan's findings by theme project (the path of
     the theme project and its feedback; an empty one too, so that it replaces an older one).
+    ``messages``: the assembler's text to each planner (theme project path → text, ``message_key``).
     ``lines`` are the rule results (``plan.check_lines``; None = computed), ``geometry_check`` the
     latest geometry check (a stale one is left out)."""
     from kaavamaaraysavustaja.core import decisions as decision_log
@@ -913,10 +986,48 @@ def feedback(
                 tool_version,
                 knowledge_version,
                 found[owner.file],
+                (messages or {}).get(message_key(owner.path), "").strip(),
             ),
         )
         for owner in owners
     ]
+
+
+def message_key(path: Path | str) -> str:
+    """The key of a theme project in ``messages`` (the same file however written)."""
+    return str(Path(path).resolve()).casefold()
+
+
+def sent_messages(paths: list[Path | str]) -> dict[str, str]:
+    """The texts last sent to the theme projects (read from their files when the assembly is
+    opened again, so the field shows what the planner has)."""
+    found = {}
+    for path in paths:
+        item, _ = read_feedback(path)
+        if item is not None and item.message:
+            found[message_key(path)] = item.message
+    return found
+
+
+def feedback_question(pairs: list[tuple[Path, Feedback]]) -> str:
+    """Asked before *Lähetä havainnot ja palaute…* writes (K-7 a): by theme project the number of
+    findings, the assembler's text and whether an earlier one is replaced."""
+    lines = []
+    for path, item in pairs:
+        replaced = feedback_path(path).exists() or old_feedback_path(path).exists()
+        message = " ".join(item.message.split())
+        if len(message) > 80:
+            message = message[:79].rstrip() + "…"
+        lines.append(
+            f"• {item.project}: havainnot {feedback_count_text(item)}; "
+            + (f"palaute: {message}" if message else "ei palautetta")
+            + (" (korvaa aiemman)" if replaced else "")
+        )
+    return (
+        f"Lähetetään havainnot ja palaute {len(pairs)} teemaprojektille? Ne kirjoitetaan kunkin teemaprojektin "
+        f"viereen tiedostoon <teemaprojekti>{FEEDBACK_SUFFIX}, ja ne korvaavat aiemmat (tilannekuva).\n\n"
+        + "\n".join(lines)
+    )
 
 
 def feedback_counts(item: Feedback) -> dict[str, int]:
@@ -935,7 +1046,7 @@ def feedback_count_text(item: Feedback) -> str:
 
 
 def feedback_summary(pairs: list[tuple[Path, Feedback]]) -> str:
-    """The status line after *Palaute teemaprojekteille…*."""
+    """The status line after *Lähetä havainnot ja palaute…*."""
     return "; ".join(f"{fb.project}: {feedback_count_text(fb)}" for _, fb in pairs)
 
 
@@ -963,6 +1074,8 @@ def read_feedback(theme_project: Path | str | None) -> tuple[Feedback | None, st
         return None, ""
     path = feedback_path(theme_project)
     if not path.exists():
+        path = old_feedback_path(theme_project)
+    if not path.exists():
         return None, ""
     try:
         return Feedback.from_json(path.read_text(encoding="utf-8")), ""
@@ -975,10 +1088,11 @@ def feedback_report_lines(pairs: list[tuple[Path, Feedback]]) -> list[str]:
     without findings)."""
     if not pairs:
         return []
-    lines = ["## Palaute teemaprojekteille", ""]
+    lines = ["## Havainnot ja palaute teemaprojekteille", ""]
     lines.append(
-        "Kokoajan havainnot teemaprojekteittain (paneeli Kaavan kokoaminen, 4 Tarkistus → Palaute "
-        f"teemaprojekteille… kirjoittaa ne teemaprojektin viereen tiedostoon <teemaprojekti>{FEEDBACK_SUFFIX})."
+        "Kokoajan työkalun havainnot ja kokoajan palaute teemaprojekteittain (paneeli Kaavan kokoaminen, "
+        "4 Tarkistus → Lähetä havainnot ja palaute… kirjoittaa ne teemaprojektin viereen tiedostoon "
+        f"<teemaprojekti>{FEEDBACK_SUFFIX})."
     )
     lines.append("")
     for _, item in pairs:
@@ -986,7 +1100,11 @@ def feedback_report_lines(pairs: list[tuple[Path, Feedback]]) -> list[str]:
         for entry in item.items:
             kinds[entry.kind] = kinds.get(entry.kind, 0) + 1
         shown = ", ".join(f"{KIND_LABELS[k].lower()} {n}" for k, n in kinds.items())
-        lines.append(f"- {item.project}: {feedback_count_text(item)}" + (f" ({shown})." if shown else "."))
+        lines.append(
+            f"- {item.project}: havainnot {feedback_count_text(item)}" + (f" ({shown})." if shown else ".")
+        )
+        if item.message:
+            lines.append(f"  Palaute: {' '.join(item.message.split())}")
     return [*lines, ""]
 
 
@@ -1067,7 +1185,7 @@ def feedback_text(item: Feedback | None, handover: Handover | None, why_not: str
     if item is None:
         return why_not
     lines = [
-        f"Palaute kokoajalta {fi_time(item.created)}: {feedback_count_text(item)}."
+        f"Havainnot {fi_time(item.created)}: {feedback_count_text(item)}."
         + (f" Koottu kaava: {Path(item.plan_file).name}." if item.plan_file else "")
     ]
     created = datetime.fromisoformat(item.created)
@@ -1078,8 +1196,8 @@ def feedback_text(item: Feedback | None, handover: Handover | None, why_not: str
     elif handover is not None and handover.time == item.handover:
         age = _age(datetime.fromisoformat(item.handover), created)
         lines.append(
-            f"Palaute koskee nykyistä luovutustasi ({fi_time(item.handover)})"
-            + (f"; se annettiin {age} luovutuksen jälkeen." if age else ".")
+            f"Havainnot koskevat nykyistä luovutustasi ({fi_time(item.handover)})"
+            + (f"; ne annettiin {age} luovutuksen jälkeen." if age else ".")
         )
         if handover.changed_after:
             lines.append(
@@ -1089,9 +1207,29 @@ def feedback_text(item: Feedback | None, handover: Handover | None, why_not: str
         item.handover
     ):
         lines.append(
-            f"Palaute koskee aiempaa luovutusta ({fi_time(item.handover)}). Olet luovuttanut projektin sen jälkeen "
-            f"({fi_time(handover.time)}): osa havainnoista voi olla jo korjattu."
+            f"Havainnot koskevat aiempaa luovutusta ({fi_time(item.handover)}). Olet luovuttanut projektin sen "
+            f"jälkeen ({fi_time(handover.time)}): osa havainnoista voi olla jo korjattu."
         )
     else:
-        lines.append(f"Palaute koskee luovutusta {fi_time(item.handover)}.")
+        lines.append(f"Havainnot koskevat luovutusta {fi_time(item.handover)}.")
     return "\n".join(lines)
+
+
+def message_text(item: Feedback | None) -> str:
+    """*Palaute kokoajalta*: the assembler's own text ("" = none)."""
+    if item is None:
+        return ""
+    if not item.message:
+        return f"Kokoaja ei kirjoittanut palautetta ({fi_time(item.created)}); havainnot ovat alla."
+    return f"{fi_time(item.created)}:\n{item.message}"
+
+
+def feedback_notice(item: Feedback | None, handover: Handover | None) -> str:
+    """The message bar when a theme project is opened: the assembler has sent something newer
+    than the planner's handover ("" = nothing new)."""
+    if item is None:
+        return ""
+    if handover is not None and datetime.fromisoformat(item.created) <= datetime.fromisoformat(handover.time):
+        return ""
+    counts = feedback_count_text(item)
+    return "Kokoajalta on " + ("palaute ja havainnot" if item.message else "havainnot") + f": {counts}."

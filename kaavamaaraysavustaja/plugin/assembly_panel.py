@@ -7,10 +7,11 @@ teemaprojektista*, *Yhdistä* or *Päivitä yhdistelmä*, the differences of the
 themes and the main theme), 2 Erot (the cards of the differences and the data notes), 3 Kaava
 (the plan information, the letter codes and, as an exception, *Korjaa kokoajana*: the questions
 and the editing, K-4 b), 4 Tarkistus (the rules, Syke and the geometry, coverage too, with the
-column Teemaprojekti, and *Palaute teemaprojekteille…*, part R4) and 5 Vienti.
+column Teemaprojekti, and *Lähetä havainnot ja palaute…*, part R4, ADR-0030 3.9) and 5 Vienti.
 
 The panel reads the theme projects from their files and never writes them; the only file it writes
-beside them is the feedback ``<teemaprojekti>.palaute.json`` (part R4). No layers are read:
+beside them is ``<teemaprojekti>.kokoajalta.json``: the assembler's text to the planner (*Palaute
+kaavasuunnittelijalle*, written in step 1) and the tool's findings. No layers are read:
 the plan is made of the objects saved in the projects (K-18), and *Kokoa uudelleen* is gone
 (K-7). The panel has its own session (``plugin/session.py``), project, recovery files
 (``…/palautus/kokoaminen``) and file next to the QGIS project
@@ -36,6 +37,7 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -68,12 +70,17 @@ INTRO = (
     "Kokoa kaavasuunnittelijoiden teemaprojektit yhdeksi kaavaksi: lisää ja yhdistä projektit, ratkaise "
     "erot, anna kaavan tiedot, tarkista koko kaava ja vie kaavasuunnitelman Ryhti-JSON."
 )
-LIST_HEADINGS = ["Teemaprojekti", "Teemat", "Valmius", "Luovutettu", "Tila"]
+LIST_HEADINGS = ["Teemaprojekti", "Teemat", "Valmius", "Luovutettu", "Tila", "Muistiinpano"]
 LIST_HELP = (
     "Tila: uusi (ei vielä yhdistetty), ajan tasalla, muuttunut (luovutettu uudelleen yhdistämisen jälkeen), "
     "keskeneräinen (tallennettu luovutuksen jälkeen ilman uutta luovutusta), ei luovutettu, puuttuu tai ei "
-    "luettavissa. Vihjeessä ovat syy, versiot ja kaavasuunnittelijan muistiinpano. Avustaja lukee "
-    "teemaprojektit tiedostoista eikä koskaan kirjoita niihin."
+    "luettavissa. Muistiinpano: kaavasuunnittelijan muistiinpano kokoajalle; valitse rivi, niin koko teksti "
+    "näkyy luettelon alla. Avustaja lukee teemaprojektit tiedostoista eikä koskaan kirjoita niihin."
+)
+MESSAGE_HELP = (
+    "Oma tekstisi valitun teemaprojektin kaavasuunnittelijalle. Se lähtee yhdessä työkalun havaintojen kanssa, "
+    "kun painat Lähetä havainnot ja palaute… (4 Tarkistus), ja näkyy kaavasuunnittelijalle vaiheessa "
+    "5 Luovutus."
 )
 FIX_HELP = (
     "Poikkeus: korjaa ryhmä täällä vain, jos toimitus ei voi odottaa. Korjauksesi säilyy, kun päivität "
@@ -89,11 +96,12 @@ STATE_COLORS = {
     panels.UNREADABLE: "#fde0dd",
 }
 FEEDBACK_HELP = (
-    "Kirjoittaa havainnot teemaprojekteittain tiedostoon <teemaprojekti>.palaute.json teemaprojektin "
-    "viereen: sääntöjen virheet ja varoitukset, geometria (kahden projektin päällekkäisyys kummallekin), "
-    "puuttuvat kirjaintunnukset ja kansalliset teemat, kortit, joissa valitsit toisen projektin muunnoksen, "
-    "ja omat korjauksesi. Kohteet yksilöidään kaavasuunnittelijan tasoilla (teema, taso, fid). Uusi palaute "
-    "korvaa vanhan (kysytään ensin). Teemaprojekteihin ei kirjoiteta."
+    "Kirjoittaa teemaprojekteittain tiedostoon <teemaprojekti>.kokoajalta.json teemaprojektin viereen "
+    "palautteesi kaavasuunnittelijalle (1 Teemaprojektit) ja työkalun havainnot: sääntöjen virheet ja "
+    "varoitukset, geometria (kahden projektin päällekkäisyys kummallekin), puuttuvat kirjaintunnukset ja "
+    "kansalliset teemat, kortit, joissa valitsit toisen projektin muunnoksen, ja omat korjauksesi. Kohteet "
+    "yksilöidään kaavasuunnittelijan tasoilla (teema, taso, fid). Ennen kirjoitusta näet projekteittain "
+    "havaintojen määrän ja palautteen; uudet korvaavat aiemmat. Teemaprojekteihin ei kirjoiteta."
 )
 PLAN_INFO, PLAN_FIX = 0, 1  # the tabs of 3 Kaava
 CHECK_RULES, CHECK_GEOMETRY = 0, 1  # the tabs of 4 Tarkistus
@@ -158,6 +166,8 @@ class AssemblyPage(PlanPage):
         self.rows: list[panels.AssemblyRow] = []
         self.merge_check: merge.MergeCheck | None = None
         self.given: plan.PlanSettings | None = None  # imported before the first merge
+        self.messages: dict[str, str] = {}  # Palaute kaavasuunnittelijalle: message_key → text
+        self._message_key = ""  # the theme project the field shows
         self._merge_on_convert = False
         # The plugin sets it: () → (the saved theme project of the panel Teemaprojekti, or None, why not).
         self.open_theme_project = None
@@ -219,7 +229,21 @@ class AssemblyPage(PlanPage):
         header.setStretchLastSection(False)
         self._list_fitter = ColumnFitter(self.list_table, first=0.3)
         self.list_table.setMinimumHeight(130)
+        self.list_table.itemSelectionChanged.connect(self._list_selected)
         layout.addWidget(self.list_table)
+        self.note_view = _wrapped()
+        self.note_view.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.note_view.setVisible(False)
+        layout.addWidget(self.note_view)
+        self.message_label = QLabel("Palaute kaavasuunnittelijalle")
+        self.message_label.setToolTip(MESSAGE_HELP)
+        layout.addWidget(self.message_label)
+        self.message_field = QPlainTextEdit()
+        self.message_field.setToolTip(MESSAGE_HELP)
+        self.message_field.setMaximumHeight(80)
+        self.message_field.textChanged.connect(self._message_edited)
+        layout.addWidget(self.message_field)
+        self._list_selected()
         row = QHBoxLayout()
         row.addWidget(
             self._button(
@@ -304,6 +328,50 @@ class AssemblyPage(PlanPage):
     def entry_paths(self) -> list[Path]:
         return [Path(p) for p in self.entries]
 
+    def selected_row(self) -> panels.AssemblyRow | None:
+        """The one selected theme project of the list (None = none or several)."""
+        rows = {index.row() for index in self.list_table.selectionModel().selectedRows()}
+        if len(rows) != 1:
+            return None
+        n = rows.pop()
+        return self.rows[n] if n < len(self.rows) else None
+
+    def _list_selected(self) -> None:
+        """The selected theme project's note in full and the field of the feedback to its planner."""
+        row = self.selected_row()
+        note = panels.note_text(row)
+        self.note_view.setText("<small>" + "<br>".join(_e(line) for line in note.splitlines()) + "</small>")
+        self.note_view.setVisible(bool(note))
+        self._message_key = panels.message_key(row.path) if row is not None else ""
+        self.message_field.blockSignals(True)
+        self.message_field.setPlainText(self.messages.get(self._message_key, ""))
+        self.message_field.blockSignals(False)
+        self.message_field.setEnabled(row is not None)
+        self.message_field.setPlaceholderText(
+            f"Vapaa teksti projektin {row.file} kaavasuunnittelijalle. Lähtee havaintojen kanssa (4 Tarkistus)."
+            if row is not None
+            else "Valitse yksi teemaprojekti luettelosta."
+        )
+
+    def set_message(self, path: Path | str, text: str) -> None:
+        """*Palaute kaavasuunnittelijalle* of a theme project (sent with the findings)."""
+        key = panels.message_key(path)
+        self.set_message_by_key(key, text)
+        if key == self._message_key and self.message_field.toPlainText() != text:
+            self.message_field.blockSignals(True)
+            self.message_field.setPlainText(text)
+            self.message_field.blockSignals(False)
+
+    def _message_edited(self) -> None:
+        if self._message_key:
+            self.set_message_by_key(self._message_key, self.message_field.toPlainText())
+
+    def set_message_by_key(self, key: str, text: str) -> None:
+        if text.strip():
+            self.messages[key] = text
+        else:
+            self.messages.pop(key, None)
+
     def refresh_list(self) -> None:
         """The list as the files are now, the check of their differences and the merge button."""
         if not hasattr(self, "export_result"):
@@ -314,10 +382,13 @@ class AssemblyPage(PlanPage):
         table = self.list_table
         table.setRowCount(len(self.rows))
         for n, row in enumerate(self.rows):
-            values = [row.file, row.themes, row.readiness, row.handed, row.state]
+            values = [row.file, row.themes, row.readiness, row.handed, row.state, row.note_shown]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                item.setToolTip(f"{value}\n\n{row.tip}" if column else row.tip)
+                if column == len(values) - 1 and row.note:
+                    item.setToolTip(row.note)
+                else:
+                    item.setToolTip(f"{value}\n\n{row.tip}" if column else row.tip)
                 item.setData(Qt.ItemDataRole.UserRole, row.path)
                 if row.state in STATE_COLORS:
                     from qgis.PyQt.QtGui import QBrush, QColor
@@ -326,6 +397,7 @@ class AssemblyPage(PlanPage):
                 table.setItem(n, column, item)
         table.resizeRowsToContents()
         self._list_fitter.fit()
+        self._list_selected()
         self.merge_button.setText("Päivitä yhdistelmä" if merged is not None else "Yhdistä")
         self.list_state.setText(f"<small>{_e(panels.assembly_state_text(self.rows, merged))}</small>")
         readable = [Path(r.path) for r in self.rows if r.state not in (panels.MISSING, panels.UNREADABLE)]
@@ -674,7 +746,7 @@ class AssemblyPage(PlanPage):
         )
         layout.addLayout(row)
         self.feedback_button = self._button(
-            "Palaute teemaprojekteille…",
+            "Lähetä havainnot ja palaute…",
             self.send_feedback,
             FEEDBACK_HELP,
         )
@@ -722,27 +794,26 @@ class AssemblyPage(PlanPage):
             plan_file=str(saved) if saved is not None else "",
             tool_version=__version__,
             knowledge_version=self.kb.version,
+            messages=self.messages,
         )
 
-    def confirm_feedback_overwrite(self, paths: list[Path]) -> bool:
-        """Asked before older feedback is replaced (the smoke test replaces it)."""
+    def confirm_feedback(self, question: str) -> bool:
+        """Asked before the feedback is written (K-7 a; the smoke test replaces it)."""
         from qgis.PyQt.QtWidgets import QMessageBox
 
-        names = "\n".join(f"• {p.name}" for p in paths)
         answer = QMessageBox.question(
             self,
-            "Korvataanko palaute?",
-            f"Teemaprojektien vieressä on jo palautetta:\n{names}\n\nUusi palaute korvaa sen (palaute on "
-            "tilannekuva). Korvataanko? Ei peruu.",
+            "Lähetä havainnot ja palaute",
+            question,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
         return answer == QMessageBox.StandardButton.Yes
 
     def send_feedback(self) -> list[Path]:
-        """*Palaute teemaprojekteille…*: the findings into ``<teemaprojekti>.palaute.json`` next to
-        each theme project (the only file the assembly writes there; the projects are not
-        touched). Older feedback is replaced after asking."""
+        """*Lähetä havainnot ja palaute…*: the assembler's text and the tool's findings into
+        ``<teemaprojekti>.kokoajalta.json`` next to each theme project (the only file the assembly
+        writes there; the projects are not touched). Shown first, as the earlier is replaced."""
         project = self.project
         if not merge.is_merged(project):
             self.session.notify("Yhdistä ensin teemaprojektit (1 Teemaprojektit).", warning=True)
@@ -753,20 +824,22 @@ class AssemblyPage(PlanPage):
         check = self.geometry_check
         stale = check is not None and geometry.is_stale(self.kb, project, check)
         pairs = self.feedback_pairs()
-        existing = panels.existing_feedback(pairs)
-        if existing and not self.confirm_feedback_overwrite(existing):
-            self.session.status.setText("Palautetta ei kirjoitettu: aiempaa palautetta ei korvattu.")
+        if not self.confirm_feedback(panels.feedback_question(pairs)):
+            self.session.status.setText("Havaintoja ja palautetta ei lähetetty.")
             return []
         try:
             written = panels.write_feedback(pairs)
         except OSError as error:
-            self.session.notify(f"Palautetta ei voitu kirjoittaa: {error}", warning=True)
+            self.session.notify(f"Havaintoja ja palautetta ei voitu kirjoittaa: {error}", warning=True)
             return []
         lines = [
-            f"<b>Palaute kirjoitettu {len(written)} teemaprojektille</b> ({_e(panels.fi_time(pairs[0][1].created))}):"
+            f"<b>Havainnot ja palaute lähetetty {len(written)} teemaprojektille</b> "
+            f"({_e(panels.fi_time(pairs[0][1].created))}):"
         ]
         lines += [
-            f"• {_e(fb.project)}: {_e(panels.feedback_count_text(fb))} → {_e(panels.feedback_path(path).name)}"
+            f"• {_e(fb.project)}: havainnot {_e(panels.feedback_count_text(fb))}"
+            + (", palaute" if fb.message else ", ei palautetta")
+            + f" → {_e(panels.feedback_path(path).name)}"
             for path, fb in pairs
             if panels.feedback_path(path) in written
         ]
@@ -775,13 +848,14 @@ class AssemblyPage(PlanPage):
             lines.append(f"⚠ Ei kirjoitettu (kansiota ei löydy): {_e(', '.join(missing))}")
         if check is None or stale:
             lines.append(
-                "⚠ Geometriaa ei ole tarkistettu tai tarkistus on vanhentunut: palautteessa ei ole geometrian "
-                "havaintoja. Tarkista geometria ja anna palaute uudelleen."
+                "⚠ Geometriaa ei ole tarkistettu tai tarkistus on vanhentunut: geometrian havaintoja ei ole. "
+                "Tarkista geometria ja lähetä havainnot uudelleen."
             )
         self.feedback_result.setText("<small>" + "<br>".join(lines) + "</small>")
         self.feedback_result.setVisible(True)
         self.session.done(
-            f"Palaute kirjoitettu: {panels.feedback_summary([p for p in pairs if panels.feedback_path(p[0]) in written])}."
+            "Havainnot ja palaute lähetetty: "
+            f"{panels.feedback_summary([p for p in pairs if panels.feedback_path(p[0]) in written])}."
         )
         return written
 
@@ -909,6 +983,7 @@ class AssemblyPage(PlanPage):
         opened = super().open_project(project, path, unsaved=unsaved)
         if opened:
             self.entries = [m.file for m in merge.merged_files(self.project)]
+            self.messages = panels.sent_messages(self.entries)  # as the planners have them
             self.refresh_list()
             self.session.status.setText(
                 f"Koottu kaava avattu: {len(self.entries)} teemaprojektia. {merge.update_text(self.project)}"
@@ -930,6 +1005,7 @@ class AssemblyPage(PlanPage):
     def reset(self) -> None:
         self.entries = []
         self.given = None
+        self.messages = {}
         super().reset()
         if hasattr(self, "list_table"):
             self.refresh_list()

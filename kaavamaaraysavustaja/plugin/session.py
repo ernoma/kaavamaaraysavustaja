@@ -326,6 +326,25 @@ class PanelSession:
         message.layout().addWidget(button)
         bar.pushWidget(message, Qgis.MessageLevel.Success, 10)
 
+    def inform(self, text: str, button: str = "", action=None) -> None:
+        """Something the user should see (e.g. the assembler's feedback when a project is opened):
+        the message bar with an optional button, and the status line."""
+        self.status.setText(text)
+        self.last_notice = text
+        if self.iface is None:
+            return
+        bar = self.iface.messageBar()
+        if not button or action is None or not hasattr(bar, "createMessage"):
+            bar.pushMessage("Kaavamääräysavustaja", text, level=Qgis.MessageLevel.Info, duration=12)
+            return
+        from qgis.PyQt.QtWidgets import QPushButton
+
+        message = bar.createMessage("Kaavamääräysavustaja", text)
+        widget = QPushButton(button)
+        widget.clicked.connect(action)
+        message.layout().addWidget(widget)
+        bar.pushWidget(message, Qgis.MessageLevel.Info, 15)
+
     def show_unsaved(self, on: bool) -> None:
         """ "• tallentamattomia muutoksia" in the panel's title and under the status (T-28 H6)."""
         self.owner.setWindowTitle(f"{self.title} {UNSAVED}" if on else self.title)
