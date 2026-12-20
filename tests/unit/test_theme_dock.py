@@ -410,3 +410,138 @@ def test_import_v2_national_themes_and_new_theme(kb, yaml_settings, theme_list):
     assert [plan.layer_key(layer) for layer in new.source.themes[0].layers] == [
         plan.layer_key(layer) for layer in themes_now[0].layers
     ]  # the user's layers are kept
+
+
+# --------------------------------------------------------------------------------------
+# Database layers (PostGIS): T-56 on real data, 0.15.2
+
+
+def pg_info(table, geometry, fields, *, schema="yleiskaava", count=3):
+    """A PostGIS layer as ``linking.layers.layer_info`` gives it: the source without credentials."""
+    parts = {"host": "db.example", "port": "5432", "dbname": "kaava", "schema": schema, "table": table}
+    parts["geometrycolumn"] = "geom"
+    return plan.LayerInfo(
+        id=f"pg:{schema}.{table}",
+        name=table,
+        path=plan.database_path("postgres", parts),
+        table=plan.database_table(schema, table),
+        geometry=geometry,
+        fields=tuple(fields),
+        count=count,
+    )
+
+
+BOUNDARY_FIELDS = (
+    "id",
+    "yleiskaavan_nimi",
+    "kartta",
+    "yleismaarays_otsikko",
+    "yleismaaraykset",
+    "yleiskaava_alueen_raja",
+)
+OBJECT_FIELDS = ("id", "kaavamaarays_otsikko", "kaavamaarays_teksti", "kirjaintunnus")
+
+
+def test_database_source_identity():
+    info = pg_info("aluevaraukset", "alue", OBJECT_FIELDS)
+    assert info.path == (
+        "postgres:host='db.example' port='5432' dbname='kaava' table=\"yleiskaava\".\"aluevaraukset\" (geom)"
+    )
+    assert info.key == "yleiskaava.aluevaraukset"
+    assert plan.is_database_source(info.path)
+    assert plan.is_database_source(
+        'dbname=\'kaava\' host=db port=5432 table="yk"."a" (geom)'
+    )  # 0.15.0–0.15.1
+    for path in ("C:/data/a.gpkg", "C:\\data\\a.gpkg", "data/a.gpkg", "/home/x/a.gpkg", ""):
+        assert not plan.is_database_source(path), path
+    source = plan.new_layer_source(info, "aluevaraukset")
+    assert plan.layer_key(source) == "yleiskaava.aluevaraukset"
+    source.layer = None  # a source saved without the table name: from the connection
+    assert plan.layer_key(source) == "yleiskaava.aluevaraukset"
+
+
+def test_database_layers_in_the_theme_table(kb):
+    """T-56: the cells of PostGIS layers read *puuttuu* and their fields were not offered (the key
+    came from the connection string), and a layer could not be chosen for a cell."""
+    boundary = pg_info("kaavarajaus", "alue", BOUNDARY_FIELDS, count=1)
+    areas = pg_info("aluevaraukset", "alue", OBJECT_FIELDS)
+    lines = pg_info("viivakohteet", "viiva", OBJECT_FIELDS, count=5)
+    other = pg_info("aluevaraukset", "alue", OBJECT_FIELDS, schema="viherverkko")  # same table name
+    theme_list: list = []
+    made = plan.make_theme(
+        kb, theme_list, "Kaupunkirakenne", [(boundary, "kaavarajaus"), (areas, "aluevaraukset")]
+    )
+    plan.add_theme(theme_list, made)
+    theme = theme_list[0]
+    assert (
+        theme.boundary.name_field,
+        theme.boundary.general_title_field,
+        theme.boundary.general_text_field,
+    ) == (
+        "yleiskaavan_nimi",
+        "yleismaarays_otsikko",
+        "yleismaaraykset",
+    )
+    for info in (lines, other):  # other tables of the same database are other layers
+        assert plan.theme_of_layer(theme_list, info) is None
+    assert plan.theme_of_layer(theme_list, areas) == "Kaupunkirakenne"
+    plan.set_cell_layer(theme_list, "Kaupunkirakenne", "viivat", lines)
+    counts = {i.key: i.count for i in (boundary, areas, lines, other)}
+    row = plan.theme_rows(kb, theme_list, "", counts=counts)[0]
+    assert row.cells["aluevaraukset"].text == "3" and row.cells["viivat"].text == "5"
+    assert row.cells[themes.BOUNDARY_ROLE].layers == ("yleiskaava.kaavarajaus",)
+    fields_of = {i.key: list(i.fields) for i in (boundary, areas, lines)}  # as Kentät… finds them
+    assert fields_of[plan.layer_key(theme.boundary)] == list(BOUNDARY_FIELDS)
+    choices = plan.layer_choices(kb, [boundary, areas, lines, other], theme_list, "Kaupunkirakenne")
+    assert [c.checked for c in choices] == [True, True, True, False]
+
+
+def test_database_layers_in_the_settings_file(kb, tmp_path):
+    """A settings file keeps the database source as such (no path relative to the file)."""
+    boundary = pg_info("kaavarajaus", "alue", BOUNDARY_FIELDS, count=1)
+    areas = pg_info("aluevaraukset", "alue", OBJECT_FIELDS)
+    theme_list: list = []
+    plan.add_theme(
+        theme_list,
+        plan.make_theme(
+            kb, theme_list, "Kaupunkirakenne", [(boundary, "kaavarajaus"), (areas, "aluevaraukset")]
+        ),
+    )
+    settings = plan.PlanSettings(plan.source_of_themes(theme_list, "", PlanSource()), {})
+    path = tmp_path / "asetukset.yaml"
+    path.write_text(plan.settings_to_yaml(settings, [], {}, path), encoding="utf-8")
+    again = plan.load_settings(path)
+    sources = [s for _, s in plan.theme_sources(again.source.themes[0])]
+    assert [(s.path, s.layer) for s in sources] == [(boundary.path, boundary.key), (areas.path, areas.key)]
+    with pytest.raises(plan.PlanError, match="vain QGISissa"):
+        plan.read_sources(again)  # the command line reads GeoPackages
+
+
+def test_credentials_of_a_saved_database_source_are_dropped(tmp_path):
+    """0.15.0–0.15.1 saved a PostGIS layer's source as QGIS gave it, with the user name and the
+    password when the connection had them: never written again, and dropped when read."""
+    from kaavamaaraysavustaja.core.model import (
+        BoundarySource,
+        ConversionProject,
+        LayerSource,
+        without_credentials,
+    )
+
+    old = (
+        "dbname='kaava' host=db.example port=5432 user='kaavoittaja' password='sa\\'la' sslmode=disable "
+        'key=\'id\' srid=3067 type=MultiPolygon table="yleiskaava"."aluevaraukset" (geom)'
+    )
+    clean = without_credentials(old)
+    assert "kaavoittaja" not in clean and "password" not in clean and "la'" not in clean
+    assert clean.startswith("dbname='kaava' host=db.example port=5432 sslmode=disable")
+    assert without_credentials("C:/data/user=x.gpkg") == "C:/data/user=x.gpkg"  # a file path as such
+    assert "password" not in LayerSource(old).path and "password" not in BoundarySource(old).path
+    project = ConversionProject()
+    project.plan_source = PlanSource(BoundarySource(old), [LayerSource(old, role="aluevaraukset")])
+    path = tmp_path / "vanha.kma.json"
+    raw = project.to_dict()
+    raw["plan_source"]["boundary"]["path"] = old  # as 0.15.1 wrote it
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    loaded = ConversionProject.load(path)
+    assert "password" not in loaded.plan_source.boundary.path
+    assert "password" not in json.dumps(loaded.to_dict())

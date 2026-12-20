@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import types
 import typing
 from dataclasses import dataclass, field
@@ -444,6 +445,18 @@ class Meta:
 # A plan from spatial data (ADR-0025)
 
 
+_CONNECTION = re.compile(r"(^|[\s:])(dbname|service|table)=")
+_CREDENTIALS = re.compile(r"\s*\b(user|username|password)=('(?:[^'\\]|\\.)*'|\S+)")
+
+
+def without_credentials(path: str) -> str:
+    """A database connection string without the user name and the password (CLAUDE.md rule 7):
+    0.15.0–0.15.1 saved a PostGIS layer's source as QGIS gave it (T-56). A file path as such."""
+    if not path or not _CONNECTION.search(path):
+        return path
+    return _CREDENTIALS.sub("", path).strip()
+
+
 @dataclass
 class BoundarySource:
     """The layer of the plan boundary (aluerajaus) and its fields.
@@ -457,6 +470,9 @@ class BoundarySource:
     number_field: str | None = None
     general_title_field: str | None = None
     general_text_field: str | None = None
+
+    def __post_init__(self) -> None:
+        self.path = without_credentials(self.path)
 
 
 @dataclass
@@ -476,6 +492,9 @@ class LayerSource:
     name_field: str | None = None
     description_field: str | None = None
     role: str = ""
+
+    def __post_init__(self) -> None:
+        self.path = without_credentials(self.path)
 
 
 @dataclass

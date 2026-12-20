@@ -2728,6 +2728,8 @@ class PlanPage(QWidget):
                     missing.append(f"{layer_source.path} ({layer_source.layer or ''})")
                 elif new:
                     added.append(layer.name())
+                else:  # a database source of 0.15.0–0.15.1: no credentials, the table's name
+                    qlayers.adopt_identity(layer_source, layer)
         self.themes = plan.dock_themes(source, theme_roles.role_words(self.kb))
         self.main_choice = source.main_theme or ""
         self.refresh_layers()
@@ -2812,7 +2814,9 @@ class PlanPage(QWidget):
 
     @staticmethod
     def _layer_available(source) -> bool:
-        return Path(source.path).exists() or qlayers.find_layer(source) is not None
+        if not plan.is_database_source(source.path) and Path(source.path).exists():
+            return True
+        return qlayers.find_layer(source) is not None
 
     def import_summary(self, imported: plan.PlanSettings) -> plan.ImportSummary:
         return plan.import_summary(

@@ -19,6 +19,7 @@ from typing import Any
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
+    QgsDataSourceUri,
     QgsFeatureRequest,
     QgsGeometry,
     QgsProject,
@@ -40,8 +41,58 @@ GEOMETRY = {
 }
 
 
+def _connection(text: str) -> dict[str, str] | None:
+    """The parts of a database connection string (no credentials); None = no table in it."""
+    uri = QgsDataSourceUri(text)
+    if not uri.table():
+        return None
+    return {
+        "service": uri.service(),
+        "host": uri.host(),
+        "port": uri.port(),
+        "dbname": uri.database(),
+        "schema": uri.schema(),
+        "table": uri.table(),
+        "geometrycolumn": uri.geometryColumn(),
+        "sql": uri.sql(),
+    }
+
+
+def database_identity(provider: str, source: str) -> tuple[str, str] | None:
+    """(source, *schema.table*) of a database layer (PostGIS etc.) without the user name, the
+    password and the provider's options; None = a file layer (T-56, 0.15.2)."""
+    parts = QgsProviderRegistry.instance().decodeUri(provider, source)
+    if parts.get("path"):
+        return None
+    found = _connection(source)
+    if found is None:
+        return None
+    return plan_log.database_path(provider, found), plan_log.database_table(found["schema"], found["table"])
+
+
+def _database_key(path: str) -> tuple | None:
+    """The same database table whatever the form of its source: ``postgres:…`` of 0.15.2, or
+    the connection string of 0.15.0–0.15.1 (with the provider's options, maybe credentials)."""
+    if not plan_log.is_database_source(path):
+        return None
+    text = path
+    scheme = plan_log.DATABASE_SCHEME.match(path)
+    if scheme:
+        text = path[scheme.end() :]
+    found = _connection(text)
+    if found is None:
+        return None
+    return tuple(
+        found[k] for k in ("service", "host", "port", "dbname", "schema", "table", "geometrycolumn", "sql")
+    )
+
+
 def layer_identity(layer: QgsVectorLayer) -> tuple[str, str | None]:
-    """(file path or source, layer name in the file): a GeoPackage table keeps its name."""
+    """(file path or database source, layer name in the file or the database): a GeoPackage
+    table keeps its name, a database table is *schema.table*."""
+    database = database_identity(layer.providerType(), layer.source())
+    if database is not None:
+        return database
     parts = QgsProviderRegistry.instance().decodeUri(layer.providerType(), layer.source())
     path = str(parts.get("path") or layer.source())
     name = parts.get("layerName") or None
@@ -90,12 +141,30 @@ def _same(path: str, other: str) -> bool:
 def find_layer(
     source: BoundarySource | LayerSource, project: QgsProject | None = None
 ) -> QgsVectorLayer | None:
-    """The layer of the project with the same file and table (when a saved project is opened)."""
+    """The layer of the project with the same file and table, or the same database table (when a
+    saved project is opened)."""
+    wanted = _database_key(source.path)
     for layer in vector_layers(project):
         path, name = layer_identity(layer)
+        if wanted is not None or plan_log.is_database_source(path):
+            if wanted is not None and wanted == _database_key(path):
+                return layer
+            continue
         if _same(path, source.path) and (source.layer in (None, name) or source.layer == layer.name()):
             return layer
     return None
+
+
+def adopt_identity(source: BoundarySource | LayerSource, layer: QgsVectorLayer) -> bool:
+    """A database source saved by 0.15.0–0.15.1 (the connection string as such, maybe with the
+    password, and no table name) gets the layer's present identity. Returns True when changed."""
+    if not plan_log.is_database_source(source.path):
+        return False
+    path, name = layer_identity(layer)
+    if (source.path, source.layer) == (path, name):
+        return False
+    source.path, source.layer = path, name
+    return True
 
 
 def find_or_add_layer(
@@ -108,7 +177,7 @@ def find_or_add_layer(
     found = find_layer(source, project)
     if found is not None:
         return found, False
-    if not Path(source.path).exists():
+    if plan_log.is_database_source(source.path) or not Path(source.path).exists():
         return None, False
     uri = source.path + (f"|layername={source.layer}" if source.layer else "")
     layer = QgsVectorLayer(uri, source.layer or Path(source.path).stem, "ogr")

@@ -330,6 +330,12 @@ on yksi teema. Kokeile synteettisellä aineistolla `tests/data/teemat/` (kolme t
 todellisen kaavan sisältöä): lisää QGISiin tiedostojen `kaupunkirakenne.gpkg`, `viherverkko.gpkg`
 ja `liikennejarjestelma.gpkg` kaikki tasot.
 
+Tasot voivat olla myös **tietokannassa** (PostGIS, versiosta 0.15.2). Taso näkyy silloin muodossa
+*skeema.taulu* (esim. *yleiskaava.aluevaraukset*). Projektiin ja asetustiedostoon tallentuvat
+palvelin, tietokanta, skeema, taulu ja geometriasarake, mutta ei käyttäjätunnusta eikä salasanaa.
+Kun avaat projektin, lisää tietokantatasot QGISiin ensin (esim. selaimesta), sillä avustaja
+lisää kartalle vain tiedostotasot. Komentorivi (`kma kaava`) lukee vain GeoPackage-tiedostoja.
+
 ```text
 Teema              Rajaus     Aluevar.   Täydentävät  Viivat  Pisteet  Kansalliset
 ★ Kaupunkirakenne  ✓ yleism.  15         6            1       –        2 teemaa

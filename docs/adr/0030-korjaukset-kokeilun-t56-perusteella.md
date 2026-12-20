@@ -2,7 +2,7 @@
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
   S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3), S5 (0.14.4) ja S6 (0.15.0) toteutettu 20.12.2026;
-  kokeilu T-56 jatkuu (korjaus 0.15.1).
+  kokeilu T-56 jatkuu (korjaukset 0.15.1–0.15.2).
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -223,3 +223,34 @@ piilossa (K-8). Kaavasuunnittelija ei voinut korjata virhettä mistään.
 - Savutesti `qgis_panels_smoke`: uusi tarkistus, jossa teemaprojekti A muunnetaan ilman
   rajaustason nimikenttää ja lomakkeen nimeä (nimi *Kaupunkirakenne, Viherverkko*). Muut odotukset
   ennallaan.
+
+## Korjaus 0.15.2 (20.12.2026): tietokantatasot (PostGIS)
+
+Kokeilussa T-56 (B) Tampereen aineiston tasot olivat PostGIS-tietokannassa. Teemataulukon solut
+näyttivät *puuttuu* (vihje: tasoa ei löydy projektista), solun valikosta valittu taso ei näkynyt
+solussa, eikä rajaussolun *Kentät…* tarjonnut rajaustason kenttiä. *+ Uusi teema…* ja *Kokoa
+kaavamääräykset* toimivat.
+
+- **Syy:** tason tunniste oli tiedostopolku ja GeoPackage-taulu (`linking.layers.layer_identity`).
+  PostGIS-tasolla QGIS ei anna polkua eikä taulua, joten polkuna oli koko yhteysmerkkijono ja
+  tason avain (`plan.layer_key`) tehtiin siitä tiedostonimen tapaan. Avain ei vastannut tason
+  nimeä, jolla kohdemäärät ja kentät haettiin, ja saman skeeman tauluilla se oli sama.
+- **Tunniste:** tietokantatason lähde on `postgres:` + palvelu tai palvelin, portti, tietokanta,
+  `table="skeema"."taulu" (geometriasarake)` ja mahdollinen suodatin (`plan.database_path`), ja
+  taso on *skeema.taulu* (`plan.database_table`). Käyttäjätunnus, salasana, authcfg ja tarjoajan
+  omat valinnat (key, srid, type …) eivät kuulu tunnisteeseen. Sama taulu on näin sama lähde
+  toisellakin työasemalla, eikä tunnisteeseen tule tunnuksia (CLAUDE.md sääntö 7).
+- **Vanhat tiedostot:** 0.15.0–0.15.1 tallensi yhteysmerkkijonon sellaisenaan, mahdollisesti
+  käyttäjätunnuksen ja salasanan kanssa. Kun lähde luetaan (`model.without_credentials`,
+  `BoundarySource` ja `LayerSource`), tunnukset poistetaan, joten niitä ei kirjoiteta uudelleen.
+  Avattaessa lähde tunnistetaan samaksi tauluksi ja saa nykyisen tunnisteen
+  (`linking.layers.adopt_identity`). Käyttäjän tehtävä T-58: tarkista jo tallennetut tiedostot.
+- **Asetustiedosto:** tietokantalähdettä ei tehdä suhteelliseksi poluksi eikä ratkaista tiedoston
+  kansiosta. Puuttuvaa tietokantatasoa ei lisätä kartalle (se vaatisi tunnukset): käyttäjä lisää
+  sen QGISiin. Komentorivi kertoo, että tietokantataso luetaan vain QGISissa.
+- Rajaustason kentät arvataan kuten ennenkin: Tampereen aineistossa nimi *yleiskaavan_nimi*,
+  yleismääräysten otsikko *yleismaarays_otsikko* ja teksti *yleismaaraykset*. Tyhjä nimi korvataan
+  teemojen nimillä (0.15.1).
+- Testit: yksikkötestit (tunniste, teemataulukon solut ja kentät, asetustiedosto, vanhan lähteen
+  tunnusten poisto) ja savutestin `qgis_themes_smoke` uudet tarkistukset QGISin URI-jäsennyksellä.
+  Oikeaa PostGIS-tietokantaa ei ollut testeissä käytössä; muut savutestien odotukset ennallaan.

@@ -366,8 +366,64 @@ def run(out: Path) -> None:
         page.layer_map()["liikenne_kaavarajaus"].selectedFeatureCount() == 1,
         "rajausten eron rivi valitsee teeman rajauksen kartalla",
     )
+    database_checks()
     plugin.unload()
     print(f"Teemojen savutesti läpi. Tiedostot: {out}")
+
+
+class _DatabaseLayer:
+    """A PostGIS layer as far as its identity goes (no database here: QGIS parses the source)."""
+
+    def __init__(self, source: str) -> None:
+        self._source = source
+
+    def providerType(self) -> str:
+        return "postgres"
+
+    def source(self) -> str:
+        return self._source
+
+
+def database_checks() -> None:
+    """T-56 (0.15.2): a PostGIS layer has no file and no GeoPackage table. Its identity is the
+    connection and *schema.table*, without the user name and the password."""
+    from kaavamaaraysavustaja.core import plan
+    from kaavamaaraysavustaja.core.model import LayerSource
+    from kaavamaaraysavustaja.linking import layers as qlayers
+
+    raw = (
+        "dbname='kaava' host=db.example port=5432 user='kaavoittaja' password='x1' sslmode=disable key='id' "
+        'srid=3067 type=MultiPolygon checkPrimaryKeyUnicity=\'1\' table="yleiskaava"."aluevaraukset" (geom)'
+    )
+    path, table = qlayers.layer_identity(_DatabaseLayer(raw))
+    check(
+        path.startswith("postgres:")
+        and "x1" not in path
+        and "kaavoittaja" not in path
+        and table == "yleiskaava.aluevaraukset",
+        f"PostGIS-taso: lähde ilman tunnuksia, taso skeema.taulu ({table})",
+    )
+    other, other_table = qlayers.layer_identity(
+        _DatabaseLayer(raw.replace('"aluevaraukset"', '"viivakohteet"'))
+    )
+    check(
+        other != path and other_table == "yleiskaava.viivakohteet",
+        "saman tietokannan toinen taulu on toinen taso",
+    )
+    check(
+        qlayers._database_key(path) == qlayers._database_key(raw) != qlayers._database_key(other),
+        "0.15.0–0.15.1:n tallentama yhteysmerkkijono löytää saman taulun",
+    )
+    old = LayerSource(raw, role="aluevaraukset")
+    check("x1" not in old.path, "vanhan lähteen salasana poistuu luettaessa")
+    changed = qlayers.adopt_identity(old, _DatabaseLayer(raw))
+    check(changed and (old.path, old.layer) == (path, table), "vanha lähde saa tason nykyisen tunnisteen")
+    check(
+        qlayers.layer_identity(_DatabaseLayer('service=\'kaava\' authcfg=ab12cd3 table="yk"."rajaus" (geom)'))
+        == ('postgres:service=\'kaava\' table="yk"."rajaus" (geom)', "yk.rajaus"),
+        "palvelu (service) ja authcfg: tunnisteessa palvelu, ei tunnistautumista",
+    )
+    check(plan.layer_key(old) == "yleiskaava.aluevaraukset", "solun avain on skeema.taulu")
 
 
 def main() -> int:

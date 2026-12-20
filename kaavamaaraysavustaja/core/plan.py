@@ -290,6 +290,8 @@ def _read_settings(path: Path, *, partial: bool, text: str | None = None) -> Pla
     def resolve(value: Any, where: str) -> str:
         if not value:
             raise PlanError(f"{where}: tiedosto puuttuu")
+        if is_database_source(str(value)):  # a database layer: no file to resolve
+            return str(value)
         candidate = Path(str(value))
         return str((candidate if candidate.is_absolute() else base / candidate).resolve())
 
@@ -729,7 +731,9 @@ def read_sources(settings: PlanSettings) -> SourceData:
         where = f"Teema {theme.name}: " if theme.name else ""
         if theme.boundary is not None:
             try:
-                layer, rows = gpkg.read_features(Path(theme.boundary.path), theme.boundary.layer)
+                layer, rows = gpkg.read_features(
+                    _file_source(theme.boundary.path, where), theme.boundary.layer
+                )
             except gpkg.GpkgError as error:
                 raise PlanError(f"{where}Aluerajaus: {error}") from error
             digest.update(Path(theme.boundary.path).read_bytes())
@@ -746,7 +750,7 @@ def read_sources(settings: PlanSettings) -> SourceData:
             )
         for layer_source in theme.layers:
             try:
-                layer, rows = gpkg.read_features(Path(layer_source.path), layer_source.layer)
+                layer, rows = gpkg.read_features(_file_source(layer_source.path, where), layer_source.layer)
             except gpkg.GpkgError as error:
                 raise PlanError(f"{where}{error}") from error
             digest.update(Path(layer_source.path).read_bytes())
@@ -1604,7 +1608,60 @@ class LayerInfo:
 
 def layer_key(source: BoundarySource | LayerSource) -> str:
     """The layer name of a source as the features have it (the table, else the file name)."""
-    return source.layer or Path(source.path).stem
+    if source.layer:
+        return source.layer
+    if is_database_source(source.path):
+        found = re.search(r'table=(?:"([^"]*)"\.)?"([^"]*)"', source.path)
+        if found:
+            return database_table(found.group(1) or "", found.group(2))
+    return Path(source.path).stem
+
+
+# -- database layers (PostGIS etc.): no file, the identity is the connection and the table ---------
+# A database layer's source is ``<provider>:<connection> table="<schema>"."<table>" (<geometry>)``
+# without the user name, the password and the provider's own options (key, srid, type …): so the
+# settings and the projects carry no credentials (CLAUDE.md rule 7) and the same table is the same
+# source on another workstation. ``linking.layers`` makes it from the QGIS layer (T-56, 0.15.2).
+
+DATABASE_SCHEME = re.compile(r"^[A-Za-z][\w-]+:(?![\\/])")
+DATABASE_CONNECTION_KEYS = ("service", "host", "port", "dbname")
+
+
+def is_database_source(path_text: str | None) -> bool:
+    """A layer source that is no file: ``postgres:…`` (from 0.15.2), or a connection string as
+    QGIS gives it (``dbname='…' … table=…``, saved by 0.15.0–0.15.1)."""
+    text = str(path_text or "")
+    return bool(DATABASE_SCHEME.match(text)) or bool(re.search(r"(^|\s)table=", text))
+
+
+def database_table(schema: str, table: str) -> str:
+    """The layer name of a database table in the keys and the views: *schema.table*."""
+    return f"{schema}.{table}" if schema else table
+
+
+def database_path(provider: str, parts: dict[str, str]) -> str:
+    """The source of a database layer from the parts of its connection (no credentials)."""
+
+    def quoted(value: str) -> str:
+        return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+    bits = [f"{key}={quoted(str(parts[key]))}" for key in DATABASE_CONNECTION_KEYS if parts.get(key)]
+    schema, table = str(parts.get("schema") or ""), str(parts.get("table") or "")
+    name = f'"{schema}"."{table}"' if schema else f'"{table}"'
+    geometry = str(parts.get("geometrycolumn") or "")
+    bits.append(f"table={name}" + (f" ({geometry})" if geometry else ""))
+    if parts.get("sql"):
+        bits.append(f"sql={parts['sql']}")
+    return f"{provider}:{' '.join(bits)}"
+
+
+def _file_source(path_text: str, where: str) -> Path:
+    """A layer read from its file (the command line); a database layer only in QGIS."""
+    if is_database_source(path_text):
+        raise PlanError(
+            f"{where}Tietokantataso ({path_text}) luetaan vain QGISissa: komentorivi lukee GeoPackage-tiedostoja."
+        )
+    return Path(path_text)
 
 
 def theme_label(name: str) -> str:
@@ -1706,6 +1763,8 @@ def roles_for(geometry: str | None) -> list[str]:
 
 
 def _same_layer(source: BoundarySource | LayerSource, info: LayerInfo) -> bool:
+    if is_database_source(source.path) or is_database_source(info.path):
+        return source.path == info.path and source.layer in (None, info.table)
     try:
         same_path = Path(source.path).resolve() == Path(info.path).resolve()
     except OSError:
@@ -2566,7 +2625,7 @@ def _relative(path_text: str, base: Path) -> str:
     """A file path relative to the settings file (as ``kma kaava`` reads it); a source that is no
     file path (e.g. a database) as such."""
     path = Path(path_text)
-    if not path.is_absolute():
+    if is_database_source(path_text) or not path.is_absolute():
         return path_text
     try:
         return Path(os.path.relpath(path.resolve(), base)).as_posix()
@@ -2833,7 +2892,7 @@ def merge_settings(
     new = copy.deepcopy(current)
     notice = ImportNotice(source=imported.path.name if imported.path else "")
     chosen = set(chosen) & set(imported.parts)
-    exists = available or (lambda source: Path(source.path).exists())
+    exists = available or (lambda source: not is_database_source(source.path) and Path(source.path).exists())
 
     if "tasot" in chosen and imported.source.themes:
         _merge_themes(new, imported, notice, exists)
