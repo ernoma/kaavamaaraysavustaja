@@ -315,7 +315,7 @@ class TemplatesPage(QWidget):
         self.syke_button = self._button(
             "Tarkista Sykellä",
             self.validate_syke,
-            "Lähetä pohjat yhtenä synteettisenä kaavana Syken testiympäristön validointiin (API-avain: Avaimet…).",
+            "Lähetä pohjat yhtenä synteettisenä kaavana Syken validointiin (API-avain ja ympäristö: Avaimet…).",
         )
         layout.addWidget(self.syke_button)
         self.result = QTextBrowser()
@@ -903,20 +903,23 @@ class TemplatesPage(QWidget):
         if self.library is None:
             return
         from kaavamaaraysavustaja.plugin import auth
-        from kaavamaaraysavustaja.validation.syke_public_api import api_key
+        from kaavamaaraysavustaja.validation.syke_public_api import environment_name
 
         try:
-            key = auth.load_api_key("syke") or api_key()
+            key, env, _origin = auth.syke_key()  # the environment chosen in API-avaimet… (0.15.4)
         except auth.AuthError as error:
             self._say(str(error), warning=True)
             return
         if not key:
-            self._say("Syken API-avain puuttuu: tallenna se kohdassa Avaimet…", warning=True)
+            self._say(
+                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa Avaimet…",
+                warning=True,
+            )
             return
         kb, library = self.kb, copy.deepcopy(self.library)
 
         def work(task):
-            return template_dock.syke_validate(kb, library, key)
+            return template_dock.syke_validate(kb, library, key, env=env)
 
         self.dock.start_task("Kaavamääräysavustaja: pohjien Syke-validointi", work, self._syke_done)
 

@@ -37,7 +37,18 @@ KEYS = {
     "syke": KeySpec(
         "syke", "Kaavamääräysavustaja – Syke Ryhti", "Ocp-Apim-Subscription-Key", "RYHTI_API_KEY"
     ),
+    # 0.15.4: Syke's production environment has keys of its own (another developer portal)
+    "syke_prod": KeySpec(
+        "syke_prod",
+        "Kaavamääräysavustaja – Syke Ryhti (tuotanto)",
+        "Ocp-Apim-Subscription-Key",
+        "RYHTI_PROD_API_KEY",
+    ),
 }
+
+# Which Syke environment the validation uses (not secret): "test" (default) or "prod".
+SYKE_ENV_SETTING = "kaavamaaraysavustaja/syke/ymparisto"
+SYKE_PROVIDERS = {"test": "syke", "prod": "syke_prod"}
 
 
 class AuthError(RuntimeError):
@@ -102,6 +113,36 @@ def load_api_key(provider: str) -> str | None:
             if value:
                 return value
     return os.environ.get(spec.env_var) or None
+
+
+def syke_environment() -> str:
+    """The Syke environment chosen in API-avaimet… ("test" unless "prod" is chosen)."""
+    value = QgsSettings().value(SYKE_ENV_SETTING, "test", type=str)
+    return value if value in SYKE_PROVIDERS else "test"
+
+
+def set_syke_environment(env: str) -> None:
+    if env not in SYKE_PROVIDERS:
+        raise ValueError(env)
+    QgsSettings().setValue(SYKE_ENV_SETTING, env)
+
+
+def syke_key(env: str | None = None) -> tuple[str | None, str, str]:
+    """(the key, the environment, where the key comes from) for Syke's validation: the key
+    stored for the environment, else the development variable (on Windows also the user
+    environment). Raises :class:`AuthError` when the store cannot be opened."""
+    from kaavamaaraysavustaja.validation import syke_public_api
+
+    env = env or syke_environment()
+    provider = SYKE_PROVIDERS[env]
+    variable = KEYS[provider].env_var
+    stored = load_api_key(provider)  # the stored key, else the environment variable
+    if stored and stored_authcfg_id(provider) and stored != os.environ.get(variable):
+        return stored, env, "tunnistetietovarastosta"
+    if stored:
+        return stored, env, f"ympäristömuuttujasta {variable}"
+    key = syke_public_api.api_key(env)
+    return key, env, (f"Windowsin käyttäjän ympäristömuuttujasta {variable}" if key else "")
 
 
 def remove_api_key(provider: str) -> None:

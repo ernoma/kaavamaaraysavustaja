@@ -214,7 +214,7 @@ class ThemeProjectPage(PlanPage):
             self._button(
                 "Tarkista Sykellä",
                 self.validate_syke,
-                "Validoi teeman Ryhti-JSONin Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja. Valinnainen: "
+                "Validoi teeman Ryhti-JSONin Sykellä (API-avain ja ympäristö: API-avaimet…) kirjoittamatta tiedostoja. Valinnainen: "
                 "kokoaja tarkistaa kootun kaavan.",
             )
         )
@@ -258,7 +258,7 @@ class ThemeProjectPage(PlanPage):
         layout.addLayout(form)
         self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
         layout.addWidget(self.overwrite)
-        self.syke = QCheckBox("Validoi myös Syken testiympäristössä")  # Tarkista Sykellä does it here
+        self.syke = QCheckBox("Validoi myös Sykellä")  # Tarkista Sykellä does it here
         self.syke.setVisible(False)
         layout.addWidget(self.syke)
         self.extract_note = _wrapped()

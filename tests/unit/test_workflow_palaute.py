@@ -567,7 +567,7 @@ def test_p2_02_ryhti_view_says_nothing_blocks_ryhti(kb):
     notes = " ".join(workflow.ryhti_view(again, again.units[0].id, decisions=request.decisions).notes)
     # No findings (the guide-only note R-18 on the number in the text is gone, ADR-0024).
     assert "Avustajan tarkistussäännöt: ei virheitä." in notes
-    assert "Validoi Syken testiympäristössä" in notes
+    assert "Validoi Sykellä" in notes  # the environment is chosen in API-avaimet… (0.15.4)
     assert "huomio on tiedoksi" in workflow.detail_html(kb, again.units[0])
     two = workflow.rule_based(kb, workflow.ConversionRequest(text=TWO_MAPS, legend=True))
     first = " ".join(workflow.ryhti_view(two, two.units[0].id).notes)

@@ -8,6 +8,7 @@ from collections.abc import Callable
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -169,11 +170,20 @@ class ImportDialog(QDialog):
 
 
 class KeysDialog(QDialog):
-    """API keys in the QGIS authentication database (ADR-0004). Keys are never shown."""
+    """API keys in the QGIS authentication database (ADR-0004). Keys are never shown.
+    Syke (0.15.4): a key for each environment and the environment that the validation uses."""
 
-    SERVICES = [("claude", "Claude (Anthropic)"), ("mistral", "Mistral"), ("syke", "Syke Ryhti (validointi)")]
+    SERVICES = [
+        ("claude", "Claude (Anthropic)"),
+        ("mistral", "Mistral"),
+        ("syke", "Syke Ryhti, testiympäristö"),
+        ("syke_prod", "Syke Ryhti, tuotantoympäristö"),
+    ]
+    SYKE_ENVS = {"syke": "test", "syke_prod": "prod"}
 
     def __init__(self, parent=None):
+        from kaavamaaraysavustaja.validation import syke_public_api
+
         super().__init__(parent)
         self.setWindowTitle("Kaavamääräysavustaja – API-avaimet")
         layout = QVBoxLayout(self)
@@ -187,6 +197,7 @@ class KeysDialog(QDialog):
         grid = QGridLayout()
         self.status: dict[str, QLabel] = {}
         self.fields: dict[str, QLineEdit] = {}
+        self.test_buttons: dict[str, QPushButton] = {}
         for row, (service, title) in enumerate(self.SERVICES):
             grid.addWidget(QLabel(f"<b>{title}</b>"), row, 0)
             status = QLabel()
@@ -195,6 +206,7 @@ class KeysDialog(QDialog):
             field = QLineEdit()
             field.setEchoMode(QLineEdit.EchoMode.Password)
             field.setPlaceholderText("uusi avain")
+            field.setMinimumWidth(200)  # four rows and long states squeezed it (0.15.4)
             self.fields[service] = field
             grid.addWidget(field, row, 2)
             save = QPushButton("Tallenna")
@@ -203,14 +215,41 @@ class KeysDialog(QDialog):
             remove = QPushButton("Poista")
             remove.clicked.connect(lambda _=False, s=service: self.remove(s))
             grid.addWidget(remove, row, 4)
-            if service == "syke":  # 0.15.3: does Syke accept the key (an empty request, no plan)
-                self.test_button = QPushButton("Testaa")
-                self.test_button.setToolTip(
-                    "Kysyy Syken testiympäristöltä, hyväksyykö se tallennetun avaimen. Kaavaa ei lähetetä."
+            env = self.SYKE_ENVS.get(service)
+            if env:  # 0.15.3: does Syke accept the key (an empty request, no plan)
+                button = QPushButton("Testaa")
+                button.setToolTip(
+                    f"Kysyy Syken {syke_public_api.environment_name(env)}ltä, hyväksyykö se tallennetun "
+                    "avaimen. Kaavaa ei lähetetä."
                 )
-                self.test_button.clicked.connect(self.test_syke)
-                grid.addWidget(self.test_button, row, 5)
+                button.clicked.connect(lambda _=False, e=env: self.test_syke(e))
+                self.test_buttons[env] = button
+                grid.addWidget(button, row, 5)
         layout.addLayout(grid)
+        # 0.15.4 (T-59): the environment of Syke's validation; each has its own developer portal
+        choice = QFormLayout()
+        self.syke_env = QComboBox()
+        for env in ("test", "prod"):
+            self.syke_env.addItem(syke_public_api.environment_name(env).capitalize(), env)
+        self.syke_env.setCurrentIndex(max(0, self.syke_env.findData(auth.syke_environment())))
+        self.syke_env.setToolTip(
+            "Kumpaa Syken ympäristöä Ryhti-validointi käyttää (Tarkista Sykellä, Validoi myös Sykellä, "
+            "pohjien ja määräysryhmien Syke-validointi). Kummallakin ympäristöllä on oma "
+            f"kehittäjäportaali ja omat avaimet: testi {syke_public_api.PORTALS['test']}, "
+            f"tuotanto {syke_public_api.PORTALS['prod']}."
+        )
+        self.syke_env.currentIndexChanged.connect(self.choose_syke_env)
+        choice.addRow("Syken validoinnissa käytetään", self.syke_env)
+        layout.addLayout(choice)
+        portals = QLabel(
+            "Avaimet saa Syken kehittäjäportaalista: testiympäristö "
+            f'<a href="{syke_public_api.PORTALS["test"]}">{syke_public_api.PORTALS["test"]}</a>, '
+            f'tuotantoympäristö <a href="{syke_public_api.PORTALS["prod"]}">'
+            f"{syke_public_api.PORTALS['prod']}</a>. Toisen ympäristön avain ei käy."
+        )
+        portals.setWordWrap(True)
+        portals.setOpenExternalLinks(True)
+        layout.addWidget(portals)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
@@ -225,8 +264,16 @@ class KeysDialog(QDialog):
         return "puuttuu"
 
     def refresh(self) -> None:
+        chosen = auth.syke_environment()
         for service, label in self.status.items():
-            label.setText(self.describe(service))
+            text = self.describe(service)
+            if self.SYKE_ENVS.get(service) == chosen:
+                text += " – käytössä"
+            label.setText(text)
+
+    def choose_syke_env(self, *_args) -> None:
+        auth.set_syke_environment(self.syke_env.currentData() or "test")
+        self.refresh()
 
     def save(self, service: str) -> None:
         from kaavamaaraysavustaja.validation import syke_public_api
@@ -242,48 +289,42 @@ class KeysDialog(QDialog):
         finally:
             self.fields[service].clear()
             self.refresh()
-        note = syke_public_api.key_note(value) if service == "syke" else ""
-        self.notice(
-            f"Avain tallennettu.{' ' + note if note else ''}"
-            + (" Paina Testaa." if service == "syke" else "")
-        )
+        syke = service in self.SYKE_ENVS
+        note = syke_public_api.key_note(value) if syke else ""
+        self.notice(f"Avain tallennettu.{' ' + note if note else ''}" + (" Paina Testaa." if syke else ""))
 
     def notice(self, text: str) -> None:
         """A message box (the smoke test replaces it)."""
         QMessageBox.information(self, "API-avaimet", text)
 
-    def syke_key(self) -> tuple[str | None, str]:
-        """(the key, where it comes from) as the checks use it."""
-        from kaavamaaraysavustaja.validation.syke_public_api import api_key
-
-        stored = auth.load_api_key("syke")  # the stored key, else the environment variable
-        if stored and auth.stored_authcfg_id("syke") and stored != os.environ.get(auth.KEYS["syke"].env_var):
-            return stored, "tunnistetietovarastosta"
-        if stored:
-            return stored, f"ympäristömuuttujasta {auth.KEYS['syke'].env_var}"
-        key = api_key()
-        return key, f"Windowsin käyttäjän ympäristömuuttujasta {auth.KEYS['syke'].env_var}" if key else ""
-
-    def test_syke(self) -> tuple[bool, str]:
+    def test_syke(self, env: str | None = None) -> tuple[bool, str]:
+        """Does Syke's environment ``env`` (the chosen one by default) accept its key?"""
         from qgis.PyQt.QtWidgets import QApplication
 
         from kaavamaaraysavustaja.validation import syke_public_api
 
         try:
-            key, origin = self.syke_key()
+            key, env, origin = auth.syke_key(env)
         except auth.AuthError as error:
             self.notice(str(error))
             return False, str(error)
+        where = syke_public_api.environment_name(env)
         if not key:
-            self.notice("Syken API-avain puuttuu: kirjoita se kenttään ja paina Tallenna.")
+            self.notice(f"Syken {where}n API-avain puuttuu: kirjoita se kenttään ja paina Tallenna.")
             return False, "puuttuu"
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            accepted, text = syke_public_api.check_key(key)
+            accepted, text = syke_public_api.check_key(key, env=env)
         finally:
             QApplication.restoreOverrideCursor()
         note = syke_public_api.key_note(syke_public_api.clean_key(key))
-        message = f"{text} Avain luettiin {origin}." + (f" {note}" if note and not accepted else "")
+        message = f"Syken {where}: {text} Avain luettiin {origin}." + (
+            f" {note}" if note and not accepted else ""
+        )
+        if accepted and env != auth.syke_environment():
+            message += (
+                " Validointi käyttää nyt toista ympäristöä: vaihda se kohdassa Syken validoinnissa käytetään."
+            )
         self.notice(message)
         return accepted, message
 

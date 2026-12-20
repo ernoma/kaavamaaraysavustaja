@@ -859,7 +859,7 @@ def syke_validate(
     env: str = "test",
     should_stop: Callable[[], bool] | None = None,
 ) -> list[SykeLine]:
-    """Syke public validation API (test environment): one synthetic plan per group (ADR-0011),
+    """Syke public validation API (``env``: test or prod): one synthetic plan per group (ADR-0011),
     each answer compared with the local rules (ADR-0024, :func:`core.conflicts.compare_with_syke`)."""
     from kaavamaaraysavustaja.core.conflicts import compare_with_syke
     from kaavamaaraysavustaja.exporters import ryhti_json
@@ -891,9 +891,11 @@ def syke_validate(
     return lines
 
 
-def syke_html(lines: list[SykeLine]) -> str:
+def syke_html(lines: list[SykeLine], env: str = "test") -> str:
     """Syke's answers with the comparison to the local check (ADR-0024), for the dock."""
-    out = ["<b>Syke (testiympäristö):</b><ul>"]
+    from kaavamaaraysavustaja.validation.syke_public_api import environment_name
+
+    out = [f"<b>Syke ({environment_name(env)}):</b><ul>"]
     for line in lines:
         if line.status == "OK" and not line.findings:
             head = f"✔ {_e(line.title or line.unit_id)}: Ryhti hyväksyi ryhmän, ei havaintoja."
@@ -1521,7 +1523,7 @@ def ryhti_view(
         extra += [f"huomioita {remarks} (tiedoksi, ei korjattavaa)"] if remarks else []
         notes.append(
             "Avustajan tarkistussäännöt: ei virheitä" + (", " + ", ".join(extra) if extra else "") + ". "
-            "Ryhdin oman tarkistuksen voit tehdä kohdassa 3 Vienti → Validoi Syken testiympäristössä."
+            "Ryhdin oman tarkistuksen voit tehdä kohdassa 3 Vienti → Validoi Sykellä."
         )
     conflicts = sum(len(u.proposal.conflicts()) for u in units if u.proposal)
     if conflicts:

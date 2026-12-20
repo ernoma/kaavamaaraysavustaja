@@ -1027,13 +1027,14 @@ class AvustajaDock(QDockWidget):
         export = QPushButton("Vie")
         export.clicked.connect(self.export)
         layout.addWidget(export)
-        syke = QGroupBox("Syken validointirajapinta (testiympäristö, valinnainen)")
+        syke = QGroupBox("Syken validointirajapinta (valinnainen)")
+        syke.setToolTip("Syken testi- tai tuotantoympäristö ja sen avain valitaan kohdassa Avaimet….")
         sform = QFormLayout(syke)
         self.syke_limit = QSpinBox()
         self.syke_limit.setRange(1, 50)
         self.syke_limit.setValue(5)
         sform.addRow("Validoitavia ryhmiä enintään", self.syke_limit)
-        validate = QPushButton("Validoi Syken testiympäristössä")
+        validate = QPushButton("Validoi Sykellä")
         validate.clicked.connect(self.validate_syke)
         sform.addRow(validate)
         layout.addWidget(syke)
@@ -1113,7 +1114,7 @@ class AvustajaDock(QDockWidget):
             lines.append(
                 "<p>Ryhti-skeema: paikallista skeematarkistusta ei tehty, koska QGISista puuttuu "
                 "jsonschema-paketti. Tämä ei ole virhe. Ryhdin oman tarkistuksen saat painikkeella "
-                f"<i>Validoi Syken testiympäristössä</i>.<br><small>{_e(problems['skeema'][0])}</small></p>"
+                f"<i>Validoi Sykellä</i>.<br><small>{_e(problems['skeema'][0])}</small></p>"
             )
         else:
             lines.append(
@@ -1127,20 +1128,24 @@ class AvustajaDock(QDockWidget):
             self.notify("Muunna ensin määräys.", warning=True)
             return
         from kaavamaaraysavustaja.plugin import auth
-        from kaavamaaraysavustaja.validation.syke_public_api import api_key
+        from kaavamaaraysavustaja.validation.syke_public_api import environment_name
 
         try:
-            key = auth.load_api_key("syke") or api_key()
+            key, env, _origin = auth.syke_key()  # the environment chosen in API-avaimet… (0.15.4)
         except auth.AuthError as error:
             self.notify(str(error), warning=True)
             return
         if not key:
-            self.notify("Syken API-avain puuttuu: tallenna se kohdassa Avaimet…", warning=True)
+            self.notify(
+                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa Avaimet…",
+                warning=True,
+            )
             return
         kb, project, limit = self.kb, self.project, self.syke_limit.value()
+        self._syke_env = env
 
         def work(task: FunctionTask):
-            return workflow.syke_validate(kb, project, key, limit=limit, should_stop=task.stopped)
+            return workflow.syke_validate(kb, project, key, limit=limit, env=env, should_stop=task.stopped)
 
         self.start_task("Kaavamääräysavustaja: Syke-validointi", work, self._syke_done)
 
@@ -1148,7 +1153,7 @@ class AvustajaDock(QDockWidget):
         if task.error is not None:
             self.notify(f"Syke-validointi epäonnistui: {task.error}", warning=True)
             return
-        self.export_result.setHtml(workflow.syke_html(task.result))
+        self.export_result.setHtml(workflow.syke_html(task.result, getattr(self, "_syke_env", "test")))
         self.status.setText("Syke-validointi valmis.")
 
     # ==================================================================================

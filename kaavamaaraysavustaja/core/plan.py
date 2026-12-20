@@ -4136,7 +4136,7 @@ def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None, sy
 
 def syke_report_lines(syke) -> list[str]:
     """The report's chapter of Ryhti's validation in Syke (made with the export)."""
-    where = "testiympäristö" if syke.env == "test" else "tuotanto"
+    where = "testiympäristö" if syke.env == "test" else "tuotantoympäristö"
     head = (
         f"Syke ({where}) hyväksyi kaavan: ei havaintoja (HTTP 200)."
         if syke.accepted
@@ -4339,7 +4339,7 @@ def local_checks_html(lines: list[CheckLine], geometry_line: str | None) -> str:
         out.append(f'<p><a href="kma:geometria">{html.escape(geometry_line)}</a></p>')
     out.append(
         "<p><small>Tarkistus päivittyy jokaisen muunnoksen ja ratkaisun jälkeen, ja geometria tarkistetaan "
-        "muunnoksen jälkeen. Ryhdin validointi tehdään Syken testiympäristössä: Tarkista Sykellä.</small></p>"
+        "muunnoksen jälkeen. Ryhdin validointi tehdään Sykellä: Tarkista Sykellä (ympäristö valitaan kohdassa API-avaimet…).</small></p>"
     )
     return "".join(out)
 
@@ -4420,7 +4420,7 @@ def syke_plan(
 def syke_plan_html(result: SykePlanResult) -> str:
     import html
 
-    where = "testiympäristö" if result.env == "test" else "tuotanto"
+    where = "testiympäristö" if result.env == "test" else "tuotantoympäristö"
     note = f"<p><small>{html.escape(result.cover_note)}</small></p>" if result.cover_note else ""
     if result.accepted:
         return f"<p>✔ <b>Syke ({where}) hyväksyi kaavan:</b> ei havaintoja (HTTP 200).</p>" + note

@@ -762,7 +762,7 @@ class AssemblyPage(PlanPage):
             self._button(
                 "Tarkista Sykellä",
                 self.validate_syke,
-                "Validoi kootun kaavan Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja.",
+                "Validoi kootun kaavan Sykellä (API-avain ja ympäristö: API-avaimet…) kirjoittamatta tiedostoja.",
             )
         )
         layout.addLayout(row)
@@ -902,7 +902,7 @@ class AssemblyPage(PlanPage):
         layout.addLayout(form)
         self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
         layout.addWidget(self.overwrite)
-        self.syke = QCheckBox("Validoi myös Syken testiympäristössä (API-avain)")
+        self.syke = QCheckBox("Validoi myös Sykellä (API-avain)")
         layout.addWidget(self.syke)
         layout.addWidget(QLabel("<b>Vietävät tiedostot</b>"))
         self.export_ryhti = QCheckBox("Ryhti-JSON (toimitettava kaava, .ryhti.json)")

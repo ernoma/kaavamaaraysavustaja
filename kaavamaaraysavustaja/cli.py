@@ -323,11 +323,11 @@ def _syke(args: argparse.Namespace, project: ConversionProject, kb) -> int:
     from kaavamaaraysavustaja.core.conflicts import compare_with_syke
     from kaavamaaraysavustaja.exporters import ryhti_json
     from kaavamaaraysavustaja.exporters.report import is_automatable
-    from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+    from kaavamaaraysavustaja.validation.syke_public_api import ENV_KEYS, SykeError, api_key, validate_plan
 
-    key = api_key()
+    key = api_key(args.ymparisto)
     if not key:
-        _print("Aseta Syken API-avain ympäristömuuttujaan RYHTI_API_KEY.")
+        _print(f"Syke: aseta API-avain ympäristömuuttujaan {ENV_KEYS[args.ymparisto]}.")
         return EXIT_USAGE
     units = ryhti_json.exported_units(project)
     if args.yksikot:
@@ -590,13 +590,13 @@ def _syke_plan(args: argparse.Namespace, plan: dict, project, kb) -> bool:
     """The whole plan to Syke's validation (no filtering: geometries are real), the findings
     mapped to the layer and feature (plan 4C chapter 4). True = failed."""
     from kaavamaaraysavustaja.core import geometry
-    from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+    from kaavamaaraysavustaja.validation.syke_public_api import ENV_KEYS, SykeError, api_key, validate_plan
 
     info = project.plan
 
-    key = api_key()
+    key = api_key(args.ymparisto)
     if not key:
-        _print("Syke: aseta API-avain ympäristömuuttujaan RYHTI_API_KEY.")
+        _print(f"Syke: aseta API-avain ympäristömuuttujaan {ENV_KEYS[args.ymparisto]}.")
         return True
     plan_type = info.plan_type.uri.rsplit("/", 1)[-1]
     try:
@@ -747,11 +747,11 @@ def cmd_pohjat_tarkista(args: argparse.Namespace) -> int:
 
 def _pohjat_syke(args: argparse.Namespace, kb, library) -> int:
     from kaavamaaraysavustaja.core import templates
-    from kaavamaaraysavustaja.validation.syke_public_api import SykeError, api_key, validate_plan
+    from kaavamaaraysavustaja.validation.syke_public_api import ENV_KEYS, SykeError, api_key, validate_plan
 
-    key = api_key()
+    key = api_key(args.ymparisto)
     if not key:
-        _print("Aseta Syken API-avain ympäristömuuttujaan RYHTI_API_KEY.")
+        _print(f"Syke: aseta API-avain ympäristömuuttujaan {ENV_KEYS[args.ymparisto]}.")
         return EXIT_USAGE
     plan = templates.synthetic_plan(kb, library.templates, name=library.name)
     try:

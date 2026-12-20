@@ -2,7 +2,7 @@
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
   S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3), S5 (0.14.4) ja S6 (0.15.0) toteutettu 20.12.2026;
-  kokeilu T-56 jatkuu (korjaukset 0.15.1–0.15.3).
+  kokeilu T-56 jatkuu (korjaukset 0.15.1–0.15.4).
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -276,3 +276,27 @@ puuttuu, on väärä tai tilaus ei kata rajapintaa*, vaikka avain oli tallennett
   (`check_key`). Kaavaa ei lähetetä.
 - Testit: yksikkötesti (siivous, viestit, Testaa tekaistulla vastauksella) ja savutestin
   `qgis_smoke` uudet API-avaimet-tarkistukset. Muut savutestien odotukset ennallaan.
+
+## Korjaus 0.15.4 (20.12.2026): Syken ympäristön valinta
+
+Toisen koneen HTTP 401 (korjaus 0.15.3) johtui siitä, että avain oli tehty Syken
+tuotantoympäristön kehittäjäportaalissa (`api-developer.ymparisto.fi`), kun lisäosa käytti aina
+testiympäristöä (`api-test.ymparisto.fi`, portaali `api-test-developer.ymparisto.fi`).
+Komentorivillä ympäristön sai valita (`--ymparisto`), lisäosassa ei.
+
+- *API-avaimet…*-ikkunassa on kummallekin ympäristölle oma avainrivi (testi `syke`, tuotanto
+  `syke_prod`, molemmat tunnistetietovarastossa) omalla **Testaa**-painikkeellaan, linkit
+  kehittäjäportaaleihin ja valinta **Syken validoinnissa käytetään** (oletus testiympäristö).
+  Valinta ei ole salaisuus: se tallentuu `QgsSettings`iin (`kaavamaaraysavustaja/syke/ymparisto`).
+  Erillinen avain kummallekin ympäristölle, jotta vaihto ei vaadi avaimen kirjoittamista uudelleen.
+- Kaikki lisäosan Syke-kutsut (kaavan tarkistus ja vienti paneeleissa, telakan Validoi Sykellä,
+  kaavakohdepohjat) käyttävät valittua ympäristöä ja sen avainta (`auth.syke_key`). Tuloksen
+  otsikko kertoo ympäristön. Painikkeiden ja rastien tekstit eivät enää sano *testiympäristö*.
+- HTTP 401 -viesti kertoo käytetyn ympäristön, sen portaalin ja että toisen ympäristön avain ei käy.
+- Kehityksessä tuotantoavain on ympäristömuuttujassa `RYHTI_PROD_API_KEY`; komentorivin
+  `--ymparisto prod` lukee sen (ennen `RYHTI_API_KEY`).
+- Ryhdin ja koodiston ristiriitojen toteamiset (ADR-0024) kirjataan yhä testiympäristöstä.
+- Testit: yksikkötesti (tuotantoympäristön osoite ja viesti), savutestin `qgis_smoke`
+  API-avaimet-tarkistukset (valinta, tuotantoavain, Testaa kummallekin; `KMA_SYKE=1`: Syken
+  tuotantoympäristö vastaa tyhjään pyyntöön ja torjuu väärän avaimen). Telakan Syke-ryhmän otsikko
+  pidettiin lyhyenä, ettei kapea telakka levene. Muut savutestien odotukset ennallaan.

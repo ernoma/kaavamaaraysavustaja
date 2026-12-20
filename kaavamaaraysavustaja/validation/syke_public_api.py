@@ -29,6 +29,10 @@ BASE_URLS = {
 }
 VALIDATE_PATH = "/api/Plan/Validate"
 ENV_KEY = "RYHTI_API_KEY"
+# Each environment has its own developer portal and subscription keys (T-59, 20.12.2026).
+ENV_KEYS = {"test": ENV_KEY, "prod": "RYHTI_PROD_API_KEY"}
+PORTALS = {"test": "https://api-test-developer.ymparisto.fi/", "prod": "https://api-developer.ymparisto.fi/"}
+ENV_NAMES = {"test": "testiympäristö", "prod": "tuotantoympäristö"}
 
 # Rules about the plan as a whole (life cycle, plan boundary) that a synthetic test plan
 # triggers but that say nothing about the regulation groups (plan 6.11 point 3).
@@ -86,18 +90,25 @@ class SykeError(RuntimeError):
     pass
 
 
-def api_key() -> str | None:
-    """Development key from ``RYHTI_API_KEY`` (on Windows also the user environment in the registry)."""
-    key = os.environ.get(ENV_KEY)
+def api_key(env: str = "test") -> str | None:
+    """Development key from ``RYHTI_API_KEY`` (production: ``RYHTI_PROD_API_KEY``; on Windows
+    also the user environment in the registry)."""
+    variable = ENV_KEYS[env]
+    key = os.environ.get(variable)
     if key or sys.platform != "win32":
         return key
     import winreg
 
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as handle:
-            return winreg.QueryValueEx(handle, ENV_KEY)[0] or None
+            return winreg.QueryValueEx(handle, variable)[0] or None
     except OSError:
         return None
+
+
+def environment_name(env: str = "test") -> str:
+    """``testiympäristö`` or ``tuotantoympäristö``."""
+    return ENV_NAMES.get(env, env)
 
 
 # -- the key: cleaned when saved, checked on request (T-56, 0.15.3) ---------------------------------
@@ -132,17 +143,24 @@ def rejection_text(status: int, text: str, *, env: str = "test", url: str | None
     except (json.JSONDecodeError, AttributeError):
         reason = ""
     where = (url or BASE_URLS[env]).split("/ryhti")[0]
-    environment = "testiympäristö" if env == "test" and not url else "ympäristö"
     if "missing" in reason.lower():
         cause = "Syke ei saanut API-avainta."
     elif "invalid" in reason.lower():
         cause = "Syke ei hyväksynyt API-avainta (väärä avain tai tilaus ei ole voimassa)."
     else:
         cause = "API-avain puuttuu, on väärä tai tilaus ei kata rajapintaa."
+    if url:
+        advice = f"Avustaja käyttää osoitetta {where}: avaimen on oltava sen palvelun tilauksen avain."
+    else:
+        other = "prod" if env == "test" else "test"
+        advice = (
+            f"Avustaja käyttää Syken {environment_name(env)}ä ({where}): avaimen on oltava sen "
+            f"kehittäjäportaalin ({PORTALS[env]}) voimassa olevan tilauksen avain. "
+            f"{environment_name(other).capitalize()}n ({PORTALS[other]}) avain ei käy. Ympäristön voi "
+            "vaihtaa kohdassa API-avaimet…."
+        )
     return (
-        f"HTTP {status}: {cause} Avustaja käyttää Syken {environment}ä ({where}): avaimen on oltava sen "
-        "kehittäjäportaalin voimassa olevan tilauksen avain (tuotantoympäristön avain ei käy testiympäristössä). "
-        "Tallenna avain uudelleen kohdassa API-avaimet… ja paina Testaa."
+        f"HTTP {status}: {cause} {advice} Tallenna avain uudelleen kohdassa API-avaimet… ja paina Testaa."
         + (f" Syken vastaus: {reason}" if reason else "")
     )
 

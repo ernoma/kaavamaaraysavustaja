@@ -1072,6 +1072,7 @@ def keys_dialog_checks(dialog_class) -> None:
         check(True, "API-avaimet: tunnistetietovarasto ei käytössä, ohitetaan")
         return
     dev_key = os.environ.pop("RYHTI_API_KEY", None)  # only the stored key here (never printed)
+    os.environ.pop("RYHTI_PROD_API_KEY", None)
     original = syke_public_api.check_key
     try:
         dialog = dialog_class()
@@ -1094,6 +1095,37 @@ def keys_dialog_checks(dialog_class) -> None:
             and "tunnistetietovarastosta" in message,
             f"API-avaimet: Testaa kertoo tuloksen ja avaimen lähteen ({message})",
         )
+        # 0.15.4 (T-59): a key for each environment and the environment of the validation
+        check(
+            dialog.syke_env.currentData() == "test" and "käytössä" in dialog.status["syke"].text(),
+            "API-avaimet: Syken testiympäristö oletuksena",
+        )
+        dialog.fields["syke_prod"].setText("fedcba9876543210fedcba9876543210")
+        dialog.save("syke_prod")
+        dialog.syke_env.setCurrentIndex(dialog.syke_env.findData("prod"))
+        envs: list[str] = []
+        syke_public_api.check_key = lambda key, env="test", **_: (
+            envs.append((key, env)),
+            (True, "Syke hyväksyi API-avaimen."),
+        )[1]
+        accepted, message = dialog.test_syke()
+        check(
+            auth.syke_environment() == "prod"
+            and auth.syke_key()[:2] == ("fedcba9876543210fedcba9876543210", "prod")
+            and envs == [("fedcba9876543210fedcba9876543210", "prod")]
+            and "tuotantoympäristö" in message
+            and "käytössä" in dialog.status["syke_prod"].text()
+            and "käytössä" not in dialog.status["syke"].text(),
+            f"API-avaimet: tuotantoympäristö valittavissa omalla avaimellaan ({message})",
+        )
+        accepted, message = dialog.test_syke("test")
+        check(
+            envs[-1] == ("0123456789abcdef0123456789abcdef", "test") and "toista ympäristöä" in message,
+            "API-avaimet: Testaa testiympäristön rivillä kertoo, ettei validointi käytä sitä",
+        )
+        dialog.syke_env.setCurrentIndex(dialog.syke_env.findData("test"))
+        auth.remove_api_key("syke_prod")
+        check(auth.syke_environment() == "test", "API-avaimet: takaisin testiympäristöön")
         syke_public_api.check_key = original
         if dev_key and os.environ.get("KMA_SYKE") == "1":
             dialog.fields["syke"].setText(dev_key)
@@ -1104,6 +1136,12 @@ def keys_dialog_checks(dialog_class) -> None:
             )
             accepted, message = syke_public_api.check_key("0123456789abcdef0123456789abcdef")
             check(not accepted and "ei hyväksynyt" in message, "API-avaimet: Syke torjuu väärän avaimen")
+            # the production environment answers too (an empty request: no plan); a test key is refused
+            accepted, message = syke_public_api.check_key("0123456789abcdef0123456789abcdef", env="prod")
+            check(
+                not accepted and "tuotantoympäristöä" in message,
+                f"API-avaimet: Syken tuotantoympäristö vastaa ({message[:60]}…)",
+            )
         auth.remove_api_key("syke")
         check(not auth.stored_authcfg_id("syke"), "API-avaimet: avain poistettu")
     finally:

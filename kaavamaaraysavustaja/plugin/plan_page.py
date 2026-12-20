@@ -1835,20 +1835,27 @@ class PlanPage(QWidget):
         if path:
             self.folder.setText(path)
 
-    def _syke_key(self) -> str | None:
+    def _syke_key(self) -> tuple[str, str] | None:
+        """(the key, the environment) chosen in API-avaimet… (0.15.4)."""
         from kaavamaaraysavustaja.plugin import auth
-        from kaavamaaraysavustaja.validation.syke_public_api import api_key
+        from kaavamaaraysavustaja.validation.syke_public_api import environment_name
 
         try:
-            key = auth.load_api_key("syke") or api_key()
+            key, env, _origin = auth.syke_key()
         except auth.AuthError as error:
             self.session.notify(str(error), warning=True)
             return None
         if not key:
-            self.session.notify("Syken API-avain puuttuu: tallenna se kohdassa API-avaimet…", warning=True)
-        return key
+            self.session.notify(
+                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa API-avaimet…",
+                warning=True,
+            )
+            return None
+        return key, env
 
-    def _work(self, srid: str, write: tuple[Path, str, bool, tuple] | None, key: str | None):
+    def _work(
+        self, srid: str, write: tuple[Path, str, bool, tuple] | None, syke_access: tuple[str, str] | None
+    ):
         """The task: geometries again in another coordinate system if needed, then the checks,
         Syke and the files (the report has Syke's result)."""
         project = self.project
@@ -1871,7 +1878,7 @@ class PlanPage(QWidget):
                 boundaries = (_boundary_differences(kb, data, prepared, main)[0], main)
             validation = plan.validate_local(kb, project)
             check, error = _geometry_check(kb, project, task.stopped, boundaries)
-            syke = plan.syke_plan(kb, project, key) if key else None
+            syke = plan.syke_plan(kb, project, syke_access[0], env=syke_access[1]) if syke_access else None
             if check is not None and syke is not None:
                 geometry.with_syke(check, syke.issues)
             written = (
@@ -1898,15 +1905,15 @@ class PlanPage(QWidget):
         if project is None:
             self.session.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
-        key = None
+        access = None
         if self.syke.isChecked() if syke is None else syke:
-            key = self._syke_key()
-            if not key:
+            access = self._syke_key()
+            if not access:
                 return
         srid = self.srid.currentData() or project.plan.srid
         self.settings.plan["srid"] = srid
         try:
-            work = self._work(srid, write, key)
+            work = self._work(srid, write, access)
         except plan.PlanError as error:
             self.session.notify(str(error), warning=True)
             return
@@ -1917,7 +1924,7 @@ class PlanPage(QWidget):
         self._start(None)
 
     def validate_syke(self) -> None:
-        """*Tarkista Sykellä*: the plan (a theme extract) in Syke's test environment, no files."""
+        """*Tarkista Sykellä*: the plan (a theme extract) in Syke's environment chosen in API-avaimet…, no files."""
         self._start(None, syke=True)
 
     def export_formats(self) -> tuple[str, ...]:

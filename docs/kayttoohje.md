@@ -104,13 +104,22 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
   muunnokseen, raporttiin eikä lokiin, eikä dialogi näytä sitä.
 - Jos varastossa ei ole avainta, käytetään ympäristömuuttujaa (`ANTHROPIC_API_KEY`,
   `MISTRAL_API_KEY`, `RYHTI_API_KEY`); dialogi kertoo, kumpaa käytetään.
-- **Syken avain** (versiosta 0.15.3): paina tallennuksen jälkeen **Testaa**. Avustaja kysyy Syken
-  testiympäristöltä, hyväksyykö se avaimen (kaavaa ei lähetetä), ja kertoo, mistä avain luettiin.
-  Avustaja käyttää Syken **testiympäristöä** (`api-test.ymparisto.fi`), joten avaimen on oltava sen
-  kehittäjäportaalin voimassa olevan tilauksen avain (*Primary key* tai *Secondary key*, tavallisesti
-  32 merkkiä 0–9 ja a–f); tuotantoympäristön avain ei käy. Välilyönnit ja näkymättömät merkit
-  (esim. verkkosivulta kopioitaessa) poistetaan tallennettaessa. Jos Syke vastaa HTTP 401,
-  virheilmoitus kertoo, puuttuiko avain vai eikö Syke hyväksynyt sitä.
+- **Syken ympäristö ja avaimet** (versiosta 0.15.4): Sykellä on kaksi ympäristöä, joilla kummallakin
+  on oma kehittäjäportaali ja omat avaimet: **testiympäristö**
+  ([api-test-developer.ymparisto.fi](https://api-test-developer.ymparisto.fi/)) ja
+  **tuotantoympäristö** ([api-developer.ymparisto.fi](https://api-developer.ymparisto.fi/)). Toisen
+  ympäristön avain ei käy. Ikkunassa on kummallekin oma rivi, ja kohdassa **Syken validoinnissa
+  käytetään** valitset, kumpaa kaikki Syke-tarkistukset (*Tarkista Sykellä*, *Validoi myös Sykellä*,
+  pohjien ja määräysryhmien Syke-validointi) käyttävät. Oletus on testiympäristö; valinta säilyy
+  QGISin asetuksissa. Tila *käytössä* näyttää valitun ympäristön rivin, ja Syken tulos kertoo
+  ympäristön. Validointi ei tallenna kaavaa Ryhtiin kummassakaan ympäristössä.
+- **Testaa** (versiosta 0.15.3) rivin lopussa kysyy sen rivin ympäristöltä, hyväksyykö se avaimen
+  (kaavaa ei lähetetä), ja kertoo, mistä avain luettiin. Avaimen on oltava kehittäjäportaalin
+  voimassa olevan tilauksen avain (*Primary key* tai *Secondary key*, tavallisesti 32 merkkiä 0–9 ja
+  a–f). Välilyönnit ja näkymättömät merkit (esim. verkkosivulta kopioitaessa) poistetaan
+  tallennettaessa. Jos Syke vastaa HTTP 401, virheilmoitus kertoo, puuttuiko avain vai eikö Syke
+  hyväksynyt sitä, ja kumpaa ympäristöä käytettiin. Kehityksessä tuotantoympäristön avain luetaan
+  ympäristömuuttujasta `RYHTI_PROD_API_KEY` (komentorivillä `--ymparisto prod`).
 
 ## 3 Uuden määräyksen muunnos (laadinta)
 
@@ -230,7 +239,7 @@ Mitä avustaja tekee laadintatilassa:
   telakassa (esim. huomio siitä, että geometria puuttuu). *Ryhdin ja koodiston ristiriita* ei
   ole virhe eikä estä vientiä (alla). Kun virheitä ei ole, Ryhti-JSON-välilehti sanoo
   *Avustajan tarkistussäännöt: ei virheitä*. Ryhdin oman tarkistuksen saat kohdassa *3 Vienti →
-  Validoi Syken testiympäristössä* (luku 8).
+  Validoi Sykellä* (luku 8).
 - Säännöt perustuvat Ryhdin validointisääntöihin, kansallisiin koodistoihin ja kansalliseen
   kaavatietomalliin (ADR-0024). Katja-asetus, liite 4, opas ja muistio eivät ole sääntöjen
   perusteita, eikä niiden keskinäisiä ristiriitoja näytetä.
@@ -430,7 +439,7 @@ Paneelin yläreunassa on otsikkorivi (tiedosto, ● tallentamaton ja luovutuksen
 kohtaa, niin pääset vaiheeseen, jossa asian voi korjata; kansallisten kaavoitusteemojen kohta
 avaa suoraan valinnan teemalle, jolta ne puuttuvat. *Validointivirheitä ei ole (avustajan
 tarkistus)* tarkoittaa avustajan omaa tarkistusta Ryhdin säännöillä; *Ryhdin validointi (Syke)*
-on Syken testiympäristön tarkistus (**Tarkista Sykellä**). Valmius on neuvoa-antava: voit
+on Syken tarkistus (**Tarkista Sykellä**; ympäristö luvussa 2). Valmius on neuvoa-antava: voit
 luovuttaa projektin, vaikka siinä on ⚠ tai ✖.
 
 Kansalliset kaavoitusteemat valitset vaiheessa *1 Teemat* sarakkeen **Kansalliset** painikkeesta
@@ -902,7 +911,7 @@ tehokkuusluvulle `k-m2/m2`. Tekstistä tunnistetaan edelleen sekä `k-m²` että
 testiympäristö hyväksyi nämä yksiköt 29.11.2026; Ryhti ei tarkista yksikön kirjoitusasua.
 
 Paikallinen Ryhti-skeematarkistus jää QGISissa tekemättä, koska `jsonschema`-paketti
-puuttuu; tämä ei ole virhe (ks. T-15, jos haluat sen). **Validoi Syken testiympäristössä**
+puuttuu; tämä ei ole virhe (ks. T-15, jos haluat sen). **Validoi Sykellä**
 lähettää ryhmät (enintään valittu määrä) Syken julkiseen validointirajapintaan synteettisenä
 testikaavana; kaavatason havainnot suodatetaan pois. Hyväksytty ryhmä näkyy muodossa *✔ …:
 Ryhti hyväksyi ryhmän, ei havaintoja*. Havainto näytetään selkokielisenä, ja Ryhdin
@@ -1059,8 +1068,8 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
   nuolesta on **Tallenna nimellä…**. Olemassa olevaa tiedostoa ei korvata kysymättä. Tuntematon
   koodi tai kohdetaso estää pohjan tallennuksen aina. Pohja, jossa on Ryhdin sääntövirheitä, jää
   pois tiedostosta, ellei rastia **Myös keskeneräiset**; pois jätetty pohja jää telakkaan.
-- **Tarkista Sykellä** lähettää pohjat yhtenä synteettisenä kaavana Syken testiympäristön
-  validointiin (avain: *Avaimet…*). Versiota 0.8.8 vanhemmissa Syke hylkäsi kirjastosta luettujen
+- **Tarkista Sykellä** lähettää pohjat yhtenä synteettisenä kaavana Syken validointiin (avain ja
+  ympäristö: *Avaimet…*, luku 2). Versiota 0.8.8 vanhemmissa Syke hylkäsi kirjastosta luettujen
   pohjien kaavan JSON-virheenä (määräysten tunnisteet eivät olleet UUID-muotoisia), ja yli 35
   pohjan kaavassa osa kohteista meni kaava-alueen ulkopuolelle; molemmat on korjattu.
 - Keskeneräinen kirjasto säilyy kuten kaavan muunnos (luku 9): muutokset tallentuvat

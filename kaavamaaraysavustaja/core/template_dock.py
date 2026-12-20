@@ -750,12 +750,20 @@ def syke_validate(
     return summary
 
 
+def _env_name(env: str) -> str:
+    from kaavamaaraysavustaja.validation.syke_public_api import environment_name
+
+    return environment_name(env)
+
+
 def syke_html(result: SykeTemplates) -> str:
     sent = _count(len(result.sent), "pohja", "pohjaa")
     if result.status == 200 and not result.findings:
-        head = f"✔ Syke ({result.env}) hyväksyi pohjat ({sent}) synteettisenä kaavana: ei havaintoja."
+        head = (
+            f"✔ Syke ({_env_name(result.env)}) hyväksyi pohjat ({sent}) synteettisenä kaavana: ei havaintoja."
+        )
     else:
-        head = f"Syke ({result.env}): HTTP {result.status}, {sent}, havaintoja {len(result.findings)}."
+        head = f"Syke ({_env_name(result.env)}): HTTP {result.status}, {sent}, havaintoja {len(result.findings)}."
     out = [f"<p><b>{_e(head)}</b></p>"]
     if result.findings:
         out.append(

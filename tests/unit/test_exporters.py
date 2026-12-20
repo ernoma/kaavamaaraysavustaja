@@ -175,6 +175,7 @@ class _Answer:
         import urllib.error
 
         assert request.data == b"{}" and request.get_header("Ocp-apim-subscription-key") == "a" * 32
+        self.url = request.full_url
         if self.status >= 400:
             raise urllib.error.HTTPError(
                 request.full_url, self.status, "", {}, io.BytesIO(self.text.encode())
@@ -193,11 +194,21 @@ def test_syke_key_cleaned_checked_and_refusal_explained():
         "Syke ei saanut API-avainta" in missing and "api-test.ymparisto.fi" in missing and "Testaa" in missing
     )
     invalid = syke.rejection_text(401, INVALID)
-    assert "ei hyväksynyt API-avainta" in invalid and "tuotantoympäristön avain" in invalid
+    assert "ei hyväksynyt API-avainta" in invalid and "Tuotantoympäristön (https://api-developer" in invalid
     assert "invalid subscription key" in invalid  # Syke's own words (no key in them)
+    # 0.15.4 (T-59): the production environment, chosen in API-avaimet…, has keys of its own
+    prod = syke.rejection_text(401, INVALID, env="prod")
+    assert "tuotantoympäristöä (https://api.ymparisto.fi)" in prod and "api-developer.ymparisto.fi" in prod
+    assert "Testiympäristön (https://api-test-developer.ymparisto.fi/) avain ei käy" in prod
+    assert syke.environment_name("prod") == "tuotantoympäristö"
+    assert syke.ENV_KEYS == {"test": "RYHTI_API_KEY", "prod": "RYHTI_PROD_API_KEY"}
     assert syke.check_key(key + "\u00a0", opener=_Answer(400, "{}")) == (True, "Syke hyväksyi API-avaimen.")
     accepted, text = syke.check_key(key, opener=_Answer(401, INVALID))
     assert not accepted and "ei hyväksynyt" in text
+    prod_answer = _Answer(400, "{}")
+    assert syke.check_key(key, env="prod", opener=prod_answer)[0] and prod_answer.url.startswith(
+        "https://api.ymparisto.fi/ryhti/plan-public/"
+    )
     assert syke.check_key("", opener=_Answer(400, "{}")) == (False, "API-avain puuttuu.")
 
 
