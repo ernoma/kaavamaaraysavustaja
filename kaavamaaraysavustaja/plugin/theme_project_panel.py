@@ -23,7 +23,6 @@ from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDockWidget,
-    QFileDialog,
     QFormLayout,
     QGridLayout,
     QGroupBox,
@@ -32,7 +31,6 @@ from qgis.PyQt.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QPlainTextEdit,
     QTabWidget,
     QTextBrowser,
     QVBoxLayout,
@@ -152,7 +150,7 @@ class ThemeProjectPage(PlanPage):
             self.new_project,
             "Aloittaa uuden teemaprojektin tässä paneelissa. Tallentamattomista muutoksista kysytään ensin.",
         )
-        tools.addWidget(self.new_button, 0, 3)
+        tools.addWidget(self.new_button, 0, 0)
 
     def _add_steps(self, layout: QVBoxLayout) -> None:
         self.readiness_row = _wrapped()
@@ -305,22 +303,18 @@ class ThemeProjectPage(PlanPage):
         self.readiness_list.setMinimumHeight(200)
         layout.addWidget(self.readiness_list)
         layout.addWidget(_wrapped(f"<small>{_e(HANDOVER_HELP)}</small>"))
-        layout.addWidget(QLabel("Muistiinpano kokoajalle"))
-        self.handover_note = QPlainTextEdit()
-        self.handover_note.setPlaceholderText(
-            "Vapaa teksti, esim. Viherverkon aluevaraustaso on mukana kansallisten teemojen vuoksi."
-        )
-        self.handover_note.setMaximumHeight(90)
-        layout.addWidget(self.handover_note)
-        self.handover_button = self._button(
-            "Luovuta kokoajalle…",
-            self.hand_over,
-            "Tallentaa teemaprojektin (oletuksena viimeksi käytettyyn jaettuun kansioon) ja kirjaa luovutuksen: "
-            "aika, muistiinpano, valmius sekä lisäosan ja tietopohjan versio. Tekijän nimeä ei tallenneta.",
-        )
-        layout.addWidget(self.handover_button)
+        layout.addWidget(QLabel("<b>Luovutus</b>"))
         self.handover_info = _wrapped()
         layout.addWidget(self.handover_info)
+        self.handover_button = self._button(
+            "Tallenna ja luovuta…",
+            self.hand_over,
+            "Avaa tallennusikkunan, jossa Valmis kokoajalle on valittuna ja muistiinpanon voi kirjoittaa "
+            "(oletuksena viimeksi käytetty jaettu kansio). Saman voi tehdä Tallenna nimellä… -ikkunassa. "
+            "Luovutus kirjaa ajan, muistiinpanon, valmiuden sekä lisäosan ja tietopohjan version. Tekijän nimeä "
+            "ei tallenneta.",
+        )
+        layout.addWidget(self.handover_button)
         layout.addStretch(1)
         return page
 
@@ -434,12 +428,16 @@ class ThemeProjectPage(PlanPage):
         folder = self.handover_folder() or (str(saved.parent) if saved is not None else "")
         return str(Path(folder or ".") / name)
 
-    def ask_handover_path(self) -> str:
-        """The dialog of *Luovuta kokoajalle…* (the smoke test replaces it)."""
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Luovuta kokoajalle", self._handover_start(), "Muunnosprojekti (*.kma.json)"
-        )
-        return path
+    def save_options(self) -> dict:
+        """The save dialog offers the handover (ADR-0030 K-10 a): *Valmis kokoajalle* and the note,
+        the earlier note filled in."""
+        handover = self.settings.source.handover
+        return {"handover": True, "note": handover.note if handover is not None else ""}
+
+    def save_choice(self, choice: panels.SaveChoice) -> Path | None:
+        if choice.what == panels.SAVE_PROJECT and choice.ready:
+            return self.hand_over_to(choice)
+        return super().save_choice(choice)
 
     def _set_handover(self, handover) -> None:
         self.settings.source.handover = handover
@@ -448,24 +446,41 @@ class ThemeProjectPage(PlanPage):
             project.plan_source.handover = handover
 
     def hand_over(self) -> Path | None:
-        """*Luovuta kokoajalle…*: the readiness as it is (advisory, K-9), the note and the versions
+        """*Tallenna ja luovuta…*: the save dialog with *Valmis kokoajalle* chosen, in the shared
+        folder used last (ADR-0030 K-10 a)."""
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return None
+        options = self.save_options()
+        choice = self.ask_save(start=self._handover_start(), ready=True, **options)
+        if choice is None:
+            return None
+        return self.save_choice(choice)
+
+    def hand_over_to(self, choice: panels.SaveChoice) -> Path | None:
+        """*Valmis kokoajalle*: the readiness as it is (advisory, K-9), the note and the versions
         into the project, which is saved where the assembler reads it."""
         if self.session.tasks:
             self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
             return None
-        chosen = self.ask_handover_path()
-        if not chosen:
+        chosen = panels.save_target(choice.path, panels.SAVE_PROJECT)
+        same = (
+            self.tracker.saved_path is not None
+            and Path(self.tracker.saved_path).resolve() == chosen.resolve()
+        )
+        if chosen.exists() and not same and not self.session.confirm_overwrite([chosen]):
+            self.session.status.setText("Luovutus peruttu: tiedostoa ei korvattu.")
             return None
         items = self.readiness_items(saved=True)
         handover = panels.make_handover(
             items,
-            self.handover_note.toPlainText(),
+            choice.note,
             tool_version=__version__,
             knowledge_version=self.kb.version,
         )
         previous = self.settings.source.handover
         self._set_handover(handover)
-        saved = self.save_project(Path(chosen), handing_over=True)
+        saved = self.save_project(chosen, handing_over=True)
         if saved is None:
             self._set_handover(previous)
             return None
@@ -547,7 +562,8 @@ class ThemeProjectPage(PlanPage):
         self.handover_info.setText(
             "<small>" + "<br>".join(_e(line) for line in text.splitlines()) + "</small>"
             if text
-            else "<small>Projektia ei ole luovutettu.</small>"
+            else "<small>Projektia ei ole luovutettu. Luovuta: Tallenna ja luovuta… tai Tallenna nimellä… → "
+            "Valmis kokoajalle.</small>"
         )
 
     def show_title(self) -> None:
@@ -632,8 +648,6 @@ class ThemeProjectPage(PlanPage):
         opened = super().open_project(project, path, unsaved=unsaved)
         if opened:
             self._opened_themes = copy.deepcopy(self.themes)
-            handover = project.plan_source.handover if project.plan_source is not None else None
-            self.handover_note.setPlainText(handover.note if handover is not None else "")
             self.refresh_status()
             self.load_feedback()
             self.notify_feedback()
@@ -648,7 +662,6 @@ class ThemeProjectPage(PlanPage):
             return False
         self.forget_plan()
         self.review.clear()
-        self.handover_note.clear()
         self._opened_themes = None
         self.session.status.setText("Uusi teemaprojekti.")
         self.refresh_status()

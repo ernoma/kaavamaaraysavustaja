@@ -1,8 +1,8 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
-  S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3) ja S5 (0.14.4) toteutettu 20.12.2026, seuraavaksi
-  osa S6.
+  S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3), S5 (0.14.4) ja S6 (0.15.0) toteutettu 20.12.2026;
+  kokeilu T-56 jatkuu.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -172,3 +172,34 @@ Versio 0.14.1 käytettiin kirjaintunnusten kertatäyttöön, joten S4 on 0.14.2 
 - Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026. Kootun testikaavan
   kaavakohdepohjien synteettisestä kaavasta jää ennestään tunnettu kaavatason havainto
   `…area-reservation-cover` (ADR-0026: pohja *Selvitysalue* ilman pääkäyttötarkoitusta).
+
+## Toteutus S6 (0.15.0, 20.12.2026)
+
+- **Uusi, Avaa… ja Tallenna.** Paneelien *Teemaprojekti* ja *Kaavan kokoaminen* työkalurivillä
+  on yksi rivi: *Uusi*, *Avaa…* ja *Tallenna* (nuolesta *Tallenna nimellä…*). Rivit *Projekti*
+  ja *Asetukset* sekä painikkeet *Avaa projekti…*, *Vie asetukset…* ja *Tuo asetukset…*
+  poistuivat.
+- **Tallennus- ja avausikkuna** (`plugin/file_dialog.py`, Qt:n oma tiedostoikkuna): valinta
+  *Tallennettava* / *Avattava*: *Projekti* tai *Vain asetukset*. Asetustiedosto (`.yaml`)
+  avautuu aina asetuksina. *Avaa… → Vain asetukset* lukee myös tallennetun projektin
+  asetukset (`plan.settings_from_file`: projektin asetukset luetaan kuten tiedostoon viedyt,
+  joten osat ja yhteenveto ovat samat). Kohteen pääte: `panels.save_target`.
+- **Esikatselu** avausikkunan sivussa ja kokoajan *Lisää teemaprojekteja…* -ikkunassa
+  (`panels.preview_lines`): laji (teemaprojekti, koottu kaava, tekstimuunnos, palautustiedosto,
+  asetukset), tallennusaika, teemat, muunnoksen tila, luovutus, muistiinpano kokoajalle,
+  valmiuden yhteenveto, kokoajan palaute ja havaintojen määrä, versiot. Lukuvirhe kerrotaan
+  esikatselussa.
+- **Luovutus tallennusikkunassa (K-10 a).** Teemaprojektin tallennusikkunassa on rasti
+  *Valmis kokoajalle* ja kenttä *Muistiinpano kokoajalle* (edellinen muistiinpano valmiina).
+  Vaiheen 5 kenttä *Muistiinpano kokoajalle* ja painike *Luovuta kokoajalle…* poistuivat; vaihe
+  näyttää luovutuksen tilan muistiinpanoineen, ja painike **Tallenna ja luovuta…** avaa
+  tallennusikkunan rasti valmiina viimeksi käytetyssä luovutuskansiossa. Luovutuksen logiikka
+  on ennallaan (`make_handover`, `changed_after`).
+- **Telakan tekstimuunnos** (*1 Syöte*): samat *Uusi*, *Avaa…* (esikatselu) ja *Tallenna*;
+  *Avaa aiempi muunnos* ja *Uusi muunnos* poistuivat. Viennin rasti *Muunnosprojekti* säilyy.
+- Muotoversiot ennallaan; uusia käyttäjille näkyviä tiedostoja ei tule (CLAUDE.md sääntö 12).
+- Savutestien odotukset muuttuivat (painikkeiden nimet, työkalurivi yhdeksi riviksi, luovutus
+  tallennusikkunan kautta, asetusten tallennuksen viesti *Asetukset tallennettu*). Uudet
+  tarkistukset: vain asetukset tallennuksessa ja projektista avattaessa, tallennusikkunan rasti
+  ja muistiinpano, esikatselu ja telakan *Tallenna* ja *Avaa…*. Ryhti-JSONit ovat samat kuin
+  0.14.4:ssä, ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.

@@ -35,10 +35,12 @@ from qgis.PyQt.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QTabWidget,
     QTextBrowser,
@@ -47,7 +49,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import editor, workflow
+from kaavamaaraysavustaja.core import editor, panels, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _capital, _CheckRow, _e, _narrow, _wrapped
@@ -159,6 +161,7 @@ class AvustajaDock(QDockWidget):
         self.policy_effects: dict[str, QLabel] = {}
         self.last_report = None
         self.last_export: workflow.ExportResult | None = None
+        self.project_path: Path | None = None  # Tallenna (ADR-0030 3.12)
         self._confirmed_budget = 2.0
         self._stem_suggestion: str | None = None
         self._texts: dict[str, str] = {}  # input type -> its text while the other type is shown
@@ -347,6 +350,7 @@ class AvustajaDock(QDockWidget):
     def _input_tab(self) -> QWidget:
         page = QWidget()
         outer = QVBoxLayout(page)
+        outer.addLayout(self._project_tools())
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         inner = QWidget()
@@ -413,9 +417,7 @@ class AvustajaDock(QDockWidget):
         open_text = QPushButton("Avaa tekstitiedosto…")
         open_text.clicked.connect(self.open_text_file)
         files.addWidget(open_text)
-        open_project = QPushButton("Avaa aiempi muunnos (*.kma.json)…")
-        open_project.clicked.connect(self.open_project_file)
-        files.addWidget(open_project)
+        files.addStretch(1)
         layout.addLayout(files)
         layout.addWidget(self._policy_section())
 
@@ -443,10 +445,6 @@ class AvustajaDock(QDockWidget):
         self.convert_button.setDefault(True)
         self.convert_button.clicked.connect(self.convert)
         buttons.addWidget(self.convert_button)
-        clear = QPushButton("Uusi muunnos")
-        clear.setToolTip("Tyhjentää syötteen, ratkaisut ja tuloksen.")
-        clear.clicked.connect(self.new_conversion)
-        buttons.addWidget(clear)
         outer.addLayout(buttons)
         self._update_input_fields()
         return page
@@ -611,16 +609,110 @@ class AvustajaDock(QDockWidget):
         if path:
             self.text.setPlainText(Path(path).read_text(encoding="utf-8-sig"))
 
-    def open_project_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Avaa muunnosprojekti", "", "Muunnosprojekti (*.kma.json)"
+    def _project_tools(self) -> QHBoxLayout:
+        """Uusi, Avaa… and Tallenna as in the panels (ADR-0030 3.12)."""
+        tools = QHBoxLayout()
+        new = QPushButton("Uusi")
+        new.setToolTip("Uusi muunnos: tyhjentää syötteen, ratkaisut ja tuloksen.")
+        new.clicked.connect(self.new_conversion)
+        tools.addWidget(new, 1)
+        open_button = QPushButton("Avaa…")
+        open_button.setToolTip(
+            "Avaa aiemman muunnoksen (*.kma.json); ikkuna näyttää valitun tiedoston esikatselun. Ratkaisut ja "
+            "kielimallin vastaukset säilyvät uudelleenajossa. Kaavan projekti (teemaprojekti tai koottu kaava) "
+            "avautuu omassa paneelissaan."
         )
-        if path:
+        open_button.clicked.connect(self.open_project_file)
+        tools.addWidget(open_button, 1)
+        self.save_button = QToolButton()
+        self.save_button.setText("Tallenna")
+        self.save_button.setToolTip(
+            "Tallentaa muunnoksen (*.kma.json: ratkaisut, perustelut, muokkaukset ja kielimallin vastaukset). "
+            "Ensimmäisellä kerralla kysytään nimi. Nuolesta Tallenna nimellä…"
+        )
+        self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.save_button.clicked.connect(self.save_conversion)
+        menu = QMenu(self.save_button)
+        self.save_as_action = menu.addAction("Tallenna nimellä…")
+        self.save_as_action.triggered.connect(self.save_conversion_as)
+        self.save_button.setMenu(menu)
+        tools.addWidget(self.save_button, 1)
+        return tools
+
+    def ask_open_conversion(self) -> Path | None:
+        """The dialog of *Avaa…* (the smoke tests replace it)."""
+        from kaavamaaraysavustaja.plugin import file_dialog
+
+        start = (
+            str(self.project_path.parent) if self.project_path is not None else self.export_dir.text().strip()
+        )
+        choice = file_dialog.ask_open(
+            self,
+            "Avaa muunnos",
+            start,
+            what=False,
+            filters=(file_dialog.PROJECT_FILTER, "Kaikki (*)"),
+        )
+        return choice.path if choice is not None else None
+
+    def open_project_file(self) -> None:
+        path = self.ask_open_conversion()
+        if path is None:
+            return
+        try:
             project = ConversionProject.load(Path(path))
-            if project.plan_source is not None:  # a plan: its own panel
-                self.open_in_panel(project, Path(path))
-                return
-            self.load_project(project)
+        except (OSError, ValueError) as error:
+            self.notify(f"Muunnosta ei voi avata: {error}", warning=True)
+            return
+        if project.plan_source is not None:  # a plan: its own panel
+            self.open_in_panel(project, Path(path))
+            return
+        self.load_project(project)
+        self.project_path = Path(path)
+
+    def ask_save_conversion(self) -> panels.SaveChoice | None:
+        """The dialog of *Tallenna nimellä…* (the smoke tests replace it)."""
+        from kaavamaaraysavustaja.plugin import file_dialog
+
+        if self.project_path is not None:
+            start = str(self.project_path)
+        else:
+            name = workflow.dated_stem(workflow.suggested_stem(self.project)) if self.project else "muunnos"
+            start = str(Path(self.export_dir.text().strip() or ".") / f"{name}.kma.json")
+        return file_dialog.ask_save(self, "Tallenna nimellä", start, what=False)
+
+    def save_conversion(self) -> bool:
+        """*Tallenna*: to the remembered file; the first time the name is asked."""
+        if self.project_path is None:
+            return self.save_conversion_as()
+        return self.write_conversion(self.project_path) is not None
+
+    def save_conversion_as(self) -> bool:
+        if self.project is None:
+            self.notify("Muunna ensin määräys.", warning=True)
+            return False
+        choice = self.ask_save_conversion()
+        return choice is not None and self.write_conversion(choice.path) is not None
+
+    def write_conversion(self, path: Path) -> Path | None:
+        if self.project is None:
+            self.notify("Muunna ensin määräys.", warning=True)
+            return None
+        path = panels.save_target(path, panels.SAVE_PROJECT)
+        same = self.project_path is not None and self.project_path.resolve() == path.resolve()
+        if path.exists() and not same and not self.confirm_overwrite([path]):
+            self.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
+            return None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.project.save(path)
+        except OSError as error:
+            self.notify(f"Muunnoksen tallennus epäonnistui: {error}", warning=True)
+            return None
+        self.project_path = path
+        self.session.done(f"Muunnos tallennettu: {path.name}", path.parent)
+        return path
 
     def open_in_panel(self, project: ConversionProject, path: Path | None) -> bool:
         """A plan project (a theme project or an assembled plan) in its own panel (ADR-0029)."""
@@ -664,6 +756,7 @@ class AvustajaDock(QDockWidget):
 
     def new_conversion(self) -> None:
         self.project = self.previous = None
+        self.project_path = None  # Tallenna asks the name again
         self.decisions = []
         self.drafts = {}
         self.heading.clear()

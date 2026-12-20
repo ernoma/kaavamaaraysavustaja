@@ -152,10 +152,12 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         make_themes(page, layers, themes, broken_settings(folder, name, themes), srid)
         page.convert()
         path = shared / f"projekti_{name}.kma.json"
-        page.ask_handover_path = lambda path=path: str(path)
+        page.ask_save = lambda path=path, **options: panels.SaveChoice(
+            path, ready=options.get("ready", False)
+        )
         check(page.hand_over() == path, f"rikottu {name.upper()} luovutettu")
         paths[name] = path
-    del page.ask_handover_path
+    del page.ask_save
     check(
         "ei ole palautetta" in page.feedback_info.text()
         and page.feedback_list.isHidden()
@@ -412,11 +414,57 @@ def run(out: Path) -> None:
     )
     answer_question(panel, page)
 
-    # 5 Luovutus
-    page.handover_note.setPlainText(NOTE)
+    # 5 Luovutus: the save dialog with Valmis kokoajalle and the note (ADR-0030 K-10 a)
+    from kaavamaaraysavustaja.plugin.file_dialog import ProjectFileDialog
+
     path_a = shared / "projekti_a.kma.json"
-    page.ask_handover_path = lambda: str(path_a)
-    check(page.hand_over() == path_a and path_a.exists(), "Luovuta kokoajalle tallentaa jaettuun kansioon")
+    asked_options = []
+
+    def answer_save(**options):
+        asked_options.append(options)
+        return panels.SaveChoice(path_a, ready=options.get("ready", False), note=options.get("note") or NOTE)
+
+    page.ask_save = answer_save
+    check(
+        page.handover_button.text() == "Tallenna ja luovuta…" and not hasattr(page, "handover_note"),
+        "vaihe 5: Tallenna ja luovuta…, muistiinpano tallennusikkunassa",
+    )
+    check(page.hand_over() == path_a and path_a.exists(), "Tallenna ja luovuta… tallentaa jaettuun kansioon")
+    check(
+        asked_options[-1].get("ready") and asked_options[-1].get("handover"),
+        f"tallennusikkunassa Valmis kokoajalle valittuna ({asked_options[-1]})",
+    )
+    save_dialog = ProjectFileDialog(
+        page, "Tallenna nimellä", str(path_a), saving=True, handover=True, note=NOTE
+    )
+    save_dialog.ready.setChecked(True)
+    choice = save_dialog.save_choice()
+    check(
+        not save_dialog.ready.isHidden()
+        and choice is not None
+        and choice.ready
+        and choice.note == NOTE
+        and choice.path.name == "projekti_a.kma.json",
+        f"tallennusikkuna: Valmis kokoajalle ja muistiinpano ({choice})",
+    )
+    save_dialog.settings_choice.setChecked(True)
+    choice = save_dialog.save_choice()
+    check(
+        choice.what == panels.SAVE_SETTINGS and not choice.ready and choice.path.name == "projekti_a.yaml",
+        f"tallennusikkuna: vain asetukset ilman luovutusta ({choice})",
+    )
+    open_dialog = ProjectFileDialog(page, "Avaa", str(path_a))
+    open_dialog._preview(str(path_a))
+    preview = open_dialog.preview.text()
+    check(
+        "<b>Teemaprojekti</b>" in preview and NOTE in preview and open_dialog.what() == panels.SAVE_PROJECT,
+        "avausikkunan esikatselu: teemaprojekti ja muistiinpano",
+    )
+    open_dialog._preview(str(DATA / "rikottu" / "teemat_rikottu_asetukset.yaml"))
+    check(
+        "Kaavan asetukset" in open_dialog.preview.text() and open_dialog.what() == panels.SAVE_SETTINGS,
+        "avausikkuna: asetustiedosto avataan asetuksina",
+    )
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
@@ -452,6 +500,7 @@ def run(out: Path) -> None:
     )
     page.hand_over()
     check(not ConversionProject.load(path_a).plan_source.handover.changed_after, "uusi luovutus")
+    check(asked_options[-1].get("note") == NOTE, "uusi luovutus: aiempi muistiinpano valmiina ikkunassa")
 
     # The QGIS project: the theme project next to it
     qgz = out / "kaava.qgz"
@@ -501,7 +550,7 @@ def run(out: Path) -> None:
     )
     review.detail_tabs.setCurrentIndex(0)
     path_b = shared / "projekti_b.kma.json"
-    page.ask_handover_path = lambda: str(path_b)
+    page.ask_save = lambda **options: panels.SaveChoice(path_b, ready=options.get("ready", False))
     check(page.hand_over() == path_b, "B luovutettu")
 
     # -- R3: the panel Kaavan kokoaminen beside the panel Teemaprojekti ---------------------------
@@ -672,7 +721,7 @@ def run(out: Path) -> None:
 
     # Open: A with its handover; an assembled plan is offered to its own panel
     check(
-        page.handover_note.toPlainText() == NOTE and "luovutettu" in page.title_row.text(),
+        NOTE in page.handover_info.text() and "luovutettu" in page.title_row.text(),
         "avattu A: muistiinpano ja luovutus",
     )
     check(

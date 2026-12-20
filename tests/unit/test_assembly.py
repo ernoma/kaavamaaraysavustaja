@@ -559,6 +559,77 @@ def test_assembly_export_formats(kb, shared, tmp_path):
     assert again.stem == "koottu_2" and set(again.paths) == {"ryhti", "arho"}
 
 
+def test_save_and_open_choices(tmp_path):
+    """ADR-0030 3.12: the file written for a project or only the settings, and a settings file
+    opens only as settings."""
+    assert panels.save_target(tmp_path / "kaava", panels.SAVE_PROJECT).name == "kaava.kma.json"
+    assert panels.save_target(tmp_path / "kaava.kma.json", panels.SAVE_SETTINGS).name == "kaava.yaml"
+    assert panels.save_target(tmp_path / "kaava.yaml", panels.SAVE_PROJECT).name == "kaava.kma.json"
+    assert panels.save_target(tmp_path / "kaava.yml", panels.SAVE_SETTINGS).name == "kaava.yml"
+    assert panels.save_target(tmp_path / "kaava", panels.SAVE_SETTINGS).name == "kaava.yaml"
+    assert panels.save_target(tmp_path / "kaava.kma.yaml", panels.SAVE_SETTINGS).name == "kaava.yaml"  # Qt
+    assert panels.save_target(tmp_path / "kaava.kma.yaml", panels.SAVE_PROJECT).name == "kaava.kma.json"
+    assert panels.save_target(tmp_path / "kaava.kma", panels.SAVE_PROJECT).name == "kaava.kma.json"
+    assert panels.open_what(tmp_path / "a.yaml", panels.SAVE_PROJECT) == panels.SAVE_SETTINGS
+    assert panels.open_what(tmp_path / "a.kma.json", panels.SAVE_SETTINGS) == panels.SAVE_SETTINGS
+    assert panels.open_what(tmp_path / "a.kma.json", panels.SAVE_PROJECT) == panels.SAVE_PROJECT
+
+
+def test_preview_of_the_open_dialog(kb, root, shared, tmp_path):
+    """The preview (ADR-0030 3.12): what the file is, its themes, the handover with the note and
+    the readiness, the assembler's feedback and findings; never raises."""
+    folder, paths = shared
+    assert panels.preview_lines(None) == [] and panels.preview_lines(tmp_path / "ei_ole.kma.json") == []
+    lines = panels.preview_lines(paths["a"])
+    assert lines[0] == "Teemaprojekti" and lines[1].startswith("Tallennettu: ")
+    assert "Teemat: Kaupunkirakenne, Viherverkko" in lines and "Muunnettu." in lines
+    assert "Luovutus: luovutettu 17.12.2026 klo 09.40" in lines
+    assert "Muistiinpano kokoajalle: projekti a" in lines and "Valmius luovutettaessa: ✔ 1" in lines
+    assert not any(line.startswith("Havainnot") for line in lines)  # nothing sent yet
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    pairs = panels.feedback(kb, merged, messages={panels.message_key(paths["a"]): "Korjaa rajaus, kiitos."})
+    panels.write_feedback(pairs)
+    lines = panels.preview_lines(paths["a"])
+    assert "Palaute kokoajalta: Korjaa rajaus, kiitos." in lines
+    assert any(line.startswith("Havainnot kokoajan työkalusta: ") for line in lines)
+    plan_file = folder / "koottu.kma.json"
+    recovery.save_project(merged, plan_file)
+    lines = panels.preview_lines(plan_file)
+    assert lines[0] == "Koottu kaava" and "Teemaprojekteja: 2" in lines
+    assert any(line.strip().startswith("projekti_a.kma.json: ") for line in lines)
+    settings_file = root / DATA / "projektit" / "projekti_a_asetukset.yaml"
+    lines = panels.preview_lines(settings_file)
+    assert lines[0] == "Kaavan asetukset" and lines[1].startswith("Sisältö: ")
+    broken = tmp_path / "rikki.kma.json"
+    broken.write_text("{", encoding="utf-8")
+    assert panels.preview_lines(broken)[0].startswith("Ei luettavissa: ")
+    other = tmp_path / "muu.txt"
+    other.write_text("x", encoding="utf-8")
+    assert panels.preview_lines(other) == ["Ei projekti- eikä asetustiedosto."]
+    written = recovery.write_recovery(tmp_path, merged, saved_path=plan_file, name="koottu")
+    lines = panels.preview_lines(written)
+    assert (
+        lines[0] == "Palautustiedosto: tallentamattomat muutokset (koottu.kma.json)"
+        and "Koottu kaava" in lines
+    )
+
+
+def test_settings_of_a_project(kb, root, shared):
+    """*Avaa… → vain asetukset* from a saved project: the same parts as its exported settings."""
+    _, paths = shared
+    project = ConversionProject.load(paths["a"])
+    from_project = plan.settings_from_file(paths["a"])
+    exported = plan.settings_from_project(project)
+    assert set(from_project.parts) >= {"tasot", "kaava"}
+    assert from_project.letter_codes == exported.letter_codes
+    assert len(from_project.decisions) == len(project.decisions)
+    assert [t.name for t in from_project.source.themes] == [t.name for t in project.plan_source.themes]
+    yaml_file = root / DATA / "projektit" / "projekti_a_asetukset.yaml"
+    assert plan.settings_from_file(yaml_file).parts == plan.settings_from_yaml(yaml_file).parts
+    with pytest.raises(plan.PlanError):
+        plan.settings_from_file(paths["a"].with_name("ei_ole.kma.json"))
+
+
 def test_note_column(shared):
     """The column Muistiinpano and the note in full below the list (ADR-0030 3.9)."""
     folder, paths = shared

@@ -190,7 +190,7 @@ class AssemblyPage(PlanPage):
             self.new_project,
             "Aloittaa uuden kaavan kokoamisen tässä paneelissa. Tallentamattomista muutoksista kysytään ensin.",
         )
-        tools.addWidget(self.new_button, 0, 3)
+        tools.addWidget(self.new_button, 0, 0)
 
     def _add_steps(self, layout: QVBoxLayout) -> None:
         # The parts of the plan view this panel shows elsewhere (or not at all): the groups and the
@@ -456,9 +456,11 @@ class AssemblyPage(PlanPage):
         QgsSettings().setValue(SETTINGS + "teemaprojektikansio", str(folder))
 
     def add_files_dialog(self) -> None:
-        paths, _ = QFileDialog.getOpenFileNames(
-            self, "Lisää teemaprojekteja", self._projects_folder(), "Teemaprojekti (*.kma.json)"
-        )
+        from kaavamaaraysavustaja.plugin import file_dialog
+
+        paths = file_dialog.ask_files(
+            self, "Lisää teemaprojekteja", self._projects_folder()
+        )  # with the preview
         if paths:
             self._remember_projects_folder(Path(paths[0]).parent)
             self.add_paths([Path(p) for p in paths])

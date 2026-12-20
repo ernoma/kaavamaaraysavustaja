@@ -470,6 +470,42 @@ def run() -> None:
         check((out / f"uusi{suffix}").exists(), f"vienti uusi{suffix}")
     saved = ConversionProject.load(out / "uusi.kma.json")
     check([d.kind for d in saved.decisions] == ["K13"], "päätösloki tallessa projektissa")
+    # Uusi, Avaa… and Tallenna as in the panels (ADR-0030 3.12)
+    from qgis.PyQt.QtWidgets import QPushButton
+
+    from kaavamaaraysavustaja.core import panels as panel_roles
+
+    texts = [b.text() for b in dock.findChildren(QPushButton)]
+    check(
+        "Uusi" in texts
+        and "Avaa…" in texts
+        and dock.save_button.text() == "Tallenna"
+        and "Uusi muunnos" not in texts
+        and not any(t.startswith("Avaa aiempi") for t in texts),
+        "telakka: Uusi, Avaa… ja Tallenna",
+    )
+    asked = []
+    own = out / "tallennettu" / "oma"
+    dock.ask_save_conversion = lambda: asked.append(1) or panel_roles.SaveChoice(own)
+    check(
+        dock.save_conversion()
+        and (own.parent / "oma.kma.json").is_file()
+        and dock.save_conversion()
+        and asked == [1],
+        "telakka: Tallenna kysyy nimen kerran (.kma.json lisätään)",
+    )
+    check(
+        [d.kind for d in ConversionProject.load(own.parent / "oma.kma.json").decisions] == ["K13"],
+        "telakka: tallennettu muunnos ratkaisuineen",
+    )
+    del dock.ask_save_conversion
+    dock.ask_open_conversion = lambda: own.parent / "oma.kma.json"
+    dock.open_project_file()
+    check(
+        dock.previous is not None and dock.project_path == own.parent / "oma.kma.json",
+        "telakka: Avaa… avaa tallennetun muunnoksen",
+    )
+    del dock.ask_open_conversion
     result = dock.export_result.toHtml()
     check(
         "Ryhti-skeema: ei virheitä" in result or "paikallista skeematarkistusta ei tehty" in result,

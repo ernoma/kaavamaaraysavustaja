@@ -169,7 +169,7 @@ def readiness(
             "tallennettu" if saved else "tallentamaton",
             "Projekti on tallennettu."
             if saved
-            else "Projektissa on tallentamattomia muutoksia (Luovuta kokoajalle tallentaa ne).",
+            else "Projektissa on tallentamattomia muutoksia (Tallenna ja luovuta… tallentaa ne).",
             STEP_HANDOVER,
         )
     ]
@@ -1251,3 +1251,143 @@ def feedback_notice(item: Feedback | None, handover: Handover | None) -> str:
         return ""
     counts = feedback_count_text(item)
     return "Kokoajalta on " + ("palaute ja havainnot" if item.message else "havainnot") + f": {counts}."
+
+
+# --------------------------------------------------------------------------------------
+# Uusi, Avaa… and Tallenna (ADR-0030 3.12, part S6): what is saved or opened, and the preview
+
+SAVE_PROJECT = "projekti"
+SAVE_SETTINGS = "asetukset"  # Tallenna vain asetukset / Avaa vain asetukset
+SETTINGS_FILE_SUFFIXES = (".yaml", ".yml")
+
+
+@dataclass
+class SaveChoice:
+    """The answer of the save dialog: the file, what is saved and, in a theme project, the
+    handover (*Valmis kokoajalle* and the note to the assembler, K-10 a)."""
+
+    path: Path
+    what: str = SAVE_PROJECT
+    ready: bool = False
+    note: str = ""
+
+
+@dataclass
+class OpenChoice:
+    """The answer of the open dialog: the file and what is taken from it."""
+
+    path: Path
+    what: str = SAVE_PROJECT
+
+
+def is_settings_file(path: Path | str) -> bool:
+    return Path(path).suffix.lower() in SETTINGS_FILE_SUFFIXES
+
+
+def open_what(path: Path | str, chosen: str) -> str:
+    """A settings file opens only as settings; a project as chosen."""
+    return SAVE_SETTINGS if is_settings_file(path) else chosen
+
+
+def save_target(path: Path | str, what: str) -> Path:
+    """The file written: ``.kma.json`` for a project, ``.yaml`` for settings (added unless the
+    name has it; a project's suffix becomes the other's)."""
+    from kaavamaaraysavustaja.core.recovery import PROJECT_SUFFIX
+
+    path = Path(path)
+    name = path.name
+    suffix = path.suffix.lower()
+    if what == SAVE_SETTINGS:
+        if suffix in SETTINGS_FILE_SUFFIXES:  # Qt's dialog may give x.kma.yaml when switched
+            stem = name[: -len(suffix)]
+            return path.with_name(stem.removesuffix(".kma") + name[-len(suffix) :])
+        return path.with_name(name.removesuffix(PROJECT_SUFFIX).removesuffix(".json") + ".yaml")
+    if name.endswith(PROJECT_SUFFIX):
+        return path
+    if suffix in SETTINGS_FILE_SUFFIXES:
+        name = name[: -len(suffix)]
+    return path.with_name(name.removesuffix(".json").removesuffix(".kma") + PROJECT_SUFFIX)
+
+
+def _file_time(path: Path) -> str:
+    try:
+        return fi_time(datetime.fromtimestamp(path.stat().st_mtime).replace(microsecond=0))
+    except OSError:
+        return NONE
+
+
+def _project_preview(project: ConversionProject, path: Path) -> list[str]:
+    role = project_role(project)
+    meta = project.meta
+    versions = f"Lisäosa {meta.assistant_version or NONE}, tietopohja {meta.knowledge_version or NONE}."
+    source = project.plan_source
+    if role == TEXT_ROLE:
+        groups = sum(1 for u in project.units if u.proposal is not None)
+        return [
+            "Tekstimuunnos",
+            f"Otsikko: {meta.title or NONE}",
+            f"Kaavamääräysryhmiä: {groups}",
+            versions,
+        ]
+    name = project.plan.name if project.plan is not None and project.plan.name else ""
+    name = name or str((source.plan.get("nimi") if source is not None else "") or "")
+    if role == ASSEMBLY_ROLE:
+        merged = source.merged_from if source is not None else []
+        lines = ["Koottu kaava", f"Kaava: {name or NONE}", f"Teemaprojekteja: {len(merged)}"]
+        lines += [f"  {Path(m.file).name}: {', '.join(m.themes) or NONE}" for m in merged]
+        return lines + [versions]
+    themes = [t.name for t in (source.themes if source is not None else []) if t.name]
+    lines = [
+        "Teemaprojekti",
+        f"Teemat: {', '.join(themes) or NONE}",
+        "Muunnettu." if project.plan is not None else "Ei vielä muunnettu.",
+    ]
+    handover = source.handover if source is not None else None
+    lines.append(f"Luovutus: {handover_state(source)}")
+    if handover is not None:
+        lines.append(f"Muistiinpano kokoajalle: {handover.note or NO_NOTE}")
+        summary = handover_summary(handover.readiness)
+        if summary:
+            lines.append(f"Valmius luovutettaessa: {summary}")
+    if path.name.endswith(".kma.json"):
+        item, _ = read_feedback(path)
+        if item is not None:
+            message = " ".join(item.message.split())
+            if message:
+                short = message if len(message) <= NOTE_LENGTH else message[: NOTE_LENGTH - 1].rstrip() + "…"
+                lines.append(f"Palaute kokoajalta: {short}")
+            lines.append(f"Havainnot kokoajan työkalusta: {feedback_count_text(item)}")
+    return lines + [versions]
+
+
+def preview_lines(path: Path | str | None) -> list[str]:
+    """The preview of the open dialog: what the file is (theme project, assembled plan, text
+    conversion, recovery file or settings), its themes, when saved and handed over, the planner's
+    note, the readiness and the assembler's feedback and findings. Never raises."""
+    from kaavamaaraysavustaja.core import plan, recovery
+
+    if path is None or not Path(path).is_file():
+        return []
+    path = Path(path)
+    try:
+        if is_settings_file(path):
+            settings = plan.settings_from_yaml(path)
+            return [
+                "Kaavan asetukset",
+                f"Sisältö: {plan.settings_parts_text(settings) or 'ei tunnettuja osia'}",
+                f"Tallennettu: {_file_time(path)}",
+            ]
+        if path.name.endswith(recovery.RECOVERY_SUFFIX):
+            item = recovery.read_recovery(path)
+            saved = item.saved_path.name if item.saved_path is not None else "ei tallennettu"
+            return [
+                f"Palautustiedosto: tallentamattomat muutokset ({saved})",
+                f"Kirjoitettu: {fi_time(item.written.replace(microsecond=0))}",
+            ] + _project_preview(item.project, path)
+        if not path.name.endswith(".json"):
+            return ["Ei projekti- eikä asetustiedosto."]
+        project = ConversionProject.load(path)
+    except Exception as error:  # noqa: BLE001 - the preview tells, never fails
+        return [f"Ei luettavissa: {error}"]
+    kind, *rest = _project_preview(project, path)
+    return [kind, f"Tallennettu: {_file_time(path)}", *rest]

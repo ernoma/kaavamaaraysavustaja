@@ -96,7 +96,7 @@ epäselvää.
 | T-53 | **Päätä hajautetun työn kysymykset K-14–K-20** (suositukset suunnitelman luvussa 12.2): mitä yhdistetään, yhteiset asetukset, sama kaavamääräys eri tavoin muunnettuna, muiden teemojen aluevaraukset teemaprojektissa, lähdetasot yhdistäessä, teemaprojektin tarkistus ja ryhmien avaimet. | ennen osaa T1 (K-20) ja T3 | tehty 15.12.2026: K-14, K-17 (muun teeman aluevaraustaso mukana tavallisesti), K-18, K-19 ja K-20 suosituksen mukaan, K-15 b (ei yhteisiä asetuksia), K-16 b (eroista kysytään aina); ADR-0028 | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 12.2 |
 | T-54 | **Kokeile teemaprojektien yhdistämistä** (osa T3): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee roolit vaihdellen kaksi teemaprojektia (kaavasuunnittelijana) ja yhdistä ne (paikkatietoasiantuntijana). Kirjaa, olivatko teemaprojektin tekeminen, erojen kortit ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke yhdistetyn kaavan. | osa T3 | rajattu pois 17.12.2026: korvautuu roolien paneelien kokeilulla T-56 (paneelisuunnitelman K-10 a). Ohje alla kohdassa *T-54: teemaprojektien yhdistäminen* jää nykyisen käyttöliittymän (0.12.0) kuvaukseksi | [suunnitelma_teemoittainen_lahtoaineisto.md](suunnitelma_teemoittainen_lahtoaineisto.md) luvut 4.11 ja 10 |
 | T-55 | **Päätä roolien paneelien kysymykset K-1–K-11** (suositukset suunnitelman luvussa 11): paneelien määrä ja tekstimuunnos, yhden tekijän kaava, kysymykset ja muokkaus teemaprojektissa, kokoajan muokkausoikeus, palaute teemaprojekteille, teemaprojektien löytäminen, *Kokoa uudelleen* kokoamisessa, teemaprojektin kaavan tiedot, luovutus ja valmius, avoin kokeilu T-54 sekä paneelien nimet. | ennen osaa R1 | tehty 17.12.2026: kaikki suositukset hyväksytty (K-4 b: kokoaja korjaa ryhmiä vain poikkeuksena, korjaus palautteeseen; K-10 a: T-54 korvautuu T-56:lla); ADR-0029 | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luku 11 |
-| T-56 | **Kokeile roolien paneeleja** (osat R2–R4): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee kaavasuunnittelijana paneelissa *Teemaprojekti* kaksi teemaprojektia ja luovuta ne, ja kokoa ne paikkatietoasiantuntijana paneelissa *Kaavan kokoaminen* (molemmat paneelit auki yhtä aikaa). Kirjaa, olivatko valmiusrivi, luovutus, teemaprojektien luettelo, erojen kortit, palaute ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke kootun kaavan. | osat R3–R4 | palaute annettu 20.12.2026; korjaukset suunnitelmassa [suunnitelma_korjaukset_t56.md](suunnitelma_korjaukset_t56.md). Kokeilu jatkuu korjausten (osat S1–S6) jälkeen. Ohje alla kohdassa *T-56: roolien paneelit* | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luvut 5 ja 9 |
+| T-56 | **Kokeile roolien paneeleja** (osat R2–R4): ensin synteettisillä teemaprojekteilla kehityskoneella, sitten toisella koneella todellisella aineistolla. Tee kaavasuunnittelijana paneelissa *Teemaprojekti* kaksi teemaprojektia ja luovuta ne, ja kokoa ne paikkatietoasiantuntijana paneelissa *Kaavan kokoaminen* (molemmat paneelit auki yhtä aikaa). Kirjaa, olivatko valmiusrivi, luovutus, teemaprojektien luettelo, erojen kortit, palaute ja *Päivitä yhdistelmä* selviä ja hyväksyikö Syke kootun kaavan. | osat R3–R4 | palaute annettu 20.12.2026 (0.13.2); korjaukset S1–S6 tehty ([suunnitelma_korjaukset_t56.md](suunnitelma_korjaukset_t56.md)). **Voi jatkua** versiolla 0.15.0: ohje alla kohdassa *T-56: roolien paneelit* | [suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md](suunnitelma_paneelit_teemaprojekti_ja_kokoaminen.md) luvut 5 ja 9 |
 | T-57 | **Päätä korjaussuunnitelman kysymykset K-1–K-10** (suositukset suunnitelman luvussa 4): sääntöjen tunnukset näkyvissä, jo lisättyjen tasojen ryhmät, geometrian automaattinen tarkistus, avustajan tarkistuksen nimi, teemaotteen uusi nimi, kirjaintunnuksen muokkauspaikka, palautetiedosto, päivämäärä tiedostonimissä, raportti kokoajan viennissä ja luovutus tallennuksen kautta. | ennen osaa S1 | tehty 20.12.2026: kaikki suositukset hyväksytty; ADR-0030 | [suunnitelma_korjaukset_t56.md](suunnitelma_korjaukset_t56.md) luku 4 |
 
 ### T-28: kaava testiaineistosta QGISissa
@@ -302,61 +302,72 @@ ole: kaava muunnetaan tallennetuista kohteista.
 **Kirjaa** (ilman aineistoa): oliko jokin vaihe epäselvä, montako korttia tuli ja olivatko ne
 ymmärrettäviä, toimiko *Päivitä yhdistelmä*, ja mikä oli Syken tulos.
 
-### T-56: roolien paneelit (osat R2–R4, versio 0.13.2)
+### T-56: roolien paneelit (versio 0.15.0, korjausten S1–S6 jälkeen)
 
 Arhoa ei tarvita. Syke-tarkistus tarvitsee avaimen. Teet vuorotellen kaksi roolia samassa
 QGISissa: kaavasuunnittelijana paneelissa **Teemaprojekti** ja kokoajana paneelissa **Kaavan
 kokoaminen**. Avaa paneelit työkalupalkin painikkeista. Ne voivat olla auki yhtä aikaa, ja
-kummallakin on oma projektinsa. Tarkemmat ohjeet ovat [käyttöohjeen](kayttoohje.md) kohdissa
+kummallakin on oma projektinsa. Paneelin yläreunassa ovat **Uusi**, **Avaa…** ja **Tallenna**
+(nuolesta *Tallenna nimellä…*). Tarkemmat ohjeet ovat [käyttöohjeen](kayttoohje.md) kohdissa
 *Kaavasuunnittelija: paneeli Teemaprojekti* ja *Paikkatietoasiantuntija: paneeli Kaavan kokoaminen*.
+Ensimmäisen kokeilun (0.13.2) palaute ja sen korjaukset: [suunnitelma_korjaukset_t56.md](suunnitelma_korjaukset_t56.md).
 
 **A. Synteettinen aineisto kehityskoneella**
 
 1. Käynnistä QGIS uudelleen (kehityskoneella lisäosa tulee säilöstä) ja aloita tyhjästä
    QGIS-projektista. Tee jaettu kansio, esim. `work\jaettu`.
 2. *Kaavasuunnittelija 1, paneeli Teemaprojekti:*
-   - Paina **Tuo asetukset…**, valitse `tests\data\teemat\projektit\projekti_a_asetukset.yaml`
-     ja pidä kaikki rastit. Vaiheeseen *1 Teemat* tulevat Kaupunkirakenne ja Viherverkko, ja
-     niiden tasot lisätään kartalle.
+   - Paina **Avaa…**, valitse `tests\data\teemat\projektit\projekti_a_asetukset.yaml` (ikkuna
+     näyttää esikatselun ja valitsee *Vain asetukset*) ja pidä yhteenvedon kaikki rastit.
+     Vaiheeseen *1 Teemat* tulevat Kaupunkirakenne ja Viherverkko, ja niiden tasot lisätään
+     kartalle teemojen tasoryhmiin.
    - Paina vaiheessa *2 Määräykset* **Muunna ja tarkista →**.
    - Katso valmiusrivi paneelin yläreunassa: napsauta jotakin kohtaa, niin pääset vaiheeseen,
      jossa sen voi korjata. Ratkaise yksi tulkintakysymys välilehdellä *Kysymykset ja muokkaus*.
-   - Vaiheessa *4 Tarkistus* paina **Tarkista** ja **Tarkista Sykellä**.
-   - Vaiheessa *5 Luovutus* kirjoita muistiinpano kokoajalle ja paina **Luovuta kokoajalle…**.
-     Tallenna nimellä `work\jaettu\projekti_a.kma.json`.
-3. *Kaavasuunnittelija 2, sama paneeli:* Paina **Uusi** ja tuo samoin `projekti_b_asetukset.yaml`
-   (teema Liikennejärjestelmä). Muunna. Tee yksi oma muutos: valitse välilehdellä *Kysymykset ja
-   muokkaus* ryhmä *KESKUSTATOIMINTOJEN ALUE*, vaihda välilehdellä *Muokkaa* kirjaintunnus
-   C → LX ja paina **Tallenna muutokset**. Luovuta nimellä `work\jaettu\projekti_b.kma.json`.
+   - Vaiheessa *4 Tarkistus* paina **Tarkista Sykellä** (avustajan tarkistukset ja geometria
+     päivittyvät itsestään).
+   - Vaiheessa *5 Luovutus* paina **Tallenna ja luovuta…**: kirjoita ikkunassa muistiinpano
+     kokoajalle ja tallenna nimellä `work\jaettu\projekti_a.kma.json` (*Valmis kokoajalle* on
+     valittuna). QGISin viestipalkki kertoo luovutuksesta.
+3. *Kaavasuunnittelija 2, sama paneeli:* Paina **Uusi** ja avaa samoin asetuksina
+   `projekti_b_asetukset.yaml` (teema Liikennejärjestelmä). Muunna. Tee yksi oma muutos: valitse
+   välilehdellä *Kysymykset ja muokkaus* ryhmä *KESKUSTATOIMINTOJEN ALUE*, vaihda välilehdellä
+   *Muokkaa* kirjaintunnus C → LX (*vain tälle ryhmälle*) ja paina **Tallenna muutokset**.
+   Luovuta nimellä `work\jaettu\projekti_b.kma.json`.
 4. *Kokoaja, paneeli Kaavan kokoaminen:*
-   - *1 Teemaprojektit*: paina **Lisää kansiosta…** ja valitse `work\jaettu`. Katso tilat ja
-     rivien vihjeet (muistiinpano, versiot). Paina **Yhdistä**.
+   - *1 Teemaprojektit*: paina **Lisää kansiosta…** ja valitse `work\jaettu` (tai **Lisää
+     teemaprojekteja…**, jonka ikkunassa on esikatselu). Katso tilat ja sarake *Muistiinpano*;
+     valitse rivi, niin koko muistiinpano näkyy luettelon alla. Paina **Yhdistä**.
    - *2 Erot*: kortissa *Kaksi muunnosta samasta kaavamääräyksestä – KESKUSTATOIMINTOJEN ALUE*
      valitse projekti B ja paina **Tallenna valinta**.
    - *3 Kaava*: tarkista kaavan tiedot.
-   - *4 Tarkistus*: paina **Tarkista**, **Tarkista Sykellä** ja välilehdellä *Geometria*
-     **Tarkista geometriat**. Katso sarake *Teemaprojekti*. Paina sitten **Palaute
-     teemaprojekteille…**: jaettuun kansioon tulevat `projekti_a.palaute.json` ja
-     `projekti_b.palaute.json`.
-   - *5 Vienti*: vie kaava ja tallenna kokoaminen (**Tallenna**).
-5. *Kaavasuunnittelija 1, paneeli Teemaprojekti:* Avaa `projekti_a.kma.json` (**Avaa
-   projekti…**). Katso vaiheessa *5 Luovutus* kohta *Palaute kokoajalta*: siinä pitäisi olla
-   kortti, jossa kokoaja valitsi B:n muunnoksen (LX). Valitse rivejä: kohteet valitaan
-   kartalla.
-6. *Kaavasuunnittelija 2:* Avaa `projekti_b.kma.json`, tee pieni muutos ja luovuta uudelleen.
-   *Kokoaja:* tilan pitäisi olla *muuttunut*. Paina **Päivitä yhdistelmä** ja tarkista, että
-   kortin valintasi (B, LX) säilyi.
+   - *4 Tarkistus*: paina **Tarkista Sykellä** ja katso välilehdellä *Geometria* sarake
+     *Teemaprojekti*. Valitse vaiheessa *1 Teemaprojektit* projekti A ja kirjoita kenttään
+     *Palaute kaavasuunnittelijalle* lyhyt teksti. Paina sitten **Lähetä havainnot ja palaute…**:
+     jaettuun kansioon tulevat `projekti_a.kokoajalta.json` ja `projekti_b.kokoajalta.json`.
+   - *5 Vienti*: valitse rasteilla vietävät tiedostot (Ryhti-JSON aina, raportti oletuksena,
+     Arho-kirjasto ja kaavakohdepohjat valinnaisina) ja vie. Tallenna kokoaminen (**Tallenna**);
+     palauteluonnos tallentuu sen mukana.
+5. *Kaavasuunnittelija 1, paneeli Teemaprojekti:* Paina **Avaa…** ja valitse
+   `projekti_a.kma.json`: esikatselussa näkyvät luovutus, muistiinpano sekä kokoajan palaute ja
+   havaintojen määrä. Avaa se. Viestipalkki kertoo palautteesta. Katso vaiheessa *5 Luovutus*
+   kohdat *Palaute kokoajalta* ja *Havainnot kokoajan työkalusta*: havainnoissa pitäisi olla
+   kortti, jossa kokoaja valitsi B:n muunnoksen (LX). Valitse rivejä: kohteet valitaan kartalla.
+6. *Kaavasuunnittelija 2:* Avaa `projekti_b.kma.json`, tee pieni muutos ja luovuta uudelleen
+   (**Tallenna ja luovuta…**; edellinen muistiinpano on valmiina). *Kokoaja:* tilan pitäisi olla
+   *muuttunut*. Paina **Päivitä yhdistelmä** ja tarkista, että kortin valintasi (B, LX) säilyi.
 
 **B. Todellinen aineisto toisella koneella**
 
-Asenna `work\kaavamaaraysavustaja-0.13.2.zip` ja toista vaiheet 2–6 teemakarttojen tasoilla.
+Asenna `work\kaavamaaraysavustaja-0.15.0.zip` ja toista vaiheet 2–6 teemakarttojen tasoilla.
 Tee teemat käsin (**+ Uusi teema…**) ja jaa ne kahteen teemaprojektiin, esim. Kaupunkirakenne
 ja Viherverkko yhteen ja Liikennejärjestelmä toiseen. Käytä jaettuna kansiona oikeaa
 verkkolevyä, jos mahdollista.
 
-**Kirjaa** (ilman aineistoa): oliko jokin vaihe tai painike epäselvä, auttoiko valmiusrivi,
-olivatko luettelon tilat ja kortit ymmärrettäviä, oliko palaute hyödyllinen ja osuivatko sen
-rivit oikeisiin kohteisiin, toimiko *Päivitä yhdistelmä*, ja mikä oli Syken tulos.
+**Kirjaa** (ilman aineistoa): oliko jokin vaihe tai painike epäselvä, olivatko Uusi, Avaa… ja
+Tallenna sekä luovutus tallennusikkunassa selviä, auttoiko esikatselu, olivatko palaute ja
+havainnot erillään ymmärrettäviä ja osuivatko havainnot oikeisiin kohteisiin, toimiko *Päivitä
+yhdistelmä*, ja mikä oli Syken tulos.
 
 ## Vaihe 5 (kaavasuunnittelijoiden ja kaavoittajien kanssa)
 

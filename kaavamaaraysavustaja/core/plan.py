@@ -249,12 +249,37 @@ def settings_from_yaml(path: Path) -> PlanSettings:
     return _read_settings(path, partial=True)
 
 
-def _read_settings(path: Path, *, partial: bool) -> PlanSettings:
+def settings_from_file(path: Path | str) -> PlanSettings:
+    """*Avaa… → vain asetukset* (ADR-0030 3.12): a settings file, or the settings of a saved
+    project (``.kma.json`` or a recovery file) read as if they were exported to a file beside it,
+    so that the same parts can be chosen."""
     path = Path(path)
-    if not path.exists():
+    if path.suffix.lower() in SETTINGS_SUFFIXES:
+        return settings_from_yaml(path)
+    from kaavamaaraysavustaja.core import recovery
+
+    try:
+        project = recovery.load_project_file(path)
+    except (OSError, ValueError, recovery.RecoveryError) as error:
+        raise PlanError(f"Projektia ei voi lukea: {error}") from error
+    settings = settings_from_project(project)
+    text = settings_to_yaml(
+        settings,
+        list(project.decisions),
+        settings.overrides,
+        path,
+        project=project if project.plan is not None else None,
+    )
+    return _read_settings(path, partial=True, text=text)
+
+
+def _read_settings(path: Path, *, partial: bool, text: str | None = None) -> PlanSettings:
+    """``text``: the settings as YAML, read as if from ``path`` (relative paths)."""
+    path = Path(path)
+    if text is None and not path.exists():
         raise PlanError(f"Asetustiedostoa ei löydy: {path}")
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+        data = yaml.safe_load(text if text is not None else path.read_text(encoding="utf-8-sig")) or {}
     except yaml.YAMLError as error:
         raise PlanError(f"Asetustiedosto ei ole kelvollista YAMLia: {error}") from error
     if not isinstance(data, dict):
@@ -2639,12 +2664,12 @@ def settings_to_yaml(
         )
     header = [
         "# Kaavamääräysavustajan kaavan asetukset: kma kaava -komennon asetustiedosto (ADR-0025).",
-        f"# Viety kaavan näkymästä (Vie asetukset…) Kaavamääräysavustajan versiolla {__version__}, "
+        f"# Tallennettu paneelista (Tallenna nimellä… → vain asetukset) Kaavamääräysavustajan versiolla {__version__}, "
         f"{date.today():%d.%m.%Y}.",
         "# Polut ovat suhteessa tähän tiedostoon. Tiedostossa ei ole API-avaimia eikä muuta salaista.",
         "# Viennin koordinaattijärjestelmää (srid) ja tuloskansiota (ulos) ei viedä: kma kaava käyttää",
         "# lähdetasojen järjestelmää ja QGIS vaiheen 6 Vienti valintaa.",
-        "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai kaavan näkymässä Tuo asetukset…",
+        "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai paneelissa Avaa… → vain asetukset",
     ]
     body = [
         yaml.safe_dump(

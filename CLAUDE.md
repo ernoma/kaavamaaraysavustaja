@@ -171,7 +171,8 @@ Koodissa `assembly`.
 
 **Luovutus (handover)**:
 Kaavasuunnittelijan kirjaus siitä, että teemaprojekti on valmis yhdistettäväksi: aika,
-muistiinpano kokoajalle ja valmiuden yhteenveto (ADR-0029). Koodissa `Handover`.
+muistiinpano kokoajalle ja valmiuden yhteenveto (ADR-0029). Tehdään tallennusikkunan rastilla
+*Valmis kokoajalle* (ADR-0030, versiosta 0.15.0). Koodissa `Handover`, `SaveChoice.ready`.
 
 **Valmius (readiness)**:
 Teemaprojektin tarkistuslista ennen luovutusta. Neuvoa-antava: ei estä luovutusta (ADR-0029,

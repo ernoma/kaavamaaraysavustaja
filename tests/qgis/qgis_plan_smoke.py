@@ -381,8 +381,8 @@ def settings_file(dock, page, out: Path) -> None:
     check(
         written == path
         and path.is_file()
-        and dock.status.text().startswith("Asetukset viety: kaava_asetukset.yaml ("),
-        f"asetukset viety ({dock.status.text()})",
+        and dock.status.text().startswith("Asetukset tallennettu: kaava_asetukset.yaml ("),
+        f"asetukset tallennettu ({dock.status.text()})",
     )
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     tasot = raw["teemat"][0]["tasot"]
@@ -544,7 +544,7 @@ def unfinished_work(plugin, iface, out: Path):
     from qgis.PyQt.QtWidgets import QToolButton
 
     from kaavamaaraysavustaja import classFactory
-    from kaavamaaraysavustaja.core import recovery
+    from kaavamaaraysavustaja.core import panels, recovery
     from kaavamaaraysavustaja.core.model import ConversionProject
 
     dock = plugin.theme_panel
@@ -563,7 +563,7 @@ def unfinished_work(plugin, iface, out: Path):
     )
     asked = []
     target = out / "tallennus" / "oma.kma.json"
-    page.ask_save_path = lambda: asked.append(1) or str(target)
+    page.ask_save = lambda **_: asked.append(1) or panels.SaveChoice(target)
     page.tracker.reset()
     check(page.save() and target.is_file() and len(asked) == 1, "ensimmäinen Tallenna kysyy nimen")
     page.description.setText("Savutestin kaava H6")
@@ -577,7 +577,15 @@ def unfinished_work(plugin, iface, out: Path):
     )
     page.save_as_action.trigger()
     check(len(asked) == 2, "Tallenna nimellä… kysyy nimen")
-    del page.ask_save_path
+    # Tallenna nimellä… → vain asetukset (ADR-0030 3.12): a settings file, the project stays
+    recipe = out / "tallennus" / "resepti.kma.json"
+    page.ask_save = lambda **_: panels.SaveChoice(recipe, panels.SAVE_SETTINGS)
+    written = recipe.with_name("resepti.yaml")
+    check(
+        page.save_as() and written.is_file() and not recipe.exists() and page.tracker.saved_path == target,
+        "Tallenna nimellä… → vain asetukset kirjoittaa asetustiedoston (.yaml)",
+    )
+    del page.ask_save
 
     # A change: the dock and the QGIS project are marked, the recovery file is written (no pause here)
     qgis_project.setDirty(False)
@@ -926,9 +934,8 @@ def run(out: Path) -> None:
 
     # H4: the settings to a file and back
     check(
-        [b.text() for b in page.buttons[:4]]
-        == ["Tallenna", "Avaa projekti…", "Vie asetukset…", "Tuo asetukset…"],
-        f"työkalurivi ({[b.text() for b in page.buttons[:4]]})",
+        [b.text() for b in page.buttons[:3]] == ["Tallenna", "Avaa…", "Uusi"],
+        f"työkalurivi ({[b.text() for b in page.buttons[:3]]})",
     )
     outer = page.save_button.parentWidget().layout()
     grid = next(  # the tool grid of the save button
@@ -942,17 +949,25 @@ def run(out: Path) -> None:
         return row, column
 
     check(
-        [cell(b) for b in page.buttons[:4]] == [(0, 1), (0, 2), (1, 1), (1, 2)]
-        and grid.itemAtPosition(0, 0).widget().text() == "<b>Projekti</b>"
-        and grid.itemAtPosition(1, 0).widget().text() == "<b>Asetukset</b>",
-        "rivit Projekti ja Asetukset: tallennus vasemmalla, avaus oikealla",
+        [cell(b) for b in (page.new_button, page.open_button, page.save_button)] == [(0, 0), (0, 1), (0, 2)]
+        and grid.rowCount() == 1,
+        "yksi rivi: Uusi, Avaa… ja Tallenna (asetukset tallennus- ja avausikkunassa)",
     )
-    texts = [page.tools_help.text()] + [b.toolTip() for b in page.buttons[:4]]
+    texts = [page.tools_help.text()] + [b.toolTip() for b in page.buttons[:3]]
     check(
         "resepti" in page.tools_help.text()
         and "Muokkaa-välilehden muutokset eivät siirry" in page.tools_help.text()
         and not any("kma kaava" in t for t in texts),
         "selitysrivi: projekti ja asetukset (resepti), ei komentorivin mainintaa",
+    )
+    # Avaa… → vain asetukset from a saved project: the same summary as from a settings file
+    from kaavamaaraysavustaja.core import recovery
+
+    source_file = recovery.save_project(page.current_state(), out / "asetuslahde.kma.json")
+    from_project = page.read_settings_file(source_file)
+    check(
+        from_project is not None and "tasot" in from_project.parts and page.import_summary(from_project).text,
+        "Avaa… → vain asetukset lukee asetukset myös projektista",
     )
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
