@@ -353,6 +353,23 @@ def run(out: Path) -> None:
         page, layers, ["Kaupunkirakenne", "Viherverkko"], PROJECTS / "projekti_a_asetukset.yaml", srid
     )
     check("Kokoaja vahvistaa pääteeman" in page.main_text.text(), "pääteeman rivi: kokoaja vahvistaa")
+    # T-56 (0.15.1): no boundary name field and no name on the form (hidden here, K-8): the name
+    # comes from the themes and the conversion goes through (was: Kaavan nimi puuttuu).
+    kept = ([t.boundary.name_field if t.boundary else None for t in page.themes], page.name.text())
+    for theme in page.themes:
+        if theme.boundary is not None:
+            theme.boundary.name_field = None
+    page.name.setText("")
+    page.settings.plan["nimi"] = None
+    page.convert()
+    check(
+        panel.project is not None and panel.project.plan.name == "Kaupunkirakenne, Viherverkko",
+        f"A ilman nimikenttää: nimi teemoista ({panel.project.plan.name if panel.project else '–'})",
+    )
+    for theme, field in zip(page.themes, kept[0], strict=True):
+        if theme.boundary is not None:
+            theme.boundary.name_field = field
+    page.name.setText(kept[1])
     page.convert()
     project = panel.project
     check(

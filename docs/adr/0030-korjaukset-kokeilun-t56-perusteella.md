@@ -2,7 +2,7 @@
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
   S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3), S5 (0.14.4) ja S6 (0.15.0) toteutettu 20.12.2026;
-  kokeilu T-56 jatkuu.
+  kokeilu T-56 jatkuu (korjaus 0.15.1).
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -203,3 +203,23 @@ Versio 0.14.1 käytettiin kirjaintunnusten kertatäyttöön, joten S4 on 0.14.2 
   tarkistukset: vain asetukset tallennuksessa ja projektista avattaessa, tallennusikkunan rasti
   ja muistiinpano, esikatselu ja telakan *Tallenna* ja *Avaa…*. Ryhti-JSONit ovat samat kuin
   0.14.4:ssä, ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.
+
+## Korjaus 0.15.1 (20.12.2026): kaavan nimi teemoista
+
+Kokeilussa T-56 (B, todellinen aineisto) käsin tehtyjen teemojen muunnos pysähtyi virheeseen
+*Kaavan nimi puuttuu: anna aluerajauksen nimikenttä tai kaava.nimi.* Rajaustasolla ei ollut
+kenttää, jonka nimessä on *nimi*, joten nimikenttää ei arvattu, ja teemaprojektin nimikenttä on
+piilossa (K-8). Kaavasuunnittelija ei voinut korjata virhettä mistään.
+
+- Kun kaavan tiedoissa ei ole nimeä eikä rajaustason nimikenttä anna sitä, nimenä on teemojen
+  nimet pilkuin eroteltuina (`plan.default_plan_name`), yhden kartan aineistossa *Nimetön kaava*.
+  Muunnos ei enää pysähdy nimen puuttumiseen.
+- Kaavan tietojen lomakkeella (kokoamisen vaihe *3 Kaava*) tyhjä nimikenttä näyttää tämän nimen
+  harmaana ja vihjeen, kunnes käyttäjä kirjoittaa nimen. Teemaprojektissa nimi pysyy piilossa
+  (K-8); tarkistuksen kaavatietojen ohje kertoo, mistä nimi tulee.
+- Yhdistäminen ei ota teemaprojektin teemoista tullutta nimeä kootun kaavan nimeksi eikä vertaa
+  sitä projektien välillä (`merge.given_name`): kootun kaavan nimi tulee kokoajan lomakkeelta,
+  pääteeman rajauksen nimikentästä tai kootun kaavan teemoista.
+- Savutesti `qgis_panels_smoke`: uusi tarkistus, jossa teemaprojekti A muunnetaan ilman
+  rajaustason nimikenttää ja lomakkeen nimeä (nimi *Kaupunkirakenne, Viherverkko*). Muut odotukset
+  ennallaan.

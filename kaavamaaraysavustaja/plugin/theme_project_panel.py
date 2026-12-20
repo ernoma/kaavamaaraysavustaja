@@ -56,7 +56,8 @@ INTRO = (
 CHECK_INFO_HELP = (
     "Kaavalaji vaikuttaa siihen, mitkä koodit ovat sallittuja (määrityshierarkiat), joten säännöt "
     "tarvitsevat sen. Kunta ja elinkaaren tila tarvitaan Syken tarkistukseen. Muut kaavan tiedot antaa "
-    "kokoaja."
+    "kokoaja, myös kaavan nimen: teemaprojektin nimi tulee rajaustason nimikentästä tai, jos sitä ei ole, "
+    "teemojen nimistä."
 )
 HANDOVER_HELP = (
     "Lista on neuvoa-antava: voit luovuttaa projektin, vaikka siinä on ⚠ tai ✖ (esim. kun kokoaja "

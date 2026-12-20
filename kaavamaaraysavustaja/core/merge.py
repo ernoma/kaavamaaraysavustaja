@@ -270,7 +270,7 @@ def source_boundaries(
             general_text=unit.raw_text if unit is not None else None,
         )
         if theme.name == main and info is not None:
-            boundary.name, boundary.number = info.name, info.number
+            boundary.name, boundary.number = given_name(project) or None, info.number
             boundary.geometry, boundary.srid = info.boundary, info.boundary_srid
         if boundary.geometry is not None or boundary.general_text:
             found[rename.get(theme.name, theme.name)] = boundary
@@ -414,12 +414,24 @@ def fi_time(at: str | None) -> str:
     return f"{moment.day}.{moment.month}.{moment.year} {moment:%H.%M}"
 
 
+def given_name(project: ConversionProject) -> str:
+    """The plan name of a project unless it is the default from its themes (``plan.default_plan_name``):
+    that name is not the plan's, so it is neither merged nor compared."""
+    info = project.plan
+    if info is None or not info.name:
+        return ""
+    if not (project.plan_source and project.plan_source.plan.get("nimi")):
+        if info.name == plan.default_plan_name(project.plan_source):
+            return ""
+    return info.name
+
+
 def plan_values(project: ConversionProject) -> dict[str, str]:
     info = project.plan
     if info is None:
         return {}
     return {
-        "name": info.name or "",
+        "name": given_name(project),
         "number": info.number or "",
         "plan_type": info.plan_type.value if info.plan_type else "",
         "lifecycle": info.lifecycle.rsplit("/", 1)[-1] if info.lifecycle else "",

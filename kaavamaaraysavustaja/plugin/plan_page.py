@@ -1604,6 +1604,10 @@ class PlanPage(QWidget):
         self.plan_form = form
         self.name = QLineEdit()
         form.addRow("Kaavan nimi", self.name)
+        self.name_hint = _wrapped()  # the name from the themes when the data has none
+        self.name_hint.setVisible(False)
+        form.addRow(self.name_hint)
+        self.name.textChanged.connect(self._show_name_hint)
         self.number = QLineEdit()
         form.addRow("Kunnan kaavanumero", self.number)
         self.level = _combo()
@@ -1697,7 +1701,10 @@ class PlanPage(QWidget):
     def fill_form(self) -> None:
         boundary = self._main_boundary()
         form = plan.plan_form(self.kb, self.settings, boundary)
+        self.name.setPlaceholderText(form.name_default)
+        self.name_hint.setText(f"<small>ⓘ {_e(plan.default_name_hint(form.name_default))}</small>")
         self.name.setText(form.name)
+        self._show_name_hint()
         self.number.setText(form.number)
         self._set_items(self.level, form.levels, form.level)
         self._fill_plan_types(form)
@@ -1732,6 +1739,12 @@ class PlanPage(QWidget):
                 "voivat erota toisistaan: tämän lomakkeen tiedot ovat yhdistetyn kaavan.</small>"
             )
         self.general_info.setText(text)
+
+    def _show_name_hint(self, *_args) -> None:
+        """The hint of the default name: an empty, shown name field (not in a theme project, K-8)."""
+        self.name_hint.setVisible(
+            not self.name.text().strip() and not self.name.isHidden() and bool(self.name.placeholderText())
+        )
 
     def _fill_plan_types(self, form: plan.PlanForm) -> None:
         self._set_items(self.plan_type, form.plan_types, form.plan_type)

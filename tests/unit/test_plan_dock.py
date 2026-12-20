@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from kaavamaaraysavustaja.core import plan, workflow
+from kaavamaaraysavustaja.core import merge, plan, workflow
 from kaavamaaraysavustaja.core.model import FORMAT_VERSION, ConversionProject
 from kaavamaaraysavustaja.exporters import ryhti_plan
 
@@ -182,6 +182,28 @@ def test_plan_form_from_data_and_defaults(kb, yaml_settings, data):
     assert form.description_default == "Eteläinen vaiheyleiskaava 2025-2029 (yk053)"
     asema = plan.plan_form(kb, plan.PlanSettings(settings.source, {"kaavataso": "asemakaava"}), data.boundary)
     assert asema.legal_effects == [] and asema.plan_types  # legal effect only for a master plan
+
+
+def test_plan_name_from_the_themes_when_the_data_has_none(kb, root, yaml_settings, data):
+    """T-56 (0.15.1): themes made by hand on real data had no boundary name field, and the theme
+    project hides the name field (K-8): the conversion stopped at *Kaavan nimi puuttuu*. The name now
+    comes from the themes, and the form shows it as the placeholder until the user writes one."""
+    unnamed = copy.deepcopy(data)
+    unnamed.boundary.name = None
+    _, result = build(kb, yaml_settings, unnamed)
+    assert result.project.plan.name == plan.UNNAMED_PLAN  # one-map data: an unnamed theme
+    form = plan.plan_form(kb, dock_settings(yaml_settings, kb), unnamed.boundary)
+    assert form.name == "" and form.name_default == plan.UNNAMED_PLAN
+    assert plan.UNNAMED_PLAN in plan.default_name_hint(form.name_default)
+    _, named = build(kb, yaml_settings, unnamed, nimi="Oma nimi")
+    assert named.project.plan.name == "Oma nimi"  # the form wins
+    # the default name is not the plan's: neither merged into the assembled plan nor compared
+    assert merge.given_name(result.project) == "" and merge.plan_values(result.project)["name"] == ""
+    assert merge.given_name(named.project) == "Oma nimi"
+    theme_settings = plan.load_settings(root / "tests/data/teemat/teemat_asetukset.yaml")
+    names = [t.name for t in plan.themes_of(theme_settings.source)]
+    assert plan.default_plan_name(theme_settings.source) == ", ".join(names) and len(names) > 1
+    assert plan.default_plan_name(None) == plan.UNNAMED_PLAN
 
 
 def _schema_codes(kb, name):

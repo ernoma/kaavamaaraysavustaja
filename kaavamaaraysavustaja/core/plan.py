@@ -1107,14 +1107,36 @@ def default_description(name: str, number: str | None) -> str:
     return f"{name}, {number}" if "(" in name else f"{name} ({number})"
 
 
+UNNAMED_PLAN = "Nimetön kaava"
+
+
+def default_plan_name(source: PlanSource | None) -> str:
+    """The plan name when neither the plan form (``kaava.nimi``) nor the boundary's name field
+    gives one: the names of the themes (*Kaupunkirakenne, Viherverkko*), else *Nimetön kaava*.
+    A theme project's name is a placeholder anyway: the assembler names the plan (K-8)."""
+    names = [t.name for t in themes_of(source) if t.name]
+    return ", ".join(names) if names else UNNAMED_PLAN
+
+
+def given_plan_name(settings: PlanSettings, boundary: Boundary | None) -> str:
+    """The plan name from the plan form or the boundary's name field ("" = neither)."""
+    return _text(settings.plan.get("nimi")) or (boundary.name if boundary else None) or ""
+
+
+def default_name_hint(name_default: str) -> str:
+    """The hint of an empty name field on the plan form."""
+    return (
+        f"Aineistossa ei ole kaavan nimeä (rajaustason nimikenttää ei ole valittu tai se on tyhjä): kaavan "
+        f"nimenä on {name_default}, kunnes kirjoitat nimen."
+    )
+
+
 def plan_info(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | None) -> PlanInfo:
     data = plan_data(kb)
     defaults = data.get("oletukset") or {}
     section = settings.plan
     level = str(section.get("kaavataso") or "yleiskaava")
-    name = _text(section.get("nimi")) or (boundary.name if boundary else None)
-    if not name:
-        raise PlanError("Kaavan nimi puuttuu: anna aluerajauksen nimikenttä tai kaava.nimi.")
+    name = given_plan_name(settings, boundary) or default_plan_name(settings.source)
     number = _text(section.get("numero")) or (boundary.number if boundary else None)
     chosen = section.get("kaavalaji")
     code = resolve_plan_type(kb, chosen, level) if chosen else suggest_plan_type(kb, name, level)
@@ -3839,6 +3861,7 @@ class PlanForm:
     hints: dict[str, str] = field(default_factory=dict)  # URI → description from the code list
     code_sources: dict[str, str] = field(default_factory=dict)  # code list → "kaavaelinkaari, versio …"
     code_conflicts: list[str] = field(default_factory=list)  # Ryhti's schema against the code lists
+    name_default: str = ""  # the name used when the field is empty (default_plan_name)
 
 
 LIFECYCLE_CODES = "kaavaelinkaari"
@@ -3914,10 +3937,11 @@ def plan_form(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
     names = {str(k): str(v) for k, v in (data.get("koodien_nimet") or {}).items()}
     section = settings.plan
     level = str(section.get("kaavataso") or "yleiskaava")
-    name = _text(section.get("nimi")) or (boundary.name if boundary else None) or ""
+    name = given_plan_name(settings, boundary)
+    name_default = default_plan_name(settings.source)
     number = _text(section.get("numero")) or (boundary.number if boundary else None) or ""
     types = plan_types(kb, level)
-    suggested = suggest_plan_type(kb, name, level) if name else None
+    suggested = suggest_plan_type(kb, name or name_default, level)
     chosen = ""
     if section.get("kaavalaji"):
         try:
@@ -3958,13 +3982,14 @@ def plan_form(kb: KnowledgeBase, settings: PlanSettings, boundary: Boundary | No
         legal_effect=legal_effect if level == "yleiskaava" else "",
         scale=int(section.get("mittakaava") or defaults.get("mittakaava") or 0),
         description=_text(section.get("kuvaus")) or "",
-        description_default=f"{name} ({number})" if number else name,
+        description_default=default_description(name or name_default, number),
         municipality=str(section.get("kunta") or defaults.get("kunta") or ""),
         srids=srids,
         srid=str(section.get("srid") or default_srid),
         hints=hints,
         code_sources=sources,
         code_conflicts=conflicts + (legal_conflicts if level == "yleiskaava" else []),
+        name_default=name_default,
     )
 
 

@@ -360,13 +360,18 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
   aineistosta, kun kohteet kootaan, ja merkitsee sen tähdellä; voit myös valita sen. Jos vaihdat
   pääteeman muunnetussa kaavassa, avustaja kysyy ensin, koska aluevarausten avaimet tulevat
   pääteemasta.
+- **Kaavan nimi** tulee rajaustason nimikentästä (kenttä, jonka nimessä on *nimi*, arvataan;
+  muuten valitse se rajaussolun valikosta *Kentät…*). Jos nimikenttää ei ole tai se on tyhjä,
+  nimenä on teemojen nimet (esim. *Kaupunkirakenne, Viherverkko*). Teemaprojektissa se riittää,
+  koska kokoaja antaa kaavan nimen. Kokoamisen vaiheessa *3 Kaava* nimikenttä näyttää silloin
+  teemoista tulevan nimen harmaana ja vihjeen; kirjoita kaavan oikea nimi ja tallenna.
 - **Kopiot**: saman kohteen eri teemojen tasoilla olevat kopiot (sama kohdetyyppi, kärkipisteet
   1 cm:n päässä) yhdistetään yhdeksi kaavakohteeksi. Kun kohteet on koottu, solu kertoo kopioiden
   määrän (esim. *3 kopiota*).
 - **Avaa… → Vain asetukset** toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
   kansalliset teemat, jos sillä ei vielä ole niitä (ristiriita luetellaan), ja uusi teema lisätään
-  tasoineen. Näin voit ottaa esim. kansalliset koodit toisen projektin asetuksista. Vie
-  asetukset… kirjoittaa teemat (asetustiedoston versio 2).
+  tasoineen. Näin voit ottaa esim. kansalliset koodit toisen projektin asetuksista. *Tallenna
+  nimellä… → Vain asetukset* kirjoittaa teemat (asetustiedoston versio 2).
 
 Vaiheessa *2 Määräykset* taulukossa on sarake **Teemat**, yhteenvedossa rivi kopioista (esim.
 "Kopiot: 5 aluevarausta ja 2 muuta kohdetta on useammalla teemalla, ja ne yhdistettiin.
