@@ -162,6 +162,45 @@ def test_syke_url_and_findings():
     assert parse_findings({"errors": {"planKey": ["pakollinen"]}})[0].message == "pakollinen"
 
 
+# Syke's gateway answers as tested on 20.12.2026 (T-56 on another workstation: HTTP 401).
+MISSING = '{ "statusCode": 401, "message": "Access denied due to missing subscription key. Make sure …" }'
+INVALID = '{ "statusCode": 401, "message": "Access denied due to invalid subscription key. Make sure …" }'
+
+
+class _Answer:
+    def __init__(self, status, text):
+        self.status, self.text = status, text
+
+    def __call__(self, request, timeout):
+        import urllib.error
+
+        assert request.data == b"{}" and request.get_header("Ocp-apim-subscription-key") == "a" * 32
+        if self.status >= 400:
+            raise urllib.error.HTTPError(
+                request.full_url, self.status, "", {}, io.BytesIO(self.text.encode())
+            )
+        raise AssertionError("not used")
+
+
+def test_syke_key_cleaned_checked_and_refusal_explained():
+    from kaavamaaraysavustaja.validation import syke_public_api as syke
+
+    key = "a" * 32
+    assert syke.clean_key(f" {key[:10]}\u200b{key[10:]}\u00a0\n") == key  # pasted from a page
+    assert syke.key_note(key) == "" and "31 merkkiä" in syke.key_note(key[:31])
+    missing = syke.rejection_text(401, MISSING)
+    assert (
+        "Syke ei saanut API-avainta" in missing and "api-test.ymparisto.fi" in missing and "Testaa" in missing
+    )
+    invalid = syke.rejection_text(401, INVALID)
+    assert "ei hyväksynyt API-avainta" in invalid and "tuotantoympäristön avain" in invalid
+    assert "invalid subscription key" in invalid  # Syke's own words (no key in them)
+    assert syke.check_key(key + "\u00a0", opener=_Answer(400, "{}")) == (True, "Syke hyväksyi API-avaimen.")
+    accepted, text = syke.check_key(key, opener=_Answer(401, INVALID))
+    assert not accepted and "ei hyväksynyt" in text
+    assert syke.check_key("", opener=_Answer(400, "{}")) == (False, "API-avain puuttuu.")
+
+
 def test_project_json_is_written_and_read(tmp_path, project):
     from kaavamaaraysavustaja.core.model import ConversionProject
 

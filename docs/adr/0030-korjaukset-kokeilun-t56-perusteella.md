@@ -2,7 +2,7 @@
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
   S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3), S5 (0.14.4) ja S6 (0.15.0) toteutettu 20.12.2026;
-  kokeilu T-56 jatkuu (korjaukset 0.15.1–0.15.2).
+  kokeilu T-56 jatkuu (korjaukset 0.15.1–0.15.3).
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -254,3 +254,25 @@ kaavamääräykset* toimivat.
 - Testit: yksikkötestit (tunniste, teemataulukon solut ja kentät, asetustiedosto, vanhan lähteen
   tunnusten poisto) ja savutestin `qgis_themes_smoke` uudet tarkistukset QGISin URI-jäsennyksellä.
   Oikeaa PostGIS-tietokantaa ei ollut testeissä käytössä; muut savutestien odotukset ennallaan.
+
+## Korjaus 0.15.3 (20.12.2026): Syken API-avaimen testi
+
+Kokeilussa T-56 (B) toisella koneella Syke-tarkistus päättyi virheeseen *HTTP 401: API-avain
+puuttuu, on väärä tai tilaus ei kata rajapintaa*, vaikka avain oli tallennettu kohdassa
+*API-avaimet…*.
+
+- **Selvitys 20.12.2026:** tunnistetietovarastoon tallennettu avain palautuu muuttumattomana, ja
+  Syke hyväksyi sinne tallennetun kehitysavaimen (savutesti `qgis_smoke`, `KMA_SYKE=1`). Avaimen
+  säilytys ja lähetys toimivat siis. Syken yhdyskäytävä vastaa HTTP 401 sekä puuttuvaan avaimeen
+  (*missing subscription key*) että avaimeen, jota se ei hyväksy (*invalid subscription key*);
+  tyhjä pyyntö hyväksytyllä avaimella saa vastauksen HTTP 400. Avaimen perään jäänyt sitova
+  välilyönti riitti siihen, ettei avainta hyväksytty.
+- **Korjaus:** avaimesta poistetaan välilyönnit ja näkymättömät merkit tallennettaessa ja
+  lähetettäessä (`syke_public_api.clean_key`), ja tallennus varoittaa, jos avain ei näytä Syken
+  tilausavaimelta (32 merkkiä 0–9, a–f). HTTP 401 -viesti kertoo Syken oman syyn (puuttuu tai ei
+  hyväksytty), että avustaja käyttää testiympäristöä (tuotantoympäristön avain ei käy) ja mitä
+  tehdä (`rejection_text`). *API-avaimet…*-ikkunassa on Syken rivillä **Testaa**, joka kysyy
+  Sykeltä tyhjällä pyynnöllä, hyväksyykö se avaimen, ja kertoo, mistä avain luettiin
+  (`check_key`). Kaavaa ei lähetetä.
+- Testit: yksikkötesti (siivous, viestit, Testaa tekaistulla vastauksella) ja savutestin
+  `qgis_smoke` uudet API-avaimet-tarkistukset. Muut savutestien odotukset ennallaan.

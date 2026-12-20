@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -202,6 +203,13 @@ class KeysDialog(QDialog):
             remove = QPushButton("Poista")
             remove.clicked.connect(lambda _=False, s=service: self.remove(s))
             grid.addWidget(remove, row, 4)
+            if service == "syke":  # 0.15.3: does Syke accept the key (an empty request, no plan)
+                self.test_button = QPushButton("Testaa")
+                self.test_button.setToolTip(
+                    "Kysyy Syken testiympäristöltä, hyväksyykö se tallennetun avaimen. Kaavaa ei lähetetä."
+                )
+                self.test_button.clicked.connect(self.test_syke)
+                grid.addWidget(self.test_button, row, 5)
         layout.addLayout(grid)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
@@ -221,15 +229,63 @@ class KeysDialog(QDialog):
             label.setText(self.describe(service))
 
     def save(self, service: str) -> None:
-        value = self.fields[service].text().strip()
+        from kaavamaaraysavustaja.validation import syke_public_api
+
+        value = syke_public_api.clean_key(self.fields[service].text())  # no spaces or invisible characters
         if not value:
             return
         try:
             auth.store_api_key(service, value)
         except auth.AuthError as error:
             QMessageBox.warning(self, "API-avaimet", str(error))
-        self.fields[service].clear()
-        self.refresh()
+            return
+        finally:
+            self.fields[service].clear()
+            self.refresh()
+        note = syke_public_api.key_note(value) if service == "syke" else ""
+        self.notice(
+            f"Avain tallennettu.{' ' + note if note else ''}"
+            + (" Paina Testaa." if service == "syke" else "")
+        )
+
+    def notice(self, text: str) -> None:
+        """A message box (the smoke test replaces it)."""
+        QMessageBox.information(self, "API-avaimet", text)
+
+    def syke_key(self) -> tuple[str | None, str]:
+        """(the key, where it comes from) as the checks use it."""
+        from kaavamaaraysavustaja.validation.syke_public_api import api_key
+
+        stored = auth.load_api_key("syke")  # the stored key, else the environment variable
+        if stored and auth.stored_authcfg_id("syke") and stored != os.environ.get(auth.KEYS["syke"].env_var):
+            return stored, "tunnistetietovarastosta"
+        if stored:
+            return stored, f"ympäristömuuttujasta {auth.KEYS['syke'].env_var}"
+        key = api_key()
+        return key, f"Windowsin käyttäjän ympäristömuuttujasta {auth.KEYS['syke'].env_var}" if key else ""
+
+    def test_syke(self) -> tuple[bool, str]:
+        from qgis.PyQt.QtWidgets import QApplication
+
+        from kaavamaaraysavustaja.validation import syke_public_api
+
+        try:
+            key, origin = self.syke_key()
+        except auth.AuthError as error:
+            self.notice(str(error))
+            return False, str(error)
+        if not key:
+            self.notice("Syken API-avain puuttuu: kirjoita se kenttään ja paina Tallenna.")
+            return False, "puuttuu"
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            accepted, text = syke_public_api.check_key(key)
+        finally:
+            QApplication.restoreOverrideCursor()
+        note = syke_public_api.key_note(syke_public_api.clean_key(key))
+        message = f"{text} Avain luettiin {origin}." + (f" {note}" if note and not accepted else "")
+        self.notice(message)
+        return accepted, message
 
     def remove(self, service: str) -> None:
         try:

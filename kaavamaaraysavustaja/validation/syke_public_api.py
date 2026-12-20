@@ -100,6 +100,88 @@ def api_key() -> str | None:
         return None
 
 
+# -- the key: cleaned when saved, checked on request (T-56, 0.15.3) ---------------------------------
+# Syke's gateway (Azure API Management) answers 401 with a message that tells a missing key from
+# one it does not accept (tested 20.12.2026). A key copied from a web page or a message may carry a
+# no-break space or a zero-width character: the gateway refuses it (tested 20.12.2026).
+
+KEY_SHAPE = re.compile(r"^[0-9a-fA-F]{32}$")
+INVISIBLE = re.compile(r"[\s\u00a0\u1680\u180e\u2000-\u200f\u2028-\u202f\u205f-\u2064\u3000\ufeff]")
+
+
+def clean_key(text: str) -> str:
+    """The key as pasted without spaces, line breaks and invisible characters."""
+    return INVISIBLE.sub("", text or "")
+
+
+def key_note(key: str) -> str:
+    """A warning when the key does not look like a subscription key (32 characters 0–9, a–f)."""
+    if not key or KEY_SHAPE.match(key):
+        return ""
+    return (
+        f"Avaimessa on {len(key)} merkkiä; Syken tilausavain on tavallisesti 32 merkkiä (0–9 ja a–f). "
+        "Tarkista, että kopioit koko avaimen (Primary key tai Secondary key) eikä muuta tekstiä."
+    )
+
+
+def rejection_text(status: int, text: str, *, env: str = "test", url: str | None = None) -> str:
+    """HTTP 401: why the gateway refused, and what to check. The response holds no key."""
+    reason = ""
+    try:
+        reason = str((json.loads(text) or {}).get("message") or "")
+    except (json.JSONDecodeError, AttributeError):
+        reason = ""
+    where = (url or BASE_URLS[env]).split("/ryhti")[0]
+    environment = "testiympäristö" if env == "test" and not url else "ympäristö"
+    if "missing" in reason.lower():
+        cause = "Syke ei saanut API-avainta."
+    elif "invalid" in reason.lower():
+        cause = "Syke ei hyväksynyt API-avainta (väärä avain tai tilaus ei ole voimassa)."
+    else:
+        cause = "API-avain puuttuu, on väärä tai tilaus ei kata rajapintaa."
+    return (
+        f"HTTP {status}: {cause} Avustaja käyttää Syken {environment}ä ({where}): avaimen on oltava sen "
+        "kehittäjäportaalin voimassa olevan tilauksen avain (tuotantoympäristön avain ei käy testiympäristössä). "
+        "Tallenna avain uudelleen kohdassa API-avaimet… ja paina Testaa."
+        + (f" Syken vastaus: {reason}" if reason else "")
+    )
+
+
+def check_key(
+    key: str, *, env: str = "test", url: str | None = None, timeout: float = 30, opener=None
+) -> tuple[bool, str]:
+    """Does Syke accept the key? An empty request: 400 (the body) = accepted, 401/403 = refused.
+    No plan is sent. ``opener`` is ``urllib.request.urlopen`` (tests give another)."""
+    key = clean_key(key)
+    if not key:
+        return False, "API-avain puuttuu."
+    opener = opener or urllib.request.urlopen
+    request = urllib.request.Request(
+        validate_url(env=env, url=url),
+        data=b"{}",
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Ocp-Apim-Subscription-Key": key,
+        },
+    )
+    try:
+        with opener(request, timeout=timeout) as response:
+            status, text = response.status, decode_body(response.read(), None)
+    except urllib.error.HTTPError as error:
+        status, text = error.code, decode_body(error.read(), None)
+    except urllib.error.URLError as error:
+        return False, f"Yhteysvirhe: {error.reason} (tarkista verkkoyhteys ja välityspalvelin: HTTPS_PROXY)"
+    if status == 401:
+        return False, rejection_text(status, text, env=env, url=url)
+    if status == 403:
+        return False, "HTTP 403: Syke ei hyväksynyt avainta tälle rajapinnalle (tilaus ei kata rajapintaa)."
+    if status in (200, 400, 422):
+        return True, "Syke hyväksyi API-avaimen."
+    return False, f"Syke vastasi HTTP {status}: yritä myöhemmin uudelleen."
+
+
 def validate_url(
     *, plan_type: str = "21", area: str = "837", env: str = "test", url: str | None = None
 ) -> str:
@@ -162,6 +244,7 @@ def validate_plan(
     url: str | None = None,
     timeout: float = 60,
 ) -> SykeResult:
+    key = clean_key(key)  # a key saved before 0.15.3 may carry an invisible character
     if not key:
         raise SykeError(f"API-avain puuttuu (kehityksessä ympäristömuuttuja {ENV_KEY}).")
     request = urllib.request.Request(
@@ -192,7 +275,7 @@ def validate_plan(
             "(esim. kaavan kuvaus 'Kaava (luonnos) (yk053)'): muuta tällainen teksti ja yritä uudelleen."
         )
     if status == 401:
-        raise SykeError(f"HTTP {status}: API-avain puuttuu, on väärä tai tilaus ei kata rajapintaa.")
+        raise SykeError(rejection_text(status, text, env=env, url=url))
     try:
         body: Any = json.loads(text) if text.strip() else None
     except json.JSONDecodeError:

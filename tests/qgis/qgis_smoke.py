@@ -981,6 +981,7 @@ def run() -> None:
     EstimateDialog(plan, 2.0, lambda: "sisältö", True).toggle_content()
     KeysDialog()
     check(True, "dialogit rakentuvat")
+    keys_dialog_checks(KeysDialog)
 
     # -- 4. One real QgsTask through the task manager ----------------------------------------
     dock.llm.setCurrentIndex(dock.llm.findData("ei"))
@@ -1055,6 +1056,60 @@ def run() -> None:
 
 
 WINDOWS_FONT, WINDOWS_FONT_SIZE = "Tahoma", 8.25  # the dialog font of Windows (MS Shell Dlg 2)
+
+
+def keys_dialog_checks(dialog_class) -> None:
+    """T-56 (0.15.3): the Syke key saved in API-avaimet… was refused on another workstation (HTTP
+    401). The key is cleaned when saved, and Testaa asks Syke. The temporary auth database of this
+    test; with ``KMA_SYKE=1`` the development key is stored there and tested against Syke."""
+    from qgis.core import QgsApplication
+
+    from kaavamaaraysavustaja.plugin import auth
+    from kaavamaaraysavustaja.validation import syke_public_api
+
+    manager = QgsApplication.authManager()
+    if manager.isDisabled() or not manager.setMasterPassword("kma-savutesti", True):
+        check(True, "API-avaimet: tunnistetietovarasto ei käytössä, ohitetaan")
+        return
+    dev_key = os.environ.pop("RYHTI_API_KEY", None)  # only the stored key here (never printed)
+    original = syke_public_api.check_key
+    try:
+        dialog = dialog_class()
+        said: list[str] = []
+        dialog.notice = said.append
+        dialog.fields["syke"].setText(" 0123456789abcdef\u200b0123456789abcdef\u00a0")
+        dialog.save("syke")
+        check(
+            auth.load_api_key("syke") == "0123456789abcdef0123456789abcdef" and "Testaa" in said[-1],
+            "API-avaimet: avain tallennetaan ilman välilyöntejä ja näkymättömiä merkkejä",
+        )
+        sent: list[str] = []
+        syke_public_api.check_key = lambda key, **_: (sent.append(key), (False, "HTTP 401: ei hyväksytty."))[
+            1
+        ]
+        accepted, message = dialog.test_syke()
+        check(
+            not accepted
+            and sent == ["0123456789abcdef0123456789abcdef"]
+            and "tunnistetietovarastosta" in message,
+            f"API-avaimet: Testaa kertoo tuloksen ja avaimen lähteen ({message})",
+        )
+        syke_public_api.check_key = original
+        if dev_key and os.environ.get("KMA_SYKE") == "1":
+            dialog.fields["syke"].setText(dev_key)
+            dialog.save("syke")
+            accepted, message = dialog.test_syke()
+            check(
+                accepted, f"API-avaimet: Syke hyväksyy tunnistetietovarastoon tallennetun avaimen ({message})"
+            )
+            accepted, message = syke_public_api.check_key("0123456789abcdef0123456789abcdef")
+            check(not accepted and "ei hyväksynyt" in message, "API-avaimet: Syke torjuu väärän avaimen")
+        auth.remove_api_key("syke")
+        check(not auth.stored_authcfg_id("syke"), "API-avaimet: avain poistettu")
+    finally:
+        syke_public_api.check_key = original
+        if dev_key is not None:
+            os.environ["RYHTI_API_KEY"] = dev_key
 
 
 def offscreen() -> bool:

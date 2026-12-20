@@ -104,6 +104,13 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
   muunnokseen, raporttiin eikä lokiin, eikä dialogi näytä sitä.
 - Jos varastossa ei ole avainta, käytetään ympäristömuuttujaa (`ANTHROPIC_API_KEY`,
   `MISTRAL_API_KEY`, `RYHTI_API_KEY`); dialogi kertoo, kumpaa käytetään.
+- **Syken avain** (versiosta 0.15.3): paina tallennuksen jälkeen **Testaa**. Avustaja kysyy Syken
+  testiympäristöltä, hyväksyykö se avaimen (kaavaa ei lähetetä), ja kertoo, mistä avain luettiin.
+  Avustaja käyttää Syken **testiympäristöä** (`api-test.ymparisto.fi`), joten avaimen on oltava sen
+  kehittäjäportaalin voimassa olevan tilauksen avain (*Primary key* tai *Secondary key*, tavallisesti
+  32 merkkiä 0–9 ja a–f); tuotantoympäristön avain ei käy. Välilyönnit ja näkymättömät merkit
+  (esim. verkkosivulta kopioitaessa) poistetaan tallennettaessa. Jos Syke vastaa HTTP 401,
+  virheilmoitus kertoo, puuttuiko avain vai eikö Syke hyväksynyt sitä.
 
 ## 3 Uuden määräyksen muunnos (laadinta)
 
