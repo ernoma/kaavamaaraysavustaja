@@ -562,7 +562,37 @@ def run(out: Path) -> None:
     apage.folder.setText(str(exports))
     apage.srid.setCurrentIndex(apage.srid.findData(srid))
     apage.stem.setText("koottu")
+    # 5 Vienti (ADR-0030 3.11): Ryhti-JSON always, the report by default, Arho files by choice
+    check(
+        not apage.export_ryhti.isEnabled()
+        and apage.export_ryhti.isChecked()
+        and apage.export_report.isChecked()
+        and not apage.export_arho.isChecked()
+        and not apage.export_templates.isChecked(),
+        "vientivalinnat: Ryhti-JSON aina, raportti oletuksena",
+    )
+    apage.export_arho.setChecked(True)
+    apage.export_templates.setChecked(True)
     apage.export()
+    written = sorted(p.name for p in exports.iterdir())
+    check(
+        written
+        == [
+            "koottu.arho.yaml",
+            "koottu.ryhti.json",
+            "koottu_pohjat.yaml",
+            "koottu_raportti.html",
+            "koottu_raportti.md",
+        ],
+        f"vienti valinnoin, ei muunnosprojektia ({written})",
+    )
+    check(
+        "Kaavakohdepohjat (Arho)" in apage.export_result.toPlainText()
+        and "Kaavakohdepohjat: " in apage.export_result.toPlainText(),
+        "viennin tulos kertoo pohjat",
+    )
+    apage.export_arho.setChecked(False)
+    apage.export_templates.setChecked(False)
     check(
         canonical(json.loads((exports / "koottu.ryhti.json").read_text(encoding="utf-8")))
         == canonical(json.loads(cli_json.read_text(encoding="utf-8"))),

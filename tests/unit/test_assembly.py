@@ -509,6 +509,56 @@ def test_feedback_drafts_are_saved_with_the_assembled_plan(kb, shared, tmp_path)
     assert panels.saved_messages(again) == {panels.message_key(paths["b"]): "Lähetetty."}
 
 
+def test_assembly_export_formats(kb, shared, tmp_path):
+    """ADR-0030 3.11: the Ryhti JSON always, the report (Markdown and HTML), the Arho library and
+    the plan object templates by choice; no conversion project. The library's groups are the
+    Ryhti JSON's plan regulation groups."""
+    import types
+
+    from kaavamaaraysavustaja.exporters import ryhti_plan
+
+    folder, paths = shared
+    merged = merged_plan(kb, [paths["a"], paths["b"]])
+    assert plan.plan_export_formats(["arho"]) == ("ryhti", "arho")
+    assert plan.plan_export_formats(None) == plan.PLAN_EXPORT_DEFAULT
+    with pytest.raises(plan.PlanError):
+        plan.plan_export_formats(["projekti"])
+    syke = types.SimpleNamespace(
+        env="test", accepted=True, status=200, issues=[], findings=[], cover_note=None
+    )
+    written = plan.export_plan(kb, merged, tmp_path, "koottu", formats=plan.PLAN_EXPORTS, syke=syke)
+    assert sorted(p.name for p in written.paths.values()) == [
+        "koottu.arho.yaml",
+        "koottu.ryhti.json",
+        "koottu_pohjat.yaml",
+        "koottu_raportti.html",
+        "koottu_raportti.md",
+    ]
+    assert not list(tmp_path.glob("*.kma.json"))
+    report = written.paths["markdown"].read_text(encoding="utf-8")
+    assert "## Teemaprojektit" in report and "- projekti_a.kma.json: teemat" in report
+    assert "## Ryhdin validointi (Syke)" in report and "Syke (testiympäristö) hyväksyi kaavan" in report
+    html = written.paths["html"].read_text(encoding="utf-8")
+    assert html.startswith("<!doctype html>") and "<h2>Teemaprojektit</h2>" in html
+    assert any(n.startswith("Kaavakohdepohjat: ") for n in written.notes)
+    import yaml
+
+    library = yaml.safe_load(written.paths["arho"].read_text(encoding="utf-8"))
+    ryhti = ryhti_plan.plan_json(kb, merged)
+    in_library = {(g["heading"]["fin"], g.get("letter_code")) for g in library["plan_regulation_groups"]}
+    in_ryhti = {
+        (g["titleOfPlanRegulation"]["fin"], g.get("letterIdentifier")) for g in ryhti["planRegulationGroups"]
+    }
+    assert in_library and in_library <= in_ryhti
+    left_out = len(in_ryhti) - len(in_library)
+    assert left_out == 0 or any("jätettiin pois" in n for n in written.notes)
+    templates = yaml.safe_load(written.paths["pohjat"].read_text(encoding="utf-8"))
+    assert templates["library_type"] == "plan_object" and templates["plan_objects"]
+    # a second export of the same files gets a number; the chosen ones only are compared
+    again = plan.export_plan(kb, merged, tmp_path, "koottu", formats=["arho"])
+    assert again.stem == "koottu_2" and set(again.paths) == {"ryhti", "arho"}
+
+
 def test_note_column(shared):
     """The column Muistiinpano and the note in full below the list (ADR-0030 3.9)."""
     folder, paths = shared

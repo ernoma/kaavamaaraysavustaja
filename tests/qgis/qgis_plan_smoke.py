@@ -963,8 +963,12 @@ def run(out: Path) -> None:
     check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")
     page.export()
     files = sorted(p.name for p in exports.iterdir())
-    check(len(files) == 3, f"viety kolme tiedostoa ({files})")
     stem = plan.suggested_export_stem(dock.project)  # dated (ADR-0030 K-8 a)
+    # Ryhti JSON and report; the theme project is not exported (ADR-0030 3.11, until 0.14.3 three files)
+    check(
+        files == sorted([f"{stem}.ryhti.json", f"{stem}_raportti.md"]),
+        f"viety kaksi tiedostoa, ei muunnosprojektia ({files})",
+    )
     plan_json = json.loads((exports / f"{stem}.ryhti.json").read_text(encoding="utf-8"))
     check(plan_json["geographicalArea"]["srid"] == "3067", "Ryhti-JSON EPSG:3067:ssä")
     page.export()

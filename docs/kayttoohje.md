@@ -402,7 +402,8 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
    **Tarkista geometriat** tarkistaa uudelleen; aluevarausten peittävyys
    tarkistetaan vasta kootusta kaavasta) ja *Teeman Ryhti-JSON* (valinnainen **Vie teeman
    Ryhti-JSON…**: teeman Ryhti-JSON ja raportti tarkistukseen, tiedostonimen loppu `_teema`;
-   sitä ei toimiteta Ryhtiin).
+   sitä ei toimiteta Ryhtiin. Teemaprojektia vienti ei kirjoita: tallenna se painikkeella
+   **Tallenna**).
 5. **Luovutus**: **Palaute kokoajalta** ja **Havainnot kokoajan työkalusta** (kun kokoaja on
    lähettänyt ne), valmiuslista, **Muistiinpano kokoajalle** ja **Luovuta kokoajalle…**.
 
@@ -526,9 +527,19 @@ vieressä (vaihe *4 Tarkistus*).
    mitä lähetettiin, ja tiivistelmä on raportissa (*Havainnot ja palaute teemaprojekteille*). Tämä
    tiedosto on ainoa, jonka kokoaminen kirjoittaa teemaprojektien viereen; itse
    teemaprojekteihin se ei kirjoita.
-5. **Vienti**: koordinaattijärjestelmä, kansio, tiedostonimi, Syken validointi ja **Vie**. Ennen
-   vientiä vaihe kertoo muuttuneet ja keskeneräiset teemaprojektit ja kortit, joihin et ole vielä
-   valinnut vaihtoehtoa.
+5. **Vienti**: koordinaattijärjestelmä, kansio, tiedostonimi, Syken validointi, vietävät
+   tiedostot ja **Vie**. Ennen vientiä vaihe kertoo muuttuneet ja keskeneräiset teemaprojektit
+   ja kortit, joihin et ole vielä valinnut vaihtoehtoa. Rasteilla valitset (versio 0.14.4):
+   - **Ryhti-JSON** (`.ryhti.json`): toimitettava kaava, aina mukana.
+   - **Raportti** (`_raportti.md` ja `.html`), oletuksena mukana. Kootun kaavan koonti:
+     teemaprojektit ja niiden versiot, tarkistukset, Syken tulos (kun validoit viennin
+     yhteydessä), havainnot ja palaute teemaprojekteille, korttien valinnat ja korjaukset.
+     Raportti on valinnainen asiakirja kaavan aineistoksi.
+   - **Arho-kirjasto** (`.arho.yaml`): kootun kaavan kaavamääräysryhmät samassa muodossa kuin
+     tekstimuunnoksen viennissä. Ryhmät, joissa on sääntövirheitä, jätetään pois.
+   - **Kaavakohdepohjat** (`_pohjat.yaml`): Arhon kaavakohdepohjien kirjasto.
+
+   Vienti ei kirjoita muunnosprojektia: tallenna kokoaminen painikkeella **Tallenna**.
 
 **Päivitä yhdistelmä.** Kun kaavasuunnittelija luovuttaa teemaprojektinsa uudelleen, sen tila
 on *muuttunut*. **Päivitä yhdistelmä** (vaiheessa *1 Teemaprojektit*) yhdistää luettelon

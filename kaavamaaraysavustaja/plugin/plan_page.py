@@ -1857,9 +1857,9 @@ class PlanPage(QWidget):
             self.session.notify("Syken API-avain puuttuu: tallenna se kohdassa API-avaimet…", warning=True)
         return key
 
-    def _work(self, srid: str, write: tuple[Path, str, bool] | None, key: str | None):
+    def _work(self, srid: str, write: tuple[Path, str, bool, tuple] | None, key: str | None):
         """The task: geometries again in another coordinate system if needed, then the checks,
-        the files and Syke."""
+        Syke and the files (the report has Syke's result)."""
         project = self.project
         prepared, transform = None, False
         if srid != project.plan.srid:
@@ -1880,14 +1880,23 @@ class PlanPage(QWidget):
                 boundaries = (_boundary_differences(kb, data, prepared, main)[0], main)
             validation = plan.validate_local(kb, project)
             check, error = _geometry_check(kb, project, task.stopped, boundaries)
-            written = (
-                plan.export_plan(kb, project, write[0], write[1], overwrite=write[2], geometry=check)
-                if write
-                else None
-            )
             syke = plan.syke_plan(kb, project, key) if key else None
             if check is not None and syke is not None:
                 geometry.with_syke(check, syke.issues)
+            written = (
+                plan.export_plan(
+                    kb,
+                    project,
+                    write[0],
+                    write[1],
+                    overwrite=write[2],
+                    geometry=check,
+                    formats=write[3],
+                    syke=syke,
+                )
+                if write
+                else None
+            )
             return validation, written, syke, (check, error)
 
         return work
@@ -1920,6 +1929,11 @@ class PlanPage(QWidget):
         """*Tarkista Sykellä*: the plan (a theme extract) in Syke's test environment, no files."""
         self._start(None, syke=True)
 
+    def export_formats(self) -> tuple[str, ...]:
+        """What the export writes (ADR-0030 3.11): the Ryhti JSON and the report; the assembly
+        chooses with check boxes."""
+        return plan.PLAN_EXPORT_DEFAULT
+
     def export(self) -> None:
         project = self.project
         if project is None:
@@ -1932,15 +1946,16 @@ class PlanPage(QWidget):
             if not folder:
                 return
         stem = self.stem.text().strip() or plan.suggested_export_stem(project)
+        formats = plan.plan_export_formats(self.export_formats())
         overwrite = False
         if self.overwrite.isChecked():
-            existing = plan.existing_plan_exports(Path(folder), stem)
+            existing = plan.existing_plan_exports(Path(folder), stem, formats)
             if existing and not self.session.confirm_overwrite(existing):
                 self.session.status.setText("Vienti peruttu: tiedostoja ei korvattu.")
                 return
             overwrite = bool(existing)
         self.session.remember_export_folder(folder)
-        self._start((Path(folder), stem, overwrite))
+        self._start((Path(folder), stem, overwrite, formats))
 
     def _done(self, task) -> None:
         if task.error is not None:
@@ -1956,11 +1971,13 @@ class PlanPage(QWidget):
         parts = []
         if written is not None:
             labels = {
-                "projekti": "Muunnosprojekti",
                 "ryhti": "Teeman Ryhti-JSON (tarkistukseen)"
                 if plan.is_theme_extract(self.project)
                 else "Ryhti-JSON (koko kaava)",
-                "markdown": "Raportti",
+                "markdown": "Raportti (Markdown)",
+                "html": "Raportti (HTML)",
+                "arho": "Arho-kirjasto (kaavamääräysryhmät)",
+                "pohjat": "Kaavakohdepohjat (Arho)",
             }
             parts.append("<b>Viety:</b><ul>")
             parts += [
@@ -1975,6 +1992,8 @@ class PlanPage(QWidget):
                 )
             if written.replaced:
                 parts.append(f"<p>Korvattiin {len(written.replaced)} aiempaa tiedostoa.</p>")
+            if written.notes:
+                parts.append("<p><small>" + "<br>".join(f"ⓘ {_e(n)}" for n in written.notes) + "</small></p>")
         info = self.project.plan
         parts.append(f"<p>Koordinaattijärjestelmä EPSG:{_e(info.srid)}.</p>")
         parts.append(plan.validation_html(validation))

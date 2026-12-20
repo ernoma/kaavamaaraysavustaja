@@ -1,7 +1,8 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
-  S2 (0.13.4), S3 (0.14.0) ja S4 (0.14.2–0.14.3) toteutettu 20.12.2026, seuraavaksi osa S5.
+  S2 (0.13.4), S3 (0.14.0), S4 (0.14.2–0.14.3) ja S5 (0.14.4) toteutettu 20.12.2026, seuraavaksi
+  osa S6.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -144,3 +145,30 @@ Versio 0.14.1 käytettiin kirjaintunnusten kertatäyttöön, joten S4 on 0.14.2 
   muutos (● tallentamaton). Kenttä on käytössä yhdistetyille teemaprojekteille. Ennen muotoa 15
   tallennettu koottu kaava näyttää viimeksi lähetetyn tekstin (`panels.saved_messages`).
 - S5 on siksi 0.14.4.
+
+## Toteutus S5 (0.14.4, 20.12.2026)
+
+- Kaavan kokoamisen vaihe *5 Vienti* valitsee rasteilla (suunnitelman luku 3.11):
+  - **Ryhti-JSON** aina (rasti lukittu).
+  - **Raportti (Markdown ja HTML)**, oletuksena valittu (K-9 a).
+  - **Arho-kirjasto** (`.arho.yaml`), samalla viejällä kuin tekstimuunnoksen vienti
+    (`arho_yaml.library`); ryhmät, joissa on sääntövirheitä, jätetään pois, ja viennin tulos
+    kertoo niiden määrän.
+  - **Kaavakohdepohjat** (`_pohjat.yaml`, `templates.library_from_project` ja `save_library`).
+- Muunnosprojektia ei enää viedä kummastakaan paneelista: kokoaminen ja teemaprojekti
+  tallennetaan painikkeella *Tallenna*. Teemaprojektin vienti kirjoittaa teeman Ryhti-JSONin ja
+  raportin. `plan.export_plan(..., formats=)`: oletus `PLAN_EXPORT_DEFAULT` (Ryhti-JSON ja
+  Markdown); `"projekti"` ei ole enää vientimuoto. Komento `kma kaava` kirjoittaa projektin
+  edelleen, koska sillä ei ole muuta tallennusta.
+- Kootun kaavan raportissa on uusi luku *Teemaprojektit*: tiedosto, teemat, tallennusaika,
+  lisäosan, tietopohjan ja muodon versio. Kun Sykellä validoidaan viennin yhteydessä, raportissa
+  on luku *Ryhdin validointi (Syke)*. Syke ajetaan siksi ennen tiedostojen kirjoittamista.
+- HTML-raportti tehdään samasta Markdownista (`report.markdown_html`).
+- Arho-kirjaston ja Ryhti-JSONin ryhmät tarkistetaan testissä
+  (`test_assembly_export_formats`): kirjaston ryhmät (otsikko ja kirjaintunnus) ovat
+  Ryhti-JSONin kaavamääräysryhmiä, ja pois jätetyistä kerrotaan.
+- Savutestin odotus muuttui: teemaprojektin vienti kirjoittaa kaksi tiedostoa (ennen kolme,
+  myös `.kma.json`).
+- Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026. Kootun testikaavan
+  kaavakohdepohjien synteettisestä kaavasta jää ennestään tunnettu kaavatason havainto
+  `…area-reservation-cover` (ADR-0026: pohja *Selvitysalue* ilman pääkäyttötarkoitusta).

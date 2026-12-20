@@ -297,8 +297,9 @@ def test_export_keeps_existing_files(kb, yaml_settings, data, decisions, tmp_pat
     assert stem == workflow.dated_stem(plan.suggested_plan_stem(project))  # the date first (ADR-0030)
     first = plan.export_plan(kb, project, tmp_path, stem)
     assert sorted(p.name for p in first.paths.values()) == sorted(
-        [f"{stem}.kma.json", f"{stem}.ryhti.json", f"{stem}_raportti.md"]
+        [f"{stem}.ryhti.json", f"{stem}_raportti.md"]
     )
+    assert not (tmp_path / f"{stem}.kma.json").exists()  # Tallenna saves the project (ADR-0030 3.11)
     assert plan.existing_plan_exports(tmp_path, stem)
     second = plan.export_plan(kb, project, tmp_path, stem)
     assert second.renamed and second.stem == f"{stem}_2"

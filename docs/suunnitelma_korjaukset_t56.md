@@ -3,8 +3,8 @@
 - Tila: **hyväksytty 20.12.2026**: käyttäjä hyväksyi suositukset K-1–K-10 (luku 4, tehtävä
   T-57). Päätös on kirjattu ADR:ksi
   [ADR-0030](adr/0030-korjaukset-kokeilun-t56-perusteella.md). Osat S1 (0.13.3), S2 (0.13.4),
-  S3 (0.14.0) ja S4 (0.14.2–0.14.3; 0.14.1 oli kirjaintunnusten kertatäyttö) toteutettu
-  20.12.2026; seuraavaksi osa S5 (0.14.4).
+  S3 (0.14.0), S4 (0.14.2–0.14.3; 0.14.1 oli kirjaintunnusten kertatäyttö) ja S5 (0.14.4)
+  toteutettu 20.12.2026; seuraavaksi osa S6.
 - Lähde: käyttäjän palaute kokeilusta T-56 (roolien paneelit 0.13.2, 20.12.2026).
 - Liittyy: [ADR-0029](adr/0029-roolien-paneelit-teemaprojekti-ja-kaavan-kokoaminen.md) (paneelit,
   luovutus ja palaute), ADR-0022 (käyttäjän versio), ADR-0027 (kaavasuunnittelija ensisijainen

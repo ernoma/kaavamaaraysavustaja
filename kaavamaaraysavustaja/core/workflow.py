@@ -85,8 +85,11 @@ EXPORT_SUFFIXES = {
     "arho": ".arho.yaml",
     # the user's versions as a proposal for the approved conversions (vaihe C, ADR-0023)
     "hyvaksyttavat": "_hyvaksyttavat.yaml",
+    # the plan object templates of an assembled plan (Arho, ADR-0026; ADR-0030 3.11)
+    "pohjat": "_pohjat.yaml",
 }
-EXPORTS = tuple(EXPORT_SUFFIXES)
+PLAN_ONLY_EXPORTS = ("pohjat",)  # written by ``plan.export_plan``, not by ``export``
+EXPORTS = tuple(k for k in EXPORT_SUFFIXES if k not in PLAN_ONLY_EXPORTS)
 USER = versions_log.USER  # the role stored as the author of a decision (ADR-0027)
 MODE_TEXT = {"laadinta": "Uusi määräys (laadinta)", "vooka": "Voimassa oleva määräys (VOOKA)"}
 MONTHS = (

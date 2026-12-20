@@ -902,11 +902,34 @@ class AssemblyPage(PlanPage):
         layout.addWidget(self.overwrite)
         self.syke = QCheckBox("Validoi myös Syken testiympäristössä (API-avain)")
         layout.addWidget(self.syke)
+        layout.addWidget(QLabel("<b>Vietävät tiedostot</b>"))
+        self.export_ryhti = QCheckBox("Ryhti-JSON (toimitettava kaava, .ryhti.json)")
+        self.export_ryhti.setChecked(True)
+        self.export_ryhti.setEnabled(False)  # always
+        layout.addWidget(self.export_ryhti)
+        self.export_report = QCheckBox("Raportti (Markdown ja HTML)")
+        self.export_report.setChecked(True)  # K-9 a: optional, on by default
+        self.export_report.setToolTip(
+            "Kootun kaavan koonti: teemaprojektit ja niiden versiot, tarkistukset, Syken tulos (kun validoit "
+            "viennin yhteydessä), havainnot ja palaute teemaprojekteille, korttien valinnat ja korjaukset. "
+            "Valinnainen asiakirja kaavan aineistoksi."
+        )
+        layout.addWidget(self.export_report)
+        self.export_arho = QCheckBox("Arho-kirjasto (kaavamääräysryhmät, .arho.yaml)")
+        self.export_arho.setToolTip(
+            "Kootun kaavan kaavamääräysryhmät Arhon kirjastoksi (sama muoto kuin tekstimuunnoksen viennissä). "
+            "Ryhmät, joissa on sääntövirheitä, jätetään pois."
+        )
+        layout.addWidget(self.export_arho)
+        self.export_templates = QCheckBox("Kaavakohdepohjat (Arho, _pohjat.yaml)")
+        self.export_templates.setToolTip(
+            "Pohja kutakin kohdetyyppiä ja kaavamääräysryhmää kohden Arhon kaavakohdepohjien kirjastoksi."
+        )
+        layout.addWidget(self.export_templates)
         layout.addWidget(
             _wrapped(
-                "<small>Vienti kirjoittaa kaavasuunnitelman Ryhti-JSONina (.ryhti.json), kootun kaavan projektin "
-                "(.kma.json) ja raportin (_raportti.md). Samannimisiä tiedostoja ei korvata: nimeen lisätään "
-                "numero.</small>"
+                "<small>Muunnosprojektia ei viedä: tallenna kokoaminen painikkeella Tallenna. Samannimisiä "
+                "tiedostoja ei korvata: nimeen lisätään numero.</small>"
             )
         )
         self.extract_note = _wrapped()  # never a theme extract here
@@ -923,6 +946,17 @@ class AssemblyPage(PlanPage):
         layout.addWidget(self.export_result, 1)
         self.fill_export()
         return page
+
+    def export_formats(self) -> tuple[str, ...]:
+        """The check boxes of 5 Vienti (ADR-0030 3.11)."""
+        chosen = ["ryhti"]
+        if self.export_report.isChecked():
+            chosen += list(plan.REPORT_EXPORTS)
+        if self.export_arho.isChecked():
+            chosen.append("arho")
+        if self.export_templates.isChecked():
+            chosen.append("pohjat")
+        return tuple(chosen)
 
     def fill_export(self) -> None:
         super().fill_export()

@@ -359,9 +359,14 @@ def csv_text(project: ConversionProject, kb: KnowledgeBase | None = None) -> str
 
 def html_text(project: ConversionProject, kb: KnowledgeBase | None = None) -> str:
     """Minimal standalone HTML: the Markdown report in a readable page."""
+    return markdown_html(markdown(project, kb), f"Muunnosraportti: {project.meta.title}")
+
+
+def markdown_html(text: str, title: str) -> str:
+    """A Markdown report (headings, lists, quotes, paragraphs) as a standalone HTML page."""
     body = []
     in_list = False
-    for line in markdown(project, kb).splitlines():
+    for line in text.splitlines():
         if line.startswith("- "):
             if not in_list:
                 body.append("<ul>")
@@ -380,7 +385,7 @@ def html_text(project: ConversionProject, kb: KnowledgeBase | None = None) -> st
             body.append(f"<p>{html.escape(line)}</p>")
     if in_list:
         body.append("</ul>")
-    title = html.escape(f"Muunnosraportti: {project.meta.title}")
+    title = html.escape(title)
     return (
         '<!doctype html>\n<html lang="fi"><head><meta charset="utf-8">'
         f"<title>{title}</title><style>body{{font-family:sans-serif;max-width:60rem;margin:auto}}"

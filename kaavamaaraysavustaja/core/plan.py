@@ -1479,7 +1479,12 @@ SEVERITY_HEADINGS = {
     "ristiriita": "Ryhdin ja koodiston ristiriidat: Ryhti hyväksyy muodon, eivät estä vientiä",
     "arho": "Arho-huomiot: Arhoon tuontia varten; eivät ole Ryhdin virheitä eivätkä estä vientiä",
 }
-PLAN_EXPORTS = ("projekti", "ryhti", "markdown")
+# What a plan's export can write (ADR-0030 3.11): the Ryhti JSON always, the report (Markdown and
+# HTML), the Arho library and the plan object templates. The conversion project is not exported:
+# it is saved with Tallenna (until 0.14.3 the export wrote it too).
+PLAN_EXPORTS = ("ryhti", "markdown", "html", "arho", "pohjat")
+PLAN_EXPORT_DEFAULT = ("ryhti", "markdown")
+REPORT_EXPORTS = ("markdown", "html")
 MERGE_OPTIONS = ("erilliset", "teksti_a", "teksti_b")
 
 
@@ -3997,9 +4002,10 @@ def plan_notes(project: ConversionProject) -> list[str]:
     return list(project.provenance[0].details.get("kaavan_huomautukset") or [])
 
 
-def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None) -> str:
+def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None, syke=None) -> str:
     """The report; ``geometry`` (``core.geometry.GeometryCheck``) adds the geometry check when it
-    is up to date."""
+    is up to date, ``syke`` (``SykePlanResult``) Ryhti's validation in Syke made with the export.
+    An assembled plan has its theme projects with their versions and handovers."""
     from kaavamaaraysavustaja.core import geometry as geo
     from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine
     from kaavamaaraysavustaja.exporters import report, ryhti_plan
@@ -4008,12 +4014,54 @@ def plan_report(kb: KnowledgeBase, project: ConversionProject, geometry=None) ->
         geometry = None
     results = PlanRuleEngine(kb).check(project)
     text = ryhti_plan.report_markdown(kb, project, results, plan_notes(project), geometry)
+    if syke is not None:
+        text += "\n".join(syke_report_lines(syke)) + "\n\n"
     if project.plan_source is not None and project.plan_source.merged_from:  # ADR-0029 part R4
         from kaavamaaraysavustaja.core import panels
 
+        text += "\n".join(merged_report_lines(project)) + "\n\n"
         lines = panels.feedback_report_lines(panels.feedback(kb, project, geometry_check=geometry))
         text += "\n".join(lines) + "\n\n" if lines else ""
     return text + report.markdown(project, kb)
+
+
+def syke_report_lines(syke) -> list[str]:
+    """The report's chapter of Ryhti's validation in Syke (made with the export)."""
+    where = "testiympäristö" if syke.env == "test" else "tuotanto"
+    head = (
+        f"Syke ({where}) hyväksyi kaavan: ei havaintoja (HTTP 200)."
+        if syke.accepted
+        else f"Syke ({where}) ei hyväksynyt kaavaa (HTTP {syke.status}, havaintoja {len(syke.issues)})."
+    )
+    lines = ["## Ryhdin validointi (Syke)", "", head]
+    lines += [f"- {finding}" for finding in syke.findings]
+    if syke.cover_note:
+        lines += ["", syke.cover_note]
+    return lines
+
+
+def merged_report_lines(project: ConversionProject) -> list[str]:
+    """The report's chapter of an assembled plan's theme projects: themes, when saved, the
+    versions and the handover (ADR-0030 3.11)."""
+    from kaavamaaraysavustaja.core import panels
+
+    lines = ["## Teemaprojektit", ""]
+    for merged in project.plan_source.merged_from:
+        versions = ", ".join(
+            part
+            for part in (
+                f"lisäosa {merged.tool_version}" if merged.tool_version else "",
+                f"tietopohja {merged.knowledge_version}" if merged.knowledge_version else "",
+                f"muoto {merged.format_version}" if merged.format_version else "",
+            )
+            if part
+        )
+        lines.append(
+            f"- {Path(merged.file).name}: teemat {', '.join(merged.themes) or '–'}; tallennettu "
+            f"{panels.fi_time(merged.saved) if merged.saved else '–'}"
+            + (f" ({versions})." if versions else ".")
+        )
+    return lines
 
 
 def suggested_plan_stem(project: ConversionProject) -> str:
@@ -4057,10 +4105,19 @@ def theme_extract_text(project: ConversionProject | None) -> str:
     )
 
 
-def existing_plan_exports(directory: Path, stem: str) -> list[Path]:
+def plan_export_formats(formats=None) -> tuple[str, ...]:
+    """The chosen formats in the order of writing; the Ryhti JSON is always written."""
+    wanted = set(formats or PLAN_EXPORT_DEFAULT) | {"ryhti"}
+    unknown = sorted(wanted - set(PLAN_EXPORTS))
+    if unknown:
+        raise PlanError(f"Tuntemattomat vientimuodot: {', '.join(unknown)}")
+    return tuple(f for f in PLAN_EXPORTS if f in wanted)
+
+
+def existing_plan_exports(directory: Path, stem: str, formats=None) -> list[Path]:
     from kaavamaaraysavustaja.core.workflow import existing_exports, file_stem
 
-    return existing_exports(Path(directory), file_stem(stem), PLAN_EXPORTS)
+    return existing_exports(Path(directory), file_stem(stem), plan_export_formats(formats))
 
 
 def export_plan(
@@ -4071,26 +4128,62 @@ def export_plan(
     *,
     overwrite: bool = False,
     geometry=None,
+    formats=None,
+    syke=None,
 ):
-    """``<kaava>.kma.json``, ``<kaava>.ryhti.json`` and ``<kaava>_raportti.md``. Existing files are
-    kept unless ``overwrite``: a running number is added (``_2``). Returns a
-    ``workflow.ExportResult``."""
+    """The chosen files (ADR-0030 3.11): ``<kaava>.ryhti.json`` always, ``<kaava>_raportti.md``
+    and ``.html``, the Arho library ``<kaava>.arho.yaml`` and the plan object templates
+    ``<kaava>_pohjat.yaml``; by default the Ryhti JSON and the Markdown report. The conversion
+    project is not written (Tallenna saves it). Existing files are kept unless ``overwrite``: a
+    running number is added (``_2``). Returns a ``workflow.ExportResult`` whose ``notes`` tell what
+    the Arho files leave out."""
     import json
 
-    from kaavamaaraysavustaja.core import workflow
-    from kaavamaaraysavustaja.exporters import ryhti_plan
+    from kaavamaaraysavustaja.core import templates, workflow
+    from kaavamaaraysavustaja.exporters import arho_yaml, report, ryhti_plan
 
+    formats = plan_export_formats(formats)
     requested = workflow.file_stem(theme_extract_stem(project, workflow.file_stem(stem)))
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    used = requested if overwrite else workflow.free_stem(directory, requested, PLAN_EXPORTS)
-    paths = workflow.export_paths(directory, used, PLAN_EXPORTS)
+    used = requested if overwrite else workflow.free_stem(directory, requested, formats)
+    paths = workflow.export_paths(directory, used, formats)
     replaced = [p for p in paths.values() if p.exists()]
     plan = ryhti_plan.plan_json(kb, project)
-    project.save(paths["projekti"])
     paths["ryhti"].write_text(json.dumps(plan, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    paths["markdown"].write_text(plan_report(kb, project, geometry), encoding="utf-8")
-    return workflow.ExportResult(paths, used, requested, replaced)
+    notes: list[str] = []
+    if "markdown" in paths or "html" in paths:
+        text = plan_report(kb, project, geometry, syke)
+        if "markdown" in paths:
+            paths["markdown"].write_text(text, encoding="utf-8")
+        if "html" in paths:
+            title = f"Kaavan raportti: {project.plan.name if project.plan and project.plan.name else used}"
+            paths["html"].write_text(report.markdown_html(text, title), encoding="utf-8")
+    if "arho" in paths:
+        library = arho_yaml.library(project, kb=kb)
+        paths["arho"].write_text(arho_yaml.dumps(library), encoding="utf-8")
+        left = len(arho_yaml.library_groups(project, include_incomplete=True)) - len(
+            arho_yaml.library_groups(project)
+        )
+        if left > 0:
+            notes.append(
+                f"Arho-kirjasto: {left} kaavamääräysryhmää jätettiin pois, koska niissä on sääntövirheitä."
+            )
+        notes += arho_yaml.notes(project, kb=kb)
+    if "pohjat" in paths:
+        found = templates.library_from_project(kb, project)
+        saved = templates.save_library(
+            kb, found, paths["pohjat"], overwrite=True, plan_level=project.meta.plan_level
+        )
+        notes.append(
+            f"Kaavakohdepohjat: {len(saved.saved)} pohjaa (Arhossa Hallitse kirjastoja → Kaavakohdepohjat)."
+        )
+        notes += [f"Kaavakohdepohjat: {note}" for note in found.notes]
+        notes += [
+            f"Kaavakohdepohjat: jätetty pois {template.label}: {'; '.join(reasons)}"
+            for template, reasons in saved.left_out
+        ]
+    return workflow.ExportResult(paths, used, requested, replaced, notes)
 
 
 @dataclass
