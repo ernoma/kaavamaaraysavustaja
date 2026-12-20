@@ -78,9 +78,9 @@ LIST_HELP = (
     "näkyy luettelon alla. Avustaja lukee teemaprojektit tiedostoista eikä koskaan kirjoita niihin."
 )
 MESSAGE_HELP = (
-    "Oma tekstisi valitun teemaprojektin kaavasuunnittelijalle. Se lähtee yhdessä työkalun havaintojen kanssa, "
-    "kun painat Lähetä havainnot ja palaute… (4 Tarkistus), ja näkyy kaavasuunnittelijalle vaiheessa "
-    "5 Luovutus."
+    "Oma tekstisi valitun teemaprojektin kaavasuunnittelijalle. Se tallentuu kootun kaavan mukana ja lähtee "
+    "yhdessä työkalun havaintojen kanssa, kun painat Lähetä havainnot ja palaute… (4 Tarkistus). "
+    "Kaavasuunnittelija näkee sen vaiheessa 5 Luovutus."
 )
 FIX_HELP = (
     "Poikkeus: korjaa ryhmä täällä vain, jos toimitus ei voi odottaa. Korjauksesi säilyy, kun päivität "
@@ -346,12 +346,21 @@ class AssemblyPage(PlanPage):
         self.message_field.blockSignals(True)
         self.message_field.setPlainText(self.messages.get(self._message_key, ""))
         self.message_field.blockSignals(False)
-        self.message_field.setEnabled(row is not None)
-        self.message_field.setPlaceholderText(
-            f"Vapaa teksti projektin {row.file} kaavasuunnittelijalle. Lähtee havaintojen kanssa (4 Tarkistus)."
-            if row is not None
-            else "Valitse yksi teemaprojekti luettelosta."
-        )
+        merged = row is not None and self._message_key in self._merged_keys()
+        self.message_field.setEnabled(merged)
+        if row is None:
+            placeholder = "Valitse yksi teemaprojekti luettelosta."
+        elif not merged:
+            placeholder = "Yhdistä ensin: palaute kirjoitetaan yhdistetyille teemaprojekteille."
+        else:
+            placeholder = (
+                f"Vapaa teksti projektin {row.file} kaavasuunnittelijalle. Tallentuu kootun kaavan mukana ja "
+                "lähtee havaintojen kanssa (4 Tarkistus)."
+            )
+        self.message_field.setPlaceholderText(placeholder)
+
+    def _merged_keys(self) -> set[str]:
+        return {panels.message_key(m.file) for m in merge.merged_files(self.project)}
 
     def set_message(self, path: Path | str, text: str) -> None:
         """*Palaute kaavasuunnittelijalle* of a theme project (sent with the findings)."""
@@ -367,10 +376,20 @@ class AssemblyPage(PlanPage):
             self.set_message_by_key(self._message_key, self.message_field.toPlainText())
 
     def set_message_by_key(self, key: str, text: str) -> None:
+        """A draft is a change of the assembled plan (saved with it, format 15)."""
+        before = self.messages.get(key, "")
         if text.strip():
             self.messages[key] = text
         else:
             self.messages.pop(key, None)
+        if self.messages.get(key, "") != before and key in self._merged_keys():
+            self.changed()
+
+    def current_state(self) -> ConversionProject:
+        """The drafts of the feedback are saved in the plan's merged theme projects."""
+        state = super().current_state()
+        panels.store_messages(state.plan_source, self.messages)
+        return state
 
     def refresh_list(self) -> None:
         """The list as the files are now, the check of their differences and the merge button."""
@@ -983,7 +1002,7 @@ class AssemblyPage(PlanPage):
         opened = super().open_project(project, path, unsaved=unsaved)
         if opened:
             self.entries = [m.file for m in merge.merged_files(self.project)]
-            self.messages = panels.sent_messages(self.entries)  # as the planners have them
+            self.messages = panels.saved_messages(project)  # the drafts saved with the plan
             self.refresh_list()
             self.session.status.setText(
                 f"Koottu kaava avattu: {len(self.entries)} teemaprojektia. {merge.update_text(self.project)}"

@@ -258,6 +258,11 @@ Ehdotukset tehdään käyttäjän versioista (ADR-0023). Koodissa `approved`.
     testiympäristössä (päivä ja tulos kirjataan). Ryhdin ja koodiston ristiriidat ovat dataa
     tietopohjassa (`knowledge/ryhti/ristiriidat.yaml`), ja niistä ilmoitetaan käyttäjälle
     selvästi erillään sääntövirheistä (vakavuus `ristiriita`, ei estä vientiä).
+12. **Ei turhia uusia tiedostoja; muotoversion nosto on sallittu (päätös 20.12.2026).** Toistaiseksi
+    ei ole ongelma, jos muotoversio nousee, vaan oleellisempaa on välttää turhia uusia käyttäjille
+    näkyviä tiedostoja. Kun tieto on tallennettava, lisää se mieluummin olemassa olevaan tiedostoon
+    (esim. muunnosprojektiin, `FORMAT_VERSION` +1, vanhat tiedostot avautuvat) kuin uuteen
+    sivutiedostoon, ja jos tieto katoaisi tallentamatta, tallenna se olemassa olevaan tiedostoon.
 
 ## Komennot
 

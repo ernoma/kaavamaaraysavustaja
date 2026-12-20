@@ -485,9 +485,9 @@ vieressä (vaihe *4 Tarkistus*).
    Sarake **Muistiinpano** näyttää kaavasuunnittelijan muistiinpanon alun, *ei muistiinpanoa* tai
    *ei luovutettu* (versio 0.14.2). Kun valitset rivin, koko muistiinpano näkyy luettelon alla, ja
    kenttään **Palaute kaavasuunnittelijalle** voit kirjoittaa tekstin tämän teemaprojektin
-   kaavasuunnittelijalle. Teksti lähtee havaintojen kanssa (*4 Tarkistus*). Kun avaat kootun kaavan
-   uudelleen, kentässä on viimeksi lähetetty teksti. Lähettämätön teksti ei tallennu kootun kaavan
-   mukana, joten lähetä se ennen kuin suljet kokoamisen.
+   kaavasuunnittelijalle (kenttä on käytössä yhdistetyille teemaprojekteille). Teksti tallentuu
+   kootun kaavan mukana, myös keskeneräisenä luonnoksena (versio 0.14.3), ja lähtee havaintojen
+   kanssa (*4 Tarkistus*).
 
    Vihjeessä ovat myös luovutuksen tiedot sekä lisäosan ja tietopohjan versio. Luettelon
    alla ovat projektien erot (esim. *Kaavan tiedot eroavat: kaavanumero TEEMAT-1

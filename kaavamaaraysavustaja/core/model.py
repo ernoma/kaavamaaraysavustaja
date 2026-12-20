@@ -50,7 +50,12 @@ from typing import Any
 # 13 (0.13.1, ADR-0029 part R3): the path of a merged theme project relative to the plan's own file
 # (``merged_from[].relative``), so a shared folder can be moved or opened under another drive letter.
 # Older files load: the absolute path is used.
-FORMAT_VERSION = 14
+# 14 (0.14.0, ADR-0030 K-6 a): a user version's letter code of this group only
+# (``versions[].letter_code_own``). Older files load: the letter code is the title's.
+# 15 (0.14.3, ADR-0030 3.9): the assembler's draft of the feedback to each planner
+# (``merged_from[].message``), saved with the assembled plan. Older files load: the field shows the
+# text last sent (``<teemaprojekti>.kokoajalta.json``).
+FORMAT_VERSION = 15
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -489,7 +494,9 @@ class ThemeSource:
 class MergedProject:
     """A theme project merged into this plan (ADR-0028, part T3): the file, its checksum, its
     themes and when it was saved, and the versions it was made with. ``relative`` (format 13):
-    the path relative to the merged plan's file when on the same drive (ADR-0029, R3)."""
+    the path relative to the merged plan's file when on the same drive (ADR-0029, R3).
+    ``message`` (format 15): the assembler's feedback to the planner of this theme project, kept
+    with the plan until it is sent and after (ADR-0030 3.9)."""
 
     file: str
     sha256: str
@@ -499,6 +506,7 @@ class MergedProject:
     knowledge_version: str = ""
     format_version: int = 0
     relative: str = ""
+    message: str = ""
 
 
 @dataclass

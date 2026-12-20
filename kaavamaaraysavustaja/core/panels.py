@@ -998,9 +998,27 @@ def message_key(path: Path | str) -> str:
     return str(Path(path).resolve()).casefold()
 
 
+def store_messages(source: PlanSource | None, messages: dict[str, str]) -> None:
+    """The assembler's feedback drafts into the merged theme projects of the plan (format 15),
+    so that they are saved with the assembled plan (no file of their own)."""
+    for merged in source.merged_from if source is not None else []:
+        text = messages.get(message_key(merged.file), "")
+        merged.message = text if text.strip() else ""
+
+
+def saved_messages(project: ConversionProject | None) -> dict[str, str]:
+    """The drafts of an opened assembled plan. A plan saved before format 15 has none: its
+    fields show the texts last sent (``sent_messages``)."""
+    from kaavamaaraysavustaja.core.merge import merged_files
+
+    files = merged_files(project)
+    if project is not None and project.format_version < 15:
+        return sent_messages([m.file for m in files])
+    return {message_key(m.file): m.message for m in files if m.message}
+
+
 def sent_messages(paths: list[Path | str]) -> dict[str, str]:
-    """The texts last sent to the theme projects (read from their files when the assembly is
-    opened again, so the field shows what the planner has)."""
+    """The texts last sent to the theme projects (read from their files next to them)."""
     found = {}
     for path in paths:
         item, _ = read_feedback(path)

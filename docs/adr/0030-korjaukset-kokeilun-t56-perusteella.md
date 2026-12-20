@@ -1,7 +1,7 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
 - Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osat S1 (0.13.3),
-  S2 (0.13.4), S3 (0.14.0) ja S4 (0.14.2) toteutettu 20.12.2026, seuraavaksi osa S5.
+  S2 (0.13.4), S3 (0.14.0) ja S4 (0.14.2–0.14.3) toteutettu 20.12.2026, seuraavaksi osa S5.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -132,3 +132,15 @@ Versio 0.14.1 käytettiin kirjaintunnusten kertatäyttöön, joten S4 on 0.14.2 
 - Raportin luku *Havainnot ja palaute teemaprojekteille* (palaute mukana).
 - Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin 0.14.1:ssä),
   ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.
+
+### 0.14.3: palauteluonnos kootun kaavan mukana (käyttäjän päätös 20.12.2026)
+
+- Kehittämisperiaate (käyttäjän sanoin): "Toistaiseksi ei ole ongelma, jos muotoversio nousee
+  vaan oleellisempaa on välttää turhia uusia käyttäjille näkyviä tiedostoja." Kirjattu
+  CLAUDE.md:n arkkitehtuurisäännöksi 12.
+- Kentän *Palaute kaavasuunnittelijalle* luonnos tallentuu kootun kaavan mukana
+  (`merged_from[].message`, muunnosprojektin muotoversio 15; `panels.store_messages`,
+  `AssemblyPage.current_state`), myös palautustiedostoon. Luonnoksen muutos on kootun kaavan
+  muutos (● tallentamaton). Kenttä on käytössä yhdistetyille teemaprojekteille. Ennen muotoa 15
+  tallennettu koottu kaava näyttää viimeksi lähetetyn tekstin (`panels.saved_messages`).
+- S5 on siksi 0.14.4.

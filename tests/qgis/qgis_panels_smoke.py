@@ -133,6 +133,7 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
     panel Teemaprojekti, not in the assembly. The panel Teemaprojekti shows A's feedback (the
     assembler's text and the findings) and selects its features on the map."""
     from kaavamaaraysavustaja.core import panels
+    from kaavamaaraysavustaja.core.model import ConversionProject
 
     panel, assembly = plugin.theme_panel, plugin.assembly_panel
     page, apage = panel.page, assembly.page
@@ -197,6 +198,7 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
     )
     message = "Tarkista Kaupunkirakenteen aluevaraus, joka on Viherverkon päällä."
     apage.message_field.setPlainText(message)
+    check(apage.tracker.has_unsaved, "palauteluonnos on kootun kaavan muutos")
     apage.list_table.selectRow(1)
     check(apage.message_field.toPlainText() == "", "B:n palautekenttä on oma")
     asked = []
@@ -244,6 +246,18 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         "uusi lähetys kertoo korvattavat; Ei ei kirjoita",
     )
     del apage.confirm_feedback
+    # the draft is saved with the assembled plan (format 15), no file of its own
+    plan_file = out / "rikottu_koottu.kma.json"
+    check(apage.save_project(plan_file) == plan_file, "koottu kaava tallennettu")
+    stored = ConversionProject.load(plan_file).plan_source.merged_from
+    check(
+        [m.message for m in stored] == [message, ""],
+        "luonnos kootun kaavan tiedostossa",
+    )
+    apage.messages = {}
+    check(apage.open_path(plan_file), "koottu kaava avattu uudelleen")
+    apage.list_table.selectRow(0)
+    check(apage.message_field.toPlainText() == message, "luonnos palautuu avattaessa")
 
     # The panel Teemaprojekti: A's feedback, a row selects its features on the map
     page.save_changes_answer = lambda text: "ala"
@@ -406,7 +420,7 @@ def run(out: Path) -> None:
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
-        saved.format_version == 14
+        saved.format_version == 15
         and handover is not None
         and handover.note == NOTE
         and handover.tool_version == __version__
