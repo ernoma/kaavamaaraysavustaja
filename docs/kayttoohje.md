@@ -570,7 +570,7 @@ esim. `{tyyppi: KY, otsikko: KESKUSTATOIMINTOJEN ALUE, valinta: projekti_b.kma.j
 Ryhti vaatii kirjaintunnuksen ryhmältä, jossa on pääkäyttötarkoitus (tarkistussääntö R-11).
 Muille ryhmille (esim. osa-alueet, viivat ja pisteet) tunnus on valinnainen. Kaavan näkymässä
 tunnusta **muokataan vain Muokkaa-välilehdellä** (versio 0.14.0). Kentän *Kirjaintunnus* alla on
-valinta **Tunnus koskee**:
+valinta **Kirjaintunnus koskee**:
 
 - **kaikille ryhmille, joilla on sama otsikko** (oletus): tunnus tallentuu kaavan
   kirjaintunnuksiin otsikolle, ja muunnos antaa sen jokaiselle saman otsikon ryhmälle.

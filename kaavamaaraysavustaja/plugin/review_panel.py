@@ -757,7 +757,7 @@ class ReviewPanel(QWidget):
             "Kaikille: tunnus tallentuu kaavan asetuksiin otsikolle, ja muunnos antaa sen jokaiselle saman otsikon "
             "ryhmälle. Vain tälle: tunnus tallentuu tämän ryhmän versioon."
         )
-        form.addRow("Tunnus koskee", self.group_code_scope)
+        form.addRow("Kirjaintunnus koskee", self.group_code_scope)
         self.group_source = _wrapped()
         form.addRow("Lähde", self.group_source)
         layout.addWidget(self.group_box)
