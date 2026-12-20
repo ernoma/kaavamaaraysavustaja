@@ -297,6 +297,21 @@ def test_use_suggestions_fills_only_empty(kb, without):
     assert settings.letter_codes == {}  # not saved
 
 
+def test_use_all_suggestions_shows_them_first(kb, without):
+    """*Käytä kaikkia ehdotuksia…*: only the titles without a code that have a suggestion, shown
+    with their basis before they are saved for every group of the title."""
+    settings, project = without
+    suggestions = plan.letter_code_suggestions(kb, project, settings)
+    services = "PALVELUJEN JA TYÖPAIKKOJEN SEKOITTUNUT ALUE TAI KOHDE"
+    table = {MIXED: "", services: "P/TP", "EI EHDOTUSTA": ""}
+    chosen = plan.suggestions_to_save(table, suggestions)
+    assert list(chosen) == [MIXED]
+    question = plan.suggestions_question(chosen)
+    assert f"• {MIXED} → {suggestions[MIXED].code} ({suggestions[MIXED].basis})" in question
+    assert "kaikkia saman otsikon ryhmiä" in question
+    assert plan.suggestions_to_save({services: "P/TP"}, suggestions) == {}
+
+
 # -- the text conversion is as before -------------------------------------------------------------
 
 

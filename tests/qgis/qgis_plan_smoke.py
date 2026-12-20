@@ -326,6 +326,35 @@ def letter_codes(dock, page) -> None:
     dock.review.cancel_edits()
     dock.review.detail_tabs.setCurrentIndex(0)
 
+    # Käytä kaikkia ehdotuksia…: shown first; No saves nothing, Yes saves them for their titles
+    asked = []
+    saved_codes = dict(settings.letter_codes)
+    missing = plan.missing_letter_code_count(dock.project)
+    page.confirm_suggestions = lambda question: asked.append(question) or False
+    check(
+        page.use_all_button.isEnabled()
+        and page.use_all_suggestions() == 0
+        and settings.letter_codes == saved_codes,
+        "Käytä kaikkia ehdotuksia…: Ei tallenna mitään",
+    )
+    check(
+        asked and f"{centres} → {page.suggestions[centres].code}" in asked[0],
+        "ehdotukset näytetään perusteineen ennen tallennusta",
+    )
+    page.confirm_suggestions = lambda question: True
+    count = page.use_all_suggestions()
+    check(
+        count > 0
+        and settings.letter_codes.get(plan.fold_key(centres)) == page.suggestions[centres].code
+        and plan.missing_letter_code_count(dock.project) < missing,
+        f"Kyllä tallentaa {count} tunnusta ja ajaa muunnoksen ({dock.status.text()})",
+    )
+    del page.confirm_suggestions
+    settings.letter_codes.clear()  # back to the codes before, for the rest of the test
+    settings.letter_codes.update(saved_codes)
+    page.changed()
+    page.convert()
+
 
 def groups_and_codes(project) -> list[tuple]:
     return sorted(

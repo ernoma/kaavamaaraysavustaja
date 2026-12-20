@@ -1410,7 +1410,8 @@ class PlanPage(QWidget):
             _wrapped(
                 "<small>Muunnos ei antanut näille ryhmille kirjaintunnusta. Ryhti vaatii tunnuksen ryhmältä, jossa "
                 "on pääkäyttötarkoitus (korostettu rivi). Napsauta riviä: ryhmä avautuu Muokkaa-välilehdelle "
-                "ehdotuksen kanssa, ja tallennat tunnuksen siellä (ADR-0030).</small>"
+                "ehdotuksen kanssa, ja tallennat tunnuksen siellä. Käytä kaikkia ehdotuksia… tallentaa kaikki "
+                "ehdotukset kerralla, kun olet nähnyt ne.</small>"
             )
         )
         self.codes = QTableWidget(0, 4)
@@ -1420,6 +1421,13 @@ class PlanPage(QWidget):
         self.codes.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.codes.cellClicked.connect(self._letter_code_row_clicked)
         codes_layout.addWidget(self.codes)
+        self.use_all_button = self._button(
+            "Käytä kaikkia ehdotuksia…",
+            self.use_all_suggestions,
+            "Näyttää ehdotukset tunnuksettomille otsikoille ja tallentaa ne hyväksyttäessä kaikille saman otsikon "
+            "ryhmille (kuten Muokkaa-välilehden oletus). Muunnos ajetaan sen jälkeen uudelleen.",
+        )
+        codes_layout.addWidget(self.use_all_button)
         layout.addWidget(codes)
         layout.addWidget(self._button("Aja muunnos uudelleen", self.convert))
         layout.addStretch(1)
@@ -1466,6 +1474,9 @@ class PlanPage(QWidget):
             self.codes.setItem(n, 2, code)
             self.codes.setItem(n, 3, hint)
         self.codes.resizeColumnsToContents()
+        self.use_all_button.setEnabled(
+            bool(plan.suggestions_to_save(self.letter_codes_in_table(), self.suggestions))
+        )
 
     def show_merge_cards(self) -> None:
         """The cards of a merged plan: *Kaksi muunnosta samasta kaavamääräyksestä* and *Sama
@@ -1547,6 +1558,30 @@ class PlanPage(QWidget):
             self.codes.item(n, 0).text(): (self.codes.item(n, 2).text() if self.codes.item(n, 2) else "")
             for n in range(self.codes.rowCount())
         }
+
+    def use_all_suggestions(self) -> int:
+        """*Käytä kaikkia ehdotuksia…*: the suggestions of the titles without a code, shown first and
+        saved for every group of their titles (``letter_codes``); the conversion runs again. Returns
+        the number saved."""
+        chosen = plan.suggestions_to_save(self.letter_codes_in_table(), getattr(self, "suggestions", {}))
+        if not chosen:
+            self.session.notify("Tunnuksettomille otsikoille ei ole ehdotuksia.", warning=True)
+            return 0
+        if not self.confirm_suggestions(plan.suggestions_question(chosen)):
+            self.session.status.setText("Ehdotuksia ei tallennettu.")
+            return 0
+        plan.set_letter_codes(self.settings, {heading: s.code for heading, s in chosen.items()})
+        self.changed()
+        self.session.done(
+            f"Tallennettu {len(chosen)} kirjaintunnusta ehdotuksista: muunnos ajetaan uudelleen."
+        )
+        self.convert()
+        return len(chosen)
+
+    def confirm_suggestions(self, question: str) -> bool:
+        """The question of *Käytä kaikkia ehdotuksia…* (the smoke test replaces it)."""
+        answer = QMessageBox.question(self, "Käytä kaikkia ehdotuksia", question)
+        return answer == QMessageBox.StandardButton.Yes
 
     def _letter_code_row_clicked(self, row: int, _column: int = 0) -> None:
         item = self.codes.item(row, 0)

@@ -599,6 +599,10 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
   taulukon ensimmäiseen puuttuvaan tunnukseen. Taulukko on vain luettava: Ryhdin vaatimat
   tunnukset on korostettu, ja sarakkeessa *Ehdotus* on ehdotus perusteineen. Napsauta riviä, niin
   otsikon ensimmäinen ryhmä avautuu Muokkaa-välilehdelle ehdotuksen kanssa.
+  **Käytä kaikkia ehdotuksia…** antaa kaikki ehdotukset kerralla (versio 0.14.1): se näyttää
+  ensin tunnuksettomat otsikot ehdotuksineen ja perusteineen, ja kun vastaat *Kyllä*, tunnukset
+  tallentuvat kaikille saman otsikon ryhmille (kuten Muokkaa-välilehden oletus) ja muunnos
+  ajetaan uudelleen. Painike ei koske otsikoita, joilla on jo tunnus.
 
 Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.

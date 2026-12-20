@@ -3687,6 +3687,24 @@ def fill_empty_letter_codes(
     }
 
 
+def suggestions_to_save(
+    table: dict[str, str], suggestions: dict[str, LetterCodeSuggestion]
+) -> dict[str, LetterCodeSuggestion]:
+    """*Käytä kaikkia ehdotuksia…* (ADR-0030, kertatäyttö): the titles without a code that have a
+    suggestion, in the order of the table."""
+    return {h: suggestions[h] for h, code in table.items() if not code.strip() and h in suggestions}
+
+
+def suggestions_question(chosen: dict[str, LetterCodeSuggestion]) -> str:
+    """The question before the suggestions are saved for every group of their titles."""
+    lines = "\n".join(f"• {heading} → {s.code} ({s.basis})" for heading, s in chosen.items())
+    return (
+        f"Tallennetaanko nämä {len(chosen)} kirjaintunnusta? Kukin koskee kaikkia saman otsikon ryhmiä, kuten "
+        f"Muokkaa-välilehden oletus, ja muunnos ajetaan sen jälkeen uudelleen.\n\n{lines}\n\n"
+        "Tunnusta voi muuttaa myöhemmin Muokkaa-välilehdellä."
+    )
+
+
 @dataclass(frozen=True)
 class LetterCodeView:
     """The row *Kirjaintunnus* of the Ehdotus tab of a plan."""

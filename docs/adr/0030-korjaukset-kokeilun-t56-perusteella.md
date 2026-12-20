@@ -102,3 +102,7 @@ päällekkäisiä.
   "kopioiden geometria tulee kohteesta"; varoitus koskee vain muotoa alle 11.
 - Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin
   0.13.4:ssa), ja Syke hyväksyi teeman Ryhti-JSONin ja kootun kaavan 20.12.2026.
+- 0.14.1 (20.12.2026, käyttäjän pyyntö): kertatäyttö palautettiin vaiheen *3 Muunnos*
+  taulukkoon painikkeena *Käytä kaikkia ehdotuksia…*. Se näyttää tunnuksettomien otsikoiden
+  ehdotukset perusteineen ja tallentaa ne hyväksyttäessä kaikille saman otsikon ryhmille
+  (`plan.suggestions_to_save`, `plan.suggestions_question`); taulukko pysyy vain luettavana.
