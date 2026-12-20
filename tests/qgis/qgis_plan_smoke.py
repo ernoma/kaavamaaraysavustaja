@@ -878,7 +878,7 @@ def run(out: Path) -> None:
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
 
-    # Teemaote (the export of a theme project)
+    # Teeman Ryhti-JSON (the export of a theme project)
     exports = out / "vienti"
     page.folder.setText(str(exports))
     check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")

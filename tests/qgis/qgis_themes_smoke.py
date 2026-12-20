@@ -164,7 +164,7 @@ def run(out: Path) -> None:
         },
         f"yhteiset kentät ({common})",
     )
-    check(cell(page, 0, 6).startswith("–"), "kansalliset: ei valittu")
+    check(cell(page, 0, 6) == "Valitse…", "kansalliset: ei valittu (painike Valitse…)")
 
     # Tuo asetukset… (v2): the national planning themes by theme name, the plan form,
     # the decisions and the letter codes; the layers of the view stay
@@ -330,7 +330,7 @@ def run(out: Path) -> None:
     page.gather()
     rows = page.note_rows
     check(not page.notes_box.isHidden() and rows, f"Aineiston huomiot näkyvät ({len(rows)})")
-    copy_note = next(n for n, r in enumerate(rows) if "(K-4)" in r.text)
+    copy_note = next(n for n, r in enumerate(rows) if "on eri otsikko tai teksti" in r.text)
     page.notes_list.setCurrentRow(copy_note)
     selected = sum(layer.selectedFeatureCount() for layer in page.layer_map().values())
     check(selected >= 2, f"huomion kohde ja kopio valitaan kartalla ({selected})")

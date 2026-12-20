@@ -25,7 +25,7 @@ Alue varataan julkisille ja yksityisille palveluille.
 RAITIOTIE
 Raitiotie on ohjeellinen.
 """
-IDS = re.compile(r"\b(?:L-\d{2}|K\d{1,2}|R-\d{2}|ADR-\d{4}|TP-\d{4}\.\d{2}-\d+)\b")
+IDS = re.compile(r"\b(?:L-\d{2}|K-?\d{1,2}|R-\d{2}|ADR-\d{4}|TP-\d{4}\.\d{2}-\d+)\b")
 LOCK = {
     "perustelu": "Jäljitettävyys voimassa olevaan kaavaan.",
     "paivamaara": "2026-12-01",
@@ -43,17 +43,15 @@ def drafting(**kwargs):
 
 
 def unexplained_ids(text: str) -> list[str]:
-    """Identifiers not in an explained form: 'Kirjaintunnukset (L-06)', 'Kirjaintunnus
-    (tulkintakysymys K14)' or 'tarkistussääntö R-19'. ADR and knowledge base ids never."""
+    """Identifiers left in a text for the planner (ADR-0030 K-1): only a policy after its name,
+    'Kirjaintunnukset (L-06)'; question types, rules, plan decisions, ADR and knowledge base ids
+    never. The tags and their attributes (a tooltip may name a rule) are not shown."""
+    text = re.sub(r"<[^>]*>", "", text)
     bad = []
     for m in IDS.finditer(text):
         before, after = text[: m.start()], text[m.end() :]
-        explained = (
-            (before.endswith("(") and after.startswith(")"))
-            or before.endswith("(tulkintakysymys ")
-            or before.lower().endswith("tarkistussääntö ")
-        )
-        if m.group().startswith(("ADR-", "TP-")) or not explained:
+        explained = m.group().startswith("L-") and before.endswith("(") and after.startswith(")")
+        if not explained:
             bad.append(m.group())
     return bad
 
@@ -79,7 +77,7 @@ def test_p1_01_plain_text_explains_identifiers(kb):
     g = workflow.glossary(kb)
     assert (
         workflow.plain_text("K14: Valittu c-1: L-06: alkuperaiset (suositeltu oletus).", g)
-        == "Kirjaintunnus (tulkintakysymys K14): Valittu c-1: linjaus Kirjaintunnukset (L-06): "
+        == "Kirjaintunnus (tulkintakysymys): Valittu c-1: linjaus Kirjaintunnukset (L-06): "
         "lähteen tunnus (suositeltu oletus)."
     )
     assert workflow.plain_text("Periaate P2; ADR-0007", g) == "lähdeuskollisuus"
@@ -95,32 +93,35 @@ def test_p1_01_plain_text_explains_identifiers(kb):
     assert "(linjaus Sanallisen määräyksen tyyppi yleiskaavassa (L-04);" in rule
     assert "”kehittämisvyöhykkeellä suunnittelumääräys”" in rule and "kehittamisvyohyke_" not in rule
     assert workflow.plain_text("knowledge/org/tampere/linjaukset.yaml", g) == "linjauskirjasto"
-    assert (
-        workflow.plain_text("vain yksi suure (R-04), joten", g)
-        == "vain yksi suure (tarkistussääntö R-04), joten"
-    )
+    assert workflow.plain_text("vain yksi suure (R-04), joten", g) == "vain yksi suure, joten"
     assert workflow.plain_text("Teksti on tarkistettu. Sääntö R-19 ei huomauta.", g) == (
-        "Teksti on tarkistettu. Tarkistussääntö R-19 ei huomauta."
+        "Teksti on tarkistettu. Tarkistussääntö ”VOOKA-tila: sanallinen teksti merkki merkiltä lähteen mukainen” "
+        "ei huomauta."
     )
     assert (
-        workflow.plain_text("avoin tulkintakysymys: K13", g)
-        == "avoin tulkintakysymys: Määräys vai suositus (K13)"
+        workflow.plain_text("avoin tulkintakysymys: K13", g) == "avoin tulkintakysymys: Määräys vai suositus"
     )
     assert workflow.plain_text("1 virhettä; avoin tulkintakysymys: K1, K14", g) == (
-        "1 virhettä; avoimia tulkintakysymyksiä: Aluevaraus vai osa-alue (K1), Kirjaintunnus (K14)"
+        "1 virhettä; avoimia tulkintakysymyksiä: Aluevaraus vai osa-alue, Kirjaintunnus"
     )
     assert unexplained_ids("(avoin tulkintakysymys: K13)") == ["K13"]  # the check itself is strict
     assert workflow.plain_text("Varmistus vektoriaineistosta (vaihe 4).", g) == (
         "Varmistus vektoriaineistosta (myöhemmässä versiossa)."
     )
     assert workflow.plain_text("Katja liite 4 / rivi 6; suunnitelma 6.10 K1", g) == (
-        "Katja liite 4 / rivi 6; tulkintakysymys Aluevaraus vai osa-alue (K1)"
+        "Katja liite 4 / rivi 6; tulkintakysymys ”Aluevaraus vai osa-alue”"
     )
     assert workflow.plain_text("laajempi (Katja 2 §). L-15: lahde (suositeltu oletus).", g).startswith(
         "laajempi (Katja 2 §). Linjaus Ryhmän otsikko"
     )
     # A letter code that looks like a question type is left alone.
     assert workflow.plain_text("Kirjaintunnus K1 säilyy.", g) == "Kirjaintunnus K1 säilyy."
+    # A plan document's decision is dropped (ADR-0030 K-1); a name explained by an earlier version
+    # keeps the name only.
+    assert workflow.plain_text("kummankin ryhmä (K-4). Seuraava", g) == "kummankin ryhmä. Seuraava"
+    assert workflow.plain_text("Koodistosta puuttuu sopiva koodi (tulkintakysymys K5): lähin", g) == (
+        "Koodistosta puuttuu sopiva koodi: lähin"
+    )
     # Explaining twice changes nothing.
     for text in (
         "K14: Valittu c-1: L-06: alkuperaiset (suositeltu oletus).",
@@ -486,7 +487,7 @@ def test_p3_01_plan_reference_in_k5_basis_is_plain(kb):
     g = workflow.glossary(kb)
     text = "Suunnitelma 6.10 K5: lähin perusteltu koodi; tapaus kirjataan koodiston puutteeksi."
     assert workflow.plain_text(text, g) == (
-        "Koodistosta puuttuu sopiva koodi (tulkintakysymys K5): lähin perusteltu koodi; tapaus kirjataan "
+        "Koodistosta puuttuu sopiva koodi (tulkintakysymys): lähin perusteltu koodi; tapaus kirjataan "
         "koodiston puutteeksi."
     )
 

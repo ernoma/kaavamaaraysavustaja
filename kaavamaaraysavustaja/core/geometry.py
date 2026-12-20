@@ -743,10 +743,11 @@ def issues_html(check: GeometryCheck) -> str:
     if check.all_issues:
         out.append("<ul>")
         for issue in check.all_issues:
-            rule = f"{issue.title} ({issue.rule_id})" if issue.title else issue.rule_id
+            rule = issue.title or issue.rule_id  # the id in the tooltip (ADR-0030 K-1)
             source = " · Syke" if issue.source == "Syke" else ""
             out.append(
-                f"<li><b>{e(issue.target)}</b>: {e(issue.message)}<br><small>{e(rule)}{e(source)}</small></li>"
+                f'<li title="{e(issue.rule_id)}"><b>{e(issue.target)}</b>: {e(issue.message)}'
+                f"<br><small>{e(rule)}{e(source)}</small></li>"
             )
         out.append("</ul>")
     return "".join(out)

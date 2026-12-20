@@ -2,6 +2,7 @@
 synthetic multi-theme test data (``tests/data/teemat/``, ``tools/make_theme_test_data.py``)."""
 
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -302,8 +303,9 @@ def test_default_description():
 
 def test_broken_data_notes(broken):
     notes = "\n".join(broken.data_notes)
-    assert "(K-4)" in notes  # another text on a copy
-    assert "(K-3)" in notes  # 2 cm: not a copy
+    assert not re.search(r"\b(?:K-?\d{1,2}|R-\d{2}|ADR-\d{4})\b", notes)  # no internal ids (ADR-0030 K-1)
+    assert "on eri otsikko tai teksti" in notes  # another text on a copy
+    assert "se viedään omana aluevarauksenaan" in notes  # 2 cm: not a copy
     assert "rajaus eroaa" in notes  # K-6
     # 3 mm is within the tolerance: still a copy.
     assert sum(len(f.copies) for f in broken.project.features) == 6

@@ -76,7 +76,7 @@ LIST_HELP = (
     "teemaprojektit tiedostoista eikä koskaan kirjoita niihin."
 )
 FIX_HELP = (
-    "Poikkeus (K-4): korjaa ryhmä täällä vain, jos toimitus ei voi odottaa. Korjauksesi säilyy, kun päivität "
+    "Poikkeus: korjaa ryhmä täällä vain, jos toimitus ei voi odottaa. Korjauksesi säilyy, kun päivität "
     "yhdistelmän, mutta kerro siitä kaavasuunnittelijalle, jotta hän tekee saman korjauksen teemaprojektiinsa."
 )
 STATE_COLORS = {
@@ -788,7 +788,7 @@ class AssemblyPage(PlanPage):
             )
         self.feedback_result.setText("<small>" + "<br>".join(lines) + "</small>")
         self.feedback_result.setVisible(True)
-        self.session.status.setText(
+        self.session.done(
             f"Palaute kirjoitettu: {panels.feedback_summary([p for p in pairs if panels.feedback_path(p[0]) in written])}."
         )
         return written

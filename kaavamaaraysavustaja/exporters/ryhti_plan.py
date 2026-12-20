@@ -286,8 +286,8 @@ def report_markdown(
     if project.plan_source is not None and project.plan_source.theme_project:
         names = ", ".join(t.name or "(nimetön)" for t in (project.plan_source.themes or []))
         lines.append(
-            f"- **Teemaote** (teemaprojekti{f': {names}' if names else ''}): tarkistusta varten, ei toimitettavaksi. "
-            "Koko kaava tehdään yhdistämällä teemaprojektit (ADR-0028, K-19)."
+            f"- **Teeman Ryhti-JSON** (teemaprojekti{f': {names}' if names else ''}): tarkistusta varten, ei "
+            "toimitettavaksi. Koko kaava tehdään yhdistämällä teemaprojektit."
         )
     lines += [
         "",

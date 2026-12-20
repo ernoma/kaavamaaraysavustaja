@@ -398,13 +398,23 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
    paneelissa.
 4. **Tarkistus**: *Säännöt ja Syke* (kaavalaji, kunta ja elinkaaren tila sekä **Tarkista** ja
    **Tarkista Sykellä**, jotka eivät kirjoita tiedostoja), *Geometria* (aluevarausten peittävyys
-   tarkistetaan vasta kootusta kaavasta) ja *Teemaote* (valinnainen **Vie teemaote…**).
+   tarkistetaan vasta kootusta kaavasta) ja *Teeman Ryhti-JSON* (valinnainen **Vie teeman
+   Ryhti-JSON…**: teeman Ryhti-JSON ja raportti tarkistukseen, tiedostonimen loppu `_teema`;
+   sitä ei toimiteta Ryhtiin).
 5. **Luovutus**: valmiuslista, **Muistiinpano kokoajalle** ja **Luovuta kokoajalle…**.
 
 Paneelin yläreunassa on otsikkorivi (tiedosto, ● tallentamaton ja luovutuksen tila) ja
 **valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
-kohtaa, niin pääset vaiheeseen, jossa asian voi korjata. Valmius on neuvoa-antava: voit
+kohtaa, niin pääset vaiheeseen, jossa asian voi korjata; kansallisten kaavoitusteemojen kohta
+avaa suoraan valinnan teemalle, jolta ne puuttuvat. *Validointivirheitä ei ole (avustajan
+tarkistus)* tarkoittaa avustajan omaa tarkistusta Ryhdin säännöillä; *Ryhdin validointi (Syke)*
+on Syken testiympäristön tarkistus (**Tarkista Sykellä**). Valmius on neuvoa-antava: voit
 luovuttaa projektin, vaikka siinä on ⚠ tai ✖.
+
+Kansalliset kaavoitusteemat valitset vaiheessa *1 Teemat* sarakkeen **Kansalliset** painikkeesta
+(*Valitse…* tai valittujen määrä ja ✎) tai teeman nimen valikosta *Kansalliset
+kaavoitusteemat…*. Tallennus, luovutus, vienti ja Syken tarkistus kertovat onnistumisesta QGISin
+viestipalkissa kartan yläreunassa (versio 0.13.3).
 
 **Luovuta kokoajalle…** kysyy tiedoston (oletuksena viimeksi käytetty luovutuskansio, esim.
 jaettu kansio), tallentaa teemaprojektin ja kirjaa siihen luovutuksen: ajan, muistiinpanon,
@@ -418,7 +428,7 @@ QGIS suljettiin kesken.
 **Palaute kokoajalta** (vaihe *5 Luovutus*, versio 0.13.2). Kun kokoaja antaa palautteen,
 teemaprojektisi viereen tulee tiedosto `<teemaprojekti>.palaute.json` (esim.
 `projekti_a.kma.json` → `projekti_a.palaute.json`). Paneeli lukee sen, kun avaat tai tallennat
-projektin; **Lue palaute uudelleen** lukee sen heti. Palautteen yläpuolella näet, milloin se
+projektin ja kun paneeli tulee näkyviin (versio 0.13.3). Palautteen yläpuolella näet, milloin se
 annettiin ja koskeeko se nykyistä luovutustasi vai aiempaa (esim. *se annettiin 2 tuntia
 luovutuksen jälkeen*). Rivit koskevat vain sinun teemojesi kohteita ja ryhmiä:
 
@@ -533,7 +543,8 @@ Kokeile synteettisellä aineistolla: tee kaksi teemaprojektia asetuksista
 `projekti_b_asetukset.yaml` (Liikennejärjestelmä, kaavanumero 999) ja yhdistä ne. Yhdistetty kaava
 on sama kuin kolmen teeman kaava yhdessä projektissa. `projekti_c_asetukset.yaml` (Viherverkko ja
 Liikennejärjestelmä) näyttää kortin *Sama teema kahdessa teemaprojektissa*. Komentorivillä
-teemaprojekti viedään teemaotteena, ja sen projektitiedosto yhdistetään:
+teemaprojekti viedään teeman Ryhti-JSONina tarkistukseen (tiedostonimen loppu `_teema`, ennen
+versiota 0.13.3 `_teemaote`), ja sen projektitiedosto yhdistetään:
 
 ```powershell
 .\.venv\Scripts\kma kaava tests\data\teemat\projektit\projekti_a_asetukset.yaml --ulos work\teemaprojektit --tiedostonimi projekti_a
@@ -544,7 +555,7 @@ teemaprojekti viedään teemaotteena, ja sen projektitiedosto yhdistetään:
 ```
 
 ```powershell
-.\.venv\Scripts\kma kaava yhdista work\teemaprojektit\projekti_a_teemaote.kma.json work\teemaprojektit\projekti_b_teemaote.kma.json --ulos work\yhdistetty --asetukset tests\data\teemat\teemat_asetukset.yaml --syke
+.\.venv\Scripts\kma kaava yhdista work\teemaprojektit\projekti_a_teema.kma.json work\teemaprojektit\projekti_b_teema.kma.json --ulos work\yhdistetty --asetukset tests\data\teemat\teemat_asetukset.yaml --syke
 ```
 
 Asetustiedostossa yhdistäjä antaa kaavan tiedot (`kaava`) ja korttien valinnat (`ratkaisut`,

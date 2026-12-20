@@ -58,7 +58,7 @@ INTRO = (
 CHECK_INFO_HELP = (
     "Kaavalaji vaikuttaa siihen, mitkä koodit ovat sallittuja (määrityshierarkiat), joten säännöt "
     "tarvitsevat sen. Kunta ja elinkaaren tila tarvitaan Syken tarkistukseen. Muut kaavan tiedot antaa "
-    "kokoaja (K-8)."
+    "kokoaja."
 )
 HANDOVER_HELP = (
     "Lista on neuvoa-antava: voit luovuttaa projektin, vaikka siinä on ⚠ tai ✖ (esim. kun kokoaja "
@@ -190,7 +190,7 @@ class ThemeProjectPage(PlanPage):
         layout.addWidget(_wrapped(f"<small>ⓘ {_e(panels.COVERAGE_NOTE)}</small>"))
         layout.addWidget(self._geometry_step(), 1)
         self.check_tabs.addTab(geometry_page, "Geometria")
-        self.check_tabs.addTab(_scroll(self._extract_tab()), "Teemaote")
+        self.check_tabs.addTab(_scroll(self._extract_tab()), "Teeman Ryhti-JSON")
         return self.check_tabs
 
     def _rules_tab(self) -> QWidget:
@@ -222,7 +222,7 @@ class ThemeProjectPage(PlanPage):
             self._button(
                 "Tarkista Sykellä",
                 self.validate_syke,
-                "Validoi teemaotteen Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja. Valinnainen: "
+                "Validoi teeman Ryhti-JSONin Syken testiympäristössä (API-avain) kirjoittamatta tiedostoja. Valinnainen: "
                 "kokoaja tarkistaa kootun kaavan.",
             )
         )
@@ -238,12 +238,13 @@ class ThemeProjectPage(PlanPage):
         return page
 
     def _extract_tab(self) -> QWidget:
-        """*Vie teemaote…* (optional, K-19): the Ryhti JSON and the report ending ``_teemaote``."""
+        """*Vie teeman Ryhti-JSON…* (optional, K-19; ADR-0030 K-5): the Ryhti JSON and the report ending
+        ``_teema``."""
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.addWidget(
             _wrapped(
-                "<small>Valinnainen. Teemaote on teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
+                "<small>Valinnainen. Teeman Ryhti-JSON tarkistukseen: teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
                 f"{plan.THEME_EXTRACT_SUFFIX}) tarkistusta varten; sitä ei toimiteta Ryhtiin. Kokoaja tarvitsee "
                 "vain luovutetun teemaprojektin.</small>"
             )
@@ -271,7 +272,11 @@ class ThemeProjectPage(PlanPage):
         self.extract_note = _wrapped()
         self.extract_note.setVisible(False)
         layout.addWidget(self.extract_note)
-        layout.addWidget(self._button("Vie teemaote…", self.export, "Kirjoittaa teemaotteen kansioon."))
+        layout.addWidget(
+            self._button(
+                "Vie teeman Ryhti-JSON…", self.export, "Kirjoittaa teeman Ryhti-JSONin ja raportin kansioon."
+            )
+        )
         layout.addStretch(1)
         self.fill_export()
         return page
@@ -338,15 +343,7 @@ class ThemeProjectPage(PlanPage):
         self.feedback_list.setToolTip(panels.FEEDBACK_HELP)
         self.feedback_list.setMinimumHeight(160)
         self.feedback_list.itemSelectionChanged.connect(self._feedback_selected)
-        layout.addWidget(self.feedback_list)
-        layout.addWidget(
-            self._button(
-                "Lue palaute uudelleen",
-                self.load_feedback,
-                "Lukee projektin vieressä olevan palautetiedoston (<teemaprojekti>.palaute.json) uudelleen. Palaute "
-                "luetaan myös, kun projekti avataan tai tallennetaan.",
-            )
-        )
+        layout.addWidget(self.feedback_list)  # read when opened, saved or shown: no button (ADR-0030)
         self.feedback = None
         self.feedback_rows: list[panels.FeedbackRow] = []
         self.feedback_info.setText(NO_FEEDBACK)
@@ -452,8 +449,9 @@ class ThemeProjectPage(PlanPage):
             self._set_handover(previous)
             return None
         QgsSettings().setValue(SETTINGS + "luovutuskansio", str(saved.parent))
-        self.session.status.setText(
-            f"Luovutettu kokoajalle: {saved}. Valmius: {panels.readiness_summary(items) or 'ei kohtia'}."
+        self.session.done(
+            f"Luovutettu kokoajalle: {saved.name}. Valmius: {panels.readiness_summary(items) or 'ei kohtia'}.",
+            saved.parent,
         )
         self.refresh_status()
         return saved
@@ -552,6 +550,11 @@ class ThemeProjectPage(PlanPage):
         elif key in ("virheet", "syke"):
             self.steps.setCurrentIndex(panels.STEP_CHECKS)
             self.check_tabs.setCurrentIndex(CHECK_RULES)
+        elif key == "kansalliset":  # the choice opens at the first theme without one (ADR-0030)
+            self.steps.setCurrentIndex(panels.STEP_THEMES)
+            without = next((t.name for t in self.themes if t.name and not t.national_themes), None)
+            if without is not None:
+                self._national_dialog(without)
         elif item is not None:
             self.steps.setCurrentIndex(item.step)
 
@@ -676,6 +679,12 @@ class ThemeProjectPanel(QDockWidget):
         layout.addWidget(self.session.status)
         layout.addWidget(self.session.unsaved)
         self.page.connect_qgis()  # removed in shutdown
+        self.visibilityChanged.connect(self._shown)
+
+    def _shown(self, visible: bool) -> None:
+        """The assembler's feedback may have come while the panel was hidden: read it again."""
+        if visible and self.page is not None:
+            self.page.load_feedback()
 
     @property
     def kb(self):

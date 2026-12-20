@@ -291,7 +291,9 @@ def test_chosen_main_theme_goes_to_the_build(kb, yaml_settings, theme_list):
     assert settings.source.main_theme == "Viherverkko"
     result = plan.build(kb, settings, plan.read_sources(settings))
     assert result.project.plan_source.main_theme_used == "Viherverkko"
-    assert any("(K-3)" in note for note in result.data_notes)  # Viherverkko lacks most reservations
+    assert any(
+        "se viedään omana aluevarauksenaan" in note for note in result.data_notes
+    )  # Viherverkko lacks most reservations
 
 
 def test_gather_combines_copies(kb, yaml_settings, theme_list):
@@ -343,7 +345,7 @@ def test_data_notes_select_features_and_copies(kb, root):
     settings = plan.load_settings(root / BROKEN)
     result = plan.build(kb, settings, plan.read_sources(settings))
     rows = plan.data_note_rows(result.data_notes, result.project.features, settings.source.themes)
-    copy_note = next(r for r in rows if "(K-4)" in r.text)
+    copy_note = next(r for r in rows if "on eri otsikko tai teksti" in r.text)
     assert sum(len(fids) for fids in copy_note.selection.values()) >= 2  # the object and its copy
     boundary_note = next(r for r in rows if "rajaus eroaa" in r.text)
     assert boundary_note.boundaries and set(boundary_note.boundaries) <= {

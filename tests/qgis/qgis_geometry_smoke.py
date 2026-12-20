@@ -153,8 +153,9 @@ def dock_tab(out: Path) -> None:
     dock.session.run_synchronously = True
     page = dock.page
     check(
-        [page.check_tabs.tabText(n) for n in range(page.check_tabs.count())][1:] == ["Geometria", "Teemaote"],
-        "vaiheen 4 Tarkistus välilehdet Geometria ja Teemaote",
+        [page.check_tabs.tabText(n) for n in range(page.check_tabs.count())][1:]
+        == ["Geometria", "Teeman Ryhti-JSON"],
+        "vaiheen 4 Tarkistus välilehdet Geometria ja Teeman Ryhti-JSON",
     )
     page.refresh_layers()
     from kaavamaaraysavustaja.core import themes
@@ -238,12 +239,12 @@ def dock_tab(out: Path) -> None:
     check(project.layerTreeRoot().findGroup("Ryhti-tarkistus") is None, "tasot pois, kun ruutu tyhjennetään")
     page.show_on_map.setChecked(True)
 
-    # Teemaote: the geometry in the summary and the report (the export of a theme project)
+    # Teeman Ryhti-JSON: the geometry in the summary and the report (the export of a theme project)
     exports = out / "vienti"
     page.folder.setText(str(exports))
     page.stem.setText("rikottu")
     page.export()
-    report = (exports / "rikottu_teemaote_raportti.md").read_text(encoding="utf-8")
+    report = (exports / "rikottu_teema_raportti.md").read_text(encoding="utf-8")
     check("## Geometria ja topologia" in report and "6 virhettä" in report, "raportissa geometria")
     check("korjattiin viennissä" in report, "raportti luettelee korjatun kohteen")
     html = page.result.toHtml()

@@ -111,17 +111,17 @@ def run(out: Path) -> None:
         "A",
     )
     check(
-        not page.extract_note.isHidden() and "teemaote" in page.extract_note.text(),
-        "A: Teemaote kertoo teemaotteesta",
+        not page.extract_note.isHidden() and "Ryhti-JSON tarkistukseen" in page.extract_note.text(),
+        "A: Teeman Ryhti-JSON kertoo viennistä tarkistukseen",
     )
     exports = out / "vienti"
     page.folder.setText(str(exports))
     page.srid.setCurrentIndex(page.srid.findData(srid))
     page.stem.setText("a")
     page.export()
-    check((exports / "a_teemaote.ryhti.json").exists(), "A: teemaote viety nimellä a_teemaote")
-    report = (exports / "a_teemaote_raportti.md").read_text(encoding="utf-8")
-    check("Teemaote" in report, "A: raportti kertoo teemaotteesta")
+    check((exports / "a_teema.ryhti.json").exists(), "A: teeman Ryhti-JSON viety nimellä a_teema")
+    report = (exports / "a_teema_raportti.md").read_text(encoding="utf-8")
+    check("Teeman Ryhti-JSON" in report, "A: raportti kertoo teeman Ryhti-JSONista")
     path_a = out / "projekti_a.kma.json"
     hand_over(page, path_a)
     reset(page)
@@ -197,7 +197,7 @@ def run(out: Path) -> None:
     )
 
     # The export: the whole plan as made in one project (K-20)
-    check(apage.extract_note.isHidden(), "5 Vienti: koottu kaava ei ole teemaote")
+    check(apage.extract_note.isHidden(), "5 Vienti: koottu kaava ei ole teeman Ryhti-JSON")
     apage.folder.setText(str(exports))
     apage.srid.setCurrentIndex(apage.srid.findData(srid))
     apage.stem.setText("yhdistetty")

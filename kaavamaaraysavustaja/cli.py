@@ -471,7 +471,7 @@ def _write_plan(args: argparse.Namespace, kb, result, out: Path, stem: str) -> i
         _print(f"  avustaja: {note}")
     source = project.plan_source
     if plan_log.is_theme_extract(project):
-        _print("Teemaote (teemaprojekti, K-19): tarkistusta varten, ei toimitettavaksi.")
+        _print("Teeman Ryhti-JSON (teemaprojekti): tarkistusta varten, ei toimitettavaksi.")
     if source is not None and source.themes:
         from kaavamaaraysavustaja.core import themes
 

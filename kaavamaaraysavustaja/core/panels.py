@@ -186,9 +186,9 @@ def readiness(
             "tasot",
             WARN if layers_changed else OK,
             "tasot muuttuneet" if layers_changed else "tasot",
-            "Teemat tai tasot ovat muuttuneet muunnoksen jälkeen: kokoa ja muunna uudelleen."
+            "Tasoja tai teemoja on muutettu muunnoksen jälkeen: muunna uudelleen (2 Määräykset)."
             if layers_changed
-            else "Teemat ja tasot ovat samat kuin muunnoksessa.",
+            else "Muunnos on tehty nykyisistä tasoista.",
             STEP_THEMES,
         )
     )
@@ -209,10 +209,11 @@ def readiness(
         ReadinessItem(
             "virheet",
             FAIL if errors else OK,
-            _count(errors, "virhe", "virhettä") if errors else "säännöt",
-            f"Sääntöjen virheitä {errors}: Ryhti hylkää kaavan, kunnes ne on korjattu."
+            _count(errors, "validointivirhe", "validointivirhettä") if errors else "validointi",
+            f"{_count(errors, 'validointivirhe', 'validointivirhettä')} (avustajan tarkistus): Ryhti hylkää "
+            "kaavan, kunnes ne on korjattu."
             if errors
-            else "Sääntöjen virheitä ei ole.",
+            else "Validointivirheitä ei ole (avustajan tarkistus).",
             STEP_CHECKS,
         )
     )
@@ -245,7 +246,7 @@ def readiness(
             "kansalliset",
             WARN if without else OK,
             f"{len(without)} ilman kansallista teemaa" if without else "kansalliset teemat",
-            f"Ilman kansallista kaavoitusteemaa: {', '.join(without)} (1 Teemat, sarake Kansalliset)."
+            f"Ilman kansallista kaavoitusteemaa: {', '.join(without)}. Napsauta, niin voit valita teemat."
             if without
             else "Jokaisella teemalla on kansallinen kaavoitusteema.",
             STEP_THEMES,
@@ -283,7 +284,11 @@ def readiness(
     if syke is None:
         items.append(
             ReadinessItem(
-                "syke", NONE, "Syke", "Syken testiympäristössä ei ole tarkistettu (valinnainen).", STEP_CHECKS
+                "syke",
+                NONE,
+                "Syke",
+                "Ryhdin validointia (Syke) ei ole tehty (valinnainen: Tarkista Sykellä).",
+                STEP_CHECKS,
             )
         )
     elif syke_stale:
@@ -292,7 +297,7 @@ def readiness(
                 "syke",
                 WARN,
                 "Syke vanhentunut",
-                f"Syken tarkistus ({fi_date(syke[0])}) on vanhentunut: kaava on muuttunut sen jälkeen.",
+                f"Ryhdin validointi (Syke, {fi_date(syke[0])}) on vanhentunut: kaava on muuttunut sen jälkeen.",
                 STEP_CHECKS,
             )
         )
@@ -303,7 +308,7 @@ def readiness(
                 "syke",
                 OK if accepted else FAIL,
                 "Syke hyväksyi" if accepted else "Syke ei hyväksynyt",
-                f"Syken testiympäristö {'hyväksyi' if accepted else 'ei hyväksynyt'} teemaotteen {fi_date(day)}.",
+                f"Ryhdin validointi (Syke) {'hyväksyi' if accepted else 'ei hyväksynyt'} teeman {fi_date(day)}.",
                 STEP_CHECKS,
             )
         )

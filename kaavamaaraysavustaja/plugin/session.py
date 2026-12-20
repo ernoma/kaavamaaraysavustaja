@@ -305,6 +305,27 @@ class PanelSession:
             self.status.setText(text)
         self.last_notice = text
 
+    def done(self, text: str, folder: Path | None = None) -> None:
+        """A finished task (saved, handed over, exported, validated): in QGIS's message bar, where
+        it is seen, and on the status line (ADR-0030, 3.7). ``folder``: a button *Avaa kansio*."""
+        self.status.setText(text)
+        self.last_notice = text
+        if self.iface is None:
+            return
+        bar = self.iface.messageBar()
+        if folder is None or not hasattr(bar, "createMessage"):  # the smoke tests' bar: text only
+            bar.pushMessage("Kaavamääräysavustaja", text, level=Qgis.MessageLevel.Success, duration=6)
+            return
+        from qgis.PyQt.QtCore import QUrl
+        from qgis.PyQt.QtGui import QDesktopServices
+        from qgis.PyQt.QtWidgets import QPushButton
+
+        message = bar.createMessage("Kaavamääräysavustaja", text)
+        button = QPushButton("Avaa kansio")
+        button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))))
+        message.layout().addWidget(button)
+        bar.pushWidget(message, Qgis.MessageLevel.Success, 10)
+
     def show_unsaved(self, on: bool) -> None:
         """ "• tallentamattomia muutoksia" in the panel's title and under the status (T-28 H6)."""
         self.owner.setWindowTitle(f"{self.title} {UNSAVED}" if on else self.title)

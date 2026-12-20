@@ -329,7 +329,7 @@ def test_notice_details_and_parts_text(kb, yaml_settings, tmp_path):
     assert any("kokoa määräykset ensin" in n for n in summary.notes)  # titles not known yet
     k16 = dataclasses.replace(yaml_settings.decisions[0], kind="K16", question_id="u012-K16", unit_id="u012")
     imported.decisions = [k16]
-    assert any("K16" in n for n in plan.import_summary(empty_settings(kb), imported).notes)
+    assert any("Lähes samojen valinnat" in n for n in plan.import_summary(empty_settings(kb), imported).notes)
 
 
 # -- the imported letter codes are H3's source b -------------------------------------------

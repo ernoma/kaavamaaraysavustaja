@@ -720,10 +720,11 @@ class PlanPage(QWidget):
             table.setCellWidget(n, 0, self._theme_button(row))
             for column, role in enumerate(theme_roles.ROLES, start=1):
                 table.setCellWidget(n, column, self._cell_button(row, role))
-            national = QToolButton()
-            national.setText(row.national)
-            national.setToolTip(row.national_tip)
-            national.setAutoRaise(True)
+            national = QToolButton()  # a visible button: the choice opens from it (ADR-0030)
+            national.setText(f"{row.national} ✎" if row.national != "–" else "Valitse…")
+            national.setToolTip(
+                f"{row.national_tip}<br><br>Valitse kansalliset kaavoitusteemat napsauttamalla."
+            )
             national.clicked.connect(lambda _=False, name=row.name: self._national_dialog(name))
             table.setCellWidget(n, len(theme_roles.ROLES) + 1, national)
             owner = QToolButton()
@@ -764,6 +765,9 @@ class PlanPage(QWidget):
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(button)
         menu.addAction("Tasot…").triggered.connect(lambda _=False, n=row.name: self._theme_dialog(n))
+        menu.addAction("Kansalliset kaavoitusteemat…").triggered.connect(
+            lambda _=False, n=row.name: self._national_dialog(n)
+        )
         menu.addAction("Nimeä…").triggered.connect(lambda _=False, n=row.name: self._rename_dialog(n))
         menu.addAction("Poista").triggered.connect(lambda _=False, n=row.name: self._remove_dialog(n))
         button.setMenu(menu)
@@ -920,7 +924,7 @@ class PlanPage(QWidget):
             )
         elif added:
             parts.append(f"kartalle lisättiin tasot: {', '.join(added)}")
-        session.status.setText(f"{parts[0]}: {'; '.join(parts[1:])}.")
+        session.done(f"{parts[0]}: {'; '.join(parts[1:])}.")
 
     def _merged_project(self) -> ConversionProject | None:
         """The merged plan whose saved objects stand in for missing layers (K-18)."""
@@ -1805,9 +1809,7 @@ class PlanPage(QWidget):
         self.national_note.setVisible(bool(missing))
         extract = plan.theme_extract_text(project) if project is not None else ""
         if not extract and project is None and self.settings.source.theme_project:
-            extract = (
-                "Teemaprojekti: viety kaava on teemaote (tarkistusta varten, ei toimitettavaksi Ryhtiin)."
-            )
+            extract = "Teemaprojekti: vienti on teeman Ryhti-JSON tarkistukseen (ei toimiteta Ryhtiin)."
         self.extract_note.setText(f"<small>ⓘ {_e(extract)}</small>" if extract else "")
         self.extract_note.setVisible(bool(extract))
         current = project.plan.srid if project else self._srid_setting()
@@ -1935,7 +1937,9 @@ class PlanPage(QWidget):
         if written is not None:
             labels = {
                 "projekti": "Muunnosprojekti",
-                "ryhti": "Ryhti-JSON (koko kaava)",
+                "ryhti": "Teeman Ryhti-JSON (tarkistukseen)"
+                if plan.is_theme_extract(self.project)
+                else "Ryhti-JSON (koko kaava)",
                 "markdown": "Raportti",
             }
             parts.append("<b>Viety:</b><ul>")
@@ -1965,13 +1969,20 @@ class PlanPage(QWidget):
             parts.append(plan.syke_plan_html(syke))
             self.syke_result = (date.today().isoformat(), syke.accepted)
             self.syke_digest = geometry.check_digest(self.kb, self.project)
-        self.result.setHtml("".join(parts))
-        self.show_checks()
         state = "Kaava viety" if written else "Kaava tarkistettu"
         verdict = "ei virheitä" if validation.ok else f"virheitä {validation.errors}"
         if syke is not None:
             verdict += ", Syke hyväksyi" if syke.accepted else ", Syke ei hyväksynyt"
-        self.session.status.setText(f"{state}: {verdict}.")
+        summary = f"{state}: {verdict}."
+        self.result.setHtml(f"<p><b>{_e(summary)}</b></p>" + "".join(parts))  # the summary first (ADR-0030)
+        self.show_checks()
+        if validation.ok and (syke is None or syke.accepted):
+            folder = (
+                next(iter(written.paths.values())).parent if written is not None and written.paths else None
+            )
+            self.session.done(summary, folder)
+        else:  # errors: a warning, not a success
+            self.session.notify(summary, warning=True)
         self.after_checks()
 
     def after_checks(self) -> None:
@@ -2282,7 +2293,7 @@ class PlanPage(QWidget):
             self.session.notify(f"Projektin tallennus epäonnistui: {error}", warning=True)
             return None
         self._saved(path)
-        self.session.status.setText(f"Projekti tallennettu: {path}")
+        self.session.done(f"Projekti tallennettu: {path}")
         return path
 
     def _saved(self, path: Path | None) -> None:
@@ -2687,7 +2698,7 @@ class PlanPage(QWidget):
         except (plan.PlanError, OSError) as error:
             self.session.notify(f"Asetusten vienti epäonnistui: {error}", warning=True)
             return None
-        self.session.status.setText(f"Asetukset viety: {written.name} ({what}). Kansio: {written.parent}")
+        self.session.done(f"Asetukset viety: {written.name} ({what}).", written.parent)
         return written
 
     def import_settings_file(self) -> None:

@@ -1,6 +1,7 @@
 # ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
 
-- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); seuraavaksi osa S1.
+- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); osa S1 toteutettu
+  (0.13.3, 20.12.2026), seuraavaksi osa S2.
 - Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
   20.12.2026); palaute kokeilusta T-56 (0.13.2).
 - Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
@@ -49,3 +50,22 @@ päällekkäisiä.
 - Ryhti-JSONin sisältö ei muutu; tiedostonimet muuttuvat (`_teema`, päivämäärä).
 - CLAUDE.md:n sanasto: *palaute*, *havainnot* ja teemaotteen uusi nimi.
 - Kokeilu T-56 jatkuu korjausten jälkeen.
+
+## Toteutus S1 (0.13.3, 20.12.2026)
+
+- Tunnukset pois näkyvistä teksteistä: `workflow.plain_text` poistaa kysymystyyppien (K1…),
+  sääntöjen (R-nn, otsikko näytetään), suunnitelmien päätösten (K-n) ja ADR:ien tunnukset;
+  linjaus näytetään edelleen nimellä ja tunnuksella. Sääntöjen ja geometrian rivit kertovat
+  tunnuksen vain vihjeessä. Aineiston huomioista, *Tuo asetukset…* -ikkunasta ja paneelien
+  ohjeista tunnukset on poistettu. Tämä korvaa aiemman päätöksen P1-01 (tunnus sulkuihin nimen
+  jälkeen).
+- Valmiuslistan tekstit: *Muunnos on tehty nykyisistä tasoista*, *Validointivirheitä ei ole
+  (avustajan tarkistus)*, *Ryhdin validointi (Syke)*.
+- Kansalliset kaavoitusteemat: sarakkeen solu on näkyvä painike (*Valitse…* / määrä ja ✎),
+  teeman valikossa on *Kansalliset kaavoitusteemat…*, ja valmiusrivin kohta avaa valinnan.
+- *Teeman Ryhti-JSON (tarkistukseen)*, tiedostonimen loppu `_teema` (ennen `_teemaote`).
+  Ryhti-JSONin sisältö ei muuttunut (17 savutestien tiedostoa tavu tavulta samat kuin 0.13.2:ssa).
+- `PanelSession.done`: onnistumiset QGISin viestipalkkiin (tallennus, luovutus, vienti painikkeella
+  *Avaa kansio*, Syke, palautteen kirjoitus, yhdistäminen, asetusten vienti); viennin ja
+  tarkistuksen tulosruudun alussa on yhteenvetorivi. Virheellinen tarkistus on varoitus.
+- *Lue palaute uudelleen* poistettu: palaute luetaan myös, kun paneeli tulee näkyviin.

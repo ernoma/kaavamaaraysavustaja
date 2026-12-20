@@ -304,11 +304,11 @@ def test_rebuild_without_layers(kb, paths, merger_settings):
 
 def test_theme_project_export_is_a_theme_extract(kb, root, tmp_path):
     project = build(kb, root, "b").project
-    assert plan.suggested_plan_stem(project).endswith("_teemaote")
+    assert plan.suggested_plan_stem(project).endswith("_teema")
     written = plan.export_plan(kb, project, tmp_path, "liikenne")
-    assert written.paths["ryhti"].name == "liikenne_teemaote.ryhti.json"
-    assert "**Teemaote**" in written.paths["markdown"].read_text(encoding="utf-8")
-    assert "teemaote" in plan.theme_extract_text(project)
+    assert written.paths["ryhti"].name == "liikenne_teema.ryhti.json"
+    assert "**Teeman Ryhti-JSON**" in written.paths["markdown"].read_text(encoding="utf-8")
+    assert "Ryhti-JSON tarkistukseen" in plan.theme_extract_text(project)
     assert plan.theme_extract_text(None) == ""
 
 
@@ -335,7 +335,7 @@ def test_kma_kaava_yhdista(root, paths, tmp_path, capsys, single, kb):
     assert code == cli.EXIT_OK, out
     assert "Teemaprojekteja 2" in out and "kaavanumero" in out
     (written,) = list(tmp_path.glob("*.ryhti.json"))
-    assert "teemaote" not in written.name
+    assert plan.THEME_EXTRACT_SUFFIX not in written.name
     assert canonical(json.loads(written.read_text(encoding="utf-8"))) == canonical(
         ryhti_plan.plan_json(kb, single)
     )

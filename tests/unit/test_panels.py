@@ -112,7 +112,7 @@ def test_rule_error(kb, project_a):
         CheckLine("varoitus", "R-02", "", "", ""),
     ]
     item = items_of(kb, project_a, lines=lines)["virheet"]
-    assert item.mark == panels.FAIL and item.short == "1 virhe"
+    assert item.mark == panels.FAIL and item.short == "1 validointivirhe"
 
 
 def test_missing_letter_code(kb, project_a):

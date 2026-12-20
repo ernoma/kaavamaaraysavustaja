@@ -9,7 +9,7 @@ Run locally (OSGeo4W, not in CI)::
 The synthetic three-theme data (``tests/data/teemat/*.gpkg``) is copied to the output folder. The
 toolbar opens the panel Teemaprojekti without the dock. Two planners' theme projects are made in
 the panel only: A (Kaupunkirakenne and Viherverkko) and B (Liikennejärjestelmä). A is converted
-and its theme extract (``Vie teemaote…``) is the same as the theme project made with the
+and its theme extract (``Vie teeman Ryhti-JSON…``) is the same as the theme project made with the
 settings file (``kma kaava``); the readiness row and its links, the plan information of the
 checks (K-8), *Tarkista*, an interpretation question answered in the same panel and the handover
 (the note, the readiness and the versions in the saved file, format 12). A plain save after a
@@ -326,18 +326,21 @@ def run(out: Path) -> None:
         page.validate_syke()
         print(f"  Syke ({panel.status.text()})")
         check(not (out / "vienti").exists(), "Tarkista Sykellä ei kirjoita tiedostoja")
-        check(items(page)["syke"].mark == panels.OK, f"Syke hyväksyi teemaotteen ({panel.status.text()})")
+        check(
+            items(page)["syke"].mark == panels.OK,
+            f"Syke hyväksyi teeman Ryhti-JSONin ({panel.status.text()})",
+        )
     exports = out / "vienti"
     page.folder.setText(str(exports))
     page.srid.setCurrentIndex(page.srid.findData(srid))
     page.stem.setText("a")
     page.export()
-    extract = exports / "a_teemaote.ryhti.json"
-    check(extract.exists() and page.check_tabs.currentIndex() == 2, "Vie teemaote: a_teemaote")
+    extract = exports / "a_teema.ryhti.json"
+    check(extract.exists() and page.check_tabs.currentIndex() == 2, "Vie teeman Ryhti-JSON: a_teema")
     check(
         canonical(json.loads(extract.read_text(encoding="utf-8")))
         == canonical(ryhti_plan.plan_json(kb, reference)),
-        "A: teemaote on sama kuin asetustiedoston teemaprojektin",
+        "A: teeman Ryhti-JSON on sama kuin asetustiedoston teemaprojektin",
     )
     answer_question(panel, page)
 

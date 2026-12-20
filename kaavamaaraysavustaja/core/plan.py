@@ -143,7 +143,7 @@ SETTINGS_PART_LABELS = {
     "tasot": "Tasot ja kentät",
     "kaava": "Kaavan tiedot",
     "linjaukset": "Linjaukset",
-    "ratkaisut": "Ratkaisut (myös lähes samojen valinnat K16)",
+    "ratkaisut": "Ratkaisut (myös lähes samojen tekstien yhdistäminen)",
     "kirjaintunnukset": "Kirjaintunnukset",
 }
 
@@ -936,7 +936,7 @@ def apply_feature_type(kb: KnowledgeBase, unit: SourceUnit, feature_type: str) -
             target.additional_infos.append(info(SUB_AREA))
             claims.append(
                 f"Kohdetyyppi on osa-alue: kaavamääräykseen {target.type.value} lisättiin lisätieto osa-alue "
-                "(Ryhti: aluemaisella kohteella pääkäyttötarkoitus tai osa-alue; K-5)."
+                "(Ryhti: aluemaisella kohteella pääkäyttötarkoitus tai osa-alue)."
             )
     elif feature_type == "aluevaraus" and not _has(proposal, MAIN_USE):
         main = edit_log.main_regulation(kb, proposal.regulations)
@@ -988,7 +988,7 @@ def merge_question(a: SourceUnit, b: SourceUnit, count_a: int, count_b: int) -> 
         recommendation="erilliset",
         basis=(
             f"Sama otsikko ja kohdetyyppi, tekstit eroavat vähän: {difference}. Teksti on koskematon, joten "
-            "yhdistäminen tarkoittaa toisen tekstin valitsemista; valinta kirjataan päätöslokiin (K-4)."
+            "yhdistäminen tarkoittaa toisen tekstin valitsemista; valinta kirjataan päätöslokiin."
         ),
     )
 
@@ -1206,7 +1206,7 @@ def resolve_national_themes(kb: KnowledgeBase, source: PlanSource) -> list[str]:
         if not theme.national_themes:
             notes.append(
                 f"Teemalla {theme.name or '(nimetön)'} ei ole kansallista kaavoitusteemaa: sen kaavamääräykset "
-                "viedään ilman sen teemaa (K-9)."
+                "viedään ilman sen teemaa."
             )
     return notes
 
@@ -1237,7 +1237,7 @@ def combine_copies(
         if multi:
             notes.append(
                 f"Pääteema {main}: päätelty aineistosta (sen aluevaraustasolla ovat muiden teemojen aluevaraukset). "
-                "Vaihda tarvittaessa asetuksella paateema (K-2)."
+                "Vaihda tarvittaessa asetuksella paateema."
             )
     canonical: list[SourceFeature] = []
     for cluster in clusters:
@@ -1254,7 +1254,7 @@ def combine_copies(
             if not same:
                 data_notes.append(
                     f"Kohteella {head.layer}/{head.fid} ja sen kopiolla {other.layer}/{other.fid} (teema "
-                    f"{other.theme}) on eri otsikko tai teksti: kaavakohteeseen kytketään kummankin ryhmä (K-4). "
+                    f"{other.theme}) on eri otsikko tai teksti: kaavakohteeseen kytketään kummankin ryhmä. "
                     "Korjaa kopiot samoiksi lähdetasoilla, jos ne on tarkoitettu samaksi määräykseksi."
                 )
     main_has_reservations = any(
@@ -1265,7 +1265,7 @@ def combine_copies(
             if head.feature_type == "aluevaraus" and head.theme != main:
                 data_notes.append(
                     f"Teeman {head.theme} aluevaraukselle {head.layer}/{head.fid} ({' '.join((head.title or '').split())}) "
-                    f"ei löytynyt paria pääteeman {main} aluevaraustasolta: se viedään omana aluevarauksenaan (K-3). "
+                    f"ei löytynyt paria pääteeman {main} aluevaraustasolta: se viedään omana aluevarauksenaan. "
                     "Tarkista geometria, jos kohde on kopio."
                 )
     boundary = data.boundaries.get(main) if data.boundaries else data.boundary
@@ -1288,7 +1288,7 @@ def combine_copies(
             elif not themes.same_geometry(boundary.geometry, other.geometry, tolerance):
                 data_notes.append(
                     f"Teeman {name} rajaus eroaa pääteeman {main} rajauksesta (kärkipisteet eivät ole "
-                    f"{tolerance * 100:g} cm:n päässä toisistaan). Kaavan aluerajaus tulee pääteemasta (K-6): "
+                    f"{tolerance * 100:g} cm:n päässä toisistaan). Kaavan aluerajaus tulee pääteemasta: "
                     "tarkista, ettei teeman kohteita jää rajauksen ulkopuolelle."
                 )
     return canonical, main, boundary, data_notes, notes
@@ -1360,7 +1360,7 @@ def build(
         if same is not None:
             data_notes.append(
                 f"Teemojen {same} ja {theme.name} yleismääräysteksti on sama. Kummastakin tulee oma "
-                "yleismääräysryhmä (K-7): tarkista, onko teksti tarkoitus antaa kahdesti."
+                "yleismääräysryhmä: tarkista, onko teksti tarkoitus antaa kahdesti."
             )
         texts.setdefault(fold_key(unit.normalized_text), theme.name)
     choices = PolicyLibrary.load(kb.directory / kb.manifest["linjaukset"]).resolve(settings.overrides)
@@ -2943,7 +2943,7 @@ def import_summary(
         )
     if any(d.kind == MERGE_QUESTION for d in imported.decisions):
         notes.append(
-            "Lähes samojen valinnat (K16) koskevat ryhmien tunnisteita (esim. u012), joten ne sopivat vain "
+            "Lähes samojen valinnat koskevat ryhmien tunnisteita (esim. u012), joten ne sopivat vain "
             "samaan aineistoon."
         )
     return ImportSummary(
@@ -3371,11 +3371,7 @@ def checks_html(lines: list[CheckLine], owners: list[str] | None = None) -> str:
             continue
         out.append(f"<h4>{e(SEVERITY_HEADINGS[severity])} ({len(found)})</h4><ul>")
         for line in found:
-            rule = (
-                f"{line.title} (tarkistussääntö {line.rule_id})"
-                if line.title
-                else f"tarkistussääntö {line.rule_id}"
-            )
+            rule = line.title or "tarkistussääntö"  # the id in the tooltip only (ADR-0030 K-1)
             owner = owner_of.get(id(line), "") if owners is not None else ""
             project = (
                 f" · Teemaprojekti: {owner}"
@@ -3383,13 +3379,13 @@ def checks_html(lines: list[CheckLine], owners: list[str] | None = None) -> str:
                 else (" · Teemaprojekti: –" if owners is not None else "")
             )
             out.append(
-                f"<li><b>{e(line.target)}</b>: {e(line.message)}<br><small>{e(rule)}{e(project)}</small></li>"
+                f'<li title="tarkistussääntö {e(line.rule_id)}"><b>{e(line.target)}</b>: {e(line.message)}'
+                f"<br><small>{e(rule)}{e(project)}</small></li>"
             )
         out.append("</ul>")
     out.append(
         "<p><small>Aluevarausten peittävyys ja päällekkäisyys, kohteiden sijainti aluerajauksen sisällä ja "
-        "geometrioiden kelvollisuus eivät kuulu näihin sääntöihin: ne tarkistaa geometriatarkistus (säännöt "
-        "R-32–R-35) ja Syken validointi viennin yhteydessä.</small></p>"
+        "geometrioiden kelvollisuus eivät kuulu näihin sääntöihin: ne tarkistaa geometriatarkistus ja Syken validointi viennin yhteydessä.</small></p>"
     )
     return "".join(out)
 
@@ -3969,7 +3965,7 @@ def suggested_plan_stem(project: ConversionProject) -> str:
     return theme_extract_stem(project, file_stem(info.name if info else "kaava"))
 
 
-THEME_EXTRACT_SUFFIX = "_teemaote"
+THEME_EXTRACT_SUFFIX = "_teema"  # "_teemaote" until 0.13.2 (ADR-0030 K-5)
 
 
 def is_theme_extract(project: ConversionProject | None) -> bool:
@@ -3978,7 +3974,7 @@ def is_theme_extract(project: ConversionProject | None) -> bool:
 
 
 def theme_extract_stem(project: ConversionProject, stem: str) -> str:
-    """``<stem>_teemaote`` for a theme project (K-19), else ``stem``."""
+    """``<stem>_teema`` for a theme project (K-19), else ``stem``."""
     if is_theme_extract(project) and not stem.endswith(THEME_EXTRACT_SUFFIX):
         return stem + THEME_EXTRACT_SUFFIX
     return stem
@@ -3990,9 +3986,9 @@ def theme_extract_text(project: ConversionProject | None) -> str:
         return ""
     names = ", ".join(theme_label(t.name) for t in themes_of(project.plan_source))
     return (
-        f"Tämä on teemaprojekti (teemat {names}), joten vienti on teemaote: tiedostonimen loppu on "
-        f"{THEME_EXTRACT_SUFFIX}, ja raportti kertoo sen. Teemaotteen voi tarkistaa säännöillä ja Sykellä, mutta sitä "
-        "ei toimiteta: kokoaja yhdistää teemaprojektit kaavaksi (paneeli Kaavan kokoaminen)."
+        f"Tämä on teemaprojekti (teemat {names}), joten vienti on teeman Ryhti-JSON tarkistukseen: "
+        f"tiedostonimen loppu on {THEME_EXTRACT_SUFFIX}, ja raportti kertoo sen. Sen voi tarkistaa säännöillä ja "
+        "Sykellä, mutta sitä ei toimiteta: kokoaja yhdistää teemaprojektit kaavaksi (paneeli Kaavan kokoaminen)."
     )
 
 

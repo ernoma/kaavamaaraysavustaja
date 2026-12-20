@@ -399,13 +399,19 @@ METHOD_TEXT = {
     "kayttaja": "käyttäjä",
 }
 _ADR = re.compile(r"(?:\s*[;,]\s*|\s+)?\bADR-\d{4}\b(?:\s*:)?")
+# A reference to a decision of a plan document (``(K-4)``, ``; K-5 b``): dropped (ADR-0030, K-1).
+_DECISION = re.compile(r"\s*\(K-\d{1,2}(?: [a-d])?\)|\s*[;,]\s*K-\d{1,2}(?: [a-d])?(?=\))")
 _EMPTY_PARENS = re.compile(r"\s*\(\s*\)")
 _PHASE = re.compile(r"\(vaihe \d+[a-z]?\)")
 _POLICY = re.compile(r"(?P<word>\b[Ll]injaus\s+)?\b(?P<id>L-\d{2})\b(?P<option>:\s*(?P<value>[A-Za-z_]+)\b)?")
 _QUESTION = re.compile(
     r"(?:\b[Ss]uunnitelma 6\.10 |(?P<word>\b[Tt]ulkintakysymys )|(?<![\w-]))(?P<id>K\d{1,2})\b(?P<colon>:)?"
 )
-_RULE = re.compile(r"(?:\b[Ss]ääntö\s+)?\b(?P<id>R-\d{2})\b")
+# An identifier after a name explained by an earlier version (``Nimi (tulkintakysymys K5)``,
+# ``Nimi (K1)``): the name stays.
+_EXPLAINED_QUESTION = re.compile(r"\s*\((?:tulkintakysymys )?K\d{1,2}\)")
+_RULE_PAREN = re.compile(r"\s*\((?:[Tt]arkistussääntö |[Ss]ääntö )?R-\d{2}\)")
+_RULE = re.compile(r"(?P<word>\b(?:[Tt]arkistus)?[Ss]ääntö\s+)?\b(?P<id>R-\d{2})\b")
 _QUESTION_LIST = re.compile(r"\b(?P<word>[Aa]voin tulkintakysymys): (?P<ids>K\d{1,2}(?:, K\d{1,2})*)\b")
 
 
@@ -415,18 +421,22 @@ def _sentence_start(text: str, index: int) -> bool:
 
 
 def plain_text(text: str | None, g: Glossary) -> str:
-    """Identifiers in texts written by the core, explained (P1-01). Never for source text.
+    """Texts written by the core in the planner's language (P1-01, ADR-0030 K-1). Never for
+    source text.
 
-    ``L-06: alkuperaiset`` → ``linjaus Kirjaintunnukset (L-06): lähteen tunnus``,
-    ``K14:`` → ``Kirjaintunnus (tulkintakysymys K14):``, ``(R-04)`` → ``(tarkistussääntö
-    R-04)``; ADR references are removed and file references named.
+    ``L-06: alkuperaiset`` → ``linjaus Kirjaintunnukset (L-06): lähteen tunnus`` (a policy is
+    referred to by its id in the organization); ``K14:`` → ``Kirjaintunnus (tulkintakysymys):``;
+    ``Sääntö R-19`` → ``Tarkistussääntö ”otsikko”``; ``(R-04)``, references to the plan documents'
+    decisions (``(K-4)``) and ADRs are removed and file references named.
     """
     if not text:
         return ""
     for reference, name in REFERENCES.items():
         text = text.replace(reference, name)
-    text = _EMPTY_PARENS.sub("", _ADR.sub("", text))
+    text = _EMPTY_PARENS.sub("", _DECISION.sub("", _ADR.sub("", text)))
     text = _PHASE.sub("(myöhemmässä versiossa)", text)
+    text = _EXPLAINED_QUESTION.sub("", text)
+    text = _RULE_PAREN.sub("", text)
 
     def policy(m: re.Match) -> str:
         title = g.policies.get(m["id"])
@@ -448,19 +458,21 @@ def plain_text(text: str | None, g: Glossary) -> str:
             return m.group()  # e.g. a letter code K1: only known forms are explained, once
         if m["colon"]:
             lead = "" if plan else m.group()[: -len(m["id"]) - 1]
-            return f"{lead}{name} (tulkintakysymys {m['id']}):"
+            return f"{lead}{name} (tulkintakysymys):"
         word = "Tulkintakysymys" if (m["word"] or "").startswith("T") else "tulkintakysymys"
-        return f"{word} {name} ({m['id']})"
+        return f"{word} ”{name}”"
 
     def rule(m: re.Match) -> str:
-        if m.string[: m.start()].lower().endswith("tarkistussääntö ") or (g.rules and m["id"] not in g.rules):
+        title = g.rules.get(m["id"])
+        if not title:
             return m.group()
-        word = "Tarkistussääntö" if _sentence_start(m.string, m.start()) else "tarkistussääntö"
-        return f"{word} {m['id']}"
+        word = m["word"] or ""
+        capital = word[:1].isupper() or (not word and _sentence_start(m.string, m.start()))
+        return f"{'T' if capital else 't'}arkistussääntö ”{title}”"
 
     def question_list(m: re.Match) -> str:  # "avoin tulkintakysymys: K1, K14" (confidence basis)
         ids = m["ids"].split(", ")
-        names = ", ".join(f"{g.questions[i]} ({i})" if g.questions.get(i) else i for i in ids)
+        names = ", ".join(g.questions.get(i) or i for i in ids)
         word = m["word"] if len(ids) == 1 else f"{m['word'][0]}voimia tulkintakysymyksiä"
         return f"{word}: {names}"
 
@@ -1029,9 +1041,11 @@ def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) 
     )
     checks = p.checks()
     for r in checks:
-        title = g.rules.get(r.rule_id, "")
-        name = f"{title} (tarkistussääntö {r.rule_id})" if title else f"tarkistussääntö {r.rule_id}"
-        out.append(f"<li><b>{_e(r.severity)}</b> – {_e(name)}: {_e(plain_text(r.message, g))}</li>")
+        title = g.rules.get(r.rule_id, "") or "tarkistussääntö"
+        out.append(  # the rule's id in the tooltip only (ADR-0030 K-1)
+            f'<li title="tarkistussääntö {_e(r.rule_id)}"><b>{_e(r.severity)}</b> – {_e(title)}: '
+            f"{_e(plain_text(r.message, g))}</li>"
+        )
     out.append("</ul>" if checks else "<li>ei havaintoja</li></ul>")
     if p.model_check:
         c = p.model_check
