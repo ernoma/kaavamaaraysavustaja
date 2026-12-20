@@ -1,0 +1,51 @@
+# ADR-0030 Korjaukset kokeilun T-56 perusteella: kaavasuunnittelijan kieli, palaute ja havainnot
+
+- Tila: hyväksytty 20.12.2026 (käyttäjän päätökset K-1–K-10, tehtävä T-57); seuraavaksi osa S1.
+- Lähde: [suunnitelma_korjaukset_t56.md](../suunnitelma_korjaukset_t56.md) (hyväksytty
+  20.12.2026); palaute kokeilusta T-56 (0.13.2).
+- Muuttaa: ADR-0029:n kohtia 3 (*Tarkista* ja *Teemaote* teemaprojekti-paneelissa), 4 (kokoamisen
+  tarkistus ja vienti), 5 (palaute teemaprojekteille) ja 7 (tiedostot).
+
+## Tausta
+
+Kokeilussa T-56 roolien paneelit toimivat, mutta kaavasuunnittelijan näkökulmasta näkymissä oli
+sisäisiä lyhenteitä, epäselviä tekstejä (valmiuslista, *teemaote*), turha *Tarkista*-painike
+(paikallinen skeematarkistus vaatii paketin, jota QGISissa ei ole), huomaamattomia ilmoituksia,
+kirjaintunnus usealla välilehdellä, piilossa oleva muistiinpano kokoajalle ja työkalun
+havainnot nimellä *palaute*. Tallennus-, avaus-, luovutus- ja asetustoiminnot olivat osin
+päällekkäisiä.
+
+## Päätös
+
+1. **Ei sisäisiä tunnuksia näkyvissä teksteissä.** Kysymystyypit ja suunnitelmien kohdat
+   korvataan nimillä; sääntöjen tunnukset (R-nn) vain vihjeessä ja raportissa (K-1 a).
+2. **Tasot teemojen ryhmiin** asetuksia tuotaessa; jo projektissa olevia tasoja ei siirretä
+   (K-2 a).
+3. **Ei *Tarkista*-painiketta.** Avustajan tarkistukset päivittyvät itsestään, geometria
+   tarkistetaan muunnoksen jälkeen automaattisesti (K-3 a), ja ainoa tarkistuspainike on
+   *Tarkista Sykellä*. Valmiuslistassa *Validointivirheitä ei ole (avustajan tarkistus)* ja
+   *Ryhdin validointi (Syke)* (K-4 a).
+4. **Teemaote on *Teeman Ryhti-JSON (tarkistukseen)***, tiedostonimen loppu `_teema` (K-5 a).
+5. **Kirjaintunnus vain Muokkaa-välilehdellä**, valinta *kaikille saman otsikon ryhmille* tai
+   *vain tälle ryhmälle* (K-6 a).
+6. **Palaute on ihmisen, havainnot työkalun.** Kokoaja kirjoittaa palautteen
+   kaavasuunnittelijalle; kaavasuunnittelijan muistiinpano näkyy kokoajan luettelossa. Tiedosto
+   `<teemaprojekti>.kokoajalta.json` sisältää palautteen ja havainnot; vanha `.palaute.json`
+   luetaan (K-7 a).
+7. **Päivämäärä `vvvvkkpp_` nimiehdotusten alkuun** viennissä ja *Tallenna nimellä…*
+   -toiminnossa, ei tavallisessa tallennuksessa eikä uudelleenluovutuksessa (K-8 a).
+8. **Kokoajan vienti rasteilla**: Ryhti-JSON, Arho-kirjasto, kaavakohdepohjat ja raportti
+   (oletuksena päällä, K-9 a); muunnosprojektia ei viedä.
+9. **Uusi, Avaa… ja Tallenna.** Asetusten tallennus ja avaus ovat niiden alatoimintoja, avauksessa
+   on esikatselu, ja luovutus tehdään tallennusikkunan rastilla *Valmis kokoajalle* ja
+   muistiinpanolla (K-10 a).
+10. **Ilmoitukset QGISin viestipalkkiin**, myös onnistumiset.
+
+## Seuraukset
+
+- Osat S1 (tekstit ja ilmoitukset, 0.13.3), S2 (tasoryhmät ja päivämäärä), S3 (tarkistus ja
+  kirjaintunnus), S4 (palaute ja havainnot, palautetiedoston muoto 2), S5 (kokoajan vienti) ja
+  S6 (Tallenna ja Avaa).
+- Ryhti-JSONin sisältö ei muutu; tiedostonimet muuttuvat (`_teema`, päivämäärä).
+- CLAUDE.md:n sanasto: *palaute*, *havainnot* ja teemaotteen uusi nimi.
+- Kokeilu T-56 jatkuu korjausten jälkeen.

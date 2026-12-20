@@ -1,7 +1,8 @@
 # Suunnitelma: korjaukset kokeilun T-56 palautteen perusteella
 
-- Tila: **luonnos 20.12.2026**, odottaa käyttäjän päätöksiä K-1–K-10 (luku 4, tehtävä T-57).
-  Mitään ei ole vielä toteutettu.
+- Tila: **hyväksytty 20.12.2026**: käyttäjä hyväksyi suositukset K-1–K-10 (luku 4, tehtävä
+  T-57). Päätös on kirjattu ADR:ksi
+  [ADR-0030](adr/0030-korjaukset-kokeilun-t56-perusteella.md). Seuraavaksi osa S1.
 - Lähde: käyttäjän palaute kokeilusta T-56 (roolien paneelit 0.13.2, 20.12.2026).
 - Liittyy: [ADR-0029](adr/0029-roolien-paneelit-teemaprojekti-ja-kaavan-kokoaminen.md) (paneelit,
   luovutus ja palaute), ADR-0022 (käyttäjän versio), ADR-0027 (kaavasuunnittelija ensisijainen
