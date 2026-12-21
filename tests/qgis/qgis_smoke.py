@@ -282,7 +282,7 @@ def run() -> None:
     check(
         iface.menu
         == [
-            "Kaavamääräysavustaja",
+            "Tekstimuunnos",
             "Teemaprojekti",
             "Kaavan kokoaminen",
             "Resetoi lomake",

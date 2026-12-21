@@ -91,7 +91,32 @@ EXPORT_SUFFIXES = {
 PLAN_ONLY_EXPORTS = ("pohjat",)  # written by ``plan.export_plan``, not by ``export``
 EXPORTS = tuple(k for k in EXPORT_SUFFIXES if k not in PLAN_ONLY_EXPORTS)
 USER = versions_log.USER  # the role stored as the author of a decision (ADR-0027)
-MODE_TEXT = {"laadinta": "Uusi määräys (laadinta)", "vooka": "Voimassa oleva määräys (VOOKA)"}
+# The conversion mode in the dock: *Määräyksen lähde* (ADR-0031 K-1); the values stay.
+MODE_LABEL = "Määräyksen lähde"
+MODE_TEXT = {"laadinta": "Uusi kaava", "vooka": "Voimassa oleva kaava"}
+MODE_EFFECT = {
+    "laadinta": (
+        "Teksti säilyy kirjoittamasi mukaisena, mutta avustaja saa ehdottaa: yksi numeroarvo suureeksi, "
+        "suositusmuotoiset kappaleet kaavasuosituksiksi (kysymys) ja vanhentuneen lakiviittauksen "
+        "päivitys (kysymys)."
+    ),
+    "vooka": (
+        "Teksti siirtyy merkki merkiltä lähteen mukaisena. Avustaja ei ehdota suureita eikä "
+        "kaavasuosituksia, ja vanhentuneet lakiviittaukset jäävät tekstiin ennalleen kysymättä."
+    ),
+}
+MODE_TIP = (
+    "Voimassa oleva kaava: määräysteksti siirretään voimassa olevasta kaavasta sellaisenaan "
+    "(voimassa olevan kaavan muunnos, VOOKA). Uusi kaava: laadit uutta määräystä, ja avustaja saa "
+    "ehdottaa rakennetta. Kumpikaan ei muuta tekstiä itsestään."
+)
+# The type of the group in the dock (ADR-0031): value -> shown text.
+GROUP_KIND_LABEL = "Määräystyyppi"
+GROUP_KIND_TEXT = {"merkinta": "Kaavamääräys", "yleismaarays": "Yleismääräys"}
+GROUP_KIND_TIP = (
+    "Kaavamääräys: määräykset kootaan kaavamääräysryhmäksi, joka liitetään kaavakohteisiin. "
+    "Yleismääräys: koskee koko kaava-aluetta eikä liity yksittäiseen kaavakohteeseen."
+)
 MONTHS = (
     "tammikuu",
     "helmikuu",
@@ -182,11 +207,11 @@ def rule_based(kb: KnowledgeBase, request: ConversionRequest) -> ConversionProje
     name = request.name or (
         request.heading.strip()
         if request.heading and request.heading.strip()
-        else (first.map if request.legend and first.map else "Telakan muunnos")
+        else (first.map if request.legend and first.map else "Tekstimuunnos")
     )
     document = SourceDocument(
         id="s1",
-        title="Telakan syöte",
+        title="Tekstimuunnoksen syöte",
         sha256=hashlib.sha256(data).hexdigest(),
         date=datetime.now(UTC).date().isoformat(),
     )
@@ -1450,7 +1475,7 @@ def _question_view(
             ),
             how_to_change=(
                 "Voimassa olevan määräyksen tekstiä ei muuteta, joten tätä ratkaisua ei voi vaihtaa tässä tilassa. "
-                "Jos laadit tekstin uudelleen, valitse Syöte-välilehdellä tila Uusi määräys (laadinta)."
+                "Jos laadit tekstin uudelleen, valitse Syöte-välilehdellä määräyksen lähteeksi Uusi kaava."
             ),
             editable=False,
         )

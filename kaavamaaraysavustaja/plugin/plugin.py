@@ -1,4 +1,4 @@
-"""QGIS plugin: the Kaavamääräysavustaja dock (text conversion, kaavakohdepohjat), the panels
+"""QGIS plugin: the dock Tekstimuunnos (text conversion, kaavakohdepohjat; ADR-0031), the panels
 Teemaprojekti (ADR-0029 part R2) and Kaavan kokoaminen (part R3), API keys and the about dialog.
 
 Each panel has its own session and project; the plugin connects them: a project opened in the
@@ -50,10 +50,11 @@ class KaavamaaraysavustajaPlugin:
     def initGui(self) -> None:  # noqa: N802 (QGIS API name)
         main = self.iface.mainWindow()
         self.dock_action = QAction(
-            QgsApplication.getThemeIcon("/mActionOpenTable.svg"), "Kaavamääräysavustaja", main
+            QgsApplication.getThemeIcon("/mActionOpenTable.svg"), "Tekstimuunnos", main
         )
         self.dock_action.setToolTip(
-            "Kaavamääräysavustaja: sanallisten määräysten muunnos tekstistä ja kaavakohdepohjat (telakka)."
+            "Tekstimuunnos: sanallisten määräysten muunnos tekstistä kaavamääräysryhmiksi ja kaavakohdepohjat "
+            "(oma paneeli)."
         )
         self.dock_action.setCheckable(True)
         self.dock_action.toggled.connect(self.toggle_dock)
@@ -77,7 +78,7 @@ class KaavamaaraysavustajaPlugin:
         self.assembly_action.toggled.connect(self.toggle_assembly_panel)
         reset = QAction(QgsApplication.getThemeIcon("/mActionFileNew.svg"), "Resetoi lomake", main)
         reset.setToolTip(
-            "Resetoi lomake: palauttaa telakan alkutilaan (syöte, ratkaisut, muokkaukset, tulos ja "
+            "Resetoi lomake: palauttaa Tekstimuunnoksen alkutilaan (syöte, ratkaisut, muokkaukset, tulos ja "
             "valinnat). Kysyy ensin, jos jotain menetetään."
         )
         reset.triggered.connect(self.reset_form)

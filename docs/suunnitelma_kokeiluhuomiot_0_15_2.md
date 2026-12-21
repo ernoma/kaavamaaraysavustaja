@@ -1,8 +1,8 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.15.2 (telakka ja linjaukset)
 
-- Tila: **luonnos 21.12.2026.** Käyttäjä on päättänyt pääkohdat (luku 3, päätökset P-a–P-d).
-  Avoimet kysymykset K-1–K-4 (luku 5) odottavat päätöstä (tehtävä T-60). Toteutus vasta
-  päätösten jälkeen.
+- Tila: **hyväksytty 21.12.2026.** Käyttäjä päätti pääkohdat (luku 3, P-a–P-d) ja hyväksyi
+  suositukset K-1–K-4 (luku 5, tehtävä T-60). Päätös on kirjattu ADR:ksi
+  [ADR-0031](adr/0031-tekstimuunnos-ja-yhteiset-linjaukset.md).
 - Lähde: käyttäjän huomiot kokeilusta (versio 0.15.2, 21.12.2026): telakan Syöte-välilehti
   (*Yksi määräys*), linjaukset ja telakan nimi.
 - Liittyy: ADR-0008 ja ADR-0010 (linjaukset), ADR-0014 (ratkaisut), ADR-0027

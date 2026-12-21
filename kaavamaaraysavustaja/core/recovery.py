@@ -305,7 +305,7 @@ def save_question(project: ConversionProject, where: str = "Kaavan muunnoksessa"
     return f"{where} on tallentamattomia muutoksia ({project_summary(project)}). Tallennetaanko?"
 
 
-def recovery_notice(path: Path, what: str = "Kaavan muunnoksen", where: str = "telakan") -> str:
+def recovery_notice(path: Path, what: str = "Kaavan muunnoksen", where: str = "Tekstimuunnoksen") -> str:
     return (
         f"{what} tallentamattomat muutokset tallennettiin palautustiedostoon {Path(path).name} "
         f"(kansio {Path(path).parent}). Ne tarjotaan, kun avaat {where} seuraavan kerran."

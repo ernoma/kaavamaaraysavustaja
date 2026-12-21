@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Telakassa voi muuntaa uuden tai voimassa olevan määräyksen (kielimalli on valinnainen, ja kustannusarvio näytetään ennen lähetystä), ratkaista tulkintakysymykset ja muokata kaavamääräysryhmää, koota koko kaavan QGISin tasoista yleismääräyksineen ja geometriatarkistuksineen Ryhti-JSONiksi sekä tehdä kaavakohdepohjia Arhon muodossa. Tehty ennen kaikkea yleiskaavoille; toimii ilman Arhoa. Kokeiluversio, ei vielä tuotantokäyttöön.
-version=0.15.4
+version=0.15.5
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.15.4 Syken ympäristö: API-avaimet…-ikkunassa valitaan, käyttääkö Ryhti-validointi Syken testi- vai tuotantoympäristöä, ja kummallekin tallennetaan oma avain (oma Testaa). Tulos ja HTTP 401 -viesti kertovat ympäristön (kokeilu T-56, T-59).
+changelog=0.15.5 Tekstimuunnos: telakan nimi on Kaavamääräysavustaja: tekstimuunnos (valikossa Tekstimuunnos). Syötteen Tila on Määräyksen lähde (Voimassa oleva kaava / Uusi kaava) ja sen alla Vaikutus-rivi; Ryhmän tyyppi on Määräystyyppi (Kaavamääräys / Yleismääräys) (kokeiluhuomiot 0.15.2, ADR-0031).
+ 0.15.4 Syken ympäristö: API-avaimet…-ikkunassa valitaan, käyttääkö Ryhti-validointi Syken testi- vai tuotantoympäristöä, ja kummallekin tallennetaan oma avain (oma Testaa). Tulos ja HTTP 401 -viesti kertovat ympäristön (kokeilu T-56, T-59).
  0.15.3 Syken API-avain: API-avaimet…-ikkunassa on Testaa, joka kysyy Sykeltä, hyväksyykö se avaimen (kaavaa ei lähetetä). Avaimesta poistetaan välilyönnit ja näkymättömät merkit, ja HTTP 401 -viesti kertoo, puuttuiko avain vai eikö Syke hyväksynyt sitä, sekä että avaimen on oltava testiympäristön avain (kokeilu T-56).
  0.15.2 Tietokantatasot (PostGIS): teemataulukon solut näyttivät puuttuu, solun valikosta valittu taso ei näkynyt, eikä Kentät… tarjonnut kenttiä (kokeilu T-56). Tietokantataso tunnistetaan nyt yhteyden ja taulun perusteella (skeema.taulu), ilman käyttäjätunnusta ja salasanaa; 0.15.0–0.15.1:n tallentamista lähteistä tunnukset poistetaan luettaessa.
  0.15.1 Kaavan nimi teemoista: kun rajaustasolla ei ole nimikenttää eikä kaavan tiedoissa nimeä, nimenä on teemojen nimet, eikä muunnos enää pysähdy virheeseen Kaavan nimi puuttuu (kokeilu T-56). Kaavan tietojen lomake näyttää nimen harmaana ja vihjeen, kunnes kirjoitat nimen. Teemaprojektin teemoista tullutta nimeä ei oteta kootun kaavan nimeksi.

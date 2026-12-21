@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.15.5)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -75,18 +75,19 @@ Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
 
    Lisäosa lisää `kma_deps`-kansion Pythonin hakupolun loppuun. Tarkista *Lisäosat →
    Kaavamääräysavustaja → Tietoja*: rivillä "Kielimallien SDK:t" pitäisi lukea "claude ✓".
-4. Avaa telakka: *Lisäosat → Kaavamääräysavustaja → Kaavamääräysavustaja* tai lisäosan oman
-   työkalupalkin *Kaavamääräysavustaja*-painike. Työkalupalkissa ovat valikon kuusi toimintoa:
-   telakka (tekstimuunnos ja kaavakohdepohjat), paneelit *Teemaprojekti* ja *Kaavan kokoaminen*,
+4. Avaa paneeli **Tekstimuunnos** (ennen 0.15.5 *Kaavamääräysavustaja*; tässä ohjeessa myös
+   *telakka*): *Lisäosat → Kaavamääräysavustaja → Tekstimuunnos* tai lisäosan oman
+   työkalupalkin *Tekstimuunnos*-painike. Työkalupalkissa ovat valikon kuusi toimintoa:
+   *Tekstimuunnos* (määräystekstin muunnos ja kaavakohdepohjat), paneelit *Teemaprojekti* ja *Kaavan kokoaminen*,
    *Resetoi lomake*, *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
    alkutilaan: syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja syötteen tyyppi,
-   linjausvalinnat ja vientivalinnat palaavat oletuksiin. Tila, kaavataso, kielimalli, budjetti
+   linjausvalinnat ja vientivalinnat palaavat oletuksiin. Määräyksen lähde, kaavataso, kielimalli, budjetti
    ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
    tekstiä tai muunnos, avustaja kysyy ensin; vie muunnos ensin, jos haluat säilyttää sen.
    Erona *1 Syöte* -välilehden *Uusi*-painikkeeseen se tyhjentää syötteen ja tuloksen mutta jättää valinnat
    ennalleen. Palkin saa piiloon ja takaisin valikosta
    *Lisäosat → Kaavamääräysavustaja → Näytä työkalupalkki* (tai *Näytä → Työkalupalkit*), ja
-   QGIS muistaa valinnan. Palkin voi vetää muiden työkalupalkkien joukkoon. Telakan yläreunassa näkyy muunnostila ja se, minkä ajankohdan koodistoja ja
+   QGIS muistaa valinnan. Palkin voi vetää muiden työkalupalkkien joukkoon. Telakan yläreunassa näkyy määräyksen lähde ja se, minkä ajankohdan koodistoja ja
    sääntöjä avustaja käyttää (esim. *Koodistot ja säännöt: marraskuu 2026*). Kun viet hiiren
    rivin päälle, näet tarkemmat tunnisteet: tietopohja (esim. TP-2026.11-6) on avustajan
    käyttämä kokonaisuus: kansalliset koodistot, Ryhdin säännöt ja tunnetut Ryhdin ja koodiston
@@ -123,9 +124,10 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
 
 ## 3 Uuden määräyksen muunnos (laadinta)
 
-1. *1 Syöte*: **Tila** *Uusi määräys (laadinta)*, **Kaavataso** *Yleiskaava*, **Syöte** *Yksi
-   määräys: otsikko ja teksti erikseen*, **Ryhmän tyyppi** *Kaavakohteen määräys* tai
-   *Yleismääräys*.
+1. *1 Syöte*: **Määräyksen lähde** *Uusi kaava*, **Kaavataso** *Yleiskaava*, **Syöte** *Yksi
+   määräys: otsikko ja teksti erikseen*, **Määräystyyppi** *Kaavamääräys* (kootaan
+   kaavamääräysryhmäksi, joka liitetään kaavakohteisiin) tai *Yleismääräys* (koko kaava-alue).
+   Valinnan alla oleva *Vaikutus*-rivi kertoo, mitä määräyksen lähde muuttaa (luettelo alla).
 2. Kirjoita **Otsikko** (esim. "Kerrostalovaltainen asuntoalue"), halutessasi
    **Kirjaintunnus**, ja **Määräysteksti**. Tyhjä rivi erottaa kappaleet. Tekstin voi myös avata
    tiedostosta (*Avaa tekstitiedosto…*). Jos otsikko ja tunnus ovat valmiiksi tekstissä, voit
@@ -151,7 +153,9 @@ Mitä avustaja tekee laadintatilassa:
 
 ## 4 Voimassa olevan määräyksen muunnos (VOOKA)
 
-1. **Tila** *Voimassa oleva määräys (VOOKA)* (VOOKA = voimassa olevan kaavan muunnos).
+1. **Määräyksen lähde** *Voimassa oleva kaava* (voimassa olevan kaavan muunnos, VOOKA). Teksti
+   siirtyy merkki merkiltä; avustaja ei ehdota suureita eikä kaavasuosituksia, ja vanhentuneet
+   lakiviittaukset jäävät ennalleen kysymättä.
 2. Joko **Yksi määräys** (otsikko, tunnus ja teksti omiin kenttiinsä) tai **Liitetty teksti:
    otsikko ja kirjaintunnus tekstissä (yksi tai useampi merkintä)**. Liitetty teksti sopii myös
    yhdelle merkinnälle: otsikko ja tunnus luetaan tekstistä, joten niille ei ole omia kenttiä.
@@ -295,7 +299,7 @@ Mitä sinun pitää tehdä:
    | Kielimalli | Voit korvata ratkaisun omallasi. |
    | Linjaus | Linjaus koskee koko muunnosta. Valitse kortissa toinen vaihtoehto ja *Vaihda linjaus ja aja uudelleen*. Valinta on sama kuin *1 Syöte → Linjausvalinnat*, ja se kirjataan tämän muunnoksen linjausvalinnaksi. |
    | Lukittu linjaus 🔒 | Ei muutettavissa: Tampere on päättänyt linjauksesta, ja kortti kertoo, kuka päätti ja milloin. |
-   | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse tila *Uusi määräys (laadinta)*. |
+   | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse määräyksen lähteeksi *Uusi kaava*. |
 
    **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle

@@ -697,7 +697,7 @@ def save_message(result: templates.SaveResult) -> str:
         f"{_count(len(result.saved), 'pohja', 'pohjaa')}). Lisää se Arhossa: Hallitse kirjastoja → Kaavakohdepohjat."
     )
     if result.left_out:
-        text += " Pois jätetyt pohjat ovat yhä telakassa: " + "; ".join(
+        text += " Pois jätetyt pohjat ovat yhä Kaavakohdepohjat-välilehdellä: " + "; ".join(
             f"{t.label} ({reasons[0] if reasons else ''})" for t, reasons in result.left_out
         )
     return text
@@ -867,5 +867,5 @@ def save_question(library: TemplateLibrary) -> str:
 def recovery_notice(path: Path) -> str:
     return (
         f"Kaavakohdepohjien tallentamattomat muutokset tallennettiin palautustiedostoon {Path(path).name} "
-        f"(kansio {Path(path).parent}). Ne tarjotaan, kun avaat telakan seuraavan kerran."
+        f"(kansio {Path(path).parent}). Ne tarjotaan, kun avaat Tekstimuunnoksen seuraavan kerran."
     )

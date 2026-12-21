@@ -67,11 +67,24 @@ def question(unit, kind):
 def test_p1_01_header_is_plain_language(kb):
     text, details = workflow.header(kb, "laadinta")
     month = workflow.MONTHS[kb.valid_on.month - 1]
-    assert "Uusi määräys (laadinta)" in text
+    assert "Uusi kaava" in text
     assert f"Koodistot ja säännöt: {month} {kb.valid_on.year}" in text
     assert not IDS.search(text) and "prompts/" not in text and "kehote" not in text
     assert kb.version in details and "kielimallin ohjeiden" in details  # identifier only in the tooltip
-    assert "Voimassa oleva määräys (VOOKA)" in workflow.header(kb, "vooka")[0]
+    assert "Voimassa oleva kaava" in workflow.header(kb, "vooka")[0]
+
+
+def test_adr0031_mode_and_group_kind_texts():
+    from kaavamaaraysavustaja.core.model import MODES
+
+    assert workflow.MODE_LABEL == "Määräyksen lähde"
+    assert set(workflow.MODE_TEXT) == set(workflow.MODE_EFFECT) == set(MODES)
+    assert (
+        "suureeksi" in workflow.MODE_EFFECT["laadinta"] and "merkki merkiltä" in workflow.MODE_EFFECT["vooka"]
+    )
+    assert not IDS.search(workflow.MODE_EFFECT["laadinta"] + workflow.MODE_EFFECT["vooka"])
+    assert workflow.GROUP_KIND_LABEL == "Määräystyyppi"
+    assert workflow.GROUP_KIND_TEXT == {"merkinta": "Kaavamääräys", "yleismaarays": "Yleismääräys"}
 
 
 def test_p1_01_plain_text_explains_identifiers(kb):
@@ -323,7 +336,7 @@ def test_p1_06_model_and_mode_resolutions(kb):
         "u001-K12", "K12", "Vanhentunut lakiviittaus", options, "ennallaan", "", "ennallaan", "tila vooka"
     )
     view = workflow.question_view(kb, project, unit, q)
-    assert view.resolver == "tila" and not view.editable and "Uusi määräys (laadinta)" in view.how_to_change
+    assert view.resolver == "tila" and not view.editable and "Uusi kaava" in view.how_to_change
 
 
 def test_p1_06_answer_made_for_a_similar_marking(kb):

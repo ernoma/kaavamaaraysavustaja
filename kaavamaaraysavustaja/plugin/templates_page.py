@@ -60,7 +60,7 @@ GROUPS_HELP = (
     "lähteessään (esim. Muokkaa-välilehdellä) ja lisää uudelleen, tai poista ja lisää toinen."
 )
 INCOMPLETE_HELP = (
-    "Pohja, jossa on Ryhdin sääntövirheitä, jätetään oletuksena pois tiedostosta (se jää telakkaan). "
+    "Pohja, jossa on Ryhdin sääntövirheitä, jätetään oletuksena pois tiedostosta (se jää välilehdelle). "
     "Tuntematon koodi tai kohdetaso estää tallennuksen aina, koska Arho ei silloin lataa kirjastoa lainkaan."
 )
 YAML_FILTER = "Arhon kirjasto (*.yaml *.yml)"
@@ -565,7 +565,9 @@ class TemplatesPage(QWidget):
         if not name:
             return
         self.set_library(
-            templates.new_library(name, templates.library_description(self.kb, "kaavakohdepohjat telakasta"))
+            templates.new_library(
+                name, templates.library_description(self.kb, "kaavakohdepohjat Tekstimuunnoksesta")
+            )
         )
         self._say(f"Uusi kirjasto {name}: lisää pohjia (Uusi pohja tai Tee pohjat muunnoksesta…).")
 

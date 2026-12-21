@@ -1,6 +1,6 @@
 """The session of a panel (ADR-0029, part R1): one conversion project and what goes with it.
 
-A panel (the dock *Kaavamääräysavustaja* and the panels *Teemaprojekti* and *Kaavan kokoaminen*)
+A panel (the dock *Tekstimuunnos* and the panels *Teemaprojekti* and *Kaavan kokoaminen*)
 owns one session. The session holds the project, the previous project
 (language model answers are reused on re-runs), the decisions, the drafts of the Muokkaa form,
 the policy choices, the running ``QgsTask``s, the status line and notices, and the display of

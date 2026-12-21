@@ -57,7 +57,7 @@ from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
 SETTINGS = "kaavamaaraysavustaja/telakka/"
-TITLE = "Kaavamääräysavustaja"
+TITLE = "Kaavamääräysavustaja: tekstimuunnos"  # the panel Tekstimuunnos (ADR-0031)
 MODES = [(value, text) for value, text in workflow.MODE_TEXT.items()]
 LEVELS = [("yleiskaava", "Yleiskaava"), ("asemakaava", "Asemakaava"), ("maakuntakaava", "Maakuntakaava")]
 LLMS = [("ei", "Ei kielimallia (sääntöpohjainen)"), ("claude", "Claude"), ("mistral", "Mistral")]
@@ -363,12 +363,11 @@ class AvustajaDock(QDockWidget):
         self.mode = QComboBox()
         for value, text in MODES:
             self.mode.addItem(text, value)
-        self.mode.setToolTip(
-            "Uusi määräys: avustaja ehdottaa rakenteen eikä muuta tekstiä. Voimassa oleva määräys: "
-            "teksti siirtyy merkki merkiltä lähteen mukaisena (VOOKA = voimassa olevan kaavan muunnos)."
-        )
+        self.mode.setToolTip(workflow.MODE_TIP)
         self.mode.currentIndexChanged.connect(self._update_header)
-        form.addRow("Tila", self.mode)
+        form.addRow(workflow.MODE_LABEL, self.mode)
+        self.mode_effect = _wrapped()  # what the choice does (ADR-0031 K-1)
+        form.addRow(self.mode_effect)
         self.level = QComboBox()
         for value, text in LEVELS:
             self.level.addItem(text, value)
@@ -390,9 +389,10 @@ class AvustajaDock(QDockWidget):
         self.legend_example.setStyleSheet("QLabel { border: 1px dashed gray; padding: 4px; }")
         form.addRow(self.legend_example)
         self.group_kind = QComboBox()
-        self.group_kind.addItem("Kaavakohteen määräys (merkintä)", "merkinta")
-        self.group_kind.addItem("Yleismääräys (koko kaava-alue)", "yleismaarays")
-        form.addRow("Ryhmän tyyppi", self.group_kind)
+        for value, text in workflow.GROUP_KIND_TEXT.items():
+            self.group_kind.addItem(text, value)
+        self.group_kind.setToolTip(workflow.GROUP_KIND_TIP)
+        form.addRow(workflow.GROUP_KIND_LABEL, self.group_kind)
         self.heading = QLineEdit()
         self.heading.setPlaceholderText("esim. Kerrostalovaltainen asuntoalue")
         form.addRow("Otsikko", self.heading)
@@ -583,6 +583,9 @@ class AvustajaDock(QDockWidget):
         text, details = workflow.header(self.kb, self.mode.currentData())
         self.header.setText(text)
         self.header.setToolTip(details)
+        if hasattr(self, "mode_effect"):
+            effect = workflow.MODE_EFFECT.get(self.mode.currentData(), "")
+            self.mode_effect.setText(f"<i>Vaikutus:</i> {_e(effect)}")
 
     def read_request(self) -> workflow.ConversionRequest:
         legend = self.input_kind.currentData() == "selite"

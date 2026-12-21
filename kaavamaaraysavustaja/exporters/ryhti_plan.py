@@ -325,7 +325,7 @@ def report_markdown(
             "## Geometria ja topologia",
             "",
             "- Geometriaa (aluevarausten peittävyys ja päällekkäisyys, kohteet aluerajauksen sisällä, kelvollisuus) "
-            "ei tarkistettu tässä viennissä: tarkista se QGISissa (Kaava-telakka) tai Syken validoinnissa.",
+            "ei tarkistettu tässä viennissä: tarkista se QGISissa (paneeli Teemaprojekti tai Kaavan kokoaminen) tai Syken validoinnissa.",
         ]
         note = cover_note(kb, project)
         lines += [f"- {note}", ""] if note else [""]

@@ -32,7 +32,7 @@ def test_single_regulation_drafting(kb):
     assert len(project.units) == 1
     p = project.units[0].proposal
     assert {r.type.value for r in p.regulations} >= {"asuinpientaloalue", "sallittuKerrosala"}
-    assert project.sources[0].sha256 and project.sources[0].title == "Telakan syöte"
+    assert project.sources[0].sha256 and project.sources[0].title == "Tekstimuunnoksen syöte"
 
 
 def test_legend_input_vooka(kb):
