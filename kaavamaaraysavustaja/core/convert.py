@@ -12,6 +12,8 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
@@ -41,7 +43,7 @@ from kaavamaaraysavustaja.core.model import (
     UserVersion,
     Value,
 )
-from kaavamaaraysavustaja.core.policy import describe_choice
+from kaavamaaraysavustaja.core.policy import IMPLEMENTED, PolicyLibrary, describe_choice
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import (
     ADDITIONAL_INFO_TYPE,
@@ -165,6 +167,41 @@ def policy_question(
         basis=basis,
         answer=choice.option,
         resolved_by=f"linjaus {policy_id}",
+    )
+
+
+@lru_cache(maxsize=4)
+def _policy_library(path: str) -> PolicyLibrary:
+    return PolicyLibrary.load(Path(path))
+
+
+def text_split_question(ctx: Context, unit: SourceUnit, count: int, hits: list) -> InterpretationQuestion:
+    """K10 *Tekstin jako* (ADR-0031): a text of several paragraphs is one verbal regulation or one
+    per paragraph. Settled by the default of L-03, but the card has the options, so the user can
+    choose for this group (a decision); the text stays character for character either way."""
+    choice = ctx.choices["L-03"]
+    policy = _policy_library(str(ctx.kb.directory / ctx.kb.manifest["linjaukset"])).policies["L-03"]
+    usable = IMPLEMENTED.get("L-03") or set(policy.options)
+    options = [
+        (
+            value,
+            policy.labels.get(value, value)[:1].upper() + policy.labels.get(value, value)[1:],
+            policy.effects.get(value, ""),
+        )
+        for value in policy.options
+        if value in usable
+    ]
+    topics = sorted({h.value for h in hits})
+    basis = f"Tekstissä on {count} kappaletta" + (f"; aiheet {', '.join(topics)}" if len(topics) > 1 else "")
+    return InterpretationQuestion(
+        id=f"{unit.id}-K10",
+        kind="K10",
+        question=f"Tekstin jako: {count} kappaletta.",
+        options=[QuestionOption(i, d, c) for i, d, c in options],
+        recommendation=choice.option,
+        basis=f"{basis}. Oletus: {ctx.describe('L-03')}.",
+        answer=choice.option,
+        resolved_by="linjaus L-03",
     )
 
 
@@ -529,7 +566,8 @@ def verbal_regulations(
     text = unit.normalized_text
     if not text:
         return [], []
-    if ctx.policy("L-03") == "kappaleittain":
+    own_split = ctx.answer(unit, "K10")  # the group's own choice (card Tekstin jako, ADR-0031)
+    if (own_split or ctx.policy("L-03")) == "kappaleittain":
         paragraphs = text.split("\n\n")
     else:
         paragraphs = [text]
@@ -584,7 +622,10 @@ def verbal_regulations(
     if len(paragraphs) > 1:
         rationale.append(
             Rationale(
-                f"Teksti jaettu {len(paragraphs)} kappaleeseen: {ctx.describe('L-03')}.", "linjaus", "korkea"
+                f"Teksti jaettu {len(paragraphs)} kappaleeseen: "
+                + ("käyttäjän ratkaisu tälle ryhmälle." if own_split else f"{ctx.describe('L-03')}."),
+                "kayttaja" if own_split else "linjaus",
+                "korkea",
             )
         )
     return regulations, rationale
@@ -1274,7 +1315,10 @@ def finish(
         )
     text = unit.normalized_text
     hits = [h for reg in verbal for h in reg.verbal_types]
-    if len({h.uri for h in hits}) > 1:
+    paragraphs = [p for p in text.split("\n\n") if p.strip()] if verbal else []
+    if len(paragraphs) > 1:
+        questions.append(text_split_question(ctx, unit, len(paragraphs), hits))
+    elif len({h.uri for h in hits}) > 1:  # one paragraph: only the policy (no split by paragraph)
         questions.append(
             policy_question(
                 ctx,

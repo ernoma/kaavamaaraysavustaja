@@ -1,5 +1,6 @@
 """QGIS-free workflow behind the QGIS dock (ADR-0017): input → conversion → decisions → export."""
 
+import dataclasses
 import json
 
 import pytest
@@ -186,3 +187,37 @@ def test_detail_html_shows_structure_rationale_and_technical(kb):
     assert "Pääkäyttötarkoitus" in html or "Asuinpientaloalue" in html
     assert "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuinpientaloalue" in html
     assert "Perustelut" in html and "Sääntötarkistus" in html and "Varmuus" in html
+
+
+def test_adr0031_text_split_per_group(kb):
+    """K10 Tekstin jako: a text of two paragraphs; the policy is the default, the group may differ."""
+    request = single(mode="vooka", text="Ensimmäinen kappale alueesta.\n\nToinen kappale liikenteestä.")
+    project = workflow.rule_based(kb, request)
+    unit = project.units[0]
+    q = next(q for q in unit.proposal.questions if q.kind == "K10")
+    assert [o.id for o in q.options] == ["ei_pilkota", "kappaleittain"]
+    assert q.answer == "ei_pilkota" and q.resolved_by == "linjaus L-03" and not q.is_open
+    view = workflow.question_view(kb, project, unit, q)
+    assert view.editable and not view.policy_switchable and "Tallenna ratkaisu" in view.how_to_change
+    verbal = [r for r in unit.proposal.regulations if r.value and r.value.text]
+    assert len(verbal) == 1
+
+    decision = workflow.choice_decision(unit, q, "kappaleittain")
+    again = workflow.rule_based(kb, dataclasses.replace(request, decisions=[decision]))
+    unit = again.units[0]
+    verbal = [r for r in unit.proposal.regulations if r.value and r.value.text]
+    assert [r.value.text["fin"] for r in verbal] == [
+        "Ensimmäinen kappale alueesta.",
+        "Toinen kappale liikenteestä.",
+    ]
+    assert [unit.normalized_text[s:e] for s, e in (r.text_span for r in verbal)] == [
+        r.value.text["fin"] for r in verbal
+    ]
+    q = next(q for q in unit.proposal.questions if q.kind == "K10")
+    assert q.answer == "kappaleittain" and q.resolved_by == "kayttaja"
+    assert again.policy("L-03") == "ei_pilkota"  # the policy itself is unchanged
+
+
+def test_adr0031_one_paragraph_has_no_split_card(kb):
+    project = workflow.rule_based(kb, single(text="Yksi kappale ilman jakoa."))
+    assert not any(q.kind == "K10" and q.options for q in project.units[0].proposal.questions)

@@ -2,7 +2,8 @@
 
 - Tila: **hyväksytty 21.12.2026.** Käyttäjä päätti pääkohdat (luku 3, P-a–P-d) ja hyväksyi
   suositukset K-1–K-4 (luku 5, tehtävä T-60). Päätös on kirjattu ADR:ksi
-  [ADR-0031](adr/0031-tekstimuunnos-ja-yhteiset-linjaukset.md).
+  [ADR-0031](adr/0031-tekstimuunnos-ja-yhteiset-linjaukset.md). Osat U1 (0.15.5), U2 (0.16.0) ja
+  U3 (0.16.1) toteutettu 21.12.2026; kokeilu T-61.
 - Lähde: käyttäjän huomiot kokeilusta (versio 0.15.2, 21.12.2026): telakan Syöte-välilehti
   (*Yksi määräys*), linjaukset ja telakan nimi.
 - Liittyy: ADR-0008 ja ADR-0010 (linjaukset), ADR-0014 (ratkaisut), ADR-0027

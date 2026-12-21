@@ -1,6 +1,7 @@
 # ADR-0031 Kokeiluhuomiot 0.15.2: Tekstimuunnos, yhteiset linjaukset ja tekstin jako ryhmittäin
 
-- Tila: hyväksytty 21.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-4, tehtävä T-60).
+- Tila: hyväksytty ja toteutettu 21.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-4, tehtävä T-60):
+  osat U1 (0.15.5), U2 (0.16.0) ja U3 (0.16.1); kokeilu T-61.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_15_2.md](../suunnitelma_kokeiluhuomiot_0_15_2.md);
   käyttäjän huomiot kokeilusta (versio 0.15.2).
 - Muuttaa: ADR-0008:n ja ADR-0010:n linjausten valintapaikkaa käyttöliittymässä (ei linjauksia
@@ -35,6 +36,7 @@ vaikka tarve on ryhmäkohtainen. Telakan nimi oli sama kuin lisäosan.
 7. **Tekstin jako ryhmittäin** (P-c, K-4 a): kortti *Tekstin jako* tulee jokaiselle ryhmälle,
    jonka sanallisessa tekstissä on vähintään kaksi kappaletta. Vastaus on ryhmän ratkaisu
    (ADR-0014); L-03 on muiden ryhmien oletus. Teksti säilyy merkki merkiltä kummassakin jaossa.
+   Yhden kappaleen tekstille, jossa on useita aiheita, kortti kertoo linjauksen kuten ennen.
 
 ## Seuraukset
 

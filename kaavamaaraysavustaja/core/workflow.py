@@ -1476,10 +1476,26 @@ def _question_view(
             else " (suositeltu oletus)"
         )
         explanation = f"{what}{source}." + (f" {option.explanation}" if option and option.explanation else "")
+        if has_options:  # the group's own choice, the policy is the default (K10 Tekstin jako, ADR-0031)
+            return QuestionView(
+                **{**base, "answer": label},
+                resolver="linjaus",
+                status="ratkaistu linjauksella",
+                explanation=f"{what}{source}: oletus kaikille ryhmille.",
+                how_to_change=(
+                    "Voit valita tälle ryhmälle toisen vaihtoehdon: valitse se ja paina Tallenna ratkaisu. Teksti "
+                    "säilyy merkki merkiltä kummassakin. Kaikkien ryhmien oletus valitaan ikkunassa Linjaukset…. "
+                    f"{rerun}"
+                ),
+                editable=True,
+                policy_id=policy_id,
+                policy_value=value,
+            )
         switchable = option is not None and option.changeable
         how = (
-            "Linjaus koskee koko muunnosta, ei vain tätä merkintää. Voit vaihtaa sen tästä tai Syöte-välilehden "
-            "linjausvalinnoista: valinta tallentuu tämän muunnoksen linjausvalinnaksi, ja muunnos ajetaan uudelleen."
+            "Linjaus koskee koko muunnosta, ei vain tätä merkintää. Voit vaihtaa sen tästä: valinta tallentuu tämän "
+            "muunnoksen linjausvalinnaksi, ja muunnos ajetaan uudelleen. Kaikkien paneelien oletukset valitaan "
+            "ikkunassa Linjaukset…."
             if switchable
             else "Linjaus koskee koko muunnosta. Siitä on tässä versiossa käytettävissä vain yksi vaihtoehto."
         )

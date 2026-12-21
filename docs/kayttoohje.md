@@ -301,6 +301,15 @@ Mitä sinun pitää tehdä:
    | Lukittu linjaus 🔒 | Ei muutettavissa: Tampere on päättänyt linjauksesta, ja kortti kertoo, kuka päätti ja milloin. |
    | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse määräyksen lähteeksi *Uusi kaava*. |
 
+   **Tekstin jako** (versiosta 0.16.1): kun ryhmän sanallisessa tekstissä on vähintään kaksi
+   kappaletta (tyhjä rivi erottaa kappaleet), ryhmällä on kortti *Tekstin jako*. Se on ratkaistu
+   linjauksen *Sanallisen tekstin pilkkominen* oletuksella (ikkuna *Linjaukset…*), joten se ei
+   jää avoimeksi. Voit valita tälle ryhmälle toisen vaihtoehdon (*Koko teksti yhtenä
+   määräyksenä* tai *Kappaleittain*) ja painaa *Tallenna ratkaisu*; laajuus *kaikki
+   samankaltaiset* koskee myös samankaltaisia ryhmiä. Teksti säilyy merkki merkiltä kummassakin
+   jaossa, ja muiden ryhmien jako noudattaa oletusta. Yhden kappaleen tekstille, jossa on useita
+   aiheita, kortti kertoo vain linjauksen (aiheittainen jako vaatisi kielimallin).
+
    **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
    kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
