@@ -2887,6 +2887,7 @@ class PlanPage(QWidget):
         self.recovery_written = None
         self.session.show_unsaved(False)
         with self.tracker.quiet():
+            self.session.reset_policies()  # the defaults of the Linjaukset window (ADR-0031)
             self._reset_views()
 
     def _reset_views(self) -> None:

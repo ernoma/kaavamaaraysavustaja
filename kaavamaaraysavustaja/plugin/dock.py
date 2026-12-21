@@ -52,7 +52,7 @@ from qgis.PyQt.QtWidgets import (
 from kaavamaaraysavustaja.core import editor, panels, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
-from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _capital, _CheckRow, _e, _narrow, _wrapped
+from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _CheckRow, _e, _narrow, _wrapped
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
@@ -88,11 +88,14 @@ SINGLE_PLACEHOLDER = (
     "Kirjoita tai liitä määräyksen teksti. Voimassa olevan määräyksen teksti siirtyy merkki merkiltä; "
     "uuden määräyksen tekstiä ei muuteta."
 )
-POLICY_INTRO = (
-    "Linjaukset ovat tulkintaperiaatteita, joita avustaja noudattaa koko muunnoksessa, esimerkiksi "
-    "säilytetäänkö lähteen kirjaintunnus. Oletuksena on suositeltu vaihtoehto. Muuta valintaa vain, jos "
-    "tämä muunnos tarvitsee toisen tulkinnan: valinta tallentuu muunnokseen ja raporttiin, ja se näkyy "
-    "kysymyskorteissa. Lukittu 🔒 linjaus on Tampereen päätös, eikä sitä voi muuttaa."
+POLICY_TIP = (
+    "Linjaukset ovat tulkintaperiaatteita, esimerkiksi säilytetäänkö lähteen kirjaintunnus. Ne valitaan "
+    "lisäosan ikkunassa Linjaukset…, ja valinnat ovat oletuksia kaikille paneeleille. Avatun muunnoksen omat "
+    "valinnat säilyvät; kysymyskortista voi vaihtaa linjauksen tälle muunnokselle."
+)
+PLAN_OBJECTS_TEXT = (
+    "Tekstimuunnos tekee kaavamääräysryhmät. Kaavakohteet tehdään paikkatietoaineistosta paneelissa "
+    "Teemaprojekti."
 )
 REVIEW_TAB = 1  # the tab 2 Ehdotus
 TEMPLATES_TAB = 3  # the tab Kaavakohdepohjat
@@ -157,8 +160,9 @@ class AvustajaDock(QDockWidget):
             ),
         )
         self.request: workflow.ConversionRequest | None = None
-        self.policy_boxes: dict[str, QComboBox] = {}
-        self.policy_effects: dict[str, QLabel] = {}
+        # The plugin sets these (ADR-0031): the window Linjaukset… and the panel Teemaprojekti.
+        self.open_policies = None
+        self.open_theme_panel = None
         self.last_report = None
         self.last_export: workflow.ExportResult | None = None
         self.project_path: Path | None = None  # Tallenna (ADR-0030 3.12)
@@ -495,84 +499,50 @@ class AvustajaDock(QDockWidget):
         self.map_help.setText(hint)
         self.map_help.setVisible(bool(hint))
 
-    # -- policy choices (P1-04) ------------------------------------------------------------
+    # -- policy choices: a summary and the Linjaukset window (P1-04, ADR-0031) -------------------
 
     def _policy_section(self) -> QWidget:
+        """The choices of this conversion in one line; they are chosen in the plugin's window
+        *Linjaukset…* (defaults of every panel). Plan objects: the panel Teemaprojekti (P-b)."""
         box = QGroupBox()
         layout = QVBoxLayout(box)
-        self.policy_toggle = QToolButton()
-        self.policy_toggle.setCheckable(True)
-        self.policy_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.policy_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.policy_toggle.setStyleSheet("QToolButton { border: none; font-weight: bold; }")
-        self.policy_toggle.toggled.connect(self._toggle_policies)
-        layout.addWidget(self.policy_toggle)
-        layout.addWidget(_wrapped(POLICY_INTRO))
-        self.policy_body = QWidget()
-        body = QVBoxLayout(self.policy_body)
-        body.setContentsMargins(0, 0, 0, 0)
-        for option in self.policy_opts:
-            body.addWidget(self._policy_row(option))
-        self.policy_body.setVisible(False)
-        layout.addWidget(self.policy_body)
+        row = QHBoxLayout()
+        self.policy_summary = _wrapped()
+        self.policy_summary.setToolTip(POLICY_TIP)
+        row.addWidget(self.policy_summary, 1)
+        self.policy_button = QPushButton("Linjaukset…")
+        self.policy_button.setToolTip(POLICY_TIP)
+        self.policy_button.clicked.connect(self._open_policies)
+        row.addWidget(self.policy_button)
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(_wrapped(PLAN_OBJECTS_TEXT), 1)
+        self.theme_panel_button = QPushButton("Avaa Teemaprojekti")
+        self.theme_panel_button.setToolTip(
+            "Paneeli Teemaprojekti: kaavakohteet ja niiden kaavamääräysryhmät paikkatietoaineistosta."
+        )
+        self.theme_panel_button.clicked.connect(self._open_theme_panel)
+        row.addWidget(self.theme_panel_button)
+        layout.addLayout(row)
         self._update_policy_summary()
         return box
 
-    def _policy_row(self, option: workflow.PolicyOption) -> QWidget:
-        row = QWidget()
-        layout = QVBoxLayout(row)
-        layout.setContentsMargins(0, 6, 0, 0)
-        title = QLabel(f"<b>{_e(option.title)}</b>" + (" 🔒" if option.locked else ""))
-        title.setToolTip(f"Linjaus {option.id}: {option.question}")
-        layout.addWidget(title)
-        if option.explanation:
-            layout.addWidget(_wrapped(_e(option.explanation)))
-        combo = _narrow(QComboBox())
-        for value in option.options:
-            combo.addItem(
-                _capital(option.label(value)) + (" (suositus)" if value == option.default else ""), value
-            )
-            combo.setItemData(combo.count() - 1, option.effect(value), Qt.ItemDataRole.ToolTipRole)
-        combo.setCurrentIndex(max(0, combo.findData(option.default)))
-        combo.setEnabled(option.changeable)
-        combo.setToolTip(f"Linjaus {option.id}")
-        layout.addWidget(combo)
-        effect = _wrapped()
-        layout.addWidget(effect)
-        if option.locked:
-            layout.addWidget(_wrapped("🔒 " + _e(option.lock_reason)))
-        elif len(option.options) < 2:
-            layout.addWidget(
-                _wrapped("<i>Muita vaihtoehtoja ei ole vielä käytettävissä tässä versiossa.</i>")
-            )
-        self.policy_boxes[option.id] = combo
-        self.policy_effects[option.id] = effect
-        combo.currentIndexChanged.connect(lambda _=0, o=option: self._policy_changed(o))
-        self._policy_changed(option, summary=False)
-        return row
+    def _open_policies(self) -> None:
+        if self.open_policies is not None:
+            self.open_policies()
 
-    def _policy_changed(self, option: workflow.PolicyOption, summary: bool = True) -> None:
-        """The combo of a policy changed: the choice to the session, its effect and the summary."""
-        value = self.policy_boxes[option.id].currentData()
-        self.session.set_policy(option.id, value)
-        self.policy_effects[option.id].setText(f"<i>Vaikutus:</i> {_e(option.effect(value))}")
-        if summary:
-            self._update_policy_summary()
+    def _open_theme_panel(self) -> None:
+        if self.open_theme_panel is not None:
+            self.open_theme_panel()
 
     def show_policy(self, policy_id: str, value) -> None:
-        """A choice made in the session (a question card, an opened project) in its combo."""
-        box = self.policy_boxes.get(policy_id)
-        if box is not None and box.currentData() != value:
-            box.setCurrentIndex(max(0, box.findData(value)))
+        """A choice changed in the session (the window, a question card, an opened project)."""
+        self._update_policy_summary()
 
     def _update_policy_summary(self) -> None:
-        self.policy_toggle.setText(
-            "Linjausvalinnat – " + workflow.policy_summary(self.policy_opts, self._overrides())
+        self.policy_summary.setText(
+            "<b>Linjaukset:</b> " + _e(workflow.policy_summary(self.policy_opts, self._overrides()))
         )
-
-    def _toggle_policies(self, checked: bool) -> None:
-        self.policy_toggle.setArrowType(Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow)
-        self.policy_body.setVisible(checked)
 
     def _overrides(self) -> dict[str, str]:
         return self.session.overrides()
@@ -759,6 +729,7 @@ class AvustajaDock(QDockWidget):
 
     def new_conversion(self) -> None:
         self.project = self.previous = None
+        self.session.reset_policies()  # the defaults of the Linjaukset window (ADR-0031)
         self.project_path = None  # Tallenna asks the name again
         self.decisions = []
         self.drafts = {}
@@ -810,11 +781,7 @@ class AvustajaDock(QDockWidget):
         self._texts = {}
         self.text.clear()
         self.group_kind.setCurrentIndex(0)
-        for option in self.policy_opts:
-            box = self.policy_boxes[option.id]
-            box.setCurrentIndex(max(0, box.findData(option.default)))
-        self.policy_toggle.setChecked(False)
-        self._update_policy_summary()
+        self.session.reset_policies()
         self._restore_settings()
         for box in self.export_checks.values():
             box.setChecked(bool(box.property("default")))

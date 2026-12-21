@@ -9,17 +9,20 @@
 #   tunnus        L-01 …
 #   otsikko       lyhyt nimi
 #   kysymys       mitä linjataan
-#   selite        telakassa näytettävä selkokielinen kuvaus: mitä linjaus ratkaisee
+#   selite        Linjaukset-ikkunassa näytettävä selkokielinen kuvaus: mitä linjaus ratkaisee
 #   vaihtoehdot   arvo (koneluettava), kuvaus (kielimallin kontekstiin), nimi (lyhyt
 #                 selkokielinen nimi telakkaan) ja vaikutus (mitä valinta tekee, telakkaan)
 #   oletus        suositeltu vaihtoehto
+#   nakyvyys      Linjaukset-ikkunassa (ADR-0031): perus = näkyy aina, lisa = Lisää-kohdan
+#                 takana, piilo = ei näytetä (vain yksi käytettävissä oleva vaihtoehto;
+#                 oletus on käytössä)
 #   peruste       miksi oletus on tämä (suunnitelman luku 14 ADR-0007:n valossa)
 #   lukittu       true = valintaa ei voi muuttaa
 #   paatos        lukittaessa: { perustelu, paivamaara, hyvaksyja }
 #   versio        linjauksen versio
 #   tulkintakysymykset  tulkintakysymystyypit (K1–K15), jotka linjaus ratkaisee
 #
-# Kentät selite, nimi ja vaikutus ovat vain käyttäjälle näytettäviä tekstejä (palaute
+# Kentät selite, nimi, vaikutus ja nakyvyys ovat vain käyttäjälle näytettäviä tekstejä (palaute
 # P1-01, P1-04). Niitä ei lähetetä kielimallille, eivätkä ne muuta linjausta, joten niiden
 # muutos kasvattaa vain tiedoston versiota. Kentän kuvaus muutos muuttaa kielimallin
 # pyyntöä (kehote, ADR-0013).
@@ -28,10 +31,14 @@
 # perustetta; L-15 koskee kaikkia ryhmiä (myös ryhmää, jossa ei ole sanallista määräystä).
 # Vaihtoehtojen arvot (esim. 'katja') ovat ennallaan, jotta asetustiedostot toimivat.
 
-versio: 4
+# Versio 5 (21.12.2026, ADR-0031): kenttä nakyvyys; linjaukset valitaan lisäosan
+# Linjaukset-ikkunassa kaikille paneeleille; L-03 on ryhmän tekstin jaon oletus, ja jaon voi
+# valita ryhmittäin kortissa Tekstin jako; L-02:n selite ohjaa paneeliin Teemaprojekti.
+
+versio: 5
 organisaatio: Tampere
-paivitetty: 2026-11-30
-lahde: "Toteutussuunnitelma luku 14; ADR-0007; ADR-0008; ADR-0015; ADR-0024"
+paivitetty: 2026-12-21
+lahde: "Toteutussuunnitelma luku 14; ADR-0007; ADR-0008; ADR-0015; ADR-0024; ADR-0031"
 
 linjaukset:
 
@@ -55,6 +62,7 @@ linjaukset:
           Jokainen merkintä kohdistetaan lähdekaavaansa. Jos merkintä voi kuulua useaan
           kaavaan, avustaja kysyy, mihin.
     oletus: kooste
+    nakyvyys: lisa
     peruste: >
       ADR-0007: tuotos on uusien yleiskaavojen pohjaksi tehtävä Arhon kirjasto, ei
       lähdekaavoittainen Ryhti-toimitus. Lähdekaavat säilyvät yksikön tietoina.
@@ -68,6 +76,8 @@ linjaukset:
     kysymys: Kuinka pitkälle voimassa olevat määräykset rakenteistetaan?
     selite: >
       Tehdäänkö pelkät kaavamääräysryhmät vai myös kaavakohteet kartta-aineistosta.
+      Tekstimuunnos tekee kaavamääräysryhmät; kaavakohteet tehdään paikkatietoaineistosta
+      paneelissa Teemaprojekti.
     vaihtoehdot:
       - arvo: maaraystaso
         kuvaus: Kaavamääräysryhmät ilman kaavakohteita (kirjasto ja määräystason Ryhti-tarkistus).
@@ -81,6 +91,7 @@ linjaukset:
         vaikutus: >
           Lisäksi kaavakohteet muodostetaan kartta-aineistosta. Ei vielä käytettävissä.
     oletus: maaraystaso
+    nakyvyys: piilo
     peruste: >
       ADR-0007: VOOKA-minimi ei ole ajankohtainen, koska aineistoa ei toimiteta Ryhtiin.
       Kytkentä vektoriaineistoon tehdään vaiheessa 4.
@@ -94,7 +105,7 @@ linjaukset:
     kysymys: Jaetaanko merkinnän määräysteksti useaksi sanalliseksi määräykseksi?
     selite: >
       Tuleeko merkinnän koko määräystekstistä yksi sanallinen määräys, vai jaetaanko se
-      useaksi määräykseksi.
+      useaksi määräykseksi. Tämä on oletus: jaon voi valita ryhmittäin kortissa Tekstin jako.
     vaihtoehdot:
       - arvo: ei_pilkota
         kuvaus: Koko teksti yhtenä sanallisena määräyksenä, jolla voi olla useita lajeja.
@@ -114,6 +125,7 @@ linjaukset:
           Teksti jaetaan aiheittain. Vaatii kielimallin, joten ei vielä käytettävissä
           sääntöpohjaisessa muunnoksessa.
     oletus: ei_pilkota
+    nakyvyys: perus
     peruste: >
       Lähdeuskollisuus (P2, ADR-0007): teksti siirtyy kokonaisena, ja uuden kaavan laatija
       voi jakaa sen itse. Lajit luokittelevat aiheet ilman pilkkomista.
@@ -149,6 +161,7 @@ linjaukset:
           Kehittämisvyöhykkeen sanallinen määräys on Suunnittelumääräys; muut ovat Sanallinen
           määräys.
     oletus: sanallinenMaarays
+    nakyvyys: lisa
     peruste: >
       Kansallinen koodisto sallii yleiskaavassa sekä yläkoodin Sanallinen määräys että sen
       alakoodit, ja Ryhti hyväksyy molemmat (Syken testiympäristö 22.11.2026 ja 30.11.2026).
@@ -187,6 +200,7 @@ linjaukset:
           Kappale siirretään kohdemerkintöjen sanalliseksi määräykseksi. Ei vielä
           käytettävissä.
     oletus: sailytys
+    nakyvyys: lisa
     peruste: >
       Suunnitelman VOOKA-suositus oli säilytys ja rakenteinen lisäys. ADR-0007:n mukaan
       kirjasto on uuden kaavan pohja: rakennusluvan peruste (MRL 72 §) on uuden kaavan
@@ -219,6 +233,7 @@ linjaukset:
           Kun ryhmä vastaa vakiomääräysluettelon (liite 4) määräystä, käytetään luettelon
           tunnusta; muuten lähteen tunnusta.
     oletus: alkuperaiset
+    nakyvyys: perus
     peruste: >
       Ryhti vaatii kirjaintunnuksen ryhmälle, jossa on pääkäyttötarkoitus
       (req-planregulationgroup-letteridentifier-not-null), mutta ei rajoita sen muotoa. Lähteen
@@ -247,6 +262,7 @@ linjaukset:
         vaikutus: >
           Paikalle tehdään oma ryhmä, jossa arvo on rakenteisena. Ei vielä käytettävissä.
     oletus: sanallisena
+    nakyvyys: piilo
     peruste: >
       ADR-0007: uuden kaavan kohteet piirretään erikseen, joten kirjastossa arvo voi olla
       sanallisena.
@@ -280,6 +296,7 @@ linjaukset:
           Ryhmä saa vakiomääräysluettelon otsikon; lähteen otsikko jää perusteluihin ja
           raporttiin.
     oletus: lahde
+    nakyvyys: perus
     peruste: >
       Ryhti, kansalliset koodistot ja kaavatietomalli eivät määrää ryhmän otsikkoa:
       kaavatietomallin mukaan otsikko kuvaa ryhmän kaavamääräysten sisältöä samaan tapaan kuin

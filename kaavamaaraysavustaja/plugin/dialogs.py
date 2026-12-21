@@ -1,4 +1,5 @@
-"""Dialogs of the dock: cost estimate before a model call, content preview, API keys."""
+"""Dialogs of the dock: cost estimate before a model call, content preview, API keys and the
+default policy choices of every panel (Linjaukset…, ADR-0031)."""
 
 from __future__ import annotations
 
@@ -19,7 +20,10 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
+    QToolButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from kaavamaaraysavustaja.plugin import auth
@@ -334,3 +338,116 @@ class KeysDialog(QDialog):
         except auth.AuthError as error:
             QMessageBox.warning(self, "API-avaimet", str(error))
         self.refresh()
+
+
+POLICY_INTRO = (
+    "Linjaukset ovat tulkintaperiaatteita, joita avustaja noudattaa muunnoksessa, esimerkiksi "
+    "säilytetäänkö lähteen kirjaintunnus. Tässä valitut ovat oletuksia kaikille paneeleille "
+    "(Tekstimuunnos, Teemaprojekti, Kaavan kokoaminen). Avatun projektin omat valinnat säilyvät. "
+    "Lukittu 🔒 linjaus on Tampereen päätös, eikä sitä voi muuttaa."
+)
+
+
+class PolicyDialog(QDialog):
+    """*Linjaukset…* (ADR-0031): the default policy choices of every panel. Policies marked
+    ``perus`` are shown, ``lisa`` behind *Lisää*, ``piilo`` not at all."""
+
+    def __init__(self, options: list, defaults: dict[str, str], parent=None):
+        super().__init__(parent)
+        from kaavamaaraysavustaja.core import workflow
+        from kaavamaaraysavustaja.plugin.review_panel import _capital, _e, _narrow, _wrapped
+
+        self._capital, self._e, self._narrow, self._wrapped = _capital, _e, _narrow, _wrapped
+        self.setWindowTitle("Kaavamääräysavustaja – Linjaukset")
+        self.options = options
+        self.boxes: dict[str, QComboBox] = {}
+        self.effects: dict[str, QLabel] = {}
+        outer = QVBoxLayout(self)
+        outer.addWidget(_wrapped(_e(POLICY_INTRO)))
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QWidget()
+        layout = QVBoxLayout(inner)
+        scroll.setWidget(inner)
+        outer.addWidget(scroll, 1)
+        for option in workflow.shown_policies(options, "perus"):
+            layout.addWidget(self._row(option, defaults))
+        more = workflow.shown_policies(options, "lisa")
+        self.more_toggle = QToolButton()
+        self.more_toggle.setCheckable(True)
+        self.more_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.more_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.more_toggle.setStyleSheet("QToolButton { border: none; font-weight: bold; }")
+        self.more_toggle.setText(f"Lisää ({len(more)})")
+        self.more_toggle.setToolTip("Harvemmin tarvittavat linjaukset.")
+        self.more_toggle.toggled.connect(self._toggle_more)
+        self.more_toggle.setVisible(bool(more))
+        layout.addWidget(self.more_toggle)
+        self.more_body = QWidget()
+        body = QVBoxLayout(self.more_body)
+        body.setContentsMargins(0, 0, 0, 0)
+        for option in more:
+            body.addWidget(self._row(option, defaults))
+        self.more_body.setVisible(False)
+        layout.addWidget(self.more_body)
+        layout.addStretch(1)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        self.reset_button = buttons.addButton("Palauta suositukset", QDialogButtonBox.ButtonRole.ResetRole)
+        self.reset_button.clicked.connect(self.recommend)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        outer.addWidget(buttons)
+        self.resize(560, 640)
+
+    def _row(self, option, defaults: dict[str, str]) -> QWidget:
+        _e, _wrapped = self._e, self._wrapped
+        row = QWidget()
+        layout = QVBoxLayout(row)
+        layout.setContentsMargins(0, 6, 0, 0)
+        title = QLabel(f"<b>{_e(option.title)}</b>" + (" 🔒" if option.locked else ""))
+        title.setToolTip(option.question)
+        layout.addWidget(title)
+        if option.explanation:
+            layout.addWidget(_wrapped(_e(option.explanation)))
+        combo = self._narrow(QComboBox())
+        for value in option.options:
+            combo.addItem(
+                self._capital(option.label(value)) + (" (suositus)" if value == option.default else ""), value
+            )
+            combo.setItemData(combo.count() - 1, option.effect(value), Qt.ItemDataRole.ToolTipRole)
+        combo.setCurrentIndex(max(0, combo.findData(defaults.get(option.id, option.default))))
+        combo.setEnabled(option.changeable)
+        layout.addWidget(combo)
+        effect = _wrapped()
+        layout.addWidget(effect)
+        if option.locked:
+            layout.addWidget(_wrapped("🔒 " + _e(option.lock_reason)))
+        self.boxes[option.id] = combo
+        self.effects[option.id] = effect
+        combo.currentIndexChanged.connect(lambda _=0, o=option: self._show_effect(o))
+        self._show_effect(option)
+        return row
+
+    def _show_effect(self, option) -> None:
+        value = self.boxes[option.id].currentData()
+        self.effects[option.id].setText(f"<i>Vaikutus:</i> {self._e(option.effect(value))}")
+
+    def _toggle_more(self, checked: bool) -> None:
+        self.more_toggle.setArrowType(Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow)
+        self.more_body.setVisible(checked)
+
+    def recommend(self) -> None:
+        """*Palauta suositukset*: every shown policy to its recommended option."""
+        for option in self.options:
+            box = self.boxes.get(option.id)
+            if box is not None:
+                box.setCurrentIndex(max(0, box.findData(option.default)))
+
+    def chosen(self, defaults: dict[str, str]) -> dict[str, str]:
+        """The new defaults: the shown choices, the hidden policies as they were."""
+        out = dict(defaults)
+        for policy_id, box in self.boxes.items():
+            out[policy_id] = box.currentData()
+        return out

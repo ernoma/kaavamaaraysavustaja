@@ -320,9 +320,9 @@ def run(out: Path) -> None:
     plugin = classFactory(iface)
     plugin.initGui()
     check(
-        iface.menu[:3] == ["Kaavamääräysavustaja", "Teemaprojekti", "Kaavan kokoaminen"]
+        iface.menu[:3] == ["Tekstimuunnos", "Teemaprojekti", "Kaavan kokoaminen"]
         and [a.text() for a in plugin.toolbar.actions()][:3]
-        == ["Kaavamääräysavustaja", "Teemaprojekti", "Kaavan kokoaminen"],
+        == ["Tekstimuunnos", "Teemaprojekti", "Kaavan kokoaminen"],
         f"työkalupalkissa ja valikossa Teemaprojekti ja Kaavan kokoaminen ({iface.menu})",
     )
     plugin.theme_action.setChecked(True)
@@ -332,6 +332,25 @@ def run(out: Path) -> None:
         "Teemaprojekti avautuu omaksi paneelikseen ilman telakkaa",
     )
     panel.session.run_synchronously = True
+    # ADR-0031: the defaults of the window Linjaukset… reach the panel Teemaprojekti too.
+    from kaavamaaraysavustaja.plugin import session as session_module
+
+    def _pick(dialog, value):
+        dialog.boxes["L-06"].setCurrentIndex(dialog.boxes["L-06"].findData(value))
+        return True
+
+    plugin.exec_policy_dialog = lambda dialog: _pick(dialog, "katja")
+    plugin.show_policies()
+    check(
+        panel.session.policy_value("L-06") == "katja" and panel.session.overrides() == {"L-06": "katja"},
+        "Linjaukset-ikkunan oletus tulee Teemaprojektiin (ADR-0031)",
+    )
+    plugin.exec_policy_dialog = lambda dialog: _pick(dialog, "alkuperaiset")
+    plugin.show_policies()
+    check(
+        panel.session.overrides() == {} and "L-06" not in session_module.stored_policy_defaults(),
+        "oletus takaisin suositukseen",
+    )
     page = panel.page
     kb = panel.kb
     steps = [page.steps.tabText(n) for n in range(page.steps.count())]

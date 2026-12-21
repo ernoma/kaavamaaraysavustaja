@@ -29,6 +29,11 @@ IMPLEMENTED: dict[str, set[str]] = {
 }
 
 
+# Where a policy is shown in the Linjaukset window (ADR-0031): always, behind Lisää, or not at all
+# (only one usable option; the default is used).
+VISIBILITY = ("perus", "lisa", "piilo")
+
+
 class PolicyError(ValueError):
     """An invalid or forbidden policy choice."""
 
@@ -49,6 +54,7 @@ class Policy:
     explanation: str = ""  # what the policy decides
     labels: dict[str, str] = field(default_factory=dict)  # value -> short plain name
     effects: dict[str, str] = field(default_factory=dict)  # value -> what choosing it does
+    visibility: str = "perus"  # Linjaukset window (ADR-0031): perus, lisa or piilo
 
 
 @dataclass(frozen=True)
@@ -70,6 +76,9 @@ class PolicyLibrary:
             options = {opt["arvo"]: opt.get("kuvaus", "") for opt in raw["vaihtoehdot"]}
             if raw["oletus"] not in options:
                 raise PolicyError(f"{raw['tunnus']}: oletus {raw['oletus']!r} ei ole vaihtoehto")
+            visibility = raw.get("nakyvyys") or "perus"
+            if visibility not in VISIBILITY:
+                raise PolicyError(f"{raw['tunnus']}: nakyvyys {visibility!r} ei ole {', '.join(VISIBILITY)}")
             if raw.get("lukittu") and not raw.get("paatos"):
                 raise PolicyError(f"{raw['tunnus']}: lukitulla linjauksella on oltava päätös")
             policies[raw["tunnus"]] = Policy(
@@ -92,6 +101,7 @@ class PolicyLibrary:
                     for opt in raw["vaihtoehdot"]
                     if opt.get("vaikutus")
                 },
+                visibility=visibility,
             )
         return cls(int(data["versio"]), data.get("organisaatio", ""), policies)
 

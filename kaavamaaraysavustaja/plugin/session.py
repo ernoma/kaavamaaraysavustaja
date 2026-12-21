@@ -75,6 +75,35 @@ class SessionHost:
         return True
 
 
+POLICY_SETTINGS = "kaavamaaraysavustaja/linjaukset/"  # the Linjaukset window (ADR-0031)
+
+
+def stored_policy_defaults() -> dict[str, str]:
+    """The user's choices in the Linjaukset window (QGIS settings; ids and values only)."""
+    from qgis.core import QgsSettings
+
+    settings = QgsSettings()
+    settings.beginGroup(POLICY_SETTINGS.rstrip("/"))
+    try:
+        return {key: str(settings.value(key)) for key in settings.childKeys() if settings.value(key)}
+    finally:
+        settings.endGroup()
+
+
+def store_policy_defaults(options: list[workflow.PolicyOption], defaults: dict[str, str]) -> None:
+    """Only choices that differ from the recommendation are stored; the others are removed, so a
+    later change of a recommendation reaches the user."""
+    from qgis.core import QgsSettings
+
+    settings = QgsSettings()
+    for option in options:
+        value = defaults.get(option.id)
+        if option.changeable and value is not None and value != option.default:
+            settings.setValue(POLICY_SETTINGS + option.id, value)
+        else:
+            settings.remove(POLICY_SETTINGS + option.id)
+
+
 def _wrapped(text: str = "") -> QLabel:
     label = QLabel(text)
     label.setWordWrap(True)
@@ -120,6 +149,7 @@ class PanelSession:
         self.glossary = None
         self.policy_opts: list[workflow.PolicyOption] = []
         self._policies: dict[str, str | None] = {}  # policy id -> the chosen option
+        self.default_policies: dict[str, str] = {}  # the Linjaukset window's choices (ADR-0031)
         self.project: ConversionProject | None = None
         self.previous: ConversionProject | None = None  # model answers reused on re-runs
         self.decisions: list = []
@@ -146,13 +176,33 @@ class PanelSession:
         self.kb = kb
         self.policy_opts = workflow.policy_options(kb)
         self.glossary = workflow.glossary(kb)
-        self._policies = {
-            o.id: (o.default if o.default in o.options else (o.options[0] if o.options else None))
-            for o in self.policy_opts
-        }
+        # The defaults of the Linjaukset window, shared by every panel (ADR-0031).
+        self.default_policies = workflow.policy_defaults(self.policy_opts, stored_policy_defaults())
+        self._policies = dict(self.default_policies)
 
     def policy_value(self, policy_id: str):
         return self._policies.get(policy_id)
+
+    def policy_choices(self) -> dict[str, str | None]:
+        return dict(self._policies)
+
+    def reset_policies(self) -> None:
+        """A new conversion: the defaults of the Linjaukset window (ADR-0031)."""
+        for policy_id, value in self.default_policies.items():
+            self.set_policy(policy_id, value)
+
+    def apply_policy_defaults(self, defaults: dict[str, str], changed: list[str], to_open: bool) -> bool:
+        """New defaults from the Linjaukset window. A session without a conversion takes them;
+        an open conversion only when ``to_open`` (K-3 b). Returns whether the open conversion's
+        choices changed (the caller runs it again)."""
+        self.default_policies = dict(defaults)
+        open_work = self.project is not None or self.previous is not None
+        if open_work and not to_open:
+            return False
+        before = dict(self._policies)
+        for policy_id in changed:
+            self.set_policy(policy_id, defaults[policy_id])
+        return open_work and before != self._policies
 
     def set_policy(self, policy_id: str, value) -> None:
         """The chosen option of a policy; the host shows it (e.g. the dock's policy choices)."""

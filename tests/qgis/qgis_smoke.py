@@ -286,6 +286,7 @@ def run() -> None:
             "Teemaprojekti",
             "Kaavan kokoaminen",
             "Resetoi lomake",
+            "Linjaukset…",
             "API-avaimet…",
             "Tietoja Kaavamääräysavustajasta",
             "Näytä työkalupalkki",
@@ -294,7 +295,7 @@ def run() -> None:
     )
     toolbar = plugin.toolbar
     check(
-        [a.text() for a in toolbar.actions()] == iface.menu[:6]
+        [a.text() for a in toolbar.actions()] == iface.menu[:7]
         and all(not a.icon().isNull() for a in toolbar.actions())
         and toolbar.objectName() == "KaavamaaraysavustajaToolbar",
         "oma työkalupalkki: valikon viisi toimintoa kuvakkeineen",
@@ -321,19 +322,51 @@ def run() -> None:
         "tunnisteet työkaluvihjeessä",
     )
     check(
-        "kaikki suositellussa oletuksessa" in dock.policy_toggle.text()
-        and "L-0" not in dock.policy_toggle.text(),
-        "linjausvalinnat: yhteenveto ilman tunnisteita (P1-04)",
-    )
-    dock.policy_toggle.setChecked(True)
-    check(
-        not dock.policy_body.isHidden() and dock.read_request().overrides == {},
-        "linjaukset auki, oletukset ei ohituksia",
+        "kaikki suositellussa oletuksessa" in dock.policy_summary.text()
+        and "L-0" not in dock.policy_summary.text()
+        and dock.read_request().overrides == {},
+        "linjaukset: yhteenveto ilman tunnisteita, oletukset ei ohituksia (P1-04)",
     )
     check(
-        dock.policy_effects["L-06"].text().startswith("<i>Vaikutus:</i>")
-        and dock.policy_boxes["L-06"].currentText() == "Lähteen tunnus (suositus)",
-        "linjauksen vaikutus näkyvissä",
+        dock.policy_button.text() == "Linjaukset…" and dock.theme_panel_button.text() == "Avaa Teemaprojekti",
+        "telakassa Linjaukset… ja ohjaus Teemaprojektiin (ADR-0031)",
+    )
+    # ADR-0031: the window Linjaukset… gives the defaults of every panel.
+    seen_dialogs = []
+
+    def choose_in_window(choices):
+        def run(dialog):
+            seen_dialogs.append(dialog)
+            for policy_id, value in choices.items():
+                box = dialog.boxes[policy_id]
+                box.setCurrentIndex(box.findData(value))
+            return True
+
+        return run
+
+    plugin.exec_policy_dialog = choose_in_window({"L-06": "katja"})
+    dock.policy_button.click()
+    window = seen_dialogs[-1]
+    check(
+        set(window.boxes) == {"L-01", "L-03", "L-04", "L-05", "L-06", "L-15"}
+        and window.more_body.isHidden()
+        and window.effects["L-06"].text().startswith("<i>Vaikutus:</i>"),
+        "Linjaukset-ikkuna: perus näkyvissä, Lisää kiinni, L-02 ja L-07 piilossa, vaikutus näkyy",
+    )
+    from kaavamaaraysavustaja.plugin import session as session_module
+
+    check(
+        session_module.stored_policy_defaults().get("L-06") == "katja"
+        and dock.session.policy_value("L-06") == "katja"
+        and "muutettu 1" in dock.policy_summary.text(),
+        "Linjaukset-ikkuna: oletus tallentuu ja tulee telakan muunnokseen",
+    )
+    plugin.exec_policy_dialog = lambda dialog: (dialog.recommend(), True)[1]
+    dock.policy_button.click()
+    check(
+        "L-06" not in session_module.stored_policy_defaults()
+        and dock.session.policy_value("L-06") == "alkuperaiset",
+        "Palauta suositukset: asetus poistuu, telakka suositukseen",
     )
     # T-28 feedback: the language model is not remembered; Ei kielimallia at every start.
     key = dock_module.SETTINGS + "kielimalli"
@@ -615,11 +648,30 @@ def run() -> None:
     check(
         unit.proposal.letter_code == "cka"
         and choice.source == "kayttaja"
-        and dock.policy_boxes["L-06"].currentData() == "katja"
-        and "muutettu 1" in dock.policy_toggle.text(),
+        and dock.session.policy_value("L-06") == "katja"
+        and "muutettu 1" in dock.policy_summary.text(),
         "linjaus vaihdettu kortista: muunnoskohtainen valinta (P1-06)",
     )
-    dock.policy_boxes["L-06"].setCurrentIndex(dock.policy_boxes["L-06"].findData("alkuperaiset"))
+    # K-3 b: a changed default asks before it changes the open conversion.
+    asked_open = []
+    plugin.ask_policies_to_open = lambda names: asked_open.append(names) and False
+    plugin.exec_policy_dialog = choose_in_window({"L-15": "katja"})
+    dock.policy_button.click()
+    check(
+        asked_open == [["Tekstimuunnos"]]
+        and dock.session.policy_value("L-15") == "lahde"
+        and dock.session.default_policies["L-15"] == "katja",
+        "oletuksen muutos: kysyy avoimesta muunnoksesta; Ei säilyttää sen valinnat",
+    )
+    plugin.ask_policies_to_open = lambda names: True
+    plugin.exec_policy_dialog = lambda dialog: (dialog.recommend(), True)[1]
+    dock.policy_button.click()
+    check(
+        dock.session.policy_value("L-15") == "lahde"
+        and "L-15" not in session_module.stored_policy_defaults(),
+        "oletukset suositukseen",
+    )
+    dock.session.set_policy("L-06", "alkuperaiset")
     dock.text.setPlainText(TWO_MAPS)
     dock._refresh_maps()
     check(
@@ -997,8 +1049,7 @@ def run() -> None:
     reset_action = next(a for a in toolbar.actions() if a.text() == "Resetoi lomake")
     dock.input_kind.setCurrentIndex(dock.input_kind.findData("selite"))
     dock.text.setPlainText(LEGEND)
-    dock.policy_toggle.setChecked(True)
-    dock.policy_boxes["L-06"].setCurrentIndex(dock.policy_boxes["L-06"].findData("katja"))
+    dock.session.set_policy("L-06", "katja")
     dock.export_checks["arho"].setChecked(True)
     dock.overwrite.setChecked(True)
     dock.tabs.setCurrentIndex(2)
@@ -1020,9 +1071,8 @@ def run() -> None:
         and dock.text.toPlainText() == ""
         and dock.input_kind.currentData() == "yksi"
         and not dock.heading.text()
-        and dock.policy_boxes["L-06"].currentData() == "alkuperaiset"
-        and dock.policy_body.isHidden()
-        and "kaikki suositellussa oletuksessa" in dock.policy_toggle.text(),
+        and dock.session.policy_value("L-06") == "alkuperaiset"
+        and "kaikki suositellussa oletuksessa" in dock.policy_summary.text(),
         "Resetoi lomake: syöte, ratkaisut ja linjaukset alkutilaan",
     )
     check(

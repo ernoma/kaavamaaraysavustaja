@@ -101,7 +101,7 @@ tiedostot:
   katja/annex4_katja-ii_393-2025.yaml: 38244c9d61bd4f6f450d6940bbbaae87bb97377faf9233651a91330713e066ce
   llm/hinnasto.yaml: 7c0866c7c9098e063429bbfb7c551c75e1b6b2265d6cd735643f5d7439cf55f2
   org/tampere/hyvaksytyt.yaml: 24c5c2a2849f5e524416f8b6dd27f82ba6045d211ba6e08d8cd4340c4bbbe8df
-  org/tampere/linjaukset.yaml: 48c299b44c5fe77db945192745eb27f8d6165d26f76a295672996dca6db7d3e0
+  org/tampere/linjaukset.yaml: bf2c57d81eaeddb4756f81711beb3808c2d250f1d0fe0cde2f855acba2d7538c
   prompts/v1/esimerkit.yaml: c6b373e5064de1aeda21acde35515c21fea40f148fb555c410abc357d2a9c5b2
   prompts/v1/jarjestelmaohje.md: 99f1e6113fb8a0414424fb89bddf6a81ecd431c4896a30bb51799542d1bdfdac
   prompts/v1/kehote.yaml: 1bf2bcfb46894bf98330877737c4abad25794888cb2dd40218f93f855d60f4c0

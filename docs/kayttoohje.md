@@ -77,11 +77,11 @@ Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
    Kaavamääräysavustaja → Tietoja*: rivillä "Kielimallien SDK:t" pitäisi lukea "claude ✓".
 4. Avaa paneeli **Tekstimuunnos** (ennen 0.15.5 *Kaavamääräysavustaja*; tässä ohjeessa myös
    *telakka*): *Lisäosat → Kaavamääräysavustaja → Tekstimuunnos* tai lisäosan oman
-   työkalupalkin *Tekstimuunnos*-painike. Työkalupalkissa ovat valikon kuusi toimintoa:
+   työkalupalkin *Tekstimuunnos*-painike. Työkalupalkissa ovat valikon seitsemän toimintoa:
    *Tekstimuunnos* (määräystekstin muunnos ja kaavakohdepohjat), paneelit *Teemaprojekti* ja *Kaavan kokoaminen*,
-   *Resetoi lomake*, *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
+   *Resetoi lomake*, *Linjaukset…* (luku 7), *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
    alkutilaan: syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja syötteen tyyppi,
-   linjausvalinnat ja vientivalinnat palaavat oletuksiin. Määräyksen lähde, kaavataso, kielimalli, budjetti
+   linjausvalinnat palaavat *Linjaukset…*-ikkunan oletuksiin ja vientivalinnat oletuksiin. Määräyksen lähde, kaavataso, kielimalli, budjetti
    ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
    tekstiä tai muunnos, avustaja kysyy ensin; vie muunnos ensin, jos haluat säilyttää sen.
    Erona *1 Syöte* -välilehden *Uusi*-painikkeeseen se tyhjentää syötteen ja tuloksen mutta jättää valinnat
@@ -297,7 +297,7 @@ Mitä sinun pitää tehdä:
    | Avoin kysymys | Avustajan suositus on valittuna. Valitse vaihtoehto ja laajuus ja paina *Tallenna ratkaisu*. |
    | Sinä | Omat ratkaisut ovat aina muutettavissa: valitse toinen vaihtoehto ja tallenna, tai *Poista oma ratkaisu* (kysymys palaa avoimeksi). Jos ratkaisit kysymyksen samankaltaiselle merkinnälle laajuudella *kaikki samankaltaiset*, kortti kertoo merkinnän; voit tallentaa tälle merkinnälle oman ratkaisun. |
    | Kielimalli | Voit korvata ratkaisun omallasi. |
-   | Linjaus | Linjaus koskee koko muunnosta. Valitse kortissa toinen vaihtoehto ja *Vaihda linjaus ja aja uudelleen*. Valinta on sama kuin *1 Syöte → Linjausvalinnat*, ja se kirjataan tämän muunnoksen linjausvalinnaksi. |
+   | Linjaus | Linjaus koskee koko muunnosta. Valitse kortissa toinen vaihtoehto ja *Vaihda linjaus ja aja uudelleen*. Valinta kirjataan tämän muunnoksen linjausvalinnaksi; kaikkien paneelien oletukset valitaan ikkunassa *Linjaukset…* (luku 7). |
    | Lukittu linjaus 🔒 | Ei muutettavissa: Tampere on päättänyt linjauksesta, ja kortti kertoo, kuka päätti ja milloin. |
    | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse määräyksen lähteeksi *Uusi kaava*. |
 
@@ -857,21 +857,35 @@ rakentamisrajoitus (päämääräys)* + *Osa-alue* + *Väliaikainen määräys* 
 Arho-kirjastoon viedään luvut ja arvovälit. Aikaväli ei siirry Arho-kirjastoon, koska
 kirjastomuodossa ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (luku 8).
 
-### Linjausvalinnat
+### Linjaukset (versiosta 0.16.0 yhteinen ikkuna)
 
-*1 Syöte → Linjausvalinnat*: linjaukset ovat tulkintaperiaatteita, joita avustaja noudattaa
-koko muunnoksessa, esimerkiksi säilytetäänkö lähteen kirjaintunnus. Osion otsikko kertoo,
-ovatko kaikki linjaukset suositellussa oletuksessa vai mitä on muutettu. Kun avaat osion,
-näet jokaisesta linjauksesta selitteen, valinnan ja sen **vaikutuksen**.
+Linjaukset ovat tulkintaperiaatteita, joita avustaja noudattaa muunnoksessa, esimerkiksi
+säilytetäänkö lähteen kirjaintunnus. Ne valitaan ikkunassa **Linjaukset…** (*Lisäosat →
+Kaavamääräysavustaja → Linjaukset…*, työkalupalkki tai Tekstimuunnoksen *1 Syöte* -välilehden
+painike *Linjaukset…*). Valinnat ovat **oletuksia kaikille paneeleille** (Tekstimuunnos,
+Teemaprojekti, Kaavan kokoaminen), ja ne säilyvät QGISin asetuksissa. Jokaisesta linjauksesta
+näet selitteen, valinnan ja sen **vaikutuksen**.
 
-- Oletuksena on suositeltu vaihtoehto (*suositus*). Muuta valintaa vain, jos tämä muunnos
-  tarvitsee toisen tulkinnan. Vain muutetut valinnat kirjataan muunnokseen ja raporttiin
-  käyttäjän valintoina; ne näkyvät myös kysymyskorteissa.
-- **Lukittu** 🔒 linjaus on Tampereen päätös: valintaa ei voi muuttaa, ja telakka kertoo,
-  kuka päätti ja milloin. Tällä hetkellä yksikään linjaus ei ole lukittu.
-- Joillakin linjauksilla on tässä versiossa vain yksi käytettävissä oleva vaihtoehto; telakka
-  kertoo sen.
-- Linjauksen tunnus (esim. L-06) näkyy työkaluvihjeessä, kun viet hiiren linjauksen nimen päälle.
+- Ikkunassa näkyvät *Sanallisen tekstin pilkkominen*, *Kirjaintunnukset* ja *Ryhmän otsikko*.
+  Harvemmin tarvittavat (*Muunnoksen yksikkö*, *Sanallisen määräyksen tyyppi*, *Tiettyjä
+  alueita koskevat yleismääräykset*) ovat kohdan **Lisää** takana. Linjauksia, joissa on vain
+  yksi käytettävissä oleva vaihtoehto (*Rakenteistamisen laajuus*, *Paikkasidonnaiset
+  numeroarvot*), ei näytetä; niissä on aina suositus.
+- Oletuksena on suositeltu vaihtoehto (*suositus*); **Palauta suositukset** palauttaa kaikki.
+  Vain suosituksesta poikkeavat valinnat kirjataan muunnokseen ja raporttiin käyttäjän
+  valintoina; ne näkyvät myös kysymyskorteissa.
+- Avatun projektin omat valinnat säilyvät. Jos muutat oletusta, kun paneelissa on avoin
+  muunnos, jonka valinta poikkeaa uudesta oletuksesta, ikkuna kysyy, käytetäänkö muutosta myös
+  siinä. *Kyllä* ajaa muunnoksen uudelleen (ratkaisut ja muokkaukset säilyvät); *Ei* jättää
+  avoimen muunnoksen ennalleen, ja oletus koskee seuraavaa uutta muunnosta (*Uusi*).
+- Yksittäisen muunnoksen linjauksen voi vaihtaa kysymyskortista (*Vaihda linjaus ja aja
+  uudelleen*); oletukset eivät silloin muutu. Tekstimuunnoksen *1 Syöte* -välilehdellä
+  yhteenvetorivi kertoo, ovatko tämän muunnoksen linjaukset suosituksessa vai mitä on muutettu.
+- **Lukittu** 🔒 linjaus on Tampereen päätös: valintaa ei voi muuttaa, ja ikkuna kertoo, kuka
+  päätti ja milloin. Tällä hetkellä yksikään linjaus ei ole lukittu.
+- Linjauksen kysymys näkyy työkaluvihjeessä, kun viet hiiren linjauksen nimen päälle.
+- Kaavakohteita ei tehdä tekstistä: Tekstimuunnos tekee kaavamääräysryhmät, ja kaavakohteet
+  tehdään paikkatietoaineistosta paneelissa *Teemaprojekti* (painike *Avaa Teemaprojekti*).
 - *Ryhmän otsikko* (L-15) koskee versiosta 0.5.0 alkaen kaikkia ryhmiä: oletuksena lähteen
   otsikko säilyy myös ryhmässä, jossa ei ole sanallista määräystä (esim. *Hautausmaa*), ja
   vakiomääräysluettelon otsikko (*Hautausmaa-alue*) näkyy perusteluissa. Valinta *liitteen 4

@@ -111,3 +111,57 @@ def test_settings_file(tmp_path):
     path.write_text("tuntematon: 1\n", encoding="utf-8")
     with pytest.raises(PolicyError, match="tuntemattomia"):
         load_settings(path)
+
+
+# -- ADR-0031: visibility and the defaults of the Linjaukset window ---------------------------
+
+
+def test_adr0031_visibility(library):
+    seen = {p.id: p.visibility for p in library.policies.values()}
+    assert seen == {
+        "L-01": "lisa",
+        "L-02": "piilo",
+        "L-03": "perus",
+        "L-04": "lisa",
+        "L-05": "lisa",
+        "L-06": "perus",
+        "L-07": "piilo",
+        "L-15": "perus",
+    }
+
+
+def test_adr0031_unknown_visibility_is_an_error():
+    raw = {
+        "versio": 1,
+        "linjaukset": [
+            {
+                "tunnus": "L-99",
+                "otsikko": "x",
+                "vaihtoehdot": [{"arvo": "a"}],
+                "oletus": "a",
+                "versio": 1,
+                "nakyvyys": "joskus",
+            }
+        ],
+    }
+    with pytest.raises(PolicyError, match="nakyvyys"):
+        PolicyLibrary.from_dict(raw)
+
+
+def test_adr0031_window_and_defaults(kb):
+    from kaavamaaraysavustaja.core import workflow
+
+    options = workflow.policy_options(kb)
+    assert [o.id for o in workflow.shown_policies(options, "perus")] == ["L-03", "L-06", "L-15"]
+    assert [o.id for o in workflow.shown_policies(options, "lisa")] == ["L-01", "L-04", "L-05"]
+    recommended = workflow.policy_defaults(options)
+    assert recommended["L-06"] == "alkuperaiset" and recommended["L-02"] == "maaraystaso"
+    # a stored choice is taken where it is valid; unknown values and policies are left out
+    stored = {"L-06": "katja", "L-03": "aiheittain", "L-99": "x", "L-07": "omat_kohteet"}
+    defaults = workflow.policy_defaults(options, stored)
+    assert defaults["L-06"] == "katja" and defaults["L-03"] == "ei_pilkota" and "L-99" not in defaults
+    assert defaults["L-07"] == "sanallisena"  # one usable option: not changeable
+    assert workflow.changed_policies(recommended, defaults) == ["L-06"]
+    assert workflow.differs_from(recommended, defaults, ["L-06"])
+    assert not workflow.differs_from(defaults, defaults, ["L-06"])
+    assert workflow.policy_overrides(options, defaults) == {"L-06": "katja"}

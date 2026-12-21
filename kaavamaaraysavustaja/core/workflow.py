@@ -274,6 +274,7 @@ class PolicyOption:
     labels: dict[str, str] = field(default_factory=dict)  # value -> short plain name
     effects: dict[str, str] = field(default_factory=dict)  # value -> what choosing it does
     decision: dict[str, Any] | None = None  # locked: who decided and when
+    visibility: str = "perus"  # the Linjaukset window (ADR-0031): perus, lisa or piilo
 
     def label(self, value: str) -> str:
         return self.labels.get(value) or value.replace("_", " ")
@@ -310,9 +311,39 @@ def policy_options(kb: KnowledgeBase) -> list[PolicyOption]:
                 labels=dict(policy.labels),
                 effects=dict(policy.effects),
                 decision=policy.decision,
+                visibility=policy.visibility,
             )
         )
     return out
+
+
+def shown_policies(options: list[PolicyOption], level: str) -> list[PolicyOption]:
+    """The policies of the Linjaukset window at ``level`` (``perus`` or ``lisa``; ADR-0031).
+    A hidden policy, or one with a single usable option that is not locked, is not shown."""
+    return [o for o in options if o.visibility == level and (o.changeable or o.locked)]
+
+
+def policy_defaults(options: list[PolicyOption], stored: dict[str, str] | None = None) -> dict[str, str]:
+    """The default choice of each policy for new conversions in every panel (ADR-0031): the
+    user's choice in the Linjaukset window where it is still valid, otherwise the recommended
+    one. A locked policy is always its decision."""
+    stored = stored or {}
+    out = {}
+    for o in options:
+        recommended = o.default if o.default in o.options else next(iter(o.options), o.default)
+        wanted = stored.get(o.id)
+        out[o.id] = wanted if o.changeable and wanted in o.options else recommended
+    return out
+
+
+def changed_policies(old: dict[str, str], new: dict[str, str]) -> list[str]:
+    """The policies whose default changed in the Linjaukset window."""
+    return [k for k, v in new.items() if old.get(k) != v]
+
+
+def differs_from(choices: dict[str, Any], defaults: dict[str, str], ids: list[str]) -> bool:
+    """An open conversion whose choices differ from the new defaults of ``ids`` (K-3 b)."""
+    return any(choices.get(k) != defaults.get(k) for k in ids)
 
 
 def _date_text(value: Any) -> str:
