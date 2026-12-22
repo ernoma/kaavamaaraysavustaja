@@ -3,7 +3,7 @@
 # hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
 # lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
 # koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
-tietopohja: TP-2026.12-25
+tietopohja: TP-2026.12-26
 lahteet:
   oma:
     nimi: hakusanasto
@@ -25,6 +25,9 @@ lahteet:
     tarkistettu: '2026-12-13'
     kaytossa: true
 koodit:
+  JohtoPutkiTaiLinja:
+  - sana: kaukolämpö
+    lahde: oma
   alikulku:
   - sana: alikulut
     lahde: yso
@@ -279,6 +282,16 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8207
   energiahuollonAlue:
+  - sana: muuntoasema
+    lahde: oma
+  - sana: lämpölaitos
+    lahde: oma
+  - sana: kaukolämpö
+    lahde: oma
+  - sana: maalämpö
+    lahde: oma
+  - sana: geoterminen
+    lahde: oma
   - sana: energiahuolto
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c726
@@ -344,6 +357,11 @@ koodit:
   - sana: nekropolit
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8507
+  henkiloliikenteenTerminaalialue:
+  - sana: vaihtoterminaali
+    lahde: oma
+  - sana: matkakeskus
+    lahde: oma
   hidaskatu:
   - sana: hidaskadut
     lahde: yso
@@ -516,6 +534,10 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p20442
   jalankulkualue:
+  - sana: kävelykeskusta
+    lahde: oma
+  - sana: kevyen liikenteen reitti
+    lahde: oma
   - sana: jalankulkijat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p9420
@@ -738,6 +760,8 @@ koodit:
   kantatie:
   - sana: pääväylä
     lahde: oma
+  - sana: kehätie
+    lahde: oma
   - sana: kantatiet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p28511
@@ -755,6 +779,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8317
   kaupunkirata:
+  - sana: lähijuna
+    lahde: oma
   - sana: kaupunkiseutu
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c548
@@ -789,10 +815,25 @@ koodit:
   - sana: kehittämishanke
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4763
+  keskustatoimintojenAlakeskus:
+  - sana: aluekeskus
+    lahde: oma
+  - sana: paikalliskeskus
+    lahde: oma
+  - sana: lähikeskus
+    lahde: oma
+  keskustatoimintojenAlue:
+  - sana: kävelykeskusta
+    lahde: oma
+  - sana: tori
+    lahde: oma
   kiertotaloudenAlue:
   - sana: kiertotalous
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p28601
+  konsultointivyohyke:
+  - sana: räjähdysvaara
+    lahde: oma
   kulttuurirakennustenAlue:
   - sana: kulttuurirakennus
     lahde: rakymp
@@ -855,6 +896,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p18968
   lentoliikenteenAlue:
+  - sana: lentoasema
+    lahde: oma
   - sana: lentoliikenne
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4262
@@ -1110,6 +1153,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p15074
   liittyma:
+  - sana: kiertoliittymä
+    lahde: oma
   - sana: liittyminen
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p23364
@@ -1132,6 +1177,13 @@ koodit:
   - sana: linja-autoasemat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p17302
+  luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue:
+  - sana: luontotyyppi
+    lahde: oma
+  - sana: biotooppi
+    lahde: oma
+  - sana: liito-orava
+    lahde: oma
   luonnonsuojelualue:
   - sana: luonnonsuojelijat
     lahde: yso
@@ -1460,7 +1512,14 @@ koodit:
   - sana: maatilayritys
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6820
+  maisemallisestiArvokasAlue:
+  - sana: perinnemaisema
+    lahde: oma
   maisemanhoitoalue:
+  - sana: niitty
+    lahde: oma
+  - sana: perinnemaisema
+    lahde: oma
   - sana: maisemanhoito
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4575
@@ -1475,6 +1534,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p9935
   matkailupalvelujenAlue:
+  - sana: hotelli
+    lahde: oma
   - sana: matkailupalvelut
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1552
@@ -1492,13 +1553,14 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8535
   melueste:
+  - sana: meluntorjunta
+    lahde: oma
+  - sana: meluvalli
+    lahde: oma
   - sana: meluesteet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4812
   - sana: meluvallit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p4812
-  - sana: meluvalli
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4812
   metro:
@@ -1644,6 +1706,8 @@ koodit:
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c148
   opetusrakennustenAlue:
+  - sana: kampus
+    lahde: oma
   - sana: opetusrakennus
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c204
@@ -1696,6 +1760,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p19759
   palvelujenAlue:
+  - sana: messukeskus
+    lahde: oma
   - sana: palvelut
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p838
@@ -2042,6 +2108,14 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p7457
   pyorailyalue:
+  - sana: pyöräliikenne
+    lahde: oma
+  - sana: pyöräreitti
+    lahde: oma
+  - sana: baana
+    lahde: oma
+  - sana: kevyen liikenteen reitti
+    lahde: oma
   - sana: pyöräilijät
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4287
@@ -2073,10 +2147,14 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p10409
   pysakki:
+  - sana: vaihtopysäkki
+    lahde: oma
   - sana: pysäkit
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p14475
   pysakoinninAlue:
+  - sana: liityntäpysäköinti
+    lahde: oma
   - sana: pysäköinti
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p15939
@@ -2102,6 +2180,10 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p13828
   raideliikenteenAlue:
+  - sana: ratapiha
+    lahde: oma
+  - sana: satamaraide
+    lahde: oma
   - sana: raideliikenne
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6244
@@ -2114,6 +2196,9 @@ koodit:
   - sana: metro
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p6244
+  raideliikenteenAsemaTaiSeisake:
+  - sana: lähijuna
+    lahde: oma
   raitiotie:
   - sana: raitiotiet
     lahde: yso
@@ -2677,6 +2762,8 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p13609
   sahkolinja:
+  - sana: voimalinja
+    lahde: oma
   - sana: sähkölinjat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p27748
@@ -2724,6 +2811,8 @@ koodit:
     kasite: https://iri.suomi.fi/terminology/rakymp/c330
   seututie:
   - sana: pääväylä
+    lahde: oma
+  - sana: kehätie
     lahde: oma
   siirtolapuutarhaAlue:
   - sana: siirtolapuutarhat
@@ -3366,7 +3455,15 @@ koodit:
   - sana: uimarannat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p4857
+  ulkoiluTaiVirkistysReitti:
+  - sana: latu
+    lahde: oma
+  urheiluJaVirkistyspalvelujenAlue:
+  - sana: golf
+    lahde: oma
   vaaraAlue:
+  - sana: räjähdysvaara
+    lahde: oma
   - sana: vaara-alueet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p18836
@@ -3382,6 +3479,8 @@ koodit:
     kasite: http://www.yso.fi/onto/yso/p15631
   valtatie:
   - sana: pääväylä
+    lahde: oma
+  - sana: kehätie
     lahde: oma
   - sana: valtatiet
     lahde: yso
@@ -3537,6 +3636,9 @@ koodit:
   - sana: marina (venesatamat)
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p19817
+  venevalkama:
+  - sana: venelaituri
+    lahde: oma
   vesialue:
   - sana: vesiala
     lahde: yso
@@ -3557,11 +3659,15 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p8978
   viheryhteys:
+  - sana: viherkäytävä
+    lahde: oma
   - sana: viheralueyhteys
     lahde: rakymp
     kasite: https://iri.suomi.fi/terminology/rakymp/c543
   virkistysalue:
   - sana: keskuspuisto
+    lahde: oma
+  - sana: niitty
     lahde: oma
   - sana: lomakoti
     lahde: rakymp
@@ -3626,10 +3732,15 @@ koodit:
   - sana: virkistysuimala
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p9417
+  yhdyskuntarakenteenLaajenemissuunta:
+  - sana: laajentumisalue
+    lahde: oma
   yhdyskuntateknisenHuollonAlue:
   - sana: jätevedenpuhdistamo
     lahde: oma
   - sana: vedenpuhdistamo
+    lahde: oma
+  - sana: vesitorni
     lahde: oma
   ylikulku:
   - sana: ylikulutus

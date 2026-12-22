@@ -6,9 +6,10 @@
 
 # Versio 2 (29.11.2026, ADR-0021): suureiden mittayksiköt Arhon kirjoitusasulla (k-m2, k-m2/m2).
 # Versio 3 (13.12.2026, T-28 H1): kaavamääräyslajin haun omat hakusanat (hakusanat).
+# Versio 4 (22.12.2026, T-67): 42 käyttäjän hyväksymää hakusanaa lisää (ADR-0033, K-4).
 
-versio: 3
-paivitetty: 2026-12-13
+versio: 4
+paivitetty: 2026-12-22
 
 # (d) Otsikon määreet → kaavamääräyksen lisätiedon laji (tulkintakysymys K7, jos
 # vahvistettava tai jos määreitä on useita).
@@ -126,3 +127,47 @@ hakusanat:
   pääväylä: [valtatie, kantatie, seututie]
   jätevedenpuhdistamo: [yhdyskuntateknisenHuollonAlue]
   vedenpuhdistamo: [yhdyskuntateknisenHuollonAlue]
+  # Käyttäjän hyväksymät 22.12.2026 (T-67); huomautukset suunnitelman
+  # docs/suunnitelma_kaavamaarayslajin_haku.md luvussa 7.
+  vaihtoterminaali: [henkiloliikenteenTerminaalialue]
+  matkakeskus: [henkiloliikenteenTerminaalialue]
+  vaihtopysäkki: [pysakki]
+  ratapiha: [raideliikenteenAlue]
+  lähijuna: [raideliikenteenAsemaTaiSeisake, kaupunkirata]
+  aluekeskus: [keskustatoimintojenAlakeskus]
+  paikalliskeskus: [keskustatoimintojenAlakeskus]
+  lähikeskus: [keskustatoimintojenAlakeskus]
+  kävelykeskusta: [keskustatoimintojenAlue, jalankulkualue]
+  pyöräliikenne: [pyorailyalue]
+  pyöräreitti: [pyorailyalue]
+  baana: [pyorailyalue]
+  kevyen liikenteen reitti: [jalankulkualue, pyorailyalue]
+  latu: [ulkoiluTaiVirkistysReitti]
+  kiertoliittymä: [liittyma]
+  kehätie: [valtatie, kantatie, seututie]
+  satamaraide: [raideliikenteenAlue]
+  lentoasema: [lentoliikenteenAlue]
+  liityntäpysäköinti: [pysakoinninAlue]
+  meluntorjunta: [melueste]
+  meluvalli: [melueste]
+  voimalinja: [sahkolinja]
+  muuntoasema: [energiahuollonAlue]
+  lämpölaitos: [energiahuollonAlue]
+  kaukolämpö: [energiahuollonAlue, JohtoPutkiTaiLinja]
+  maalämpö: [energiahuollonAlue]
+  geoterminen: [energiahuollonAlue]
+  vesitorni: [yhdyskuntateknisenHuollonAlue]
+  räjähdysvaara: [vaaraAlue, konsultointivyohyke]
+  golf: [urheiluJaVirkistyspalvelujenAlue]
+  venelaituri: [venevalkama]
+  hotelli: [matkailupalvelujenAlue]
+  messukeskus: [palvelujenAlue]
+  kampus: [opetusrakennustenAlue]
+  tori: [keskustatoimintojenAlue]
+  viherkäytävä: [viheryhteys]
+  niitty: [maisemanhoitoalue, virkistysalue]
+  perinnemaisema: [maisemallisestiArvokasAlue, maisemanhoitoalue]
+  luontotyyppi: [luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue]
+  biotooppi: [luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue]
+  liito-orava: [luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue]
+  laajentumisalue: [yhdyskuntarakenteenLaajenemissuunta]

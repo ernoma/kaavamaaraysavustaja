@@ -105,8 +105,9 @@ def test_short_query_finds_only_letter_codes(kb, query):
 
 def test_part_inside_a_word_is_last(kb):
     hits = search.search_codes(kb, YK, "tori")
-    assert "moottoriTaiMoottoriliikenneTie" in values(hits)
-    assert all(h.score <= search.LOOSE for h in hits)
+    assert hits[0].value == "keskustatoimintojenAlue"  # an accepted search word (T-67)
+    assert "moottoriTaiMoottoriliikenneTie" in values(hits[1:])
+    assert all(h.score <= search.LOOSE for h in hits[1:])
     reasons = [h.reason for h in search.search_codes(kb, YK, "satama")]
     assert reasons[-1] == search.INSIDE_WORD  # venesatama
     assert search.INSIDE_WORD not in [h.reason for h in search.search_codes(kb, YK, "tie")]
@@ -581,3 +582,57 @@ def test_narrower_terms_become_search_terms(build_result):
     links["koodit"][LEISURE]["kasitteet"][0]["alakasitteet"] = ["kesämökit"]
     built = bk.build_search_terms({}, {"yso": links}, codelists)
     assert "kesämökit" in [t["sana"] for t in built["koodit"][LEISURE]]
+
+
+# -- the 42 search words accepted by the user (ADR-0033, K-4, T-67) ------------------------------
+
+ACCEPTED_WORDS = {
+    "vaihtoterminaali": "henkiloliikenteenTerminaalialue",
+    "matkakeskus": "henkiloliikenteenTerminaalialue",
+    "vaihtopysäkki": "pysakki",
+    "ratapiha": "raideliikenteenAlue",
+    "lähijuna": "raideliikenteenAsemaTaiSeisake kaupunkirata",
+    "aluekeskus": "keskustatoimintojenAlakeskus",
+    "paikalliskeskus": "keskustatoimintojenAlakeskus",
+    "lähikeskus": "keskustatoimintojenAlakeskus",
+    "kävelykeskusta": "keskustatoimintojenAlue jalankulkualue",
+    "pyöräliikenne": "pyorailyalue",
+    "pyöräreitti": "pyorailyalue",
+    "baana": "pyorailyalue",
+    "kevyen liikenteen reitti": "jalankulkualue pyorailyalue",
+    "latu": "ulkoiluTaiVirkistysReitti",
+    "kiertoliittymä": "liittyma",
+    "kehätie": "valtatie kantatie seututie",
+    "satamaraide": "raideliikenteenAlue",
+    "lentoasema": "lentoliikenteenAlue",
+    "liityntäpysäköinti": "pysakoinninAlue",
+    "meluntorjunta": "melueste",
+    "meluvalli": "melueste",
+    "voimalinja": "sahkolinja",
+    "muuntoasema": "energiahuollonAlue",
+    "lämpölaitos": "energiahuollonAlue",
+    "kaukolämpö": "energiahuollonAlue JohtoPutkiTaiLinja",
+    "maalämpö": "energiahuollonAlue",
+    "geoterminen": "energiahuollonAlue",
+    "vesitorni": "yhdyskuntateknisenHuollonAlue",
+    "räjähdysvaara": "vaaraAlue konsultointivyohyke",
+    "golf": "urheiluJaVirkistyspalvelujenAlue",
+    "venelaituri": "venevalkama",
+    "hotelli": "matkailupalvelujenAlue",
+    "messukeskus": "palvelujenAlue",
+    "kampus": "opetusrakennustenAlue",
+    "tori": "keskustatoimintojenAlue",
+    "viherkäytävä": "viheryhteys",
+    "niitty": "maisemanhoitoalue virkistysalue",
+    "perinnemaisema": "maisemallisestiArvokasAlue maisemanhoitoalue",
+    "luontotyyppi": "luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue",
+    "biotooppi": "luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue",
+    "liito-orava": "luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue",
+    "laajentumisalue": "yhdyskuntarakenteenLaajenemissuunta",
+}
+
+
+@pytest.mark.parametrize("word", ACCEPTED_WORDS)
+def test_accepted_search_words_find_their_codes_first(kb, word):
+    codes = ACCEPTED_WORDS[word].split()
+    assert set(values(search.search_codes(kb, YK, word))[: len(codes)]) == set(codes)

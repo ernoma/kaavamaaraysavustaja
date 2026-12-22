@@ -23,6 +23,7 @@ piiloon. Mittaukset ovat suunnitelman luvussa 2.
    kuvauksessa.
 5. **YSOn erisnimet** eivät ole hakusanoja. Rakentaja jättää ne pois; lähdetiedostoa ei muokata.
 6. **Uudet hakusanat** otetaan käyttöön vasta, kun käyttäjä on tarkistanut luettelon (K-4, T-67).
+   Käyttäjä hyväksyi kaikki 42 sanaa 22.12.2026; käytössä versiosta 0.20.1.
 
 ### Osa S2: kohteen geometria (K-1)
 

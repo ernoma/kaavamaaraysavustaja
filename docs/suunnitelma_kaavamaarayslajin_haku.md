@@ -1,8 +1,8 @@
 # Suunnitelma: kaavamääräyslajin haku
 
 - Tila: **hyväksytty 22.12.2026** suosituksin K-1–K-5 (tehtävä T-66), päätös
-  [ADR-0033](adr/0033-kaavamaarayslajin-haku.md). Osa S1 toteutettu 0.19.1, osat S2 ja S3 0.20.0. Luvun 7 sanaluettelo odottaa käyttäjän tarkistusta
-  (tehtävä T-67) eikä ole käytössä sitä ennen.
+  [ADR-0033](adr/0033-kaavamaarayslajin-haku.md). Osa S1 toteutettu 0.19.1, osat S2 ja S3 0.20.0. Luvun 7 sanaluettelo
+  hyväksytty kokonaan 22.12.2026 (tehtävä T-67), käytössä versiosta 0.20.1.
 - Lähde: tehtävä T-64 ja mittaukset versiolla 0.19.0 (tietopohja TP-2026.12-23, yleiskaava).
 - Liittyy: T-28 H1 (nykyinen haku), T-40 (haun kokeilu, avoin), T-63 (ryhmän näkymä, oma tehtävänsä),
   ADR-0024 (vaatimusten lähteet), ADR-0027 (kaavasuunnittelija ensisijainen käyttäjä).
@@ -158,12 +158,11 @@ varmistavat, ettei muunnos muutu.
 **Mitä kaavasuunnittelijalta kannattaa kysyä kokeilussa:** millä sanoilla hän hakisi viittä oman kaavansa
 kohdetta. Vastaukset ovat paras lisä sanastoon (K-4).
 
-## 7 Ehdotus hakusanoiksi (K-4, tehtävä T-67)
+## 7 Uudet hakusanat (K-4, tehtävä T-67)
 
-**Ei vielä käytössä.** 42 sanaa, joita haku ei nyt löydä tai löytää väärin. Sana vaikuttaa vain hakuun ja
+**Hyväksytty kokonaan 22.12.2026, käytössä versiosta 0.20.1** (`knowledge/rules/sanasto_v1.yaml`,
+`hakusanat`). 42 sanaa, joita haku ei ennen löytänyt tai löysi väärin. Sana vaikuttaa vain hakuun ja
 otsikon ehdotuksiin: se ei ratkaise mitään muunnoksessa. Kun sanalla on kaksi koodia, molemmat näytetään.
-Tarkista erityisesti rivit, joiden huomautuksessa on *tulkinta* tai *lähin*. Vastaukseksi riittää, mitkä rivit
-poistetaan tai muutetaan.
 
 | Sana | Kaavamääräyslaji | Huomautus |
 |---|---|---|
