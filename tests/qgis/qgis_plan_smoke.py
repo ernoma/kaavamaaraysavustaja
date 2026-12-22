@@ -100,12 +100,13 @@ def code_search_card(dock, out: Path) -> None:
     rows = qgis_smoke.search_rows(dock.review.code_search)
     headers = [text for value, text in rows if value is None]
     check(
-        headers[-1] == "— Kaikki kaavatason koodit —"
-        and (len(headers) == 1 or headers[0] == "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)"),
-        f"haku: ehdotukset otsikon perusteella, sitten kaikki koodit ({headers})",
+        "Koodiston ryhmät" in headers
+        and (headers[0] in ("Koodiston ryhmät", "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)")),
+        f"haku: ehdotukset otsikon perusteella, sitten koodiston ryhmät ({headers})",
     )
     qgis_smoke.show_offscreen(dock)
     qgis_smoke.type_search(dock.review.code_search, "loma")
+    dock.review.code_search.results.setCurrentRow(1)
     for _ in range(5):
         QCoreApplication.processEvents()
     card = dock.review.question.parentWidget()

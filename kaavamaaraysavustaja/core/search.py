@@ -16,6 +16,7 @@ definition hierarchy is returned.
 
 from __future__ import annotations
 
+import html
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core import match
 from kaavamaaraysavustaja.core.match import fold, same_stem, words
+from kaavamaaraysavustaja.core.versions import GEOMETRY_OF_TYPE
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import REGULATION_TYPE, Code
 
@@ -364,19 +366,43 @@ def suggest_codes(
 
 
 # --------------------------------------------------------------------------------------
-# The result list of the dock (K5 card and Muokkaa): what each row says
+# The geometry of the plan object (ADR-0033): the description of a code in the national code list
+# tells it. A guide, not a rule: a code of another geometry is listed later, never hidden.
+
+TO_GEOMETRY = {"alue": "alueelle", "viiva": "viivalle", "piste": "pisteelle"}
+INTO_GEOMETRY = {"alue": "alueeseen", "viiva": "viivaan", "piste": "pisteeseen"}
+
+
+def geometry_of_type(group_type: str) -> str:
+    """``alue`` | ``viiva`` | ``piste`` of a feature type, "" when it is not known."""
+    return (GEOMETRY_OF_TYPE.get(group_type) or [""])[0]
+
+
+def fits(code: Code, plan_level: str, geometry: str) -> bool:
+    """The code is for the geometry, or the geometry or the description leaves it open."""
+    told = code.geometry.get(plan_level)
+    return not geometry or not told or geometry in told["main"] or geometry in told["also"]
+
+
+def _listed(names: list[str], last: str = "tai") -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {last} {names[-1]}"
+
+
+# --------------------------------------------------------------------------------------
+# The result list (question card and Muokkaa): what each row says
 
 
 @dataclass(frozen=True)
 class ResultRow:
-    """One row of the result list. A header row only groups (not selectable)."""
+    """One row of the result list: a code, a header, or a header that opens and closes the rows
+    under it (``toggle`` = its key)."""
 
     title: str
     value: str | None = None
     reason: str = ""
-    summary: str = ""  # the beginning of the description; the whole one is the tooltip
-    description: str = ""
-    depth: int = 0  # a narrower code under a hit or a suggestion: 1, 2 …
+    depth: int = 0  # a narrower code under a hit: 1, 2 …
+    toggle: str = ""
+    open: bool = False
 
     @property
     def header(self) -> bool:
@@ -384,34 +410,17 @@ class ResultRow:
 
     @property
     def text(self) -> str:
-        """Plain list text: the name, then the reason and the beginning of the description.
-        A narrower code is indented under its broader one."""
-        indent = "    " * self.depth
-        second = " · ".join(t for t in (self.reason, self.summary) if t)
-        title = f"{indent}↳ {self.title}" if self.depth else self.title
-        return title + (f"\n{indent}    {second}" if second else "")
+        indent = "      " * self.depth
+        if self.toggle:
+            return f"{indent}{'▾' if self.open else '▸'} {self.title}"
+        return f"{indent}{self.title}" + (f"\n{indent}    {self.reason}" if self.reason else "")
 
 
-SUMMARY_LENGTH = 90
-MAIN_USE_HELP = (
-    "Voi olla alueen pääkäyttötarkoitus. Samaa koodia voi käyttää myös osa-alueella, viivalla ja pisteellä "
-    "ilman pääkäyttötarkoitusta."
-)
 SEARCH_LIMIT = 40
 NO_HITS = (
     "Ei osumia. Kokeile sanan alkua, toista sanaa tai kirjaintunnusta (esim. RA), tai tyhjennä haku ja "
-    "selaa koodeja. Kaikille asioille ei ole omaa kaavamääräyslajia."
+    "selaa ryhmiä. Kaikille asioille ei ole omaa kaavamääräyslajia."
 )
-
-
-def summary(description: str, limit: int = SUMMARY_LENGTH) -> str:
-    """The beginning of a code description; "Ilmaisee, että kaavakohde kuvaa" says nothing."""
-    text = " ".join(description.split())
-    for opening in ("Ilmaisee, että kaavakohde kuvaa ", "Ilmaisee, että "):
-        if text.startswith(opening):
-            text = text[len(opening) :]
-            break
-    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
 
 
 def narrower_codes(kb: KnowledgeBase, value: str, values: Iterable[str]) -> list[tuple[str, int]]:
@@ -439,28 +448,72 @@ def narrower_codes(kb: KnowledgeBase, value: str, values: Iterable[str]) -> list
 # A hit found only in the description, the Swedish name or inside a word is too loose to bring its
 # narrower codes along; so is a longer letter code (AK for A).
 NO_NARROWER = ("kuvaus", "ruotsiksi", INSIDE_WORD, LETTER_BEGINS)
+# The user's word is the very name, letter code or synonym of the code (search_codes).
+EXACT = {NAME["exact"], NAME["exact"] + 1, SYNONYM["exact"], ANNEX_TITLE["exact"]}
 
 
-def with_narrower(kb: KnowledgeBase, hits: list[Hit], choices: dict[str, Any]) -> list[tuple[str, str, int]]:
-    """The hits in order, each followed by its narrower codes (palaute 13.12.2026: the search
-    keskuspuisto shows virkistysalue and the codes under it). ``[(value, reason, depth)]``; a
-    code is listed once, at its first place."""
-    out: list[tuple[str, str, int]] = []
-    listed: set[str] = set()
-    for hit in hits:
-        if hit.value in listed:
-            continue
-        out.append((hit.value, hit.reason, 0))
-        listed.add(hit.value)
-        if hit.reason.startswith(NO_NARROWER):
-            continue
-        for value, depth in narrower_codes(kb, hit.value, choices):
-            if value not in listed:
-                parent = kb.code(REGULATION_TYPE, value).parent
-                parent_name = getattr(kb.code(REGULATION_TYPE, parent), "name", {}).get("fi") or parent
-                out.append((value, f"alakoodi: {parent_name}", depth))
-                listed.add(value)
-    return out
+def is_exact(hit: Hit) -> bool:
+    return hit.score in EXACT or LETTER_CODE - 0.5 <= hit.score < NAME["exact"]
+
+
+class _Rows:
+    """The rows of one list; ``toggled`` = the headers the user has turned from their default."""
+
+    def __init__(self, kb, plan_level: str, choices: list[Any], geometry: str, toggled: Iterable[str]):
+        self.kb, self.plan_level, self.geometry = kb, plan_level, geometry
+        self.by_value = {c.value: c for c in choices}
+        self.toggled = frozenset(toggled)
+        self.out: list[ResultRow] = []
+
+    def fits(self, value: str) -> bool:
+        return fits(self.kb.code(REGULATION_TYPE, value), self.plan_level, self.geometry)
+
+    def header(self, title: str) -> None:
+        self.out.append(ResultRow(title))
+
+    def toggle(self, key: str, title: str, *, opened: bool = False, depth: int = 0) -> bool:
+        is_open = opened != (key in self.toggled)
+        self.out.append(ResultRow(title, depth=depth, toggle=key, open=is_open))
+        return is_open
+
+    def code(self, value: str, reason: str = "", depth: int = 0) -> None:
+        code = self.kb.code(REGULATION_TYPE, value)
+        name = self.by_value[value].name.strip()
+        told = (
+            "" if self.fits(value) else "koodiston mukaan " + _listed(code.geometry[self.plan_level]["main"])
+        )
+        title = f"{name}   {code.short_name}" if code.short_name else name
+        if told and not reason:  # browsing: one line for each code
+            title, told = f"{title}   · {told}", ""
+        self.out.append(ResultRow(title, value, " · ".join(t for t in (reason, told) if t), depth))
+
+    def narrower(self, value: str, key: str, values: Iterable[str], skip: Iterable[str] = ()) -> None:
+        """*Tarkempia koodeja (n)* under a code; codes that have a row of their own are left out."""
+        skip = set(skip)
+        found = [(v, depth) for v, depth in narrower_codes(self.kb, value, values) if v not in skip]
+        if found and self.toggle(f"alle:{key}:{value}", f"Tarkempia koodeja ({len(found)})", depth=1):
+            for v, depth in found:
+                self.code(v, depth=depth)
+
+    def hits(self, title: str, key: str, hits: list[Hit]) -> None:
+        own = [h for h in hits if self.fits(h.value)]
+        others = [h for h in hits if not self.fits(h.value)]
+        listed = [h.value for h in hits]
+
+        def rows(part: list[Hit]) -> None:
+            for hit in part:
+                self.code(hit.value, hit.reason)
+                if not hit.reason.startswith(NO_NARROWER):
+                    self.narrower(hit.value, key, self.by_value, listed)
+
+        if own:
+            to = f", sopii {TO_GEOMETRY[self.geometry]}" if others else ""
+            self.header(f"{title}{to} ({len(own)})")
+            rows(own)
+        if others:
+            name = f"Koodiston mukaan muulle geometrialle ({len(others)})"
+            if self.toggle(f"muut:{key}", name, opened=not own or any(is_exact(h) for h in others)):
+                rows(others)
 
 
 def result_rows(
@@ -470,46 +523,125 @@ def result_rows(
     choices: list[Any],
     *,
     heading: str | None = None,
-    grouped: bool = False,
+    group_type: str = "",
+    chosen: str | None = None,
+    toggled: Iterable[str] = (),
 ) -> list[ResultRow]:
-    """The rows of the dock's code search. ``choices`` are the codes in browsing order
-    (``editor.code_choices`` for K5, alphabetical; ``editor.regulation_choices`` for Muokkaa,
-    ``grouped`` by header-level codes): ``value``, ``label``, ``description`` and ``group``.
+    """The rows of the code search. ``choices`` are the codes in browsing order
+    (``editor.code_choices`` or ``editor.regulation_choices``): ``value``, ``name`` and ``group``.
 
-    With a query: the hits, best first, each with the reason. Without one: the suggestions for
-    the heading (K5), then every code to browse as before."""
-    by_value = {c.value: c for c in choices}
-
-    def row(value: str, reason: str = "", depth: int = 0) -> ResultRow:
-        choice = by_value[value]
-        description = choice.description
-        if getattr(choice, "reservation", False):
-            description = f"{description}\n\n{MAIN_USE_HELP}"
-        return ResultRow(choice.label, value, reason, summary(choice.description), description, depth)
-
+    With a query: the hits, best first, each with the reason; those the code list describes for
+    another geometry than that of ``group_type`` in a part of their own. Without one: the saved
+    choice, the suggestions for the heading and the code list's groups, closed (ADR-0033)."""
+    rows = _Rows(kb, plan_level, choices, geometry_of_type(group_type), toggled)
     if fold(query):
-        groups = search_groups(kb, plan_level, query, values=list(by_value), limit=SEARCH_LIMIT)
-        if not groups:
-            return [ResultRow(NO_HITS)]
-        out: list[ResultRow] = []
-        for words_, hits in groups:
-            found = with_narrower(kb, hits, by_value)
-            title = "Hakutulokset" if len(groups) == 1 else f"Hakutulokset: {words_}"
-            out += [ResultRow(f"{title} ({len(found)})"), *(row(*f) for f in found)]
-        return out
-    rows: list[ResultRow] = []
+        groups = search_groups(kb, plan_level, query, values=list(rows.by_value), limit=SEARCH_LIMIT)
+        for used, hits in groups:
+            rows.hits("Hakutulokset" if len(groups) == 1 else f"Hakutulokset: {used}", used, hits)
+        return rows.out or [ResultRow(NO_HITS)]
+    if chosen in rows.by_value:
+        rows.header("Valittu")
+        rows.code(chosen)
     if heading:
-        suggestions = suggest_codes(kb, plan_level, heading, values=list(by_value))
+        suggestions = suggest_codes(kb, plan_level, heading, values=list(rows.by_value))
         if suggestions:
-            rows.append(ResultRow(f"Ehdotukset otsikon perusteella ({heading})"))
-            # no narrower codes here: erityisalue alone has some twenty, and the five
-            # suggestions would be lost among them; the search shows them
-            rows.extend(row(h.value, h.reason) for h in suggestions)
-    group: str | None = None
+            rows.header(f"Ehdotukset otsikon perusteella ({heading})")
+            for hit in sorted(suggestions, key=lambda h: not rows.fits(h.value)):
+                rows.code(hit.value, hit.reason)
+    groups_: dict[str, list[str]] = {}
     for choice in choices:
-        current = (choice.group if grouped else "") or "Kaikki kaavatason koodit"
-        if current != group:
-            group = current
-            rows.append(ResultRow(f"— {group} —"))
-        rows.append(row(choice.value))
-    return rows
+        groups_.setdefault(choice.group or "Kaikki kaavatason koodit", []).append(choice.value)
+    if groups_:
+        rows.header("Koodiston ryhmät")
+    for name, values in groups_.items():
+        if not rows.toggle(f"ryhma:{name}", f"{name} ({len(values)})", opened=len(groups_) == 1):
+            continue
+        members = set(values)
+        for value in values:
+            if kb.code(REGULATION_TYPE, value).parent not in members:
+                rows.code(value)
+                rows.narrower(value, name, values)
+    return rows.out
+
+
+# --------------------------------------------------------------------------------------
+# The details of the chosen code under the list
+
+LINK = "koodi:"  # href of a broader or a narrower code
+
+
+@dataclass(frozen=True)
+class CodeDetails:
+    title: str
+    letter_code: str
+    description: str
+    geometry: str  # "" when the description does not tell it
+    use: str
+    note: str  # the code is described for another geometry than the object's
+    broader: tuple[tuple[str, str], ...]  # (value, name)
+    narrower: tuple[tuple[str, str], ...]
+    value: str
+
+
+def code_details(
+    kb: KnowledgeBase, plan_level: str, value: str, choices: Iterable[Any], group_type: str = ""
+) -> CodeDetails | None:
+    by_value = {c.value: c for c in choices}
+    code = kb.code(REGULATION_TYPE, value)
+    if code is None or value not in by_value:
+        return None
+    told = code.geometry.get(plan_level) or {"main": [], "also": []}
+    geometry = _listed(told["main"]) if told["main"] else ""
+    if told["also"]:
+        geometry += (", myös " if geometry else "") + _listed(told["also"])
+    wanted = geometry_of_type(group_type)
+    note = ""
+    if not fits(code, plan_level, wanted):
+        note = (
+            "Koodiston kuvauksen mukaan koodi liittyy lähtökohtaisesti "
+            f"{_listed([INTO_GEOMETRY[g] for g in told['main'] or told['also']])}, ei {INTO_GEOMETRY[wanted]}. "
+            "Voit silti valita sen."
+        )
+    use = (
+        "Voi olla alueen pääkäyttötarkoitus. Osa-alueella, viivalla ja pisteellä koodia käytetään ilman "
+        "pääkäyttötarkoitusta."
+        if by_value[value].reservation
+        else "Ei voi olla alueen pääkäyttötarkoitus."
+    )
+    return CodeDetails(
+        by_value[value].name.strip(),
+        code.short_name or "",
+        " ".join((code.description.get("fi") or "").split()),
+        geometry,
+        use,
+        note,
+        ((code.parent, by_value[code.parent].name.strip()),) if code.parent in by_value else (),
+        tuple(
+            (v, by_value[v].name.strip()) for v, depth in narrower_codes(kb, value, by_value) if depth == 1
+        ),
+        value,
+    )
+
+
+def details_html(details: CodeDetails | None) -> str:
+    if details is None:
+        return "<small>Valitse kaavamääräyslaji, niin sen kuvaus näkyy tässä.</small>"
+    e = html.escape
+
+    def links(codes: tuple[tuple[str, str], ...]) -> str:
+        return ", ".join(f'<a href="{LINK}{e(value)}">{e(name)}</a>' for value, name in codes)
+
+    letter = f" ({e(details.letter_code)})" if details.letter_code else ""
+    lines = [f"<b>{e(details.title)}</b>{letter}"]
+    if details.note:
+        lines.append(f"<b>ⓘ {e(details.note)}</b>")
+    lines.append(e(details.description))
+    if details.geometry:
+        lines.append(f"<small>Geometria koodiston mukaan:</small> {e(details.geometry)}")
+    lines.append(f"<small>Käyttö:</small> {e(details.use)}")
+    if details.broader:
+        lines.append(f"<small>Yleisempi koodi:</small> {links(details.broader)}")
+    if details.narrower:
+        lines.append(f"<small>Tarkempia koodeja:</small> {links(details.narrower)}")
+    lines.append(f"<small>Koneluettava koodi: {e(details.value)}</small>")
+    return "<br>".join(lines)

@@ -1,7 +1,7 @@
 # Suunnitelma: kaavamääräyslajin haku
 
 - Tila: **hyväksytty 22.12.2026** suosituksin K-1–K-5 (tehtävä T-66), päätös
-  [ADR-0033](adr/0033-kaavamaarayslajin-haku.md). Luvun 7 sanaluettelo odottaa käyttäjän tarkistusta
+  [ADR-0033](adr/0033-kaavamaarayslajin-haku.md). Osa S1 toteutettu 0.19.1, osat S2 ja S3 0.20.0. Luvun 7 sanaluettelo odottaa käyttäjän tarkistusta
   (tehtävä T-67) eikä ole käytössä sitä ennen.
 - Lähde: tehtävä T-64 ja mittaukset versiolla 0.19.0 (tietopohja TP-2026.12-23, yleiskaava).
 - Liittyy: T-28 H1 (nykyinen haku), T-40 (haun kokeilu, avoin), T-63 (ryhmän näkymä, oma tehtävänsä),

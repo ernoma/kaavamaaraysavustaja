@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-24"  # -12-24: YSOn erisnimet pois hakusanoista (ADR-0033, osa S1)
+KNOWLEDGE_VERSION = "TP-2026.12-25"  # -12-25: geometria koodiston kuvauksista (ADR-0033, osa S2)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -249,6 +249,33 @@ def codelist_version(raw: dict[str, Any]) -> str:
     return max(stamp for stamp in stamps if stamp)[:10]
 
 
+GEOMETRIES = ("alue", "viiva", "piste")
+PLAN_LEVEL_WORDS = {"asemakaava": "asema", "yleiskaava": "yleis", "maakuntakaava": "maakunta"}
+
+
+def described_geometry(description: str) -> dict[str, dict[str, list[str]]]:
+    """The geometry of the plan object by plan level, from the standard sentences of a regulation
+    type's description (ADR-0033): *Koodi liittyy lähtökohtaisesti kaavakohteeseen, joka on
+    geometrialtaan alue. Yleiskaavoissa koodi voi liittyä myös …, joiden geometria on piste.* →
+    ``{"yleiskaava": {"main": ["alue"], "also": ["piste"]}, …}``. A conditional sentence (*Mikäli
+    …*) tells no geometry; a level without a sentence is left out."""
+    out: dict[str, dict[str, list[str]]] = {}
+    for sentence in re.split(r"(?<=[.])\s+", " ".join(description.split())):
+        text = sentence.casefold()
+        found = re.match(
+            r"(.*?(?:kohteeseen|kohteisiin|kohteina|kohteen)\b.*?)geometria(?:ltaan| on)(.*)", text
+        )
+        if not found or text.startswith("mikäli") or "mikäli" in text or "osa-alue" in text:
+            continue
+        named = [level for level, word in PLAN_LEVEL_WORDS.items() if re.search(rf"\b{word}(-|kaav)", text)]
+        kinds = [g for g in GEOMETRIES if re.search(rf"\b{g}\b", found.group(2))]
+        place = "also" if re.search(r"\bmyös\b|\bkuitenkin\b", found.group(1)) else "main"
+        for level in named or PLAN_LEVEL_WORDS:
+            entry = out.setdefault(level, {"main": [], "also": []})
+            entry[place] += [g for g in kinds if g not in entry["main"] and g not in entry["also"]]
+    return {level: entry for level, entry in out.items() if entry["main"] or entry["also"]}
+
+
 def build_codelist(raw: dict[str, Any], source_relpath: str) -> dict[str, Any]:
     memberships: dict[str, dict[str, dict[str, str | None]]] = {}
     extensions = {}
@@ -286,6 +313,11 @@ def build_codelist(raw: dict[str, Any], source_relpath: str) -> dict[str, Any]:
             "header_level": HEADER_MARKER in description.get("fi", "").lower(),
             "memberships": memberships.get(value, {}),
         }
+        geometry = (
+            described_geometry(description.get("fi", "")) if raw["uri"].endswith(REGULATION_TYPE) else {}
+        )
+        if geometry:
+            codes[value]["geometry"] = geometry
     return {
         "uri": raw["uri"],
         "name": lang(raw.get("prefLabel")),

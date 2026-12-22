@@ -143,8 +143,14 @@ def code_choices(kb: KnowledgeBase, plan_level: str) -> list[CodeChoice]:
     """Regulation types the user may choose for K5 (no verbal ones, no quantities)."""
     from kaavamaaraysavustaja.core.convert import choosable_codes
 
-    out = [choice_of(kb, code) for code in choosable_codes(kb, plan_level)]
-    return sorted(out, key=lambda c: c.name.casefold())
+    return sorted((choice_of(kb, code, grouped=True) for code in choosable_codes(kb, plan_level)), key=_rank)
+
+
+def _rank(c: CodeChoice) -> tuple:
+    """Browsing order: area reservations, the header-level groups, quantities, restrictions, others."""
+    last = ("Suureet", "Rajoitukset", "Muut kaavamääräykset")
+    place = 0 if c.group == "Aluevaraukset" else (2 + last.index(c.group) if c.group in last else 1)
+    return (place, c.group.casefold(), c.name.casefold())
 
 
 def regulation_choices(kb: KnowledgeBase, plan_level: str) -> list[CodeChoice]:
@@ -158,14 +164,7 @@ def regulation_choices(kb: KnowledgeBase, plan_level: str) -> list[CodeChoice]:
         for code in kb.index.usable_codes(REGULATION_TYPE, plan_level, kb.valid_on)
         if code.value not in VERBAL_TYPES
     ]
-    last = ("Suureet", "Rajoitukset", "Muut kaavamääräykset")
-
-    def rank(c: CodeChoice) -> tuple:
-        # area reservations first, then the header-level groups, quantities, restrictions, others
-        place = 0 if c.group == "Aluevaraukset" else (2 + last.index(c.group) if c.group in last else 1)
-        return (place, c.group.casefold(), c.name.casefold())
-
-    return sorted(out, key=rank)
+    return sorted(out, key=_rank)
 
 
 def verbal_type_choices(kb: KnowledgeBase, plan_level: str) -> list[CodeChoice]:

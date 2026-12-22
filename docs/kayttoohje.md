@@ -324,22 +324,32 @@ Mitä sinun pitää tehdä:
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
    kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
    **Valitsen kaavamääräyslajin itse**, jolloin kansallisen koodiston haku tulee näkyviin (muuten
-   se on piilossa). Listan ylimpänä ovat enintään viisi ehdotusta ryhmän otsikon perusteella,
-   sen alla kaikki kaavatason koodit. Hakukenttä löytää koodin kirjaintunnuksesta (esim. "RA"
-   tai "VP"), nimestä, nimen sanoista ja taivutusmuodoista, synonyymeistä (oma hakusanasto,
-   Rakennetun ympäristön pääsanasto ja YSO, kun niiden kytkennät on tarkistettu), liitteen 4
-   otsikoista, ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai
-   "loma". Yksi tai kaksi kirjainta hakee vain kirjaintunnuksia: "A" löytää tunnukset A, AK, AP
-   jne. Kaksi käyttötarkoitusta voi hakea kerralla, esim. "asuminen ja virkistys": tulokset ovat
-   omissa osissaan. Jokaisen tuloksen alla lukee osuman syy (esim. *synonyymi: loma-asunto
-   (Rakennetun ympäristön pääsanasto)* tai *kirjaintunnus: RA*) ja kuvauksen alku; koko kuvaus on
-   vihjeenä.
-   Kun kirjoitat hakukenttään, sivu vierittyy niin, että tuloslista näkyy kentän alla.
-   Hakutuloksissa osuman alakoodit (kansallisen koodiston hierarkia) näkyvät sisennettyinä
-   sen alla, esim. "keskuspuisto": *Virkistysalue* ja sen alla *Lähivirkistysalue*, *Puisto*,
-   *Uimaranta* jne. Kuvauksesta löytyneen osuman alakoodeja ei näytetä, eikä alakoodeja näytetä
-   otsikon perusteella tehdyissä ehdotuksissa.
-   Valitse rivi (koodin tiedot näkyvät alla) ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
+   se on piilossa). Listan ylimpänä ovat enintään viisi ehdotusta ryhmän otsikon perusteella ja
+   niiden alla koodiston ryhmät suljettuina (esim. *▸ Aluevaraukset (70)*). Ryhmä avautuu
+   napsauttamalla. Hakukenttä löytää koodin kirjaintunnuksesta (esim. "RA" tai "VP"), nimestä,
+   nimen sanoista ja taivutusmuodoista, synonyymeistä (oma hakusanasto, Rakennetun ympäristön
+   pääsanasto ja YSO, kun niiden kytkennät on tarkistettu), liitteen 4 otsikoista,
+   ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai "loma". Yksi
+   tai kaksi kirjainta hakee vain kirjaintunnuksia: "A" löytää tunnukset A, AK, AP jne. Kaksi
+   käyttötarkoitusta voi hakea kerralla, esim. "asuminen ja virkistys": tulokset ovat omissa
+   osissaan. Rivillä on koodin nimi ja kirjaintunnus, ja sen alla osuman syy (esim. *synonyymi:
+   loma-asunto (Rakennetun ympäristön pääsanasto)* tai *kirjaintunnus: RA*).
+
+   **Kohteen geometria**: ensin ovat koodit, jotka koodiston kuvauksen mukaan sopivat kohteelle
+   (alue, viiva tai piste). Muut ovat osassa *▸ Koodiston mukaan muulle geometrialle (n)*. Koodiston
+   kuvaus on ohje, ei kielto: voit valita myös niistä, esim. jätevedenpuhdistamon pisteelle koodin
+   *Yhdyskuntateknisen huollon alue*. Osa on valmiiksi auki, jos hakusana on juuri sen koodin nimi,
+   tunnus tai synonyymi. Tekstimuunnoksessa ilman kohdetyyppiä osia ei ole.
+
+   **Tarkemmat koodit** (kansallisen koodiston hierarkia) avautuvat osuman alta riviltä *▸ Tarkempia
+   koodeja (n)*, esim. "keskuspuisto": *Virkistysalue* ja sen alla *Lähivirkistysalue*, *Puisto* jne.
+
+   **Kuvaus** näkyy listan alla, kun valitset rivin: koodiston koko kuvaus, geometria, voiko koodi olla
+   pääkäyttötarkoitus, ja linkit yleisempään ja tarkempiin koodeihin. Linkki valitsee kyseisen koodin.
+   Näppäimistöllä: nuoli alas siirtyy hakukentästä tuloksiin, ja Enter avaa otsikon. Enter ei tallenna
+   ratkaisua.
+
+   Valitse rivi ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
    vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
@@ -873,12 +883,9 @@ muutokset**. Uudelleenajoa ei tarvita.
 6. **Suositukset** näkyvät lähteen mukaisina ja lukittuina. Määräys/suositus-jako ratkaistaan
    tulkintakysymyksellä *Määräys vai suositus?*.
 7. **Lisää kaavamääräys**: kirjoita hakusana (esim. "asumisen"), valitse listasta ja paina
-   **Lisää kaavamääräys**. Lista on ryhmitelty Arhon hakupuun tapaan (*— Aluevaraukset —*,
-   *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Haku on sama kuin K5-kortissa
-   (synonyymit, liitteen 4 kirjaintunnukset, osuman syy rivin alla), ja hakutulokset ovat
-   osuvuusjärjestyksessä. Mukana ovat kaavatason koodit, myös suureet ja rajoitukset. Merkintä *voi olla
-   pääkäyttötarkoitus* tarkoittaa, että koodi kelpaa aluevaraukselle; samaa koodia voi käyttää myös
-   osa-alueella, viivalla ja pisteellä.
+   **Lisää kaavamääräys**. Haku on sama kuin kysymyskortissa: koodiston ryhmät, kohteen geometrialle
+   sopivat koodit ensin, tarkemmat koodit avattavina ja kuvaus listan alla. Mukana ovat kaavatason
+   koodit, myös suureet ja rajoitukset.
    Muun kuin aluevarauksen voi lisätä aluevaraukseen: Ryhti vaatii vain, että aluemaisella
    kohteella on vähintään yksi pääkäyttötarkoitus tai osa-alue (R-08).
 8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä sekä

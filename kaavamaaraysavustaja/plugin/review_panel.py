@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import html
 
-from qgis.PyQt.QtCore import QDate, Qt, QTimer
+from qgis.PyQt.QtCore import QDate, QEvent, Qt, QTimer
 from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -62,6 +62,7 @@ SCOPE_TIP = (
     "Samankaltaisia ovat ryhmät, joilla on sama otsikko, sama kirjaintunnuksen alku (esim. c-1 ja c-2) tai sama "
     "teksti ja joilla on sama kysymys. Ryhmän oma ratkaisu säilyy."
 )
+TOGGLE_ROLE = Qt.ItemDataRole.UserRole + 1  # the key of a header that opens (code search)
 ALL_GROUPS, THIS_GROUP = "otsikko", "ryhma"  # the scope of a letter code in a plan (ADR-0030 K-6 a)
 
 
@@ -92,12 +93,11 @@ def _search_combo(placeholder: str) -> QComboBox:
 
 
 class _CodeSearch(QWidget):
-    """Search field and result list of regulation types (T-28 H1). The rows come from
-    core/search.py (``result_rows``): without a query the suggestions for the heading and every
-    code to browse, with one the hits with their reasons. ``on_change(value | None)`` is called
-    when the user picks a row."""
+    """Search field, result list and description of regulation types (T-28 H1, ADR-0033). The rows
+    and the description come from core/search.py (``result_rows``, ``code_details``); this widget
+    keeps the choice and which headers the user has opened or closed."""
 
-    def __init__(self, placeholder: str, on_change):
+    def __init__(self, placeholder: str):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -105,37 +105,43 @@ class _CodeSearch(QWidget):
         self.field.setPlaceholderText(placeholder)
         self.field.setClearButtonEnabled(True)
         self.field.setToolTip(
-            "Hakee nimestä, nimen sanoista ja taivutusmuodoista, synonyymeistä (hakusanasto, Rakennetun "
-            "ympäristön pääsanasto, YSO), liitteen 4 otsikoista ja kirjaintunnuksista, ruotsinkielisestä "
-            "nimestä ja kuvauksesta. Osuman syy näkyy tuloksen alla."
+            "Hakee kirjaintunnuksesta, nimestä, nimen sanoista ja taivutusmuodoista, synonyymeistä (hakusanasto, "
+            "Rakennetun ympäristön pääsanasto, YSO), liitteen 4 otsikoista, ruotsinkielisestä nimestä ja "
+            "kuvauksesta. Yksi tai kaksi kirjainta hakee vain kirjaintunnuksia. Nuoli alas siirtyy tuloksiin, "
+            "Enter valitsee ensimmäisen."
         )
         layout.addWidget(self.field)
         self.results = QListWidget()
         self.results.setWordWrap(True)
         self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.results.setMinimumHeight(140)
-        self.results.setMaximumHeight(260)
+        self.results.setMinimumHeight(170)
+        self.results.setMaximumHeight(280)
         layout.addWidget(self.results)
+        self.details = DimBrowser()  # scrolls by itself: the list stays in its place
+        self.details.setOpenLinks(False)
+        self.details.setFixedHeight(150)
+        self.details.anchorClicked.connect(self._follow)
+        layout.addWidget(self.details)
         self._timer = QTimer(self)  # a key press does not search at once (long code lists)
         self._timer.setSingleShot(True)
         self._timer.setInterval(150)
         self._timer.timeout.connect(self.refresh)
         self.field.textChanged.connect(self._typed)
+        self.field.installEventFilter(self)
+        self.results.installEventFilter(self)
         self.results.currentItemChanged.connect(self._picked)
-        self._on_change = on_change
+        self.results.itemClicked.connect(self._clicked)
         self._source: tuple | None = None
         self._chosen: str | None = None
+        self._saved: str | None = None  # the choice shown first in the list without a query
+        self._toggled: set[str] = set()
 
     def set_source(
-        self, kb, plan_level: str, choices, heading: str | None = None, grouped: bool = False
+        self, kb, plan_level: str, choices, heading: str | None = None, group_type: str = ""
     ) -> None:
-        """New codes or a new heading: the field is emptied and the list shows suggestions."""
-        self._source = (kb, plan_level, list(choices), heading, grouped)
-        self._chosen = None
-        self.field.blockSignals(True)
-        self.field.clear()
-        self.field.blockSignals(False)
-        self.refresh()
+        """New codes or a new group: the field is emptied and the list shows suggestions."""
+        self._source = (kb, plan_level, list(choices), heading, group_type)
+        self.select(None)
 
     def _typed(self, _text: str) -> None:
         self._timer.start()
@@ -159,41 +165,102 @@ class _CodeSearch(QWidget):
         self.results.clear()
         current = None
         if self._source is not None:
-            kb, plan_level, choices, heading, grouped = self._source
+            kb, plan_level, choices, heading, group_type = self._source
             for row in search.result_rows(
-                kb, plan_level, self.field.text(), choices, heading=heading, grouped=grouped
+                kb,
+                plan_level,
+                self.field.text(),
+                choices,
+                heading=heading,
+                group_type=group_type,
+                chosen=self._saved,
+                toggled=self._toggled,
             ):
                 item = QListWidgetItem(row.text)
-                if row.header:
+                if row.toggle:
+                    item.setData(TOGGLE_ROLE, row.toggle)
+                elif row.header:
                     item.setFlags(Qt.ItemFlag.NoItemFlags)
+                else:
+                    item.setData(Qt.ItemDataRole.UserRole, row.value)
+                    if row.value == self._chosen and current is None:
+                        current = item
+                if row.header and not row.depth:
                     font = item.font()
                     font.setBold(True)
                     item.setFont(font)
-                else:
-                    item.setData(Qt.ItemDataRole.UserRole, row.value)
-                    item.setToolTip(row.description)
-                    if row.value == self._chosen and current is None:
-                        current = item
                 self.results.addItem(item)
         if current is not None:
             self.results.setCurrentItem(current)
             self.results.scrollToItem(current)
         self.results.blockSignals(False)
 
+    def toggle(self, key: str) -> None:
+        """Open or close a header; the list keeps its place and the header is the current row."""
+        self._toggled ^= {key}
+        place = self.results.verticalScrollBar().value()
+        self.refresh()
+        self.results.blockSignals(True)
+        for i in range(self.results.count()):
+            if self.results.item(i).data(TOGGLE_ROLE) == key:
+                self.results.setCurrentRow(i)
+        self.results.blockSignals(False)
+        self.results.verticalScrollBar().setValue(place)
+
+    def _clicked(self, item) -> None:
+        key = item.data(TOGGLE_ROLE)
+        if key:  # after the list has handled the click: the rows are made again
+            QTimer.singleShot(0, lambda: self.toggle(key))
+
     def _picked(self, item, _previous=None) -> None:
         value = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
         if value:
             self._chosen = value
-        self._on_change(self._chosen)
+            self._show_details()
+
+    def _show_details(self) -> None:
+        details = None
+        if self._source is not None and self._chosen:
+            kb, plan_level, choices, _heading, group_type = self._source
+            details = search.code_details(kb, plan_level, self._chosen, choices, group_type)
+        self.details.setHtml(search.details_html(details))
+
+    def _follow(self, url) -> None:
+        """A link in the description: that code becomes the choice."""
+        self.select(url.toString().removeprefix(search.LINK))
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API name)
+        """Down moves from the field to the results; Enter in the field chooses the first code and
+        on a header opens it. Enter never saves the answer (ADR-0033)."""
+        if event.type() == QEvent.Type.KeyPress:
+            enter = event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+            if watched is self.field and (enter or event.key() == Qt.Key.Key_Down):
+                if self._timer.isActive():
+                    self.refresh()
+                for i in range(self.results.count()):
+                    if self.results.item(i).data(Qt.ItemDataRole.UserRole):
+                        self.results.setCurrentRow(i)
+                        self._picked(self.results.item(i))
+                        break
+                if not enter:
+                    self.results.setFocus()
+                return True
+            if watched is self.results and enter:
+                item = self.results.currentItem()
+                if item is not None and item.data(TOGGLE_ROLE):
+                    self.toggle(item.data(TOGGLE_ROLE))
+                return True
+        return super().eventFilter(watched, event)
 
     def select(self, value: str | None) -> None:
-        """Show a saved choice: the list without a query has every code, so it is there."""
-        self._chosen = value
+        """Show a saved choice first in the list without a query, and its description."""
+        self._chosen = self._saved = value
+        self._toggled = set()
         self.field.blockSignals(True)
         self.field.clear()
         self.field.blockSignals(False)
         self.refresh()
-        self._on_change(value)
+        self._show_details()
 
     def value(self) -> str | None:
         return self._chosen
@@ -659,10 +726,8 @@ class ReviewPanel(QWidget):
         code.setContentsMargins(20, 0, 0, 0)
         self.code_help = _wrapped()
         code.addWidget(self.code_help)
-        self.code_search = _CodeSearch("hae, esim. loma-asunto, työpaikka tai RA", self._code_selected)
+        self.code_search = _CodeSearch("hae, esim. loma-asunto, työpaikka tai RA")
         code.addWidget(self.code_search)
-        self.code_info = _wrapped()
-        code.addWidget(self.code_info)
         self._codes_key: tuple | None = None
         self._code_choices: dict = {}
         self.code_row.setVisible(False)
@@ -787,14 +852,12 @@ class ReviewPanel(QWidget):
         regs = QVBoxLayout(self.reg_box)
         regs.addWidget(
             _wrapped(
-                "<i>Hae kaavatason koodeista (RY_Kaavamaarayslaji); otsikkotason koodit ryhmittelevät. "
-                "Koodi, jossa lukee voi olla pääkäyttötarkoitus, kelpaa myös aluevaraukselle.</i>"
+                "<i>Hae kaavatason koodeista (RY_Kaavamaarayslaji) tai selaa koodiston ryhmiä. Valitun koodin "
+                "kuvaus on listan alla.</i>"
             )
         )
-        self.reg_search = _CodeSearch("hae, esim. asumisen, loma-asunto tai RA", self._reg_selected)
+        self.reg_search = _CodeSearch("hae, esim. asumisen, loma-asunto tai RA")
         regs.addWidget(self.reg_search)
-        self.reg_desc = _wrapped()
-        regs.addWidget(self.reg_desc)
         self.add_reg_button = QPushButton("Lisää kaavamääräys")
         self.add_reg_button.clicked.connect(self.add_regulation)
         regs.addWidget(self.add_reg_button)
@@ -1010,7 +1073,7 @@ class ReviewPanel(QWidget):
             else ""
         )
         self.recs_label.setVisible(bool(view.recommendations))
-        self._fill_regs(self.session.project.meta.plan_level, view.needs_main_use)
+        self._fill_regs(self.session.project.meta.plan_level, view.needs_main_use, view.group_type)
         self.check_label.setText(f"<b>{_e(view.summary)}</b>")
         self.group_msgs.setText("<br>".join(_e(m) for m in view.group_messages))
         self.group_msgs.setVisible(bool(view.group_messages))
@@ -1150,11 +1213,11 @@ class ReviewPanel(QWidget):
         self._info_target = None
         self._show_edits(self.selected_unit())
 
-    def _fill_regs(self, plan_level: str, main_uses: bool = False) -> None:
+    def _fill_regs(self, plan_level: str, main_uses: bool = False, group_type: str = "") -> None:
         """The codes to add, grouped by header-level codes as in Arho's search tree; the same
         search as on the K5 card (H1), also quantities and restrictions. ``main_uses``: an area
         reservation lacks its main use, so only the codes that can be one are shown."""
-        if self._regs_level == (plan_level, main_uses):
+        if self._regs_level == (plan_level, main_uses, group_type):
             return
         self._reg_choices = {
             c.value: c
@@ -1162,17 +1225,10 @@ class ReviewPanel(QWidget):
             if c.reservation or not main_uses
         }
         self.reg_box.setTitle("Valitse pääkäyttötarkoitus" if main_uses else "Lisää kaavamääräys")
-        self.reg_search.set_source(self.session.kb, plan_level, self._reg_choices.values(), grouped=True)
-        self._regs_level = (plan_level, main_uses)
-        self._reg_selected(None)
-
-    def _reg_selected(self, value: str | None) -> None:
-        choice = self._reg_choices.get(value) if value else None
-        text = choice.description if choice else ""
-        self.reg_desc.setText(
-            f"<dim>{'<b>' + _e(choice.label) + '</b><br>' if choice else ''}{_e(_short(text))}</dim>"
+        self.reg_search.set_source(
+            self.session.kb, plan_level, self._reg_choices.values(), group_type=group_type
         )
-        self.reg_desc.setToolTip(text)
+        self._regs_level = (plan_level, main_uses, group_type)
 
     def add_regulation(self) -> None:
         code = self.reg_search.value()
@@ -1512,10 +1568,12 @@ class ReviewPanel(QWidget):
         self.remove_answer.setEnabled(view.own_decision)
         self._set_options(unit, q, editable=view.editable)
 
-    def _fill_codes(self, plan_level: str, heading: str | None, main_uses: bool = False) -> None:
+    def _fill_codes(
+        self, plan_level: str, heading: str | None, main_uses: bool = False, group_type: str = ""
+    ) -> None:
         """The K5 search: the plan level's codes, suggestions for the group heading (H1).
         ``main_uses``: only the codes that can be a main use (ADR-0032)."""
-        key = (plan_level, heading, main_uses)
+        key = (plan_level, heading, main_uses, group_type)
         if self._codes_key == key:
             return
         self._code_choices = {
@@ -1523,7 +1581,9 @@ class ReviewPanel(QWidget):
             for c in workflow.code_choices(self.session.kb, plan_level)
             if c.reservation or not main_uses
         }
-        self.code_search.set_source(self.session.kb, plan_level, self._code_choices.values(), heading=heading)
+        self.code_search.set_source(
+            self.session.kb, plan_level, self._code_choices.values(), heading, group_type
+        )
         self._codes_key = key
 
     def _show_code_search(self, option: str | None) -> None:
@@ -1545,16 +1605,10 @@ class ReviewPanel(QWidget):
             self.session.project.meta.plan_level,
             html_text.one_line(unit.heading_raw) or unit.heading,
             zone or self.view.main_use_only,
+            "" if zone else editor.saved_type(self.session.project, unit),
         )
         chosen = self.view.chosen_code
         self.code_search.select(chosen if chosen in self._code_choices else None)
-
-    def _code_selected(self, value: str | None) -> None:
-        choice = self._code_choices.get(value) if value else None
-        if choice is None:
-            self.code_info.setText("")
-            return
-        self.code_info.setText(f"<dim><b>{_e(choice.label)}</b><br>{_e(choice.description)}" + "</dim>")
 
     def _set_options(self, unit, q, editable: bool = True) -> None:
         """The radio buttons of the card (core: workflow.card_choices); the last one of K5,

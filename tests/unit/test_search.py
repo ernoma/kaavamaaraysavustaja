@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 import yaml
 
-from kaavamaaraysavustaja.core import search
+from kaavamaaraysavustaja.core import editor, search
 from tools import build_knowledge as bk
 from tools import link_terms
 
@@ -210,29 +210,44 @@ def test_metric_test_plan_headings(kb_terms, root):
     assert found >= 7, found
 
 
-# -- result rows of the dock -------------------------------------------------------------------
+# -- result rows of the question card and Muokkaa (ADR-0033) -------------------------------------
 
 
-def test_result_rows_without_query_suggest_then_browse(kb_terms):
-    from kaavamaaraysavustaja.core import editor
+def codes_of(rows):
+    return [r.value for r in rows if r.value]
 
+
+def headers_of(rows):
+    return [r.title for r in rows if r.header]
+
+
+def test_result_rows_without_query_suggest_then_closed_groups(kb_terms):
     choices = editor.code_choices(kb_terms, YK)
     rows = search.result_rows(kb_terms, YK, "", choices, heading="LOMA-ASUNTOALUE")
     assert rows[0].header and rows[0].title == "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)"
-    first = rows[1]
-    assert first.value == LEISURE
-    assert first.title == "Vapaa-ajan asumisen alue (vapaaAjanAsumisenAlue) – voi olla pääkäyttötarkoitus"
-    assert first.text.splitlines()[1].strip().startswith("synonyymi: loma-asunto (")
-    assert not first.summary.startswith("Ilmaisee")
-    assert rows[first_header := next(i for i in range(2, len(rows)) if rows[i].header)].title == (
-        "— Kaikki kaavatason koodit —"
-    )
-    assert len([r for r in rows[first_header:] if not r.header]) == len(choices)
+    assert rows[1].value == LEISURE and rows[1].title == "Vapaa-ajan asumisen alue   RA"
+    assert rows[1].text.splitlines()[1].strip().startswith("synonyymi: loma-asunto (")
+    groups = [r for r in rows if r.toggle]
+    assert groups[0].toggle == "ryhma:Aluevaraukset" and not any(g.open for g in groups)
+    assert len(codes_of(rows)) <= 5  # only the suggestions
+    # a saved choice is seen at once although the groups are closed
+    rows = search.result_rows(kb_terms, YK, "", choices, chosen="puisto")
+    assert rows[0].title == "Valittu" and rows[1].value == "puisto"
+
+
+@pytest.mark.parametrize("kind", ["code_choices", "regulation_choices"])
+@pytest.mark.parametrize("group_type", ["aluevaraus", "osa-alue", "viiva", "piste", ""])
+def test_every_code_can_be_browsed_for_every_feature_type(kb, kind, group_type):
+    """No code disappears because of the geometry (ADR-0033, K-1)."""
+    choices = getattr(editor, kind)(kb, YK)
+    toggled: set[str] = set()
+    for _ in range(4):  # open what the earlier round brought
+        rows = search.result_rows(kb, YK, "", choices, group_type=group_type, toggled=toggled)
+        toggled |= {r.toggle for r in rows if r.toggle and not r.open}
+    assert sorted(codes_of(rows)) == sorted(c.value for c in choices)  # each once
 
 
 def test_result_rows_with_query_and_no_hits(kb_terms):
-    from kaavamaaraysavustaja.core import editor
-
     choices = editor.code_choices(kb_terms, YK)
     rows = search.result_rows(kb_terms, YK, "loma", choices)
     assert rows[0].title.startswith("Hakutulokset (")
@@ -241,58 +256,146 @@ def test_result_rows_with_query_and_no_hits(kb_terms):
     assert len(rows) == 1 and rows[0].header and rows[0].title.startswith("Ei osumia.")
 
 
-def test_search_shows_narrower_codes_under_the_hit(kb):
-    """Palaute 13.12.2026: keskuspuisto shows virkistysalue and the codes under it, indented;
-    työpaikka shows palvelujenAlue under työpaikkojen alue (code list hierarchy)."""
-    from kaavamaaraysavustaja.core import editor
-
+def test_narrower_codes_open_under_the_hit(kb):
+    """Palaute 13.12.2026 and K-3: keskuspuisto shows virkistysalue and one row that opens the
+    codes under it (code list hierarchy)."""
     choices = editor.code_choices(kb, YK)
     rows = search.result_rows(kb, YK, "keskuspuisto", choices)
-    assert rows[1].value == "virkistysalue" and rows[1].depth == 0
-    narrower = {r.value: r for r in rows[2:]}
+    assert codes_of(rows) == ["virkistysalue"]
+    more = rows[2]
+    assert more.toggle and not more.open and more.text.strip() == f"▸ {more.title}"
+    rows = search.result_rows(kb, YK, "keskuspuisto", choices, toggled=[more.toggle])
+    narrower = {r.value: r for r in rows[3:]}
+    assert rows[2].open and more.title == f"Tarkempia koodeja ({len(narrower)})"
     assert {"lahivirkistysalue", "puisto", "uimaranta"} <= set(narrower)
-    assert narrower["puisto"].reason == "alakoodi: Virkistysalue" and narrower["puisto"].depth == 1
-    assert narrower["puisto"].text.startswith("    ↳ Puisto")
-    assert narrower["ulkoiluTaiVirkistysReitti"].depth == 2
-    assert rows[0].title == f"Hakutulokset ({len(rows) - 1})"
-    values_ = [r.value for r in search.result_rows(kb, YK, "työpaikka", choices)]
-    assert values_.index("tyopaikkojenAlue") < values_.index("palvelujenAlue")
-    assert len(values_) == len(set(values_))  # each code once
+    assert narrower["puisto"].depth == 1 and narrower["ulkoiluTaiVirkistysReitti"].depth == 2
+    # a narrower code that is a hit itself has a row of its own, not one under the broader code
+    rows = search.result_rows(kb, YK, "virkistys", choices)
+    opened = search.result_rows(kb, YK, "virkistys", choices, toggled=[r.toggle for r in rows if r.toggle])
+    assert codes_of(opened).count("lahivirkistysalue") == 1
 
 
-def test_suggestions_without_narrower_codes(kb):
-    from kaavamaaraysavustaja.core import editor
+def test_loose_hits_bring_no_narrower_codes(kb):
+    rows = search.result_rows(kb, YK, "ekologinen yhteys", editor.code_choices(kb, YK))
+    assert codes_of(rows) == ["viheryhteys"] and not any(r.toggle for r in rows)
+    rows = search.result_rows(kb, YK, "A", editor.code_choices(kb, YK))
+    assert len(codes_of(rows)) > 5 and not any(r.toggle for r in rows)  # A, AK, AP: each a hit itself
 
+
+def test_codes_of_another_geometry_come_last_and_closed(kb):
     choices = editor.code_choices(kb, YK)
-    rows = search.result_rows(kb, YK, "", choices, heading="KESKUSPUISTOVERKOSTO")
-    first_browse = next(i for i in range(1, len(rows)) if rows[i].header)
-    assert all(r.depth == 0 for r in rows[:first_browse])
+    rows = search.result_rows(kb, YK, "asema", choices, group_type="piste")
+    own, others = headers_of(rows)[0], [r for r in rows if r.toggle.startswith("muut:")]
+    assert own.startswith("Hakutulokset, sopii pisteelle (")
+    assert rows[1].value == "raideliikenteenAsemaTaiSeisake"
+    assert len(others) == 1 and not others[0].open and rows[-1] is others[0]
+    opened = search.result_rows(kb, YK, "asema", choices, group_type="piste", toggled=[others[0].toggle])
+    everything = search.result_rows(kb, YK, "asema", choices)
+    assert set(codes_of(opened)) == set(codes_of(everything))
+    assert not any(r.toggle.startswith("muut:") for r in everything)  # the type is not known
 
 
-def test_description_hit_brings_no_narrower_codes(kb):
-    hits = [h for h in search.search_codes(kb, YK, "virkistys") if h.value == "virkistysalue"]
-    loose = [search.Hit(hits[0].code, 30, "kuvaus")]
-    assert search.with_narrower(kb, loose, {c.value: c for c in search.allowed_codes(kb, YK)}) == [
-        ("virkistysalue", "kuvaus", 0)
-    ]
+def test_exact_hit_of_another_geometry_is_seen(kb):
+    """A sewage plant drawn as a point: the code list describes the code for an area."""
+    choices = editor.code_choices(kb, YK)
+    for query in ("jätevedenpuhdistamo", "ET", "Yhdyskuntateknisen huollon alue"):
+        rows = search.result_rows(kb, YK, query, choices, group_type="piste")
+        row = next(r for r in rows if r.value == "yhdyskuntateknisenHuollonAlue")
+        assert row.reason.endswith("koodiston mukaan alue")
+    rows = search.result_rows(kb, YK, "", choices, heading="UUSI JÄTEVEDENPUHDISTAMO", group_type="piste")
+    assert rows[1].value == "yhdyskuntateknisenHuollonAlue"
 
 
-def test_result_rows_keep_muokkaa_groups(kb):
-    from kaavamaaraysavustaja.core import editor
-
+def test_quantities_can_be_searched_on_muokkaa(kb):
     choices = editor.regulation_choices(kb, YK)
-    rows = search.result_rows(kb, YK, "", choices, grouped=True)
-    headers = [r.title for r in rows if r.header]
-    assert headers[0] == "— Aluevaraukset —" and "— Rakentamisen määrä —" in headers
-    # quantities can be searched on Muokkaa (not on the K5 card)
-    quantity = next(c.value for c in choices if c.kind == "suure")
-    name = next(c.name for c in choices if c.value == quantity)
-    assert quantity in [r.value for r in search.result_rows(kb, YK, name, choices)]
+    headers = headers_of(search.result_rows(kb, YK, "", choices))
+    assert headers[1].startswith("Aluevaraukset (") and any(
+        h.startswith("Rakentamisen määrä (") for h in headers
+    )
+    quantity = next(c for c in choices if c.kind == "suure")
+    assert quantity.value in codes_of(search.result_rows(kb, YK, quantity.name, choices))
 
 
-def test_summary_drops_the_common_opening():
-    assert search.summary("Ilmaisee, että kaavakohde kuvaa virkistysalueen.") == "virkistysalueen."
-    assert search.summary("x " * 100).endswith(" …")
+# -- the description under the list ------------------------------------------------------------
+
+
+def test_code_details(kb):
+    choices = editor.code_choices(kb, YK)
+    details = search.code_details(kb, YK, "virkistysalue", choices, "piste")
+    assert (details.title, details.letter_code, details.geometry) == (
+        "Virkistysalue",
+        "V",
+        "alue, myös piste",
+    )
+    assert details.note == "" and details.use.startswith("Voi olla alueen pääkäyttötarkoitus.")
+    assert ("puisto", "Puisto") in details.narrower
+    assert details.description == " ".join(
+        kb.code("RY_Kaavamaarayslaji", "virkistysalue").description["fi"].split()
+    )
+    puisto = search.code_details(kb, YK, "puisto", choices)
+    assert puisto.broader == (("virkistysalue", "Virkistysalue"),)
+    assert search.code_details(kb, YK, "eiOle", choices) is None
+
+
+def test_details_tell_another_geometry_without_forbidding(kb):
+    choices = editor.code_choices(kb, YK)
+    details = search.code_details(kb, YK, "yhdyskuntateknisenHuollonAlue", choices, "piste")
+    assert details.note == (
+        "Koodiston kuvauksen mukaan koodi liittyy lähtökohtaisesti alueeseen, ei pisteeseen. "
+        "Voit silti valita sen."
+    )
+    text = search.details_html(details)
+    assert details.note in text and 'href="koodi:erityisalue"' in text and "<b>Yhdyskuntateknisen" in text
+    assert "Valitse kaavamääräyslaji" in search.details_html(None)
+    zone = search.code_details(kb, YK, "kehittamisvyohyke", choices, "osa-alue")
+    assert zone.use == "Ei voi olla alueen pääkäyttötarkoitus."
+
+
+# -- the geometry in the code list's descriptions ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "level", "expected"),
+    [
+        (
+            "Koodi liittyy lähtökohtaisesti kaavakohteeseen, joka on geometrialtaan alue. Yleis- ja "
+            "maakuntakaavoissa koodi voi liittyä myös kaavakohteisiin, joiden geometria on piste.",
+            "yleiskaava",
+            {"main": ["alue"], "also": ["piste"]},
+        ),
+        (
+            "Koodi liittyy lähtökohtaisesti yleiskaavoissa kaavakohteeseen, joka on geometrialtaan viiva. "
+            "Asemakaavoissa koodi liittyy kaavakohteeseen, joka on geometrialtaan alue.",
+            "yleiskaava",
+            {"main": ["viiva"], "also": []},
+        ),
+        (
+            "Mikäli määräys liittyy kaavakohteeseen, joka on geometrialtaan piste, se on sijainti.",
+            "yleiskaava",
+            None,
+        ),
+        ("Ilmaisee, että kaavakohde kuvaa alueen.", "yleiskaava", None),
+    ],
+)
+def test_described_geometry(text, level, expected):
+    assert bk.described_geometry(text).get(level) == expected
+
+
+def test_codes_without_a_geometry_in_the_description(kb):
+    """A new code list version may word the sentences in another way: this list then grows. Check
+    ``described_geometry`` before changing it."""
+    open_ = {
+        c.value
+        for c in editor.regulation_choices(kb, YK)
+        if YK not in kb.code("RY_Kaavamaarayslaji", c.value).geometry
+    }
+    assert open_ == {
+        "JohtoPutkiTaiLinja",
+        "arvokasGeologinenMuodostuma",
+        "aurinkovoimalaAlue",
+        "maaAinestenOttoalue",
+        "tuulivoimalaAlue",
+    }
 
 
 # -- knowledge base: rules/hakusanat.yaml --------------------------------------------------------

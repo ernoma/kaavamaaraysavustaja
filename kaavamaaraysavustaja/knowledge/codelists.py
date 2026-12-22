@@ -47,6 +47,8 @@ class Code:
     end_date: str | None
     header_level: bool
     memberships: dict[str, Membership] = field(default_factory=dict)
+    # plan level → {"main": [...], "also": [...]}: the geometry the description tells (ADR-0033)
+    geometry: dict[str, dict[str, list[str]]] = field(default_factory=dict)
 
     @property
     def is_valid(self) -> bool:
@@ -83,6 +85,7 @@ class CodelistIndex:
                         name: Membership(m.get("start"), m.get("end"))
                         for name, m in raw.get("memberships", {}).items()
                     },
+                    geometry=raw.get("geometry", {}),
                 )
                 self._codes[(codelist, value)] = code
                 self._by_uri[code.uri] = code

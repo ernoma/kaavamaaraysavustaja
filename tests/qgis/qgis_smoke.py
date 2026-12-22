@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from qgis.core import QgsApplication  # noqa: E402
-from qgis.PyQt.QtCore import QCoreApplication, QDate  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication, QDate, QUrl  # noqa: E402
 from qgis.PyQt.QtWidgets import QMainWindow, QWidget  # noqa: E402
 
 NEW_TEXT = (
@@ -193,10 +193,14 @@ def pick_code(widget, code: str) -> None:
     from qgis.PyQt.QtCore import Qt
 
     widget.refresh()
-    for i in range(widget.results.count()):
-        if widget.results.item(i).data(Qt.ItemDataRole.UserRole) == code:
-            widget.results.setCurrentRow(i)
-            return
+    for searched in (False, True):
+        if searched:  # the groups are closed: search by the name of the code
+            kb = widget._source[0]
+            type_search(widget, kb.code("RY_Kaavamaarayslaji", code).name["fi"].strip())
+        for i in range(widget.results.count()):
+            if widget.results.item(i).data(Qt.ItemDataRole.UserRole) == code:
+                widget.results.setCurrentRow(i)
+                return
     raise AssertionError(f"{code} ei ole hakutuloksissa")
 
 
@@ -221,6 +225,22 @@ def type_search(widget, text: str) -> list[tuple[str | None, str]]:
     return search_rows(widget)
 
 
+def keyboard(widget) -> None:
+    """Down from the field to the first code, Down to the header under it, Enter opens it."""
+    from qgis.PyQt.QtCore import QEvent, Qt
+    from qgis.PyQt.QtGui import QKeyEvent
+
+    def press(target, key):
+        QCoreApplication.sendEvent(
+            target, QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier)
+        )
+
+    press(widget.field, Qt.Key.Key_Down)
+    check(widget.value() == "virkistysalue", "nuoli alas hakukentässä valitsee ensimmäisen tuloksen")
+    press(widget.results, Qt.Key.Key_Down)
+    press(widget.results, Qt.Key.Key_Return)
+
+
 def own_code(dock, code: str) -> None:
     """K5: *Valitsen kaavamääräyslajin itse*, the code from the search and Tallenna ratkaisu (H2)."""
     from kaavamaaraysavustaja.core import workflow
@@ -234,8 +254,8 @@ def own_code(dock, code: str) -> None:
     buttons[-1].setChecked(True)
     rows = search_rows(dock.review.code_search)
     check(
-        not dock.review.code_row.isHidden() and sum(1 for value, _ in rows if value) > (80 if only else 100),
-        "Valitsen kaavamääräyslajin itse tuo haun näkyviin (ehdotukset ja kaikki koodit)",
+        not dock.review.code_row.isHidden() and any("Aluevaraukset (" in text for _, text in rows),
+        "Valitsen kaavamääräyslajin itse tuo haun näkyviin (ehdotukset ja koodiston ryhmät)",
     )
     # H1: the search tells why a code was found
     rows = type_search(dock.review.code_search, "RA")
@@ -248,9 +268,16 @@ def own_code(dock, code: str) -> None:
         rows[1][0] == "virkistysalue" and "synonyymi: keskuspuisto (hakusanasto)" in rows[1][1],
         "haku keskuspuisto: oma hakusanasto",
     )
+    check(rows[2][1].strip().startswith("▸ Tarkempia koodeja ("), "haku keskuspuisto: alakoodit suljettuina")
+    keyboard(dock.review.code_search)
+    rows = search_rows(dock.review.code_search)
+    check(any(value == "puisto" for value, _ in rows), "Enter avaa alakoodit virkistysalueen alle")
+    dock.review.code_search._follow(QUrl("koodi:puisto"))
     check(
-        any(code == "puisto" and text.startswith("    ↳ Puisto") for code, text in rows),
-        "haku keskuspuisto: alakoodit sisennettyinä virkistysalueen alla",
+        dock.review.code_search.value() == "puisto"
+        and "Yleisempi koodi: Virkistysalue" in dock.review.code_search.details.toPlainText()
+        and search_rows(dock.review.code_search)[0][1] == "Valittu",
+        "kuvauksen linkki valitsee koodin ja näyttää sen kuvauksen",
     )
     rows = type_search(dock.review.code_search, "xyzzy")
     check(len(rows) == 1 and rows[0][0] is None and rows[0][1].startswith("Ei osumia"), "ei osumia")
@@ -744,7 +771,7 @@ def run() -> None:
         and not dock.review.code_row.isHidden(),
         "kortti: oma koodiratkaisu valittuna ja muutettavissa",
     )
-    check("pääkäyttötarkoitus" in dock.review.code_info.text(), "koodin kuvaus näkyy")
+    check("pääkäyttötarkoitus" in dock.review.code_search.details.toPlainText(), "koodin kuvaus näkyy")
 
     # -- 2d. The group edited like Arho's form and saved as the user's version (ADR-0022) ------
     # Yleiskaava, feedback P3-02–P3-04: Työpaikkojen alue + Asumisen alue, the share 30 % for
@@ -774,7 +801,7 @@ def run() -> None:
         "ehdotus ohjaa Muokkaa-välilehdelle",
     )
     headers = [text for value, text in search_rows(dock.review.reg_search) if value is None]
-    check(headers and headers[0] == "— Aluevaraukset —", "haku ryhmitelty otsikoin")
+    check(headers[1].startswith("▸ Aluevaraukset ("), "haku ryhmitelty otsikoin")
     area = results_seen(dock.review.reg_search)
     if area is not None:
         area.verticalScrollBar().setValue(0)  # the search is further down the tab
@@ -789,7 +816,7 @@ def run() -> None:
             "Muokkaa: hakutulokset näkyviin kirjoitettaessa",
         )
     pick_code(dock.review.reg_search, "asumisenAlue")
-    check("Asumisen alue" in dock.review.reg_desc.text(), "kaavamääräyksen kuvaus näkyy")
+    check("Asumisen alue" in dock.review.reg_search.details.toPlainText(), "kaavamääräyksen kuvaus näkyy")
     dock.review.add_regulation()
     housing = next(c for c in dock.review.card_widgets if c.card.code == "asumisenAlue")
     check(
