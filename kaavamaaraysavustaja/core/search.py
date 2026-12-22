@@ -2,8 +2,10 @@
 
 ``search_codes`` answers what the user types in the search field; ``suggest_codes`` proposes
 codes for a group heading before anything is typed. Every hit tells why it was found: the
-name, a word of the name, an inflected form, a synonym (with its source), Katja annex 4 (title
-or letter code), the Swedish name or the description.
+letter code (the short name in the national code list or Katja annex 4), the name, a word of the
+name, an inflected form, a synonym (with its source), the annex 4 title, the Swedish name, the
+description or a part inside a word. One or two letters are a letter code and search only those
+(ADR-0033).
 
 Synonyms are data (``knowledge/rules/hakusanat.yaml``, built by ``tools/build_knowledge.py``
 from the own search vocabulary and the user-checked links to the Built Environment
@@ -14,6 +16,7 @@ definition hierarchy is returned.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -107,12 +110,19 @@ def _level(text: str, query: str) -> str | None:
 
 
 # Scores by field and level; the best one of a code decides its place.
-NAME = {"exact": 100, "prefix": 90, "stem": 80, "substring": 70}
-SYNONYM = {"exact": 86, "prefix": 78, "stem": 72, "substring": 64}  # substring: 5 letters or more
+# A part inside a word (tori in moottoritie) is the loosest of all: always last (ADR-0033).
+NAME = {"exact": 100, "prefix": 90, "stem": 80, "substring": 20}
+SYNONYM = {"exact": 86, "prefix": 78, "stem": 72, "substring": 18}
 ANNEX_TITLE = {"exact": 85, "prefix": 75, "stem": 68}
 SWEDISH = {"exact": 60, "prefix": 55, "stem": 50}
 DESCRIPTION = {"exact": 30, "prefix": 30, "stem": 25}
-LETTER_CODE = 95
+LETTER_CODE = 95  # the same letters; the same case too: +1.5
+LETTER_CODE_PREFIX = 70  # AK for A; the same case too: +1.5
+LETTER_QUERY = 2  # a query this short is a letter code, not the beginning of a word
+SUBSTRING_QUERY = 4  # a shorter query is not looked for inside words ("tie" in "tietoteollisuus")
+INSIDE_WORD = "sanan osa"  # the reason of such a hit
+LETTER_BEGINS = "tunnuksen alku"  # the reason of a longer letter code
+LOOSE = 30  # the best score of a hit found only in the description or inside a word
 
 
 # --------------------------------------------------------------------------------------
@@ -159,6 +169,21 @@ def _annex_label(row: dict[str, Any]) -> str:
 # Search
 
 
+def _letter_hits(code: Code, rows: list[dict[str, Any]], query: str) -> Iterable[Hit]:
+    """Hits by letter code: the short name in the code list, then annex 4 of the plan level. A
+    short query also finds the codes that begin with it (A → A, AK, AP)."""
+    letter = match.base_letter_code(query)
+    named = [(code.short_name, "kirjaintunnus")] if code.short_name else []
+    named += [(row["kirjaintunnus"], "liite 4") for row in rows if row.get("kirjaintunnus")]
+    for n, (own, source) in enumerate(named):
+        same_case = 1.5 if own.startswith(letter) else 0
+        if own.casefold() == letter.casefold():
+            yield Hit(code, LETTER_CODE + same_case - (0.5 if n else 0), f"{source}: {own}")
+        elif len(letter) <= LETTER_QUERY and own.casefold().startswith(letter.casefold()):
+            score = LETTER_CODE_PREFIX + same_case - (0.5 if n else 0)
+            yield Hit(code, score, f"{LETTER_BEGINS}: {own}")
+
+
 def _best(found: dict[str, Hit], hit: Hit) -> None:
     current = found.get(hit.value)
     if current is None or hit.score > current.score:
@@ -183,28 +208,34 @@ def search_codes(
     if not fold(query):
         return []
     rows = annex_rows(kb, plan_level)
-    letter = match.base_letter_code(query).casefold()
+    only_letters = len(match.base_letter_code(query)) <= LETTER_QUERY
+    inside_words = len(fold(query)) >= SUBSTRING_QUERY
     found: dict[str, Hit] = {}
     for code in allowed_codes(kb, plan_level, values):
+        for hit in _letter_hits(code, rows.get(code.value, []), query):
+            _best(found, hit)
+        if only_letters:
+            continue
         name = code.name.get("fi") or ""
         level = _level(name, query)
+        if level == "substring" and not inside_words:
+            level = None
         if level:
-            reason = (
-                "nimi"
-                if level in ("exact", "substring")
-                else ("nimen sana" if level == "prefix" else "taivutusmuoto")
-            )
+            reason = {
+                "exact": "nimi",
+                "prefix": "nimen sana",
+                "stem": "taivutusmuoto",
+                "substring": INSIDE_WORD,
+            }[level]
             _best(found, Hit(code, NAME[level] + (1 if fold(name).startswith(fold(query)) else 0), reason))
         for row in rows.get(code.value, []):
-            if (row.get("kirjaintunnus") or "").casefold() == letter:
-                _best(found, Hit(code, LETTER_CODE, f"liite 4: {row['kirjaintunnus']}"))
             level = _level(row.get("otsikko") or "", query)
             if level in ANNEX_TITLE:
                 _best(found, Hit(code, ANNEX_TITLE[level], _annex_label(row)))
         for term in synonyms(kb, code.value):
             level = _level(term["sana"], query)
-            if level == "substring" and len(fold(query)) < 5:
-                level = None  # "ra" inside every other word would only be noise
+            if level == "substring" and not inside_words:
+                level = None
             if level in SYNONYM:
                 text = f"synonyymi: {term['sana']} ({source_name(kb, term['lahde'])})"
                 _best(found, Hit(code, SYNONYM[level], text))
@@ -216,6 +247,37 @@ def search_codes(
         if level in DESCRIPTION:
             _best(found, Hit(code, DESCRIPTION[level], "kuvaus"))
     return _ranked(found, limit)
+
+
+# Words that join two uses in a query: "asuminen ja virkistys", "asuminen, virkistys"
+_JOINED = re.compile(r"\s*,\s*|\s+(?:ja|sekä|tai)\s+", re.IGNORECASE)
+
+
+def search_groups(
+    kb: KnowledgeBase,
+    plan_level: str,
+    query: str,
+    *,
+    values: Iterable[str] | None = None,
+    limit: int | None = None,
+) -> list[tuple[str, list[Hit]]]:
+    """``[(the searched words, hits)]``. Usually one group for the whole query. When no code has
+    it all (at most in the description or inside a word), two uses joined in the query are searched
+    one by one; without any hits, so is every word."""
+    allowed = None if values is None else list(values)
+    hits = search_codes(kb, plan_level, query, values=allowed, limit=limit)
+    whole = [(query.strip(), hits)] if hits else []
+    if hits and hits[0].score > LOOSE:
+        return whole
+    uses = [u for u in _JOINED.split(query.strip()) if len(fold(u)) > LETTER_QUERY]
+    if len(uses) < 2:
+        if hits:
+            return whole
+        uses = [w for w in words(query) if w not in STOP and len(w) > LETTER_QUERY]
+    if len(uses) < 2:
+        return whole
+    groups = [(use, search_codes(kb, plan_level, use, values=allowed, limit=limit)) for use in uses]
+    return [(use, found) for use, found in groups if found] + whole
 
 
 # --------------------------------------------------------------------------------------
@@ -336,6 +398,10 @@ MAIN_USE_HELP = (
     "ilman pääkäyttötarkoitusta."
 )
 SEARCH_LIMIT = 40
+NO_HITS = (
+    "Ei osumia. Kokeile sanan alkua, toista sanaa tai kirjaintunnusta (esim. RA), tai tyhjennä haku ja "
+    "selaa koodeja. Kaikille asioille ei ole omaa kaavamääräyslajia."
+)
 
 
 def summary(description: str, limit: int = SUMMARY_LENGTH) -> str:
@@ -370,9 +436,9 @@ def narrower_codes(kb: KnowledgeBase, value: str, values: Iterable[str]) -> list
     return out
 
 
-# A hit found only in the description or the Swedish name is too loose to bring its narrower
-# codes along.
-NO_NARROWER = ("kuvaus", "ruotsiksi")
+# A hit found only in the description, the Swedish name or inside a word is too loose to bring its
+# narrower codes along; so is a longer letter code (AK for A).
+NO_NARROWER = ("kuvaus", "ruotsiksi", INSIDE_WORD, LETTER_BEGINS)
 
 
 def with_narrower(kb: KnowledgeBase, hits: list[Hit], choices: dict[str, Any]) -> list[tuple[str, str, int]]:
@@ -422,11 +488,15 @@ def result_rows(
         return ResultRow(choice.label, value, reason, summary(choice.description), description, depth)
 
     if fold(query):
-        hits = search_codes(kb, plan_level, query, values=list(by_value), limit=SEARCH_LIMIT)
-        if not hits:
-            return [ResultRow("Ei osumia. Kokeile sanan alkua, toista sanaa tai kirjaintunnusta (esim. RA).")]
-        found = with_narrower(kb, hits, by_value)
-        return [ResultRow(f"Hakutulokset ({len(found)})"), *(row(*f) for f in found)]
+        groups = search_groups(kb, plan_level, query, values=list(by_value), limit=SEARCH_LIMIT)
+        if not groups:
+            return [ResultRow(NO_HITS)]
+        out: list[ResultRow] = []
+        for words_, hits in groups:
+            found = with_narrower(kb, hits, by_value)
+            title = "Hakutulokset" if len(groups) == 1 else f"Hakutulokset: {words_}"
+            out += [ResultRow(f"{title} ({len(found)})"), *(row(*f) for f in found)]
+        return out
     rows: list[ResultRow] = []
     if heading:
         suggestions = suggest_codes(kb, plan_level, heading, values=list(by_value))

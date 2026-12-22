@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-23"  # -12-23: Syken havaintojen aiheet (ADR-0032, osa E)
+KNOWLEDGE_VERSION = "TP-2026.12-24"  # -12-24: YSOn erisnimet pois hakusanoista (ADR-0033, osa S1)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -840,6 +840,12 @@ def build_value_types(
     return {"lisatiedot": infos, "kaavamaaraykset": dict(sorted(regulations.items()))}
 
 
+def is_proper_noun(word: str) -> bool:
+    """A capitalized YSO term names one place (*Riihimäen rautatienpuisto*): as a search term it
+    would only bring wrong codes (ADR-0033). An abbreviation (*BMX-pyöräily*) is not one."""
+    return word[:1].isupper() and not word[1:2].isupper()
+
+
 def build_search_terms(
     vocabulary: dict[str, Any], links: dict[str, dict[str, Any] | None], codelists: dict[str, Any]
 ) -> dict[str, Any]:
@@ -848,7 +854,7 @@ def build_search_terms(
     Sources in this order: the own search vocabulary (``hakusanat`` in sanasto_v1.yaml), then
     the link files of the terminologies (``TERM_LINK_SOURCES``). A link file counts only when
     the user has checked it (``tarkistettu`` is a date); an unchecked one is listed with
-    ``kaytossa: false``. A term equal to the code's own name and a repeated term are left out.
+    ``kaytossa: false``. Proper nouns of YSO are left out (``is_proper_noun``). A term equal to the code's own name and a repeated term are left out.
     Annex 4 titles and letter codes are not copied: the search reads annex 4 as such.
     """
     codes = codelists[REGULATION_TYPE]["codes"]
@@ -908,7 +914,7 @@ def build_search_terms(
                     fail(f"{path}: {value}: käsitteen URI puuttuu")
                 words = [concept.get("termi"), *(concept.get("synonyymit") or [])]
                 for word in [*words, *(concept.get("alakasitteet") or [])]:  # YSO: narrower terms
-                    if word:
+                    if word and not (source == "yso" and is_proper_noun(word)):
                         add(value, word, source, concept["kasite"])
     return {"lahteet": sources, "koodit": dict(sorted(terms.items()))}
 

@@ -1,7 +1,8 @@
 # Suunnitelma: kaavamääräyslajin haku
 
-- Tila: **ehdotus 22.12.2026**, odottaa päätöksiä K-1–K-5 (luku 6, tehtävä T-66). Toteutusta ei ole
-  aloitettu.
+- Tila: **hyväksytty 22.12.2026** suosituksin K-1–K-5 (tehtävä T-66), päätös
+  [ADR-0033](adr/0033-kaavamaarayslajin-haku.md). Luvun 7 sanaluettelo odottaa käyttäjän tarkistusta
+  (tehtävä T-67) eikä ole käytössä sitä ennen.
 - Lähde: tehtävä T-64 ja mittaukset versiolla 0.19.0 (tietopohja TP-2026.12-23, yleiskaava).
 - Liittyy: T-28 H1 (nykyinen haku), T-40 (haun kokeilu, avoin), T-63 (ryhmän näkymä, oma tehtävänsä),
   ADR-0024 (vaatimusten lähteet), ADR-0027 (kaavasuunnittelija ensisijainen käyttäjä).
@@ -156,3 +157,59 @@ varmistavat, ettei muunnos muutu.
 
 **Mitä kaavasuunnittelijalta kannattaa kysyä kokeilussa:** millä sanoilla hän hakisi viittä oman kaavansa
 kohdetta. Vastaukset ovat paras lisä sanastoon (K-4).
+
+## 7 Ehdotus hakusanoiksi (K-4, tehtävä T-67)
+
+**Ei vielä käytössä.** 42 sanaa, joita haku ei nyt löydä tai löytää väärin. Sana vaikuttaa vain hakuun ja
+otsikon ehdotuksiin: se ei ratkaise mitään muunnoksessa. Kun sanalla on kaksi koodia, molemmat näytetään.
+Tarkista erityisesti rivit, joiden huomautuksessa on *tulkinta* tai *lähin*. Vastaukseksi riittää, mitkä rivit
+poistetaan tai muutetaan.
+
+| Sana | Kaavamääräyslaji | Huomautus |
+|---|---|---|
+| vaihtoterminaali | Henkilöliikenteen terminaalialue (`henkiloliikenteenTerminaalialue`) |  |
+| matkakeskus | Henkilöliikenteen terminaalialue (`henkiloliikenteenTerminaalialue`) | kuvaus mainitsee |
+| vaihtopysäkki | Pysäkki (`pysakki`) |  |
+| ratapiha | Raideliikenteen alue (`raideliikenteenAlue`) |  |
+| lähijuna | Raideliikenteen asema tai seisake (`raideliikenteenAsemaTaiSeisake`), Kaupunkirata (`kaupunkirata`) | kaksi tulkintaa: asema tai rata |
+| aluekeskus | Keskustatoimintojen alakeskus (`keskustatoimintojenAlakeskus`) | tulkinta |
+| paikalliskeskus | Keskustatoimintojen alakeskus (`keskustatoimintojenAlakeskus`) | tulkinta |
+| lähikeskus | Keskustatoimintojen alakeskus (`keskustatoimintojenAlakeskus`) | tulkinta; kuvaus varoittaa aivan pienistä keskuksista |
+| kävelykeskusta | Keskustatoimintojen alue (`keskustatoimintojenAlue`), Jalankulkualue (`jalankulkualue`) | tulkinta: alue vai kulkutapa |
+| pyöräliikenne | Pyöräilyalue (`pyorailyalue`) |  |
+| pyöräreitti | Pyöräilyalue (`pyorailyalue`) | koodi kattaa pyöräilyreitin |
+| baana | Pyöräilyalue (`pyorailyalue`) |  |
+| kevyen liikenteen reitti | Jalankulkualue (`jalankulkualue`), Pyöräilyalue (`pyorailyalue`) |  |
+| latu | Ulkoilu- tai virkistysreitti (`ulkoiluTaiVirkistysReitti`) |  |
+| kiertoliittymä | Liittymä (`liittyma`) |  |
+| kehätie | Valtatie (`valtatie`), Kantatie (`kantatie`), Seututie (`seututie`) | väylän luokka ratkaisee, kuten sanassa pääväylä |
+| satamaraide | Raideliikenteen alue (`raideliikenteenAlue`) |  |
+| lentoasema | Lentoliikenteen alue (`lentoliikenteenAlue`) |  |
+| liityntäpysäköinti | Pysäköinnin alue (`pysakoinninAlue`) |  |
+| meluntorjunta | Melueste (`melueste`) |  |
+| meluvalli | Melueste (`melueste`) |  |
+| voimalinja | Sähkölinja (`sahkolinja`) |  |
+| muuntoasema | Energiahuollon alue (`energiahuollonAlue`) | kuvaus mainitsee muuntamot |
+| lämpölaitos | Energiahuollon alue (`energiahuollonAlue`) |  |
+| kaukolämpö | Energiahuollon alue (`energiahuollonAlue`), Johto, putki tai linja (`JohtoPutkiTaiLinja`) | laitos tai putki |
+| maalämpö | Energiahuollon alue (`energiahuollonAlue`) | tulkinta |
+| geoterminen | Energiahuollon alue (`energiahuollonAlue`) | tulkinta |
+| vesitorni | Yhdyskuntateknisen huollon alue (`yhdyskuntateknisenHuollonAlue`) |  |
+| räjähdysvaara | Vaara-alue (`vaaraAlue`), Konsultointivyöhyke (`konsultointivyohyke`) | kaksi tulkintaa |
+| golf | Urheilu- ja virkistyspalvelujen alue (`urheiluJaVirkistyspalvelujenAlue`) | ei omaa koodia; lähin |
+| venelaituri | Venevalkama (`venevalkama`) | lähin |
+| hotelli | Matkailupalvelujen alue (`matkailupalvelujenAlue`) | lähin |
+| messukeskus | Palvelujen alue (`palvelujenAlue`) | tulkinta |
+| kampus | Opetusrakennusten alue (`opetusrakennustenAlue`) | lähin |
+| tori | Keskustatoimintojen alue (`keskustatoimintojenAlue`) | tulkinta: yleiskaavassa torilla ei ole omaa koodia |
+| viherkäytävä | Viheryhteys (`viheryhteys`) |  |
+| niitty | Maisemanhoitoalue (`maisemanhoitoalue`), Virkistysalue (`virkistysalue`) | tulkinta |
+| perinnemaisema | Maisemallisesti arvokas alue (`maisemallisestiArvokasAlue`), Maisemanhoitoalue (`maisemanhoitoalue`) |  |
+| luontotyyppi | Luonnon monimuotoisuuden kannalta erityisen tärkeä alue (`luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue`) |  |
+| biotooppi | Luonnon monimuotoisuuden kannalta erityisen tärkeä alue (`luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue`) |  |
+| liito-orava | Luonnon monimuotoisuuden kannalta erityisen tärkeä alue (`luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue`) | tulkinta |
+| laajentumisalue | Yhdyskuntarakenteen laajenemissuunta (`yhdyskuntarakenteenLaajenemissuunta`) | lähin |
+
+Jätetty pois, koska sopivaa koodia ei löytynyt: datakeskus (työpaikka-, teollisuus- vai energiahuollon alue),
+sekoittunut (asuminen ja työpaikat haetaan erikseen), täydennysrakentaminen (kehittämisperiaate, ei
+käyttötarkoitus), silta ja tulvareitti.

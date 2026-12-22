@@ -240,8 +240,8 @@ def own_code(dock, code: str) -> None:
     # H1: the search tells why a code was found
     rows = type_search(dock.review.code_search, "RA")
     check(
-        rows[1][0] == "vapaaAjanAsumisenAlue" and "liite 4: RA" in rows[1][1],
-        f"haku RA: liitteen 4 kirjaintunnus ensin ({rows[:2]})",
+        rows[1][0] == "vapaaAjanAsumisenAlue" and "kirjaintunnus: RA" in rows[1][1],
+        f"haku RA: kirjaintunnus ensin ({rows[:2]})",
     )
     rows = type_search(dock.review.code_search, "keskuspuisto")
     check(

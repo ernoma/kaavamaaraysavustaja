@@ -325,12 +325,15 @@ Mitä sinun pitää tehdä:
    kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
    **Valitsen kaavamääräyslajin itse**, jolloin kansallisen koodiston haku tulee näkyviin (muuten
    se on piilossa). Listan ylimpänä ovat enintään viisi ehdotusta ryhmän otsikon perusteella,
-   sen alla kaikki kaavatason koodit. Hakukenttä löytää koodin nimestä, nimen sanoista ja
-   taivutusmuodoista, synonyymeistä (oma hakusanasto, Rakennetun ympäristön pääsanasto ja YSO,
-   kun niiden kytkennät on tarkistettu), liitteen 4 otsikoista ja kirjaintunnuksista (esim.
-   "RA"), ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai
-   "loma". Jokaisen tuloksen alla lukee osuman syy (esim. *synonyymi: loma-asunto (Rakennetun
-   ympäristön pääsanasto)* tai *liite 4: RA*) ja kuvauksen alku; koko kuvaus on vihjeenä.
+   sen alla kaikki kaavatason koodit. Hakukenttä löytää koodin kirjaintunnuksesta (esim. "RA"
+   tai "VP"), nimestä, nimen sanoista ja taivutusmuodoista, synonyymeistä (oma hakusanasto,
+   Rakennetun ympäristön pääsanasto ja YSO, kun niiden kytkennät on tarkistettu), liitteen 4
+   otsikoista, ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai
+   "loma". Yksi tai kaksi kirjainta hakee vain kirjaintunnuksia: "A" löytää tunnukset A, AK, AP
+   jne. Kaksi käyttötarkoitusta voi hakea kerralla, esim. "asuminen ja virkistys": tulokset ovat
+   omissa osissaan. Jokaisen tuloksen alla lukee osuman syy (esim. *synonyymi: loma-asunto
+   (Rakennetun ympäristön pääsanasto)* tai *kirjaintunnus: RA*) ja kuvauksen alku; koko kuvaus on
+   vihjeenä.
    Kun kirjoitat hakukenttään, sivu vierittyy niin, että tuloslista näkyy kentän alla.
    Hakutuloksissa osuman alakoodit (kansallisen koodiston hierarkia) näkyvät sisennettyinä
    sen alla, esim. "keskuspuisto": *Virkistysalue* ja sen alla *Lähivirkistysalue*, *Puisto*,

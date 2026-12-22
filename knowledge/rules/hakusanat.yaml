@@ -3,7 +3,7 @@
 # hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
 # lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
 # koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
-tietopohja: TP-2026.12-23
+tietopohja: TP-2026.12-24
 lahteet:
   oma:
     nimi: hakusanasto
@@ -1109,9 +1109,6 @@ koodit:
   - sana: kauppahallit
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p15074
-  - sana: Hartmanin talo
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p15074
   liittyma:
   - sana: liittyminen
     lahde: yso
@@ -1178,145 +1175,13 @@ koodit:
   - sana: luonnonsuojelualueet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Langinkosken luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
   - sana: kansallispuistot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Ruunaan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Martinselkosen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Punkaharjun luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Aspskärin linnustonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Pitkäkosken luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Ystävyyden puisto (luonnonsuojelualueet)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Kallahdenharjun luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Aarnikotkan metsän luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Kotkannevan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Oriveden-Pyhäselän luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Lenholmin luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Talaskankaan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Tulliniemen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Komion luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Urpolanjoen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Sanginjoen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Vaisakon luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Siikavaaran luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Aulangon luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Viikin-Vanhankaupunginlahden luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Peurahaaran luonnonsuojelualue
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1371
   - sana: aarnialueet
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Kulhanvuoren luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Elämänmäen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Träskändan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Ruutinkosken luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Tiirismaan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Haapakeitaan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Söderskärin luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Telkkämäen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Marjovuoren luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Luhdanjoen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Haltialan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Keltaniemen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Espoonlahden luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Kalevalapuisto (luonnonsuojelualueet)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Särkkäniemen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Valtavaaran ja Pyhävaaran luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Luonterin luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Leivonmäen luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
   - sana: luonnonpuistot (Suomi)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Litokaira
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Pisan luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Korouoman luonnonsuojelualue
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p1371
-  - sana: Hepokönkään luonnonsuojelualue
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1371
   - sana: luonnonsuojelulaki
@@ -1641,9 +1506,6 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p14012
   metsatalousalue:
-  - sana: Metsätalo
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p26726
   - sana: metsätalous
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p1861
@@ -2121,88 +1983,28 @@ koodit:
   - sana: puistot
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Johanneksenpuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Hämeenpuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Riihimäen rautatienpuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Punakivenpuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Hakasalmen puisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
   - sana: kirkkopuistot
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
   - sana: kansalliset kaupunkipuistot
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Helsingin keskuspuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Esplanadin puisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Oravaisten kivipuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Alppipuisto (Helsinki)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
   - sana: veistospuistot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Hesperian puisto
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
   - sana: maisemapuutarhat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Kumtähdenkenttä
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
   - sana: muotopuutarhat
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Asemapuisto (Nurmes)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Kirkkopuisto (Jyväskylä)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Vanha kirkkopuisto (Helsinki)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Länsisatamanpuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Tehtaanpuisto (Helsinki)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
   - sana: arboretumit
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Huovilan puisto
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
   - sana: kansallispuistot
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
   - sana: geopuistot
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Helsinkipuisto
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Lenininpuisto (Helsinki)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p3227
-  - sana: Porvariskuninkaanpuisto
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p3227
   - sana: huvimajat
@@ -2648,21 +2450,6 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p37796
   - sana: rakennusprojekti
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p37796
-  - sana: Pisararata
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p37796
-  - sana: Kymijoen kanava
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p37796
-  - sana: Pasilanväylä
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p37796
-  - sana: Vuotos
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p37796
-  - sana: Mäntyharjun kanava
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p37796
   - sana: rakennusjätteet
@@ -3748,9 +3535,6 @@ koodit:
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p19817
   - sana: marina (venesatamat)
-    lahde: yso
-    kasite: http://www.yso.fi/onto/yso/p19817
-  - sana: Merisatama
     lahde: yso
     kasite: http://www.yso.fi/onto/yso/p19817
   vesialue:

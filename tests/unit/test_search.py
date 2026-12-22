@@ -76,9 +76,69 @@ def test_reason_names_the_source(kb_terms):
 
 
 def test_annex_4_letter_code(kb):
-    """Acceptance (H1): RA finds the same code through annex 4, first."""
+    """Acceptance (H1): RA finds the same code first, now by the code list's short name."""
     hit = search.search_codes(kb, YK, "RA")[0]
-    assert (hit.value, hit.reason) == (LEISURE, "liite 4: RA")
+    assert (hit.value, hit.reason) == (LEISURE, "kirjaintunnus: RA")
+
+
+@pytest.mark.parametrize("level", ["yleiskaava", "asemakaava", "maakuntakaava"])
+def test_every_short_name_finds_its_code_first(kb, level):
+    """S1 (ADR-0033): AO, AR, VP … find their code first; the second only when two codes share
+    the letters in the code list or annex 4 gives them to another code."""
+    second = []
+    for code in search.allowed_codes(kb, level):
+        if code.short_name:
+            place = values(search.search_codes(kb, level, code.short_name)).index(code.value)
+            assert place <= 1, code.short_name
+            second += [code.value] * place
+    assert len(second) <= 1, second
+
+
+@pytest.mark.parametrize("query", ["A", "V", "S", "M", "AP", "ET", "tv"])
+def test_short_query_finds_only_letter_codes(kb, query):
+    hits = search.search_codes(kb, YK, query)
+    assert hits
+    for hit in hits:
+        assert hit.reason.split(": ")[1].casefold().startswith(query.casefold())
+    assert hits[0].reason.split(": ")[1] == query
+
+
+def test_part_inside_a_word_is_last(kb):
+    hits = search.search_codes(kb, YK, "tori")
+    assert "moottoriTaiMoottoriliikenneTie" in values(hits)
+    assert all(h.score <= search.LOOSE for h in hits)
+    reasons = [h.reason for h in search.search_codes(kb, YK, "satama")]
+    assert reasons[-1] == search.INSIDE_WORD  # venesatama
+    assert search.INSIDE_WORD not in [h.reason for h in search.search_codes(kb, YK, "tie")]
+
+
+def test_two_uses_are_searched_one_by_one(kb):
+    groups = search.search_groups(kb, YK, "asuminen ja virkistys")
+    assert [g[0] for g in groups] == ["asuminen", "virkistys", "asuminen ja virkistys"]
+    assert groups[0][1][0].value == "asumisenAlue" and groups[1][1][0].value == "virkistysalue"
+    # a whole name with "ja" stays one search
+    assert len(search.search_groups(kb, YK, "maa- ja metsätalous")) == 1
+    assert search.search_groups(kb, YK, "xyzzy") == []
+
+
+def test_first_hits_that_must_stay(kb):
+    """The good results of the search before ADR-0033."""
+    first = {
+        "loma-asunto": LEISURE,
+        "työpaikka": "tyopaikkojenAlue",
+        "RA": LEISURE,
+        "keskuspuisto": "virkistysalue",
+        "kerrostalo": "asuinkerrostaloalue",
+        "pohjavesi": "pohjavesialue",
+        "melu": "melualue",
+    }
+    assert {q: search.search_codes(kb, YK, q)[0].value for q in first} == first
+
+
+def test_no_proper_nouns_of_yso(kb):
+    assert "puisto" not in values(search.search_codes(kb, YK, "rautatie"))
+    assert bk.is_proper_noun("Riihimäen rautatienpuisto")
+    assert not bk.is_proper_noun("BMX-pyöräily") and not bk.is_proper_noun("rautatiet")
 
 
 def test_name_word_inflection_swedish_and_description(kb):
