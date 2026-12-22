@@ -29,7 +29,7 @@ from typing import Any
 import yaml
 
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import gpkg, match, themes
+from kaavamaaraysavustaja.core import gpkg, main_use, match, themes
 from kaavamaaraysavustaja.core.ingest import single_unit
 from kaavamaaraysavustaja.core.model import (
     FEATURE_TYPES,
@@ -531,11 +531,28 @@ def _read_rest(data: dict[str, Any], resolve, partial: bool, source: PlanSource,
     )
 
 
+def is_description_field(column: str | None) -> bool:
+    """A field of a description, which is not legally binding (``kuvaus_teksti``)."""
+    return "kuvaus" in match.fold(column or "")
+
+
+def description_as_text(theme_list: list[ThemeSource]) -> list[str]:
+    """Notes on layers whose regulation text is taken from a description field (ADR-0032 V-3)."""
+    return [
+        f"Tason {layer.layer or Path(layer.path).stem} kaavamääräyksen teksti otetaan kentästä {layer.text_field}. "
+        "Kuvaus ei ole oikeudellisesti sitova: tarkista kenttä (1 Teemat, Kentät…)."
+        for theme in theme_list
+        for layer in theme.layers
+        if is_description_field(layer.text_field)
+    ]
+
+
 def guess_fields(columns: list[str]) -> dict[str, str]:
     """Default fields: the title has *otsikko* in its name, the text *teksti* or *maarays*, the
-    letter code *kirjaintunnus*. The name and the description are never guessed (K-6)."""
+    letter code *kirjaintunnus*. The name and the description are never guessed (K-6), and a
+    description (``kuvaus_teksti``) is never the regulation text (ADR-0032)."""
     found: dict[str, str] = {}
-    folded = [(c, match.fold(c)) for c in columns]
+    folded = [(c, match.fold(c)) for c in columns if not is_description_field(c)]
     title = next((c for c, f in folded if "otsikko" in f), None)
     if title:
         found["title"] = title
@@ -1382,6 +1399,7 @@ def build(
     multi = len(theme_list) > 1
     national_notes = resolve_national_themes(kb, settings.source)
     features, main, boundary, data_notes, theme_notes = combine_copies(kb, settings.source, data)
+    data_notes += description_as_text(theme_list)
     info = plan_info(kb, settings, boundary)
     all_decisions = [*settings.decisions, *(decisions or [])]
     merges = [d for d in all_decisions if d.kind == MERGE_QUESTION]
@@ -1432,6 +1450,7 @@ def build(
         source=document,
         decisions=others,
         versions=versions,
+        feature_types=dict(grouping.types),
     )
     settings.source.plan = dict(settings.plan)
     settings.source.letter_codes = dict(settings.letter_codes)
@@ -1458,6 +1477,7 @@ def build(
         unit.proposal.geometry_types = [GEOMETRY_OF_TYPE[feature_type]]
         if unit.proposal.status != "muokattu":
             notes += apply_feature_type(kb, unit, feature_type)
+            main_use.settle(unit, feature_type)
         # The user's letter codes (Muokkaa, H3) decide over the conversion; a group's own code
         # (ADR-0030 K-6 a) over the code of its title.
         code = settings.letter_codes.get(fold_key(unit.heading))
@@ -3139,8 +3159,11 @@ def _start(text: str, limit: int = 90) -> str:
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
 
 
-def group_rows(units: list[SourceUnit], features: list[PlanFeature]) -> list[GroupRow]:
-    """The groups with their feature counts by feature type and what the user should know."""
+def group_rows(
+    units: list[SourceUnit], features: list[PlanFeature], severities: dict[str, str] | None = None
+) -> list[GroupRow]:
+    """The groups with their feature counts by feature type and what the user should know.
+    ``severities``: the plan-level findings of the groups (:func:`group_severities`)."""
     from kaavamaaraysavustaja.core import workflow
 
     types, counts, _ = _types_and_counts(units, features)
@@ -3177,7 +3200,8 @@ def group_rows(units: list[SourceUnit], features: list[PlanFeature]) -> list[Gro
         if not unit.normalized_text.strip():
             parts.append("ei määräystekstiä: muunnetaan otsikon perusteella")
         if unit.proposal is not None and not unit.duplicates_of:
-            parts.insert(0, workflow.STATUS_TEXT[workflow.unit_status(unit)])
+            severity = (severities or {}).get(unit.id, "")
+            parts.insert(0, workflow.STATUS_TEXT[workflow.unit_status(unit, severity)])
         code = (unit.proposal.letter_code if unit.proposal else None) or unit.letter_code or ""
         rows.append(
             GroupRow(
@@ -3378,6 +3402,22 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
         )
     order = {s: n for n, s in enumerate(SEVERITY_ORDER)}
     return sorted(lines, key=lambda line: order.get(line.severity, len(order)))
+
+
+def group_severities(kb: KnowledgeBase, project: ConversionProject) -> dict[str, str]:
+    """The worst severity (virhe or varoitus) of the plan-level rules by group: a group is not
+    ready if the check of the whole plan concerns it (ADR-0032 V-1)."""
+    from kaavamaaraysavustaja.core.rules.plan_checks import PlanRuleEngine
+
+    if project.plan is None:
+        return {}
+    found: dict[str, str] = {}
+    for result in PlanRuleEngine(kb).check(project):
+        if result.severity in ("virhe", "varoitus") and result.target.startswith("ryhmä "):
+            unit_id = result.target.split()[1]
+            if found.get(unit_id) != "virhe":
+                found[unit_id] = result.severity
+    return found
 
 
 # -- the sources of a finding: themes, layers and fids (ADR-0029 part R4, feedback) ------------

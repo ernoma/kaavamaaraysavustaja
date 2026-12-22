@@ -1,9 +1,10 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.16.1 (Tekstimuunnos ja Teemaprojekti)
 
-- Tila: **ehdotus 22.12.2026, odottaa hyväksyntää** (tehtävä T-62). Toteutusta ei ole aloitettu.
+- Tila: **hyväksytty 22.12.2026** (P-a–P-d ja K-1–K-5 suositusten mukaan, tehtävä T-62). Osa A
+  toteutettu (0.16.2).
 - Lähde: käyttäjän huomiot kokeilusta 22.12.2026 ja vastaukset neljään tarkennukseen (luku 2).
 - Liittyy: ADR-0028 (teemat), ADR-0029 (paneelit), ADR-0030 (tallennusikkuna, luovutus),
-  ADR-0031 (Tekstimuunnos). Hyväksynnän jälkeen päätökset kirjataan ADR-0032:een.
+  ADR-0031 (Tekstimuunnos). Päätökset: ADR-0032.
 - Rajaus: kielimallin kehotteisiin ja tallenteisiin ei kosketa.
 
 ## 1 Selvityksessä löytyneet virheet

@@ -100,7 +100,7 @@ def test_open_question(kb, project_a):
     project = copy.deepcopy(project_a)
     for unit in project.units:
         for question in unit.proposal.questions if unit.proposal else []:
-            question.answer = question.recommendation or question.options[0].id
+            question.answer = question.recommendation or "vastattu"
     assert items_of(kb, project)["kysymykset"].mark == panels.OK
 
 

@@ -35,6 +35,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
+from kaavamaaraysavustaja.core import main_use
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import convert_units
 from kaavamaaraysavustaja.core.editor import (  # noqa: F401 – also the K5 card of the dock
@@ -979,25 +980,27 @@ def syke_html(lines: list[SykeLine], env: str = "test") -> str:
 # What the dock shows
 
 
-def unit_status(unit: SourceUnit) -> str:
+def unit_status(unit: SourceUnit, plan_severity: str = "") -> str:
+    """The status of a group; ``plan_severity`` is the worst finding of the whole plan's check
+    that concerns it (``plan.group_severities``)."""
     p = unit.proposal
     if p is None:
         return "kasittelyssa"
     if p.kind == "ei_maarays":
         return "ei_maarays"
-    if p.results("virhe"):
+    if p.results("virhe") or plan_severity == "virhe":
         return "virhe"
     if p.open_questions():
         return "kysymys"
-    if p.results("varoitus"):
+    if p.results("varoitus") or plan_severity == "varoitus":
         return "varoitus"
     return "valmis"
 
 
-def unit_label(unit: SourceUnit) -> str:
+def unit_label(unit: SourceUnit, plan_severity: str = "") -> str:
     title = unit.heading or ("Yleismääräys" if unit.kind == "yleismaarays" else unit.id)
     code = f"{unit.letter_code} " if unit.letter_code else ""
-    return f"{STATUS_ICONS[unit_status(unit)]} {code}{title}"
+    return f"{STATUS_ICONS[unit_status(unit, plan_severity)]} {code}{title}"
 
 
 def _e(text: Any) -> str:
@@ -1031,7 +1034,9 @@ def conflicts_html(kb: KnowledgeBase, proposal: GroupProposal, g: Glossary | Non
     return out
 
 
-def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) -> str:
+def detail_html(
+    kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None, plan_severity: str = ""
+) -> str:
     """Proposal in the planner's language, technical view, rationale and rule results (plan 7.1).
 
     Texts written by the core are shown with :func:`plain_text`; the source text as it is.
@@ -1040,14 +1045,14 @@ def detail_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None) 
 
     g = g or glossary(kb)
     p = unit.proposal
-    out = [f"<h3>{_e(unit_label(unit))}</h3>"]
+    out = [f"<h3>{_e(unit_label(unit, plan_severity))}</h3>"]
     if p is None:
         return "".join(out)
     out.append(
         f"<p><b>{_e(KIND.get(p.kind, p.kind))}</b> · otsikko <b>{_e(p.title.get('fin', '–'))}</b> · "
         f"kirjaintunnus <b>{_e(p.letter_code or '–')}</b> · geometria {_e(', '.join(p.geometry_types) or '–')}<br>"
         f"Varmuus: <b>{_e(p.confidence)}</b> ({_e(plain_text(p.confidence_basis, g))}) · "
-        f"tila: {_e(STATUS_TEXT[unit_status(unit)])}</p>"
+        f"tila: {_e(STATUS_TEXT[unit_status(unit, plan_severity)])}</p>"
     )
     out.append("<h4>Rakenne</h4><ul>")
     out += [f"<li>{_e(line)}</li>" for line in plain_structure(kb, p)] or ["<li>–</li>"]
@@ -1173,6 +1178,7 @@ class QuestionView:
     pending: str = ""  # a saved answer that a re-run has not applied yet
     code_choice: bool = False  # the answer can be a regulation type from the code list (K5)
     chosen_code: str | None = None  # the code chosen by the user, if any
+    main_use_only: bool = False  # the code search shows only the codes that can be a main use
 
 
 # -- regulation type from the code list (K5, feedback P3-01) ------------------------------
@@ -1187,6 +1193,11 @@ def _option_text(kb: KnowledgeBase, described: dict[str, str], option: str | Non
     if not option:
         return ""
     value = decision_log.chosen_code(option)
+    target = decision_log.zone_target(option)
+    if target and option not in described:
+        code = kb.index.get("RY_Kaavamaarayslaji", target)
+        name = code.name.get("fi", target) if code else target
+        return f"Kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen {name} ({target})"
     if value and option not in described:
         code = kb.index.get("RY_Kaavamaarayslaji", value)
         return f"Oma valinta koodistosta: {code.name.get('fi', value) if code else value} ({value})"
@@ -1205,10 +1216,12 @@ def question_view(
 ) -> QuestionView:
     decisions = list(decisions)
     view = _question_view(kb, project, unit, q, decisions=decisions, options=options, g=g)
-    if q.kind == "K5" and view.editable:
+    if q.kind in main_use.CODE_QUESTIONS and view.editable:
         own = find_decision(decisions, unit, q.kind)
-        current = decision_log.chosen_code(own.option if own else q.answer)
-        view = replace(view, code_choice=True, chosen_code=current)
+        option = own.option if own else q.answer
+        current = decision_log.chosen_code(option) or decision_log.zone_target(option) or None
+        only = main_use.takes_only_reservations(q)
+        view = replace(view, code_choice=True, chosen_code=current, main_use_only=only)
     return view
 
 
@@ -1216,6 +1229,8 @@ def question_view(
 
 OWN_CODE = "oma_koodi"  # the card's last choice: the user chooses the regulation type (K5)
 OWN_CODE_TEXT = "Valitsen kaavamääräyslajin itse"
+# The choices of a card that show the code search: the own code, and the target of a zone.
+SEARCH_CHOICES = (OWN_CODE, decision_log.ZONE_OPTION)
 PAID_RERUN_TEXT = "Paina Aja uudelleen ratkaisuin, kun olet valmis (kielimalli on maksullinen)."
 
 
@@ -1238,8 +1253,14 @@ def card_choices(
     chosen = own.option if own else (q.answer or q.recommendation)
     if decision_log.chosen_code(chosen):
         chosen = OWN_CODE if view.code_choice else None
+    elif decision_log.zone_target(chosen):
+        chosen = decision_log.ZONE_OPTION  # the target is in the search
+    if not q.options and view.code_choice:
+        chosen = OWN_CODE  # the only choice
     choices = []
     for option in q.options:
+        if decision_log.zone_target(option.id) or (view.code_choice and decision_log.chosen_code(option.id)):
+            continue  # the user's answer: shown by the choice it was made with
         label = option.description + (" (suositus)" if option.id == q.recommendation else "")
         if option.consequence:
             label += f" – {option.consequence}"
@@ -1266,6 +1287,8 @@ def choice_decision(
         if not code:
             raise InputError("Valitse kaavamääräyslaji listasta.")
         option = code_option(code)
+    elif choice == decision_log.ZONE_OPTION and code:
+        option = f"{choice}:{code}"
     elif choice in {o.id for o in q.options}:
         option = choice
     else:
@@ -1351,7 +1374,8 @@ def next_open_question(
         if unit.proposal is None:
             continue
         for q in unit.proposal.questions:
-            if q.is_open and q.options and find_decision(decisions, unit, q.kind) is None:
+            answerable = q.options or q.kind in main_use.CODE_QUESTIONS
+            if q.is_open and answerable and find_decision(decisions, unit, q.kind) is None:
                 return unit.id, q.id
     return None
 
@@ -1387,7 +1411,7 @@ def _question_view(
         pending=pending,
     )
     resolved_by = q.resolved_by or ""
-    has_options = bool(q.options)
+    has_options = bool(q.options) or q.kind in main_use.CODE_QUESTIONS
     rerun = (
         "Tallenna ratkaisu ajaa muunnoksen heti uudelleen (maksullisen kielimallin kanssa vasta, kun "
         "painat Aja uudelleen ratkaisuin)."
@@ -1403,7 +1427,14 @@ def _question_view(
             resolver="avoin",
             status="avoin",
             answer="",
-            explanation="Avustaja ei voinut ratkaista tätä varmasti. Sen suositus on valmiiksi valittuna.",
+            explanation="Avustaja ei voinut ratkaista tätä varmasti. "
+            + (
+                "Sen suositus on valmiiksi valittuna."
+                if q.recommendation
+                else "Valitse kaavamääräyslaji listasta."
+                if has_options and not q.options
+                else "Valitse sopiva vaihtoehto."
+            ),
             how_to_change=how,
             editable=has_options,
         )

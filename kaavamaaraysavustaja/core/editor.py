@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import match
+from kaavamaaraysavustaja.core import main_use, match
 from kaavamaaraysavustaja.core import suggestions as suggestion_log
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.edits import EditError
@@ -74,6 +74,8 @@ EDIT_HELP = (
 # --------------------------------------------------------------------------------------
 # Choices (also the K5 card of the dock)
 
+MAIN_USE_LABEL = "voi olla pääkäyttötarkoitus"
+
 
 @dataclass(frozen=True)
 class CodeChoice:
@@ -86,7 +88,7 @@ class CodeChoice:
 
     @property
     def label(self) -> str:
-        return f"{self.name} ({self.value})" + (" – aluevaraus" if self.reservation else "")
+        return f"{self.name} ({self.value})" + (f" – {MAIN_USE_LABEL}" if self.reservation else "")
 
 
 def code_kind(kb: KnowledgeBase, code: Code) -> str:
@@ -292,6 +294,18 @@ def assistant_of(unit: SourceUnit) -> GroupProposal | None:
     return unit.assistant_proposal or unit.proposal
 
 
+def layer_type(project: ConversionProject, unit: SourceUnit) -> str:
+    """The feature type of the layer the group's objects are on ("" = not a plan from data)."""
+    return next((f.feature_type for f in project.features if unit.id in f.unit_ids()), "")
+
+
+def base_type(project: ConversionProject, unit: SourceUnit) -> str:
+    """The type of the group without the user's version: the layer tells it in a plan, otherwise
+    the geometry and the additional information of the proposal."""
+    proposal = assistant_of(unit)
+    return layer_type(project, unit) or (versions_log.group_type_of(proposal) if proposal else "")
+
+
 def start(project: ConversionProject, unit: SourceUnit) -> Draft:
     """A draft of what the user now sees (the user's version, or the assistant's proposal)."""
     if unit.proposal is None:
@@ -301,7 +315,7 @@ def start(project: ConversionProject, unit: SourceUnit) -> Draft:
     return Draft(
         unit.id,
         copy.deepcopy(unit.proposal),
-        (version.group_type if version and in_use else "") or versions_log.group_type_of(unit.proposal),
+        (version.group_type if version and in_use else "") or base_type(project, unit),
         copy.deepcopy(version.questions) if version and in_use else [],
         project_name=project.meta.title,
     )
@@ -353,11 +367,13 @@ def set_letter_code(draft: Draft, text: str) -> None:
     draft.proposal.letter_code = text.strip() or None
 
 
-def set_group_type(draft: Draft, group_type: str) -> None:
+def set_group_type(kb: KnowledgeBase, draft: Draft, group_type: str) -> None:
+    """The type with its geometry and additional information (main use or sub-area, ADR-0032)."""
     if group_type not in TYPE_LABELS:
         raise EditError("Valitse tyyppi: aluevaraus, osa-alue, viiva tai piste.")
     draft.group_type = group_type
     draft.proposal.geometry_types = list(versions_log.GEOMETRY_OF_TYPE[group_type])
+    main_use.fit(kb, draft.proposal.regulations, group_type)
 
 
 def add_regulation(kb: KnowledgeBase, plan_level: str, draft: Draft, code: str) -> int:
@@ -385,9 +401,12 @@ def add_regulation(kb: KnowledgeBase, plan_level: str, draft: Draft, code: str) 
             else []
         )
         if main is None and choice.kind == "aluevaraus":
-            kinds = [edit_log.MAIN_USE]
+            sub_area = draft.group_type == "osa-alue" and main_use.has(regulations, edit_log.SUB_AREA)
+            kinds = [edit_log.SUB_AREA if sub_area else edit_log.MAIN_USE]
         if main is None and choice.kind == "rajoitus":
             kinds = [edit_log.SUB_AREA]
+        if main_use.is_missing(regulations, draft.group_type):
+            kinds = [edit_log.MAIN_USE]
         kinds = [k for k in dict.fromkeys(kinds) if k != edit_log.MAIN_USE or choice.reservation]
         infos = [AdditionalInfo(edit_log.ref(kb, ADDITIONAL_INFO_TYPE, k)) for k in kinds]
         if not draft.proposal.geometry_types and kinds:
@@ -403,6 +422,8 @@ def add_regulation(kb: KnowledgeBase, plan_level: str, draft: Draft, code: str) 
     regulations.insert(last + 1, regulation)
     if choice.kind == "rajoitus":
         edit_log.attach_restriction_text(kb, regulations)
+    if draft.group_type == main_use.RESERVATION and choice.reservation:
+        main_use.fit(kb, regulations, draft.group_type)  # the sub-area of an earlier proposal goes
     if draft.group_type == "" or (draft.group_type == "osa-alue" and choice.reservation):
         draft.group_type = versions_log.group_type_of(draft.proposal) or draft.group_type
     return regulations.index(regulation)
@@ -896,6 +917,7 @@ class FormView:
     dirty: bool = False
     suggestions: tuple[SuggestionRow, ...] = ()
     errors: int = 0
+    needs_main_use: bool = False  # an area reservation without its main use: the search shows only those
 
 
 def _card_index(target: str) -> tuple[str, int | None]:
@@ -936,8 +958,8 @@ def _plain(kb: KnowledgeBase, text: str) -> str:
 def saved_type(project: ConversionProject, unit: SourceUnit) -> str:
     version = versions_log.find(project.versions, unit)
     if version is not None and unit.proposal is not None and unit.proposal.status == "muokattu":
-        return version.group_type or versions_log.group_type_of(unit.proposal)
-    return versions_log.group_type_of(unit.proposal) if unit.proposal else ""
+        return version.group_type or base_type(project, unit)
+    return base_type(project, unit)
 
 
 def dirty(project: ConversionProject, unit: SourceUnit, draft: Draft | None) -> bool:
@@ -987,6 +1009,13 @@ def view(
             by_card.setdefault(texts[index], []).append(line)
         else:
             group.append(line)
+    missing = main_use.is_missing(current.regulations, draft.group_type)
+    if missing:
+        group.insert(
+            0,
+            "Aluevaraukselta puuttuu pääkäyttötarkoitus: valitse se kohdassa Lisää kaavamääräys. Voit "
+            "tallentaa ryhmän ilman sitä, mutta ryhmä jää avoimeksi.",
+        )
     main = edit_log.main_regulation(kb, current.regulations)
     cards = []
     for n, reg in enumerate(current.regulations):
@@ -1088,13 +1117,22 @@ def view(
         tuple((r.text or {}).get("fin", "") for r in current.recommendations),
         tuple(group),
         summary,
-        tuple(diff(kb, assistant_of(unit) if p.status == "muokattu" else p, current, "", draft.group_type)),
+        tuple(
+            diff(
+                kb,
+                assistant_of(unit) if p.status == "muokattu" else p,
+                current,
+                base_type(project, unit),
+                draft.group_type,
+            )
+        ),
         state_text,
         state == versions_log.STALE,
         version is not None,
         dirty(project, unit, draft),
         tuple(rows),
         errors,
+        missing,
     )
 
 
@@ -1121,7 +1159,9 @@ def save(
     if draft.unit_id != unit.id:
         raise EditError("Luonnos kuuluu toiselle yksikölle.")
     assistant = assistant_of(unit)
-    lines = diff(kb, assistant, draft.proposal, "", draft.group_type)
+    if main_use.is_missing(draft.proposal.regulations, draft.group_type):
+        main_use.fit(kb, draft.proposal.regulations, draft.group_type)
+    lines = diff(kb, assistant, draft.proposal, base_type(project, unit), draft.group_type)
     earlier = versions_log.find(project.versions, unit)
     questions = [
         *(earlier.questions if earlier and unit.proposal.status == "muokattu" else []),
@@ -1145,6 +1185,7 @@ def save(
     project.versions = versions_log.put(project.versions, version, unit)
     unit.assistant_proposal = assistant
     unit.proposal = versions_log.to_proposal(unit, version, assistant)
+    main_use.settle(unit, version.group_type)
     engine = _ENGINES.setdefault(id(kb), RuleEngine(kb))
     engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
     unit.proposal.confidence, unit.proposal.confidence_basis = versions_log.confidence(unit.proposal)

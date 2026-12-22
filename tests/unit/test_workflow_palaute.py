@@ -519,7 +519,9 @@ def test_p3_01_code_choices(kb):
     assert choices["tyopaikkojenAlue"].reservation and choices["tyopaikkojenAlue"].name == "Työpaikkojen alue"
     assert "teollisuusalue" in choices and "kehittamisvyohyke" in choices
     assert "sanallinenMaarays" not in choices and "sallittuKerrosala" not in choices  # verbal, quantity
-    assert choices["tyopaikkojenAlue"].label == "Työpaikkojen alue (tyopaikkojenAlue) – aluevaraus"
+    assert choices["tyopaikkojenAlue"].label == (
+        "Työpaikkojen alue (tyopaikkojenAlue) – voi olla pääkäyttötarkoitus"
+    )
 
 
 def test_p3_01_k5_answered_with_a_code_from_the_code_list(kb):

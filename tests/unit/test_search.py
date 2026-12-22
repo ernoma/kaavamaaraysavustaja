@@ -161,7 +161,7 @@ def test_result_rows_without_query_suggest_then_browse(kb_terms):
     assert rows[0].header and rows[0].title == "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)"
     first = rows[1]
     assert first.value == LEISURE
-    assert first.title == "Vapaa-ajan asumisen alue (vapaaAjanAsumisenAlue) – aluevaraus"
+    assert first.title == "Vapaa-ajan asumisen alue (vapaaAjanAsumisenAlue) – voi olla pääkäyttötarkoitus"
     assert first.text.splitlines()[1].strip().startswith("synonyymi: loma-asunto (")
     assert not first.summary.startswith("Ilmaisee")
     assert rows[first_header := next(i for i in range(2, len(rows)) if rows[i].header)].title == (

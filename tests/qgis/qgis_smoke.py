@@ -226,14 +226,15 @@ def own_code(dock, code: str) -> None:
     from kaavamaaraysavustaja.core import workflow
 
     buttons = dock.review.option_group.buttons()
+    only = len(buttons) == 1  # Valitse pääkäyttötarkoitus: the search is the card (ADR-0032)
     check(
-        buttons[-1].property("option_id") == workflow.OWN_CODE and dock.review.code_row.isHidden(),
+        buttons[-1].property("option_id") == workflow.OWN_CODE and (dock.review.code_row.isHidden() or only),
         "K5: viimeinen vaihtoehto Valitsen kaavamääräyslajin itse, haku piilossa",
     )
     buttons[-1].setChecked(True)
     rows = search_rows(dock.review.code_search)
     check(
-        not dock.review.code_row.isHidden() and sum(1 for value, _ in rows if value) > 100,
+        not dock.review.code_row.isHidden() and sum(1 for value, _ in rows if value) > (80 if only else 100),
         "Valitsen kaavamääräyslajin itse tuo haun näkyviin (ehdotukset ja kaikki koodit)",
     )
     # H1: the search tells why a code was found

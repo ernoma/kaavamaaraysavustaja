@@ -71,20 +71,21 @@ def test_title_letter_code_and_type(kb):
     assert view.group_type == "aluevaraus" and view.source == f"TP {HEADING}"
     editor.set_title(draft, "Työpaikkojen ja asumisen alue")
     editor.set_letter_code(draft, "TP-1")
-    editor.set_group_type(draft, "osa-alue")
+    editor.set_group_type(kb, draft, "osa-alue")
     view = editor.view(kb, project, unit, draft)
     assert view.title == "Työpaikkojen ja asumisen alue" and view.letter_code == "TP-1"
     assert "Kirjaintunnus: TP → TP-1" in view.diff and "Tyyppi: Aluevaraus → Osa-alue" in view.diff
-    assert any("Tyyppi on osa-alue" in m for m in view.group_messages)
+    # the type changes the additional information too (ADR-0032 V-1)
+    assert [r.code for r in view.cards[0].infos] == ["osaAlue"]
     with pytest.raises(edit_log.EditError):
         editor.set_title(draft, "  ")
     with pytest.raises(edit_log.EditError):
-        editor.set_group_type(draft, "kortteli")
-    editor.set_group_type(draft, "viiva")
+        editor.set_group_type(kb, draft, "kortteli")
+    editor.set_group_type(kb, draft, "viiva")
     assert draft.proposal.geometry_types == ["viiva"]
     editor.save(kb, project, unit, draft)
     assert project.versions[0].group_type == "viiva" and unit.proposal.geometry_types == ["viiva"]
-    assert any(r.rule_id == "R-08" for r in unit.proposal.rule_results)  # the rules check the type
+    assert not any(r.rule_id == "R-08" for r in unit.proposal.rule_results)  # no main use on a line
 
 
 # -- values -------------------------------------------------------------------------------------
@@ -254,7 +255,7 @@ def test_recommendations_are_locked(kb):
 def test_view_has_no_unexplained_identifiers(kb):
     project, unit, draft = draft_of(kb)
     editor.add_regulation(kb, "yleiskaava", draft, "asumisenAlue")
-    editor.set_group_type(draft, "osa-alue")
+    editor.set_group_type(kb, draft, "osa-alue")
     view = editor.view(kb, project, unit, draft)
     texts = [view.message, view.summary, view.state, *view.group_messages, *view.diff]
     for c in view.cards:

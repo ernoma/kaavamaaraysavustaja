@@ -331,6 +331,10 @@ class ResultRow:
 
 
 SUMMARY_LENGTH = 90
+MAIN_USE_HELP = (
+    "Voi olla alueen pääkäyttötarkoitus. Samaa koodia voi käyttää myös osa-alueella, viivalla ja pisteellä "
+    "ilman pääkäyttötarkoitusta."
+)
 SEARCH_LIMIT = 40
 
 
@@ -412,7 +416,10 @@ def result_rows(
 
     def row(value: str, reason: str = "", depth: int = 0) -> ResultRow:
         choice = by_value[value]
-        return ResultRow(choice.label, value, reason, summary(choice.description), choice.description, depth)
+        description = choice.description
+        if getattr(choice, "reservation", False):
+            description = f"{description}\n\n{MAIN_USE_HELP}"
+        return ResultRow(choice.label, value, reason, summary(choice.description), description, depth)
 
     if fold(query):
         hits = search_codes(kb, plan_level, query, values=list(by_value), limit=SEARCH_LIMIT)

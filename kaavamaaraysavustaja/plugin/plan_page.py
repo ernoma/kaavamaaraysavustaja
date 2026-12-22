@@ -1074,7 +1074,8 @@ class PlanPage(QWidget):
             return
         theme_list = self._source_themes()
         general_themes = project.plan_source.general_themes if project and project.plan_source else None
-        rows = plan.group_rows(units, features)
+        severities = plan.group_severities(self.session.kb, project) if project is not None else None
+        rows = plan.group_rows(units, features, severities)
         general = plan.theme_general_rows(units, theme_list, self.data, general_themes)
         many = len(theme_list) > 1
         self.table.setColumnHidden(5, not many)
@@ -2466,6 +2467,9 @@ class PlanPage(QWidget):
             session.notify("Tasoja ei löytynyt: " + "; ".join(missing), warning=True)
         elif added:
             session.status.setText(f"Projekti avattu; kartalle lisättiin tasot: {', '.join(added)}.")
+        doubtful = plan.description_as_text(themes_of(settings.source))
+        if doubtful:  # guessed by an earlier version (ADR-0032 V-3)
+            session.notify(" ".join(doubtful), warning=True)
         return True
 
     def open_in_other_panel(self, role: str, path: Path | None) -> bool:

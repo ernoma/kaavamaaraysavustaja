@@ -20,7 +20,7 @@ from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import approved as approved_log
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import match
+from kaavamaaraysavustaja.core import main_use, match
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.ingest import is_upper_heading
 from kaavamaaraysavustaja.core.model import (
@@ -84,6 +84,7 @@ class Context:
     keys: dict[str, int] = field(default_factory=dict)
     answers: dict[tuple[str, str], str] = field(default_factory=dict)  # (unit id, K-type) -> user option
     proposals: dict[str, GroupProposal] = field(default_factory=dict)  # unit id -> proposal (sub-areas)
+    feature_types: dict[str, str] = field(default_factory=dict)  # unit id -> type of the layer (a plan)
 
     def answer(self, unit: SourceUnit, kind: str) -> str | None:
         return self.answers.get((unit.id, kind))
@@ -700,12 +701,59 @@ def choosable_codes(kb: KnowledgeBase, plan_level: str) -> list[Code]:
     ]
 
 
-def user_code_choice(ctx: Context, unit: SourceUnit) -> Code | None:
-    """The code of a K5 answer ``koodi:…``, if it is choosable on this plan level."""
-    value = decision_log.chosen_code(ctx.answer(unit, "K5"))
+def user_code_choice(ctx: Context, unit: SourceUnit, kind: str = "K5") -> Code | None:
+    """The code of an answer ``koodi:…``, if it is choosable on this plan level."""
+    value = decision_log.chosen_code(ctx.answer(unit, kind))
     if not value:
         return None
     return next((c for c in choosable_codes(ctx.kb, ctx.plan_level) if c.value == value), None)
+
+
+def main_use_choice(ctx: Context, unit: SourceUnit) -> Code | None:
+    """The answer to *Valitse pääkäyttötarkoitus* (K17), if the code can be a main use."""
+    code = user_code_choice(ctx, unit, main_use.QUESTION)
+    return code if code and code.in_extension(match.AREA_RESERVATION, ctx.kb.valid_on) else None
+
+
+def own_code_option(code: Code) -> tuple[str, str]:
+    return (
+        f"{decision_log.CODE_OPTION}{code.value}",
+        f"Oma valinta koodistosta: {code.name.get('fi', code.value)} ({code.value})",
+    )
+
+
+def zone_possible(ctx: Context, unit: SourceUnit) -> bool:
+    """May the group be a development zone? The code list describes it as an area, and on an area
+    reservation it cannot be the main use: a sub-area only (ADR-0032 K-4)."""
+    feature_type = ctx.feature_types.get(unit.id)
+    if feature_type:
+        return feature_type == "osa-alue"
+    return unit.geometry_hint in (None, "alue")
+
+
+def structure_from_zone(ctx: Context, unit: SourceUnit, target: Code | None) -> Structure:
+    """K5 answered *kehittämisvyöhyke*: a sub-area, with the use it is targeted at if chosen."""
+    infos: list[tuple[str, str, tuple[str, str] | None]] = [(ADDITIONAL_INFO_TYPE, "osaAlue", None)]
+    claim = "Käyttäjän ratkaisu: kehittämisvyöhyke (osa-alue)"
+    if target is not None:
+        infos.append((ADDITIONAL_INFO_TYPE, "kayttotarkoituskohdistus", (REGULATION_TYPE, target.value)))
+        claim += (
+            f", joka kohdistuu käyttötarkoitukseen {target.name.get('fi', target.value)} ({target.value})"
+        )
+    regulation = regulation_from_codes(ctx, unit, 0, decision_log.ZONE_OPTION, infos)
+    rationale = [Rationale(f"{claim}.", "kayttaja", "korkea")]
+    return Structure([regulation], rationale, ["alue"], None, None, "korkea", "kayttaja")
+
+
+def zone_choice(ctx: Context, unit: SourceUnit) -> tuple[bool, Code | None]:
+    """(chosen, target code) of the K5 answer *kehittämisvyöhyke*."""
+    target = decision_log.zone_target(ctx.answer(unit, "K5"))
+    if target is None or not zone_possible(ctx, unit):
+        return False, None
+    if not target:
+        return True, None
+    code = next((c for c in choosable_codes(ctx.kb, ctx.plan_level) if c.value == target), None)
+    return code is not None, code
 
 
 def structure_from_user_code(ctx: Context, unit: SourceUnit, code: Code) -> Structure:
@@ -729,28 +777,40 @@ def structure_from_user_code(ctx: Context, unit: SourceUnit, code: Code) -> Stru
 
 
 def k5_question(
-    ctx: Context, unit: SourceUnit, heading: str, chosen: Code | None = None
+    ctx: Context,
+    unit: SourceUnit,
+    heading: str,
+    chosen: Code | None = None,
+    structure: Structure | None = None,
+    zone_target: Code | None = None,
 ) -> InterpretationQuestion:
-    options = [
-        (
-            "lahin_koodi",
-            "Lähin perusteltu koodi ja sanallinen määräys",
-            "Tapaus kirjataan koodiston puutteeksi.",
-        ),
-        (
-            "kehittamisvyohyke",
-            "Kehittämisvyöhyke ja käyttötarkoituskohdistus",
-            "Osa-alue aluevarauksen päällä.",
-        ),
-    ]
-    if chosen is not None:
+    """No suitable code: the options tell what each gives. ``structure`` is the assistant's
+    proposal (None: the user has already chosen something else)."""
+    if structure is None:
+        nearest = "Avustajan ehdotus: lähin koodi tai vain sanallinen määräys"
+    else:
+        names = [edit_log.code_name(ctx.kb, r.type) for r in structure.regulations]
+        nearest = f"{' ja '.join(names)}: lähin koodi" if names else "Vain sanallinen määräys"
+    options = [("lahin_koodi", nearest, "Tapaus kirjataan koodiston puutteeksi.")]
+    if zone_possible(ctx, unit):
         options.append(
             (
-                f"{decision_log.CODE_OPTION}{chosen.value}",
-                f"Oma valinta koodistosta: {chosen.name.get('fi', chosen.value)} ({chosen.value})",
-                "Ryhmän rakenne tehdään tästä kaavamääräyslajista.",
+                decision_log.ZONE_OPTION,
+                "Kehittämisvyöhyke",
+                "Osa-alue aluevarauksen päällä. Voit rajata sen tiettyyn käyttötarkoitukseen.",
             )
         )
+        if zone_target is not None:
+            options.append(
+                (
+                    f"{decision_log.ZONE_OPTION}:{zone_target.value}",
+                    f"Kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen "
+                    f"{zone_target.name.get('fi', zone_target.value)} ({zone_target.value})",
+                    "",
+                )
+            )
+    if chosen is not None:
+        options.append((*own_code_option(chosen), "Ryhmän rakenne tehdään tästä kaavamääräyslajista."))
     return question(
         ctx,
         unit,
@@ -830,6 +890,24 @@ def apply_versions(
         if version is None and not edits_here:
             continue
         current = versions_log.to_proposal(unit, version, assistant) if version else assistant
+        group_type = version.group_type if version else ""
+        chosen = main_use_choice(ctx, unit)
+        filled = main_use.complete(
+            ctx.kb, current.regulations, group_type, chosen.value if chosen else None, edit_key(ctx, unit)
+        )
+        if filled:  # a version of the type aluevaraus without its main use (ADR-0032)
+            earlier = version
+            version = versions_log.from_proposal(
+                unit,
+                current,
+                assistant=assistant,
+                group_type=group_type,
+                changes=[*earlier.changes, *filled],
+                questions=earlier.questions,
+                by=earlier.by,
+                at=earlier.at,
+                basis=earlier.basis,
+            )
         if edits_here:
             current, notes, applied = apply_edit_list(ctx, unit, current, edits_here)
             warnings += [
@@ -855,6 +933,7 @@ def apply_versions(
         stored.append(version)
         unit.assistant_proposal = assistant
         unit.proposal = versions_log.to_proposal(unit, version, assistant)
+        main_use.settle(unit, version.group_type)
         engine.apply(unit, plan_level=ctx.plan_level, mode=ctx.mode)
         unit.proposal.confidence, unit.proposal.confidence_basis = versions_log.confidence(unit.proposal)
     project.versions = stored + versions_log.unmatched(versions, project.units)
@@ -899,9 +978,17 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
 
     structure: Structure | None = None
     user_code = user_code_choice(ctx, unit)
+    chosen_main_use = main_use_choice(ctx, unit)
+    zone, zone_target = zone_choice(ctx, unit)
     if user_code is not None:  # K5 answered with a code from the code list: the user's structure
         structure = structure_from_user_code(ctx, unit, user_code)
         questions.append(k5_question(ctx, unit, heading, user_code))
+    elif zone:
+        structure = structure_from_zone(ctx, unit, zone_target)
+        questions.append(k5_question(ctx, unit, heading, zone_target=zone_target))
+    if chosen_main_use is not None:  # asked when the earlier choice gave no main use
+        structure = structure_from_user_code(ctx, unit, chosen_main_use)
+        questions.append(main_use.question(unit, own_code_option(chosen_main_use)))
     approved = (
         None if structure else approved_log.find(ctx.kb.approved, heading, unit.letter_code, ctx.plan_level)
     )
@@ -946,7 +1033,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
                     )
                 ]
             )
-        questions.append(k5_question(ctx, unit, heading))
+        questions.append(k5_question(ctx, unit, heading, structure=structure))
 
     proposal.regulations = list(structure.regulations)
     rationale += structure.rationale
@@ -1656,15 +1743,18 @@ def convert_units(
     decisions: list[Decision] | None = None,
     edits: list[StructureEdit] | None = None,
     versions: list[UserVersion] | None = None,
+    feature_types: dict[str, str] | None = None,
 ) -> ConversionProject:
     """Rule-based conversion. ``versions`` are the user's versions of groups (ADR-0022) and
-    ``edits`` changes of a settings file (``muokkaukset``), saved as user versions."""
+    ``edits`` changes of a settings file (``muokkaukset``), saved as user versions.
+    ``feature_types``: the feature type of each group's layer in a plan (unit id → type)."""
     from kaavamaaraysavustaja.core import decisions as decision_log
     from kaavamaaraysavustaja.core.rules import RuleEngine
 
     decisions = list(decisions or [])
     edits = list(edits or [])
     ctx = Context(kb, plan_level, mode, {c.id: c for c in choices}, name)
+    ctx.feature_types = dict(feature_types or {})
     ctx.answers = decision_log.apply_input_hints(kb, decisions, units)
     engine = RuleEngine(kb)
     for unit in units:

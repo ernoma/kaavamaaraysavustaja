@@ -89,7 +89,9 @@ def edited_units(kb: KnowledgeBase, project: ConversionProject) -> list[EditedUn
         version = versions_log.find(project.versions, unit)
         if version is None:
             continue
-        changes = editor.changes(kb, unit.assistant_proposal, p, "", version.group_type)
+        changes = editor.changes(
+            kb, unit.assistant_proposal, p, editor.base_type(project, unit), version.group_type
+        )
         out.append(EditedUnit(unit, version, unit.assistant_proposal, changes))
     return out
 

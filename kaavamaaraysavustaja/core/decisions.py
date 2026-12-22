@@ -32,6 +32,19 @@ def chosen_code(option: str | None) -> str | None:
     return None
 
 
+ZONE_OPTION = "kehittamisvyohyke"  # K5: a development zone, with ":code" its target use
+
+
+def zone_target(option: str | None) -> str | None:
+    """``kehittamisvyohyke:asumisenAlue`` → ``asumisenAlue``, ``kehittamisvyohyke`` → ``""``;
+    None for other answers."""
+    if option == ZONE_OPTION:
+        return ""
+    if option and option.startswith(f"{ZONE_OPTION}:"):
+        return option.split(":", 1)[1].strip()
+    return None
+
+
 FIELDS = {
     "kysymys",
     "yksikko",

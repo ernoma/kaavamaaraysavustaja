@@ -649,12 +649,8 @@ class ReviewPanel(QWidget):
         self.code_row = QWidget()
         code = QVBoxLayout(self.code_row)
         code.setContentsMargins(20, 0, 0, 0)
-        code.addWidget(
-            _wrapped(
-                "<i>Kaavamääräyslaji kansallisesta koodistosta (RY_Kaavamaarayslaji). Ehdotukset otsikon "
-                "perusteella ovat ylimpänä; hae nimellä, synonyymillä tai kirjaintunnuksella.</i>"
-            )
-        )
+        self.code_help = _wrapped()
+        code.addWidget(self.code_help)
         self.code_search = _CodeSearch("hae, esim. loma-asunto, työpaikka tai RA", self._code_selected)
         code.addWidget(self.code_search)
         self.code_info = _wrapped()
@@ -742,7 +738,7 @@ class ReviewPanel(QWidget):
             self.group_type.addItem(label, value)
         self.group_type.setToolTip(
             "Arhon kaavamääräysryhmän tyyppi. Johdetaan geometriasta ja pääkäyttötarkoituksesta tai "
-            "osa-alueesta; vaihto muuttaa geometrian."
+            "osa-alueesta; vaihto muuttaa geometrian ja lisätiedon (pääkäyttötarkoitus tai osa-alue)."
         )
         self.group_type.currentIndexChanged.connect(self._type_changed)
         row = QHBoxLayout()
@@ -780,7 +776,7 @@ class ReviewPanel(QWidget):
         regs.addWidget(
             _wrapped(
                 "<i>Hae kaavatason koodeista (RY_Kaavamaarayslaji); otsikkotason koodit ryhmittelevät. "
-                "Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.</i>"
+                "Koodi, jossa lukee voi olla pääkäyttötarkoitus, kelpaa myös aluevaraukselle.</i>"
             )
         )
         self.reg_search = _CodeSearch("hae, esim. asumisen, loma-asunto tai RA", self._reg_selected)
@@ -790,7 +786,7 @@ class ReviewPanel(QWidget):
         self.add_reg_button = QPushButton("Lisää kaavamääräys")
         self.add_reg_button.clicked.connect(self.add_regulation)
         regs.addWidget(self.add_reg_button)
-        self._regs_level: str | None = None
+        self._regs_level: tuple | None = None
         self._reg_choices: dict = {}
         layout.addWidget(self.reg_box)
 
@@ -1002,7 +998,7 @@ class ReviewPanel(QWidget):
             else ""
         )
         self.recs_label.setVisible(bool(view.recommendations))
-        self._fill_regs(self.session.project.meta.plan_level)
+        self._fill_regs(self.session.project.meta.plan_level, view.needs_main_use)
         self.check_label.setText(f"<b>{_e(view.summary)}</b>")
         self.group_msgs.setText("<br>".join(_e(m) for m in view.group_messages))
         self.group_msgs.setVisible(bool(view.group_messages))
@@ -1097,7 +1093,10 @@ class ReviewPanel(QWidget):
 
     def _type_changed(self, *_args) -> None:
         if self.form.available and self.group_type.currentData() != self.form.group_type:
-            self._edit(lambda d: editor.set_group_type(d, self.group_type.currentData()))
+            self._edit(lambda d: editor.set_group_type(self.session.kb, d, self.group_type.currentData()))
+            if self.form.needs_main_use:  # the search of the main uses opens at once (ADR-0032 P-d)
+                self.reg_search.bring_into_view()
+                self.reg_search.field.setFocus()
 
     def remove_regulation_card(self, index: int) -> None:
         self._info_target = None
@@ -1139,14 +1138,20 @@ class ReviewPanel(QWidget):
         self._info_target = None
         self._show_edits(self.selected_unit())
 
-    def _fill_regs(self, plan_level: str) -> None:
+    def _fill_regs(self, plan_level: str, main_uses: bool = False) -> None:
         """The codes to add, grouped by header-level codes as in Arho's search tree; the same
-        search as on the K5 card (H1), also quantities and restrictions."""
-        if self._regs_level == plan_level:
+        search as on the K5 card (H1), also quantities and restrictions. ``main_uses``: an area
+        reservation lacks its main use, so only the codes that can be one are shown."""
+        if self._regs_level == (plan_level, main_uses):
             return
-        self._reg_choices = {c.value: c for c in editor.regulation_choices(self.session.kb, plan_level)}
+        self._reg_choices = {
+            c.value: c
+            for c in editor.regulation_choices(self.session.kb, plan_level)
+            if c.reservation or not main_uses
+        }
+        self.reg_box.setTitle("Valitse pääkäyttötarkoitus" if main_uses else "Lisää kaavamääräys")
         self.reg_search.set_source(self.session.kb, plan_level, self._reg_choices.values(), grouped=True)
-        self._regs_level = plan_level
+        self._regs_level = (plan_level, main_uses)
         self._reg_selected(None)
 
     def _reg_selected(self, value: str | None) -> None:
@@ -1379,15 +1384,17 @@ class ReviewPanel(QWidget):
             return
         wanted = self.filter.currentData()
         select = None
+        self._severities = plan.group_severities(self.session.kb, self.session.project)
         for unit in self.session.project.units:
-            status = workflow.unit_status(unit)
+            severity = self._severities.get(unit.id, "")
+            status = workflow.unit_status(unit, severity)
             if wanted == "kysymys" and status != "kysymys":
                 continue
             if wanted == "ongelma" and status not in ("virhe", "varoitus"):
                 continue
             if wanted == "valmis" and status != "valmis":
                 continue
-            item = QListWidgetItem(workflow.unit_label(unit))
+            item = QListWidgetItem(workflow.unit_label(unit, severity))
             item.setData(Qt.ItemDataRole.UserRole, unit.id)
             item.setToolTip(workflow.STATUS_TEXT[status])
             self.units.addItem(item)
@@ -1412,7 +1419,11 @@ class ReviewPanel(QWidget):
         unit = self.selected_unit()
         if unit is None:
             return
-        self.detail.setHtml(workflow.detail_html(self.session.kb, unit, self.session.glossary))
+        self.detail.setHtml(
+            workflow.detail_html(
+                self.session.kb, unit, self.session.glossary, self._severities.get(unit.id, "")
+            )
+        )
         self._show_letter_code(unit)
         self._show_questions(unit)
         self._show_edits(unit)
@@ -1483,29 +1494,51 @@ class ReviewPanel(QWidget):
                 self.policy_switch.addItem(_capital(label), value)
             self.policy_switch.setCurrentIndex(max(0, self.policy_switch.findData(view.policy_value)))
         self.remove_answer.setEnabled(view.own_decision)
-        if view.code_choice:
-            self._fill_codes(self.session.project.meta.plan_level, unit.heading_raw or unit.heading)
-            self.code_search.select(view.chosen_code)
         self._set_options(unit, q, editable=view.editable)
 
-    def _fill_codes(self, plan_level: str, heading: str | None) -> None:
-        """The K5 search: the plan level's codes, suggestions for the group heading (H1)."""
-        if self._codes_key == (plan_level, heading):
+    def _fill_codes(self, plan_level: str, heading: str | None, main_uses: bool = False) -> None:
+        """The K5 search: the plan level's codes, suggestions for the group heading (H1).
+        ``main_uses``: only the codes that can be a main use (ADR-0032)."""
+        key = (plan_level, heading, main_uses)
+        if self._codes_key == key:
             return
-        self._code_choices = {c.value: c for c in workflow.code_choices(self.session.kb, plan_level)}
+        self._code_choices = {
+            c.value: c
+            for c in workflow.code_choices(self.session.kb, plan_level)
+            if c.reservation or not main_uses
+        }
         self.code_search.set_source(self.session.kb, plan_level, self._code_choices.values(), heading=heading)
-        self._codes_key = (plan_level, heading)
+        self._codes_key = key
+
+    def _show_code_search(self, option: str | None) -> None:
+        """The search of the chosen option: a regulation type, or the use a development zone is
+        targeted at (optional)."""
+        searched = option in workflow.SEARCH_CHOICES and self.view is not None
+        self.code_row.setVisible(searched)
+        if not searched:
+            return
+        unit, _q = self.current_question()
+        zone = option != workflow.OWN_CODE
+        self.code_help.setText(
+            "<i>Käyttötarkoitus, johon kehittämisvyöhyke kohdistuu (valinnainen käyttötarkoituskohdistus).</i>"
+            if zone
+            else "<i>Kaavamääräyslaji kansallisesta koodistosta (RY_Kaavamaarayslaji). Ehdotukset otsikon "
+            "perusteella ovat ylimpänä; hae nimellä, synonyymillä tai kirjaintunnuksella.</i>"
+        )
+        self._fill_codes(
+            self.session.project.meta.plan_level,
+            unit.heading_raw or unit.heading,
+            zone or self.view.main_use_only,
+        )
+        chosen = self.view.chosen_code
+        self.code_search.select(chosen if chosen in self._code_choices else None)
 
     def _code_selected(self, value: str | None) -> None:
         choice = self._code_choices.get(value) if value else None
         if choice is None:
             self.code_info.setText("")
             return
-        self.code_info.setText(
-            f"<small><b>{_e(choice.label)}</b><br>{_e(choice.description)}"
-            + (" Aluevarauksena ryhmä saa lisätiedon pääkäyttötarkoitus." if choice.reservation else "")
-            + "</small>"
-        )
+        self.code_info.setText(f"<small><b>{_e(choice.label)}</b><br>{_e(choice.description)}" + "</small>")
 
     def _set_options(self, unit, q, editable: bool = True) -> None:
         """The radio buttons of the card (core: workflow.card_choices); the last one of K5,
@@ -1519,7 +1552,7 @@ class ReviewPanel(QWidget):
         if self.option_group is not None:
             self.option_group.deleteLater()
         self.option_group = QButtonGroup(self)
-        enabled = bool(q is not None and q.options and editable)
+        enabled = bool(q is not None and editable and self.view is not None)
         for widget in (self.save_answer, self.scope, self.basis):
             widget.setEnabled(enabled)
         self.code_row.setVisible(False)
@@ -1532,16 +1565,18 @@ class ReviewPanel(QWidget):
             row.setEnabled(editable)
             self.option_group.addButton(row.button)
             self.options_box.addWidget(row)
-            if choice.id == workflow.OWN_CODE:
-                row.button.toggled.connect(self.code_row.setVisible)
-                self.code_row.setVisible(choice.checked)
+            row.button.toggled.connect(
+                lambda on, option=choice.id: self._show_code_search(option) if on else None
+            )
+            if choice.checked:
+                self._show_code_search(choice.id)
 
     def chosen_option(self) -> str | None:
         button = self.option_group.checkedButton() if self.option_group is not None else None
         return button.property("option_id") if button is not None else None
 
     def chosen_code(self) -> str | None:
-        return self.code_search.value()
+        return self.code_search.value() if self.chosen_option() in workflow.SEARCH_CHOICES else None
 
     def save_decision(self) -> None:
         """*Tallenna ratkaisu*: the chosen option or own code to the decision log; then the

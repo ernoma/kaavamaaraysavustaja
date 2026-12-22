@@ -333,6 +333,15 @@ Mitä sinun pitää tehdä:
    kielimallille. Lisätiedot (esim. *ympäristö asettaa toiminnan laadulle erityisiä
    vaatimuksia*) ja muut kaavamääräykset lisätään sen jälkeen Muokkaa-välilehdellä (alla). Voit
    myös lisätä kaavamääräyksen suoraan Muokkaa-välilehdellä ilman uudelleenajoa.
+
+   Kortin ensimmäinen vaihtoehto kertoo, mitä siitä syntyy: lähimmän koodin nimen tai *Vain
+   sanallinen määräys*. **Kehittämisvyöhyke** tarjotaan vain osa-alueille, koska koodiston mukaan se
+   on alue. Valinta tekee kehittämisvyöhykkeen osa-alueena, ja voit samalla hakea käyttötarkoituksen,
+   johon se kohdistuu (valinnainen).
+
+   **Valitse pääkäyttötarkoitus**: aluevaraus tarvitsee kaavamääräyksen, joka voi olla alueen
+   pääkäyttötarkoitus. Haku näyttää vain sellaiset koodit. Kysymys on avoinna, kunnes koodi on
+   valittu, vaikka olisit tallentanut ryhmän Muokkaa-välilehdellä.
 3. **Laajuus**: *Vain tämä merkintä* tai *Kaikki samankaltaiset tässä muunnoksessa* (sama
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
    halutessasi perustelu ja paina **Tallenna ratkaisu** (kortissa on vain tämä yksi
@@ -769,7 +778,10 @@ muutokset**. Uudelleenajoa ei tarvita.
 
 1. **Ryhmän tiedot**: *Otsikko*, *Kirjaintunnus* ja *Tyyppi* (aluevaraus, osa-alue, viiva tai
    piste). Tyyppi johdetaan geometriasta sekä pääkäyttötarkoituksesta tai osa-alueesta. Kun
-   vaihdat tyypin, myös geometria vaihtuu. *Lähde* näyttää lähteen otsikon ja tunnuksen
+   vaihdat tyypin, myös geometria ja lisätieto vaihtuvat: aluevarauksella on pääkäyttötarkoitus,
+   osa-alueella osa-alue, viivalla ja pisteellä ei kumpaakaan. Kaavassa tyyppi tulee tason
+   kohdetyypistä. Jos aluevaraukselta puuttuu pääkäyttötarkoitus, haku näyttää vain siihen sopivat
+   koodit. Voit tallentaa ryhmän ilman sitä, mutta ryhmä jää avoimeksi. *Lähde* näyttää lähteen otsikon ja tunnuksen
    vertailuna. Paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen* muutettu kirjaintunnus tallentuu samaan
    paikkaan kuin vaiheen *3 Muunnos* taulukossa: se koskee kaikkia saman otsikon ryhmiä, ja
    tallennus ajaa muunnoksen uudelleen (alla, *Kirjaintunnukset kaavan näkymässä*).
@@ -806,7 +818,9 @@ muutokset**. Uudelleenajoa ei tarvita.
    **Lisää kaavamääräys**. Lista on ryhmitelty Arhon hakupuun tapaan (*— Aluevaraukset —*,
    *— Rakentamisen määrä —* …), eikä ryhmäotsikkoa voi valita. Haku on sama kuin K5-kortissa
    (synonyymit, liitteen 4 kirjaintunnukset, osuman syy rivin alla), ja hakutulokset ovat
-   osuvuusjärjestyksessä. Mukana ovat kaavatason koodit, myös suureet ja rajoitukset. Aluevaraus saa saman pääkäyttötarkoituksen kuin päämääräys.
+   osuvuusjärjestyksessä. Mukana ovat kaavatason koodit, myös suureet ja rajoitukset. Merkintä *voi olla
+   pääkäyttötarkoitus* tarkoittaa, että koodi kelpaa aluevaraukselle; samaa koodia voi käyttää myös
+   osa-alueella, viivalla ja pisteellä.
    Muun kuin aluevarauksen voi lisätä aluevaraukseen: Ryhti vaatii vain, että aluemaisella
    kohteella on vähintään yksi pääkäyttötarkoitus tai osa-alue (R-08).
 8. **Tarkistus**: *✔ ei virheitä* tai virheiden, varoitusten ja huomioiden määrä sekä

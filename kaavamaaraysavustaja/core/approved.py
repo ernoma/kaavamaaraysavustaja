@@ -300,7 +300,7 @@ def _proposals_of(
         if (
             assistant is not None
             and any(r.method == "hyvaksytty" for r in assistant.rationale)
-            and not editor.changes(kb, assistant, p, "", version.group_type)
+            and not editor.changes(kb, assistant, p, editor.base_type(project, unit), version.group_type)
         ):
             out.left_out.append(f"{label}: avustajan ehdotus on jo hyväksytty muunnos.")
             continue

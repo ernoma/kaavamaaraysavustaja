@@ -30,7 +30,7 @@ from typing import Any
 from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import match
+from kaavamaaraysavustaja.core import main_use, match
 from kaavamaaraysavustaja.core import suggestions as suggestion_log
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import (
@@ -99,7 +99,11 @@ def user_code(unit: SourceUnit) -> bool:
     """The user chose the regulation type of the group from the code list (K5)."""
     proposal = unit.proposal
     return bool(
-        proposal and any(q.kind == "K5" and decision_log.chosen_code(q.answer) for q in proposal.questions)
+        proposal
+        and any(
+            q.kind in main_use.CODE_QUESTIONS and decision_log.chosen_code(q.answer)
+            for q in proposal.questions
+        )
     )
 
 
