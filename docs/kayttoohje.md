@@ -467,7 +467,8 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
 2. **Määräykset**: ryhmät ja *Muunna ja tarkista →*.
 3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
-   paneelissa.
+   paneelissa. **Näytä kansallinen kaava kartalla** piirtää muunnetun kaavan Arhon tyyleillä
+   (alla, *Kansallinen kaava kartalla*).
 4. **Tarkistus**: yksi näkymä (versio 0.18.0): kaavalaji, kunta ja elinkaaren tila, avustajan
    tarkistus aina ajan tasalla ja **Tarkista Sykellä**, joka ei kirjoita tiedostoja. Syken
    vastauksesta näet kaavamääräyksiä koskevat havainnot. Muista (geometria, kaavan tiedot) näkyy
@@ -485,6 +486,24 @@ avaa suoraan valinnan teemalle, jolta ne puuttuvat. *Validointivirheitä ei ole 
 tarkistus)* tarkoittaa avustajan omaa tarkistusta Ryhdin säännöillä; *Ryhdin validointi (Syke)*
 on Syken tarkistus (**Tarkista Sykellä**; ympäristö luvussa 2). Valmius on neuvoa-antava: voit
 luovuttaa projektin, vaikka siinä on ⚠ tai ✖.
+
+**Kansallinen kaava kartalla** (versio 0.19.0). Painike **Näytä kansallinen kaava kartalla** on
+Teemaprojektin vaiheessa *3 Muunnos* ja Kaavan kokoamisen vaiheessa *3 Kaava*. Se tekee karttatasojen
+alkuun ryhmän *Kansallinen kaava*, jossa on neljä väliaikaista tasoa: pisteet, viivat, osa-alueet ja
+aluevaraukset. Kohteet ovat samat kuin Ryhti-JSONissa, ja ne piirretään kaavamääräysten koodien
+mukaan Arhon tyyleillä, joten näet kartalta, miltä koneluettava kaava näyttää.
+
+- **Harmaa kohde** on ilman tyyliä. Paneeli kertoo määrän syyn mukaan: *vain sanallinen määräys tai
+  kysymys avoinna* (ratkaise kysymys tai valitse kaavamääräyslaji) tai *Arhossa ei ole tyyliä
+  koodiyhdistelmälle* (ei virhe). Ryhmät luetellaan vihjeessä. Monelle yhdistelmälle ei ole
+  tyyliä, esim. sekoittuneille alueille; asemakaavan tyylejä on vain muutama.
+- **Päivitys**: tasot päivittyvät jokaisen muunnoksen jälkeen, ja niiden paikka ja näkyvyys säilyvät.
+  Jos poistat ryhmän, se tulee takaisin vain painikkeella.
+- **Yksi ryhmä**: tasot näyttävät sen paneelin kaavan, jonka painiketta painoit viimeksi.
+- Tasot ovat väliaikaisia: tiedostoja ei synny, eikä QGIS kysy niiden tallentamisesta suljettaessa.
+  Kun avaat QGIS-projektin uudelleen, tasot ovat tyhjiä: paina painiketta uudelleen.
+- Arhoa ei tarvita. Tyylit ovat Arho-lisäosasta (Gispo Oy, GPL v2;
+  `kaavamaaraysavustaja/plugin/arho_tyylit/LAHDE.md`).
 
 Kansalliset kaavoitusteemat valitset vaiheessa *1 Teemat* sarakkeen **Kansalliset** painikkeesta
 (*Valitse…* tai valittujen määrä ja ✎) tai teeman nimen valikosta *Kansalliset
@@ -587,7 +606,8 @@ vieressä (vaihe *4 Tarkistus*).
    Kunnes valitset, käytetään oletusta: pääteeman projekti tai viimeksi tallennettu. Valitse
    vaihtoehto ja paina **Tallenna valinta**: valinta kirjataan päätöslokiin, ja kaava yhdistetään
    heti uudelleen. Vaiheessa ovat myös aineiston huomiot (esim. kopio eri tekstillä).
-3. **Kaava**: kootun kaavan tiedot (nimi, numero, kaavalaji, kunta …). Oletuksena ne tulevat
+3. **Kaava**: kootun kaavan tiedot (nimi, numero, kaavalaji, kunta …) ja **Näytä kansallinen kaava
+   kartalla** (versio 0.19.0, yllä). Oletuksena ne tulevat
    pääteeman projektista. Vaihe kertoo teemaprojektit, yleismääräysryhmät teemoittain ja puuttuvat
    kirjaintunnukset. Välilehdellä **Korjaa kokoajana** voit poikkeuksena ratkaista kysymyksiä ja
    muokata kaavamääräysryhmiä; korjaukset säilyvät päivityksessä, mutta pyydä mieluummin

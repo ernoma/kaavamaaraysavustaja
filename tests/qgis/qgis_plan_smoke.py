@@ -546,6 +546,71 @@ def settings_file(dock, page, out: Path) -> None:
     )
 
 
+def national_map_checks(page, out: Path) -> None:
+    """*Näytä kansallinen kaava kartalla* (ADR-0032 part F) in the panel Teemaprojekti."""
+    from qgis.core import QgsMapRendererParallelJob, QgsMapSettings
+    from qgis.PyQt.QtCore import QSize
+
+    tree = QgsProject.instance().layerTreeRoot()
+
+    def layers():
+        group = tree.findGroup("Kansallinen kaava")
+        return [n.layer() for n in group.findLayers()] if group else []
+
+    page.update_national_map()
+    check(not layers(), "Kansallinen kaava: tasoja ei tehdä itsestään")
+    page.show_national_map()
+    made = layers()
+    check(
+        [x.name() for x in made] == ["Pisteet", "Viivat", "Osa-alueet", "Aluevaraukset"]
+        and all(x.providerType() == "memory" and x.customProperty("skipMemoryLayersCheck") for x in made),
+        "Kansallinen kaava: neljä väliaikaista tasoa, joiden tallentamisesta QGIS ei kysy",
+    )
+    count = sum(x.featureCount() for x in made)
+    check(count >= len(page.project.features), f"Kansallinen kaava: kaikki kohteet kartalla ({count})")
+    print("  " + page.national_info.text())
+    print("  " + page.national_info.toolTip().replace("\n", "; "))
+    check(
+        all(x.renderer().type() == "RuleRenderer" and x.labelsEnabled() for x in made),
+        "Kansallinen kaava: Arhon tyylit ja kirjaintunnukset",
+    )
+    check(
+        all(
+            r.label() == "Ei Arhon tyyliä"
+            for x in made
+            for r in x.renderer().rootRule().children()
+            if r.isElse()
+        ),
+        "Kansallinen kaava: kohde ilman tyyliä harmaalla",
+    )
+    settings = QgsMapSettings()
+    settings.setLayers(made)
+    settings.setDestinationCrs(made[3].crs())
+    extent = made[3].extent()
+    extent.scale(1.1)
+    settings.setExtent(extent)
+    settings.setOutputSize(QSize(900, 700))
+    job = QgsMapRendererParallelJob(settings)
+    job.start()
+    job.waitForFinished()
+    job.renderedImage().save(str(out / "kansallinen_kaava.png"))
+    check(not job.errors(), "Kansallinen kaava piirtyy ilman virheitä")
+    group = tree.findGroup("Kansallinen kaava")
+    group.setItemVisibilityChecked(False)
+    page.convert()
+    check(
+        [x.id() for x in layers()] == [x.id() for x in made]
+        and sum(x.featureCount() for x in layers()) == count
+        and not group.isVisible(),
+        "Kansallinen kaava: uusi muunnos päivittää samat tasot, näkyvyys säilyy",
+    )
+    tree.removeChildNode(group)
+    page.convert()
+    check(not layers(), "Kansallinen kaava: poistettua ryhmää ei tehdä uudelleen")
+    page.show_national_map()
+    check(len(layers()) == 4, "Kansallinen kaava: painike tekee tasot uudelleen")
+
+
 def unfinished_work(plugin, iface, out: Path):
     """H6 (T-28): Tallenna and Avaa on the tool row (the second save asks no name), a change
     writes the recovery file and marks the QGIS project changed, closing QGIS asks (Peruuta
@@ -862,6 +927,7 @@ def run(out: Path) -> None:
         "geometriat 3067:ssä",
     )
     check(dock.review.units.count() == len(project.units), "ryhmät näkyvät kysymys- ja muokkausosassa")
+    national_map_checks(page, out)
     check(page.codes.rowCount() > 0, f"kirjaintunnuksettomia ryhmiä {page.codes.rowCount()}")
     letter_codes(dock, page)
     codes = {  # the test choices of kaava_asetukset.yaml (kirjaintunnukset), as Muokkaa would save them
@@ -1072,8 +1138,22 @@ def run(out: Path) -> None:
     apage.validate()
     check(assembly.project.plan.srid == "3067", "takaisin 3067:ään")
 
+    tree = QgsProject.instance().layerTreeRoot()
+    check(tree.findGroup("Kansallinen kaava") is None, "Teemaprojektin tyhjennys poisti tasot")
+    page.show_national_map()
+    group = tree.findGroup("Kansallinen kaava")
+    check(group.customProperty("kma/paneeli") == "teemaprojekti", "tasot ovat Teemaprojektin")
+    apage.show_national_map()
+    check(
+        group.customProperty("kma/paneeli") == "kokoaminen" and "kaavakohdetta" in apage.national_info.text(),
+        "Kaavan kokoaminen näyttää koko kaavan samoilla tasoilla",
+    )
     apage.save_changes_answer = lambda text: "ala"
     apage.new_project()
+    check(
+        QgsProject.instance().layerTreeRoot().findGroup("Kansallinen kaava") is None,
+        "Kaavan kokoaminen: Uusi poistaa kansallisen kaavan tasot",
+    )
     del apage.save_changes_answer
     plugin.toggle_assembly_panel(False)
 

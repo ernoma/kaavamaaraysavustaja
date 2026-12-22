@@ -3,6 +3,7 @@
 knowledge/** -text
 lahtoaineistot/** -text
 tests/data/** -text
+kaavamaaraysavustaja/plugin/arho_tyylit/** -text
 *.py text eol=lf
 *.md text eol=lf
 *.yaml text eol=lf

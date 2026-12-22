@@ -1,7 +1,7 @@
 # ADR-0032 Kokeiluhuomiot 0.16.1: aluevarauksen pääkäyttötarkoitus, lähdeaineisto, luovutus ja kansallinen kaava kartalla
 
-- Tila: hyväksytty 22.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-5, tehtävä T-62). Toteutus
-  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1, osa D 0.17.2, osa E 0.18.0.
+- Tila: hyväksytty 22.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-5, tehtävä T-62). Toteutettu:
+  osa A 0.16.2, osa B 0.17.0, osa C 0.17.1, osa D 0.17.2, osa E 0.18.0, osa F 0.19.0.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_16_1.md](../suunnitelma_kokeiluhuomiot_0_16_1.md)
 - Muuttaa: ADR-0022 (käyttäjän version tallennus ei enää sulje kysymystä pääkäyttötarkoituksesta),
   ADR-0025 K-6 (kohteen nimi ja kuvaus), ADR-0029 ja ADR-0030 (luovutus, tallennusikkuna, teeman
@@ -99,9 +99,22 @@ puutteita. Virheet toistettiin testikaavalla ennen suunnitelmaa.
 6. **Ryhti-JSON-välilehti** kokoajan vaiheessa 4: koko kaava on sama teksti kuin viety tiedosto, ja ryhmä
    on viedyn kaavan ryhmä samoin avaimin (`plan.json_view`). Tekstimuunnoksen välilehti säilyy.
 
-### Osa F
+### Osa F: kansallinen kaava kartalla
 
-Hyväksytty suunnitelman luvun 4 mukaan; tarkennukset kirjataan tähän osan valmistuessa.
+1. **Väliaikaiset tasot, ei tiedostoja (P-c).** Ryhmässä *Kansallinen kaava* on neljä muistitasoa
+   (`linking/national_map.py`). Uusi muunnos päivittää samat tasot, joten niiden paikka ja näkyvyys
+   säilyvät. Ryhmä on yhteinen molemmille paneeleille, ja viimeksi käytetty omistaa sen. Käyttäjän
+   pysyväksi tekemää tasoa ei muuteta eikä poisteta.
+2. **Kohteet ovat viedyn kaavan kohteet** (`geometry.export_objects`): hyväksytyt korjaukset ja jaetut
+   aluevaraukset mukana.
+3. **QGISin väliaikainen taso tukee tyylien kenttiä sellaisinaan** (koodikartat, kokeiltu QGIS 3.44).
+   Kentät lasketaan ytimessä (`core/national_map.py`) samassa muodossa kuin Arhon tietokannassa.
+4. **Tyylit ovat muuttamattomia kopioita** Arhon julkisesta säilöstä (GPL v2, commit `072fb47`),
+   lähde ja lisenssi `plugin/arho_tyylit/LAHDE.md`. Vain tasolle ladatun tyylin viimeinen sääntö (kohde
+   ilman tyyliä) vaihdetaan punaisesta harmaaksi. Arhoa ei tarvita (arkkitehtuurisääntö 10).
+5. **Harmaan syy kerrotaan**: vain sanallinen määräys tai avoin kysymys, tai koodiyhdistelmällä ei ole
+   tyyliä. Testikaavassa harmaita on 20/38: kysymyksiä on siinä paljon avoinna, ja sekoittuneille alueille
+   ei ole tyyliä.
 
 ## Seuraukset
 

@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Telakassa voi muuntaa uuden tai voimassa olevan määräyksen (kielimalli on valinnainen, ja kustannusarvio näytetään ennen lähetystä), ratkaista tulkintakysymykset ja muokata kaavamääräysryhmää, koota koko kaavan QGISin tasoista yleismääräyksineen ja geometriatarkistuksineen Ryhti-JSONiksi sekä tehdä kaavakohdepohjia Arhon muodossa. Tehty ennen kaikkea yleiskaavoille; toimii ilman Arhoa. Kokeiluversio, ei vielä tuotantokäyttöön.
-version=0.18.0
+version=0.19.0
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.18.0 Teemaprojektin 4 Tarkistus on yksi näkymä: Sykestä kaavamääräysten havainnot, muista vain määrä. Geometria, teeman Ryhti-JSON ja Ryhti-JSON-välilehti ovat paneelissa Kaavan kokoaminen (ADR-0032, osa E)
+changelog=0.19.0 Näytä kansallinen kaava kartalla: muunnettu kaava neljällä väliaikaisella tasolla Arhon tyyleillä (yleis-, maakunta- ja asemakaava). Kohde ilman tyyliä on harmaa, ja paneeli kertoo syyn. Uusi muunnos päivittää tasot (ADR-0032, osa F)
+ 0.18.0 Teemaprojektin 4 Tarkistus on yksi näkymä: Sykestä kaavamääräysten havainnot, muista vain määrä. Geometria, teeman Ryhti-JSON ja Ryhti-JSON-välilehti ovat paneelissa Kaavan kokoaminen (ADR-0032, osa E)
  0.17.2 Ohjetekstit paneelin fontilla, ratkaisun laajuus oletuksena kaikki samankaltaiset ja ryhmien määrä, yleismääräykset kirjaintunnustaulukossa, Kielimalli suljettuna.
  0.17.1 Järjestelmän omat tiedostoikkunat, paneelin työkansio ja luovutus vain vaiheessa 5 Luovutus (kysymys avoimista tulkintakysymyksistä, muistiinpano Lisävalinnoissa)
  0.17.0 Lähdeaineisto: HTML-merkinnät poistetaan otsikoista ja teksteistä (sanat ja kappaleet säilyvät), ja lähdeteksti näytetään muotoiltuna. Kenttä paikan_nimi_julkinen viedään kaavakohteen nimeksi, ja uusi kenttä Kuvaus (ei viedä), oletuksena kuvaus_teksti, näkyy vain paneelissa. Kansallinen kaavoitusteema päätellään teeman nimestä. Muunnosprojektin muoto 16, tietopohja TP-2026.12-22 (ADR-0032).

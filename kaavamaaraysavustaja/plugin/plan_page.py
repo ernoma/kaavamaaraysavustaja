@@ -57,11 +57,12 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import geometry, merge, panels, plan, recovery, workflow
+from kaavamaaraysavustaja.core import geometry, merge, national_map, panels, plan, recovery, workflow
 from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject, PlanSource, themes_of
 from kaavamaaraysavustaja.linking import geometry as qgeometry
 from kaavamaaraysavustaja.linking import layers as qlayers
+from kaavamaaraysavustaja.linking import national_map as qnational
 from kaavamaaraysavustaja.plugin.widgets import DimBrowser, help_label
 from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
@@ -100,6 +101,12 @@ TOOLS_HELP = (
     "Tallenna tallentaa projektin: koko työ tuloksineen saman kaavan jatkamiseen. Painikkeiden nuolista "
     "voit tallentaa tai avata vain asetukset: uudelleen käytettävä ”resepti” (valinnat ilman tulosta) toisen "
     "kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
+)
+NATIONAL_MAP_HELP = (
+    "Tekee karttatasojen alkuun ryhmän Kansallinen kaava: muunnetun kaavan kaavakohteet neljällä "
+    "väliaikaisella tasolla, piirrettynä kaavamääräysten koodien mukaan Arhon tyyleillä. Kohde, jonka "
+    "koodiyhdistelmälle ei ole tyyliä, on harmaa. Tasot päivittyvät jokaisen muunnoksen jälkeen. "
+    "Poista ryhmä karttatasoista, kun et tarvitse sitä. Tiedostoja ei synny."
 )
 SEVERITY_COLORS = {"virhe": "#fde0dd", "varoitus": "#fff3cd"}
 GEOMETRY_PROJECT_COLUMN = 3  # Teemaprojekti: shown in the assembly (ADR-0029 part R4)
@@ -1364,6 +1371,7 @@ class PlanPage(QWidget):
         self.fill_form()
         self.fill_export()
         self.show_geometry()
+        self.update_national_map()
         self.session.status.setText(
             f"Kaava muunnettu: {len(project.features)} kaavakohdetta. {workflow.summary_text(project)}"
         )
@@ -1395,6 +1403,8 @@ class PlanPage(QWidget):
             "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
         )
         layout.addWidget(self.review_button)
+        if self.theme_role:
+            layout.addWidget(self._national_map_box())
         self.checks = DimBrowser()
         self.checks.setMinimumHeight(220)
         layout.addWidget(self.checks)
@@ -1427,6 +1437,54 @@ class PlanPage(QWidget):
         layout.addWidget(self._button("Aja muunnos uudelleen", self.convert))
         layout.addStretch(1)
         return page
+
+    # The plan on the map with Arho's styles (ADR-0032 part F): temporary layers, no files.
+
+    def _national_map_box(self) -> QWidget:
+        box = QWidget()
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(
+            self._button("Näytä kansallinen kaava kartalla", self.show_national_map, NATIONAL_MAP_HELP)
+        )
+        self.national_info = _wrapped()
+        self.national_info.setVisible(False)
+        layout.addWidget(self.national_info)
+        return box
+
+    @property
+    def _map_owner(self) -> str:
+        return "teemaprojekti" if self.theme_role else "kokoaminen"
+
+    def show_national_map(self) -> None:
+        project = self.project
+        if project is None or not project.features:
+            self.session.notify("Muunna ensin kaava.", warning=True)
+            return
+        rows = national_map.map_rows(self.kb, project)
+        srid = next((f.srid for f in project.features if f.srid), project.plan.srid)
+        total, missing = qnational.show_layers(rows, srid, project.meta.plan_level, self._map_owner)
+        text, tooltip = national_map.summary(total, missing)
+        self.national_info.setText(f"<dim>{_e(text)}</dim>")
+        self.national_info.setToolTip(tooltip)
+        self.national_info.setVisible(True)
+
+    def update_national_map(self) -> None:
+        """A new conversion renews the layers, if they are on the map and this panel's."""
+        try:
+            if qnational.is_shown(self._map_owner):
+                self.show_national_map()
+            else:
+                self.national_info.setVisible(False)
+        except RuntimeError as error:  # the QGIS project is closing
+            self.session.status.setText(f"Kansallisen kaavan tasoja ei voitu päivittää: {error}")
+
+    def _remove_national_map(self) -> None:
+        self.national_info.setVisible(False)
+        try:
+            qnational.remove_layers(self._map_owner)
+        except RuntimeError:  # the QGIS project is closing: its layers go with it
+            pass
 
     def show_checks(self) -> None:
         project = self.project
@@ -2991,6 +3049,7 @@ class PlanPage(QWidget):
         self.result.clear()
         self.geometry_check = None
         self.show_geometry()
+        self._remove_national_map()
         self.groups_summary.setText("Kokoa ensin kaavamääräykset vaiheessa 1 Tasot.")
         self.convert_summary.setText("Muunna ensin kaava vaiheessa 2 Määräykset.")
         self.show_merges([], [])

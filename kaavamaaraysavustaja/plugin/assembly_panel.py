@@ -761,6 +761,7 @@ class AssemblyPage(PlanPage):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.addWidget(self._plan_step())
+        layout.addWidget(self._national_map_box())
         layout.addWidget(self.missing_codes)
         layout.addWidget(self.codes_box)
         layout.addStretch(1)

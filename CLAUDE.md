@@ -205,6 +205,12 @@ luettelo tiloineen, erot, kaavan tiedot, tarkistus ja vienti (ADR-0029, osa R3).
 kokoaminen tehdään siinä; telakassa ovat tekstimuunnos ja kaavakohdepohjat. Koodissa
 `AssemblyPanel`, `AssemblyPage` (`plugin/assembly_panel.py`), `panels.assembly_rows`.
 
+**Kansallinen kaava kartalla (national plan map)**:
+Muunnetun kaavan kaavakohteet väliaikaisilla karttatasoilla (ryhmä *Kansallinen kaava*), piirrettynä
+koodien mukaan Arhon tyyleillä, jotka ovat lisäosan mukana (`plugin/arho_tyylit/`, muuttamattomat kopiot,
+lähde ja lisenssi `LAHDE.md`). Kohde ilman tyyliä on harmaa. Vain esitystä (ADR-0032, osa F). Koodissa
+`core/national_map.py`, `linking/national_map.py`.
+
 **Käyttäjän versio (user version)**:
 Käyttäjän Muokkaa-välilehdellä tallentama koko kaavamääräysryhmä; sanallisesta tekstistä vain
 kohta lähteessä (ADR-0022). Koodissa `UserVersion`.
