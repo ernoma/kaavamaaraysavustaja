@@ -502,6 +502,7 @@ class GeometryIssue:
     # The objects of the issue (planObjectKey): both of an overlap, the reservations inside a gap
     # (ADR-0029 part R4: the theme projects of the feedback). Empty = ``layer`` and ``fid``.
     features: tuple[str, ...] = ()
+    topic: str = ""  # of a Syke finding (``syke_topic``): "" = not known, shown to everyone
 
     @property
     def target(self) -> str:
@@ -774,6 +775,17 @@ def _local_rule(kb: KnowledgeBase, ryhti_rule: str) -> dict[str, Any] | None:
     return next((r for r in rules if wanted in {rule_key(x) for x in r.get("ryhti") or []}), None)
 
 
+REGULATIONS, GEOMETRY, PLAN_INFO = "kaavamaaraykset", "geometria", "kaavan_tiedot"
+
+
+def syke_topic(kb: KnowledgeBase, ryhti_rule: str) -> str:
+    """What a Syke finding is about (``syken_havaintojen_aiheet``, ADR-0032 part E); "" = the rule is
+    not in the list."""
+    wanted = rule_key(ryhti_rule)
+    topics = (kb.rules or {}).get("syken_havaintojen_aiheet") or {}
+    return next((topic for topic, ids in topics.items() if wanted in {rule_key(x) for x in ids}), "")
+
+
 def syke_issues(
     kb: KnowledgeBase, project: ConversionProject, plan: dict[str, Any], findings: Iterable[Any]
 ) -> list[GeometryIssue]:
@@ -816,6 +828,7 @@ def syke_issues(
                 message=message + part,
                 source="Syke",
                 ryhti=[finding.rule],
+                topic=syke_topic(kb, finding.rule),
             )
         )
     return sort_issues(issues)

@@ -162,7 +162,8 @@ kanonisesta lähteestä; viedään samana kaavakohteena. Koodissa `PlanFeature.c
 **Teemaprojekti (theme project)**:
 Kaavasuunnittelijan yhden teeman muunnosprojekti (`*.kma.json`), joka yhdistetään muiden
 kanssa yhdeksi kaavaksi (ADR-0028, osa T3). Sen vienti on *teeman Ryhti-JSON (tarkistukseen)*,
-tiedostonimen loppu `_teema` (ennen 0.13.3 teemaote, ADR-0030). Koodissa
+tiedostonimen loppu `_teema` (ennen 0.13.3 teemaote, ADR-0030); sen vie kokoaja paneelista
+*Kaavan kokoaminen* (ADR-0032, versiosta 0.18.0). Koodissa
 `PlanSource.theme_project`, `merged_from`, `core/merge.py`.
 
 **Kaavan kokoaminen (plan assembly)**:

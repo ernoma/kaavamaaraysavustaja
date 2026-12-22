@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-22"  # -12-22: kenttien nimet ja teema nimestä (ADR-0032, osa B)
+KNOWLEDGE_VERSION = "TP-2026.12-23"  # -12-23: Syken havaintojen aiheet (ADR-0032, osa E)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"
@@ -1168,9 +1168,16 @@ def check_geometry_rules(rules: dict[str, Any], geometry: dict[str, Any], messag
     known |= {key(extra["tunnus"]) for extra in rules.get("ryhti_lisasaannot") or []}
     used = [r for rule in rules.get("geometrian_saannot") or [] for r in rule.get("ryhti") or []]
     used += list(geometry.get("saannot") or {})
+    topics = rules.get("syken_havaintojen_aiheet") or {}
+    if set(topics) != {"kaavamaaraykset", "geometria", "kaavan_tiedot"}:
+        raise SystemExit("syken_havaintojen_aiheet: kaavamaaraykset, geometria ja kaavan_tiedot")
+    topical = [key(r) for ids in topics.values() for r in ids]
+    if len(set(topical)) != len(topical):
+        raise SystemExit("syken_havaintojen_aiheet: sama sääntö kahdesti")
+    used += [r for ids in topics.values() for r in ids]
     unknown = sorted({r for r in used if key(r) not in known})
     if unknown:
-        raise SystemExit(f"Tuntemattomat Ryhdin säännöt (geometria): {', '.join(unknown)}")
+        raise SystemExit(f"Tuntemattomat Ryhdin säännöt (geometria, aiheet): {', '.join(unknown)}")
 
 
 # --------------------------------------------------------------------------------------

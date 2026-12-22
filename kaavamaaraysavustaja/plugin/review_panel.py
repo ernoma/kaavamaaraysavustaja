@@ -62,7 +62,6 @@ SCOPE_TIP = (
     "Samankaltaisia ovat ryhmät, joilla on sama otsikko, sama kirjaintunnuksen alku (esim. c-1 ja c-2) tai sama "
     "teksti ja joilla on sama kysymys. Ryhmän oma ratkaisu säilyy."
 )
-EDIT_TAB = 2  # Ehdotus, Ryhti-JSON, Muokkaa
 ALL_GROUPS, THIS_GROUP = "otsikko", "ryhma"  # the scope of a letter code in a plan (ADR-0030 K-6 a)
 
 
@@ -383,10 +382,13 @@ class _RegulationCard(QFrame):
 class ReviewPanel(QWidget):
     """The question and edit part of one session (the former tab 2 Ehdotus of the dock)."""
 
-    def __init__(self, session):
+    def __init__(self, session, *, json_tab: bool = True):
+        """``json_tab``: the tab Ryhti-JSON is in Tekstimuunnos; a plan's JSON is in 4 Tarkistus of
+        Kaavan kokoaminen (ADR-0032 part E)."""
         super().__init__()
         self.session = session
         session.review = self
+        self.json_tab = json_tab
         self.form = editor.FormView(False, "")  # the Muokkaa tab shown
         self.option_group: QButtonGroup | None = None
         self.view: workflow.QuestionView | None = None  # the question card shown
@@ -428,7 +430,8 @@ class ReviewPanel(QWidget):
     def reset_choices(self) -> None:
         """The list filter, the JSON scope and the detail tab back to their defaults."""
         self.filter.setCurrentIndex(0)
-        self.json_scope.setCurrentIndex(0)
+        if self.json_tab:
+            self.json_scope.setCurrentIndex(0)
         self.detail_tabs.setCurrentIndex(0)
 
     def set_busy(self, busy: bool) -> None:
@@ -469,10 +472,11 @@ class ReviewPanel(QWidget):
         self.detail.setOpenExternalLinks(False)
         proposal_layout.addWidget(self.detail, 1)
         self.detail_tabs.addTab(proposal_page, "Ehdotus")
-        self.detail_tabs.addTab(self._json_page(), "Ryhti-JSON")
-        self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
+        if self.json_tab:
+            self.detail_tabs.addTab(self._json_page(), "Ryhti-JSON")
+        self.edit_tab = self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
-            2,
+            self.edit_tab,
             "Muokkaa valitun yksikön kaavamääräysryhmää kuten Arhon kaavamääräysryhmälomakkeella.",
         )
         splitter.addWidget(self.detail_tabs)
@@ -550,7 +554,7 @@ class ReviewPanel(QWidget):
         unit = self.selected_unit()
         if unit is None:
             return
-        self.detail_tabs.setCurrentIndex(EDIT_TAB)
+        self.detail_tabs.setCurrentIndex(self.edit_tab)
         view = self.lc_view
         if view is not None and not view.code and view.suggestion is not None and self.form.available:
             code = view.suggestion.code
@@ -843,7 +847,7 @@ class ReviewPanel(QWidget):
         buttons.addWidget(self.cancel_edit_button, 0, 1)
         self.save_edit_button = QPushButton("Tallenna muutokset")
         self.save_edit_button.setToolTip(
-            "Tallentaa käyttäjän version; tulos näkyy heti Ehdotus- ja Ryhti-JSON-välilehdillä."
+            "Tallentaa käyttäjän version; tulos näkyy heti Ehdotus-välilehdellä."
         )
         self.save_edit_button.clicked.connect(self.save_edits)
         buttons.addWidget(self.save_edit_button, 1, 0, 1, 2)
@@ -1309,7 +1313,7 @@ class ReviewPanel(QWidget):
         self.session.drafts.pop(unit.id, None)
         self.edit_basis.clear()
         self.session.changed()
-        self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa ja Ryhti-JSONissa.")
+        self._after_version(unit, "Käyttäjän versio tallennettu: tulos näkyy ehdotuksessa.")
         # In a plan the letter code is of every group of the title or of this group (ADR-0030 K-6 a).
         if not self.session.is_plan():
             return
@@ -1713,6 +1717,8 @@ class ReviewPanel(QWidget):
         self.session.rerun()
 
     def _show_json(self, *_args) -> None:
+        if not self.json_tab:
+            return
         if self.session.project is None:
             self.json_notes.setText("Muunna ensin määräys.")
             self.json_view.clear()

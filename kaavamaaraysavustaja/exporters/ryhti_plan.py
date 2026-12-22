@@ -37,14 +37,11 @@ if TYPE_CHECKING:
 __all__ = ["DECIMALS", "clean_geometry", "plan_json", "report_markdown"]
 
 
-def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
-    """The Ryhti ``Plan`` of a project made from spatial data (``kma kaava`` or the dock)."""
+def _ordered_groups(project: ConversionProject) -> tuple[list[Any], dict[str, str]]:
+    """(the units of ``planRegulationGroups`` in their order, unit id → the group's key)."""
     from kaavamaaraysavustaja.core.plan import group_content_key, namespace
-    from kaavamaaraysavustaja.core.themes import group_themes
 
     info = project.plan
-    if info is None:
-        raise ValueError("Muunnosprojektissa ei ole kaavaa (kaava paikkatietoaineistosta, kma kaava).")
     exported = {u.id: u for u in project.units if is_exported(u)}
     types: dict[str, str] = {}
     for feature in project.features:
@@ -59,6 +56,24 @@ def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
     # Keys from the content (ADR-0028, K-20) and the national planning themes (K-8).
     ns = namespace(info.number or info.name)
     keys = {unit.id: group_content_key(ns, unit, types[unit.id]) for unit in ordered}
+    return ordered, keys
+
+
+def group_key(project: ConversionProject, unit: Any) -> str | None:
+    """The key of a unit's group in :func:`plan_json` (None = the group is not exported)."""
+    if unit.kind == "yleismaarays":
+        return unit.proposal.key if unit.proposal else None
+    return _ordered_groups(project)[1].get(unit.id)
+
+
+def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
+    """The Ryhti ``Plan`` of a project made from spatial data (``kma kaava`` or the dock)."""
+    from kaavamaaraysavustaja.core.themes import group_themes
+
+    info = project.plan
+    if info is None:
+        raise ValueError("Muunnosprojektissa ei ole kaavaa (kaava paikkatietoaineistosta, kma kaava).")
+    ordered, keys = _ordered_groups(project)
     codes = group_themes(project)
     groups = [
         group_json(
@@ -101,7 +116,7 @@ def plan_json(kb: KnowledgeBase, project: ConversionProject) -> dict[str, Any]:
             item["description"] = {"fin": feature.description}
         objects.append(item)
         for unit_id in feature.unit_ids():  # copies with another title or text add a group (K-4)
-            if unit_id in types:
+            if unit_id in keys:
                 relations.append({"planObjectKey": export.key, "planRegulationGroupKey": keys[unit_id]})
     plan: dict[str, Any] = {"planKey": info.key, "lifeCycleStatus": info.lifecycle}
     if info.legal_effect:

@@ -14,7 +14,7 @@ DAY = date(2026, 11, 22)
 
 def test_manifest_checksums_match():
     manifest = load_manifest(verify=True)
-    assert manifest["tietopohja"] == "TP-2026.12-22"  # -12-22: kenttien nimet, teema nimestä (ADR-0032)
+    assert manifest["tietopohja"] == "TP-2026.12-23"  # -12-23: Syken havaintojen aiheet (ADR-0032)
     assert manifest["geometria"] == "ryhti/geometria.yaml"
     assert "ryhti/geometria.yaml" in manifest["tiedostot"]
     assert manifest["koodistot"]["RY_MaanalaisuudenLaji"]["versio"] == "2024-06-24"

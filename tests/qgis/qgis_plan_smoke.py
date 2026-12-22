@@ -249,7 +249,7 @@ def letter_codes(dock, page) -> None:
     # Muokkaa →: the Muokkaa tab with the suggestion as an unsaved change
     dock.review.lc_edit.click()
     check(
-        dock.review.detail_tabs.currentIndex() == review_panel.EDIT_TAB
+        dock.review.detail_tabs.currentIndex() == dock.review.edit_tab
         and dock.review.group_code.text() == "A/V"
         and dock.review.group_code_scope.currentData() == review_panel.ALL_GROUPS
         and not dock.review.group_code_scope.isHidden()
@@ -277,7 +277,7 @@ def letter_codes(dock, page) -> None:
 
     # Muokkaa: the group's letter code goes to the same letter_codes
     select_unit(dock, services)
-    dock.review.detail_tabs.setCurrentIndex(2)
+    dock.review.detail_tabs.setCurrentIndex(dock.review.edit_tab)
     dock.review.group_code.setText("P/TP")
     dock.review._code_edited()
     dock.review.save_edits()
@@ -291,7 +291,7 @@ def letter_codes(dock, page) -> None:
 
     # Vain tälle ryhmälle: the title's code stays; then back to every group (the same end state)
     select_unit(dock, services)
-    dock.review.detail_tabs.setCurrentIndex(review_panel.EDIT_TAB)
+    dock.review.detail_tabs.setCurrentIndex(dock.review.edit_tab)
     dock.review.group_code.setText("P/TP-9")
     dock.review._code_edited()
     dock.review.group_code_scope.setCurrentIndex(
@@ -329,7 +329,7 @@ def letter_codes(dock, page) -> None:
     )
     page._letter_code_row_clicked(row)
     check(
-        dock.review.detail_tabs.currentIndex() == review_panel.EDIT_TAB
+        dock.review.detail_tabs.currentIndex() == dock.review.edit_tab
         and dock.review.selected_unit().heading == centres
         and dock.review.group_code.text() == page.suggestions[centres].code,
         "taulukon rivi avaa ryhmän Muokkaa-välilehdelle ehdotuksen kanssa",
@@ -988,49 +988,6 @@ def run(out: Path) -> None:
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")
 
-    # Teeman Ryhti-JSON (the export of a theme project)
-    exports = out / "vienti"
-    page.folder.setText(str(exports))
-    check(page.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")
-    page.export()
-    files = sorted(p.name for p in exports.iterdir())
-    stem = plan.suggested_export_stem(dock.project)  # dated (ADR-0030 K-8 a)
-    # Ryhti JSON and report; the theme project is not exported (ADR-0030 3.11, until 0.14.3 three files)
-    check(
-        files == sorted([f"{stem}.ryhti.json", f"{stem}_raportti.md"]),
-        f"viety kaksi tiedostoa, ei muunnosprojektia ({files})",
-    )
-    plan_json = json.loads((exports / f"{stem}.ryhti.json").read_text(encoding="utf-8"))
-    check(plan_json["geographicalArea"]["srid"] == "3067", "Ryhti-JSON EPSG:3067:ssä")
-    page.export()
-    again = json.loads((exports / f"{stem}_2.ryhti.json").read_text(encoding="utf-8"))
-    check(again["planKey"] == plan_json["planKey"], "uusi vienti ei korvaa tiedostoja, avaimet pysyvät")
-    check(
-        [o["planObjectKey"] for o in again["planObjects"]]
-        == [o["planObjectKey"] for o in plan_json["planObjects"]],
-        "kohteiden avaimet pysyvät",
-    )
-    check(
-        [g["generalRegulationGroupKey"] for g in again.get("generalRegulationGroups", [])]
-        == [g["generalRegulationGroupKey"] for g in plan_json.get("generalRegulationGroups", [])]
-        and len(plan_json.get("generalRegulationGroups", [])) == 1,
-        "yleismääräysryhmä viedään, avain pysyy",
-    )
-    check("ei virheitä" in dock.status.text(), f"tarkistus: {dock.status.text()}")
-    page.srid.setCurrentIndex(page.srid.findData("3878"))
-    page.validate()
-    check(
-        dock.project.plan.srid == "3878" and first_x(dock.project.features[0].geometry) > 1e7,
-        "vaihto 3878:aan",
-    )
-    check(
-        any(x.rule_id == "R-28" for x in plan.check_lines(dock.kb, dock.project)),
-        "Arho-huomio R-28 (ei 3067)",
-    )
-    page.srid.setCurrentIndex(page.srid.findData("3067"))
-    page.validate()
-    check(dock.project.plan.srid == "3067", "takaisin 3067:ään")
-
     # Saving and opening
     saved = out / "kaava.kma.json"
     decisions = list(dock.session.decisions)
@@ -1048,7 +1005,7 @@ def run(out: Path) -> None:
         "avaus: ryhmät ja ratkaisut samat",
     )
     check(page.description.text() == "Savutestin kaava", "avaus: kaavan tiedot samat")
-    check(page.srid.currentData() == "3067", "avaus: koordinaattijärjestelmä sama")
+    check(dock.project.plan.srid == "3067", "avaus: koordinaattijärjestelmä sama")
     page.convert()
     final = plan.validate_local(dock.kb, dock.project)
     check(final.ok, "avattu projekti muunnetaan uudelleen ilman virheitä")
@@ -1064,11 +1021,57 @@ def run(out: Path) -> None:
     final = plan.validate_local(assembly.kb, assembly.project)
     check(final.ok and assembly.project.plan.description == "Savutestin kaava", "koottu kaava ilman virheitä")
     final_stem = "kaava_3067"
+    exports = out / "vienti"
+    shutil.rmtree(exports, ignore_errors=True)
     apage.folder.setText(str(exports))
     apage.stem.setText(final_stem)
     apage.export()
     check((exports / f"{final_stem}.ryhti.json").is_file(), "koottu kaava viety")
     print(f"Kaavan Ryhti-JSON: {exports / f'{final_stem}.ryhti.json'}")
+    # 5 Vienti of the assembled plan: not replaced, the same keys, another coordinate system
+    exports = out / "vienti_uusi"
+    apage.folder.setText(str(exports))
+    apage.stem.setText(plan.suggested_export_stem(assembly.project))
+    check(apage.srid.currentData() == "3067", "viennin koordinaattijärjestelmä oletuksena 3067")
+    apage.export()
+    files = sorted(p.name for p in exports.iterdir())
+    stem = plan.suggested_export_stem(assembly.project)  # dated (ADR-0030 K-8 a)
+    # Ryhti JSON and report; the conversion project is not exported (ADR-0030 3.11)
+    check(
+        files == sorted([f"{stem}.ryhti.json", f"{stem}_raportti.html", f"{stem}_raportti.md"]),
+        f"viety Ryhti-JSON ja raportti, ei muunnosprojektia ({files})",
+    )
+    plan_json = json.loads((exports / f"{stem}.ryhti.json").read_text(encoding="utf-8"))
+    check(plan_json["geographicalArea"]["srid"] == "3067", "Ryhti-JSON EPSG:3067:ssä")
+    apage.export()
+    again = json.loads((exports / f"{stem}_2.ryhti.json").read_text(encoding="utf-8"))
+    check(again["planKey"] == plan_json["planKey"], "uusi vienti ei korvaa tiedostoja, avaimet pysyvät")
+    check(
+        [o["planObjectKey"] for o in again["planObjects"]]
+        == [o["planObjectKey"] for o in plan_json["planObjects"]],
+        "kohteiden avaimet pysyvät",
+    )
+    check(
+        [g["generalRegulationGroupKey"] for g in again.get("generalRegulationGroups", [])]
+        == [g["generalRegulationGroupKey"] for g in plan_json.get("generalRegulationGroups", [])]
+        and len(plan_json.get("generalRegulationGroups", [])) == 1,
+        "yleismääräysryhmä viedään, avain pysyy",
+    )
+    check("ei virheitä" in assembly.status.text(), f"tarkistus: {assembly.status.text()}")
+    apage.srid.setCurrentIndex(apage.srid.findData("3878"))
+    apage.validate()
+    check(
+        assembly.project.plan.srid == "3878" and first_x(assembly.project.features[0].geometry) > 1e7,
+        "vaihto 3878:aan",
+    )
+    check(
+        any(x.rule_id == "R-28" for x in plan.check_lines(assembly.kb, assembly.project)),
+        "Arho-huomio R-28 (ei 3067)",
+    )
+    apage.srid.setCurrentIndex(apage.srid.findData("3067"))
+    apage.validate()
+    check(assembly.project.plan.srid == "3067", "takaisin 3067:ään")
+
     apage.save_changes_answer = lambda text: "ala"
     apage.new_project()
     del apage.save_changes_answer

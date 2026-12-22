@@ -125,7 +125,8 @@ TYPES = {
 
 
 def dock_tab(out: Path) -> None:
-    """The tab Geometria of the panel Teemaprojekti with the broken plan (part 4C-2)."""
+    """The broken plan: one line in Teemaprojekti (ADR-0032 P-a), the tab Geometria in Kaavan
+    kokoaminen (part 4C-2)."""
     import shutil
 
     from qgis.core import QgsProject, QgsVectorLayer
@@ -153,9 +154,8 @@ def dock_tab(out: Path) -> None:
     dock.session.run_synchronously = True
     page = dock.page
     check(
-        [page.check_tabs.tabText(n) for n in range(page.check_tabs.count())][1:]
-        == ["Geometria", "Teeman Ryhti-JSON"],
-        "vaiheen 4 Tarkistus välilehdet Geometria ja Teeman Ryhti-JSON",
+        not hasattr(page, "check_tabs") and not hasattr(page, "geometry_table"),
+        "Teemaprojekti: 4 Tarkistus on yksi näkymä ilman geometriaa",
     )
     page.refresh_layers()
     from kaavamaaraysavustaja.core import themes
@@ -185,6 +185,27 @@ def dock_tab(out: Path) -> None:
         result is not None and result.count() == 7,
         f"muunnoksen jälkeen 7 virhettä ({result and result.count()})",
     )
+    text = page.result.toPlainText()
+    check("Geometriahavaintoja 5: kokoaja käsittelee ne." in text, f"yksi rivi geometriasta ({text[:200]})")
+    check("geometria" not in page._readiness, "geometria ei ole valmiuslistassa")
+    check(
+        project.layerTreeRoot().findGroup("Ryhti-tarkistus") is None, "Teemaprojekti ei tee tarkistustasoja"
+    )
+
+    # The assembler: the same plan in the panel Kaavan kokoaminen
+    page.save_project(out / "rikottu_projekti.kma.json")
+    plugin.toggle_assembly_panel(True)
+    plugin._connect()  # the callbacks are set on the next turn of the event loop
+    dock = plugin.assembly_panel
+    dock.session.run_synchronously = True
+    page = dock.page
+    check(page.from_open_theme_project(), f"Kokoa avoimesta teemaprojektista ({dock.status.text()})")
+    check(
+        [page.check_tabs.tabText(n) for n in range(page.check_tabs.count())]
+        == ["Säännöt ja Syke", "Geometria", "Ryhti-JSON"],
+        "Kaavan kokoamisen vaiheen 4 Tarkistus välilehdet",
+    )
+    check(page.geometry_check.count() == 7, f"kootussa kaavassa 7 virhettä ({page.geometry_check.count()})")
     rows = [
         tuple(page.geometry_table.item(n, c).text() for c in range(3))
         for n in range(page.geometry_table.rowCount())
@@ -239,19 +260,19 @@ def dock_tab(out: Path) -> None:
     check(project.layerTreeRoot().findGroup("Ryhti-tarkistus") is None, "tasot pois, kun ruutu tyhjennetään")
     page.show_on_map.setChecked(True)
 
-    # Teeman Ryhti-JSON: the geometry in the summary and the report (the export of a theme project)
+    # 5 Vienti: the geometry in the summary and the report
     exports = out / "vienti"
     page.folder.setText(str(exports))
     page.stem.setText("rikottu")
     page.export()
-    report = (exports / "rikottu_teema_raportti.md").read_text(encoding="utf-8")
+    report = (exports / "rikottu_raportti.md").read_text(encoding="utf-8")
     check("## Geometria ja topologia" in report and "6 virhettä" in report, "raportissa geometria")
     check("korjattiin viennissä" in report, "raportti luettelee korjatun kohteen")
     html = page.result.toHtml()
     check("kma:geometria" in html and "virheitä 6" in html, "viennin yhteenvedossa geometria ja linkki")
     page._result_link(__import__("qgis.PyQt.QtCore", fromlist=["QUrl"]).QUrl("kma:geometria"))
     check(
-        page.steps.currentIndex() == panels.STEP_CHECKS and page.check_tabs.currentIndex() == 1,
+        page.steps.currentIndex() == panels.STEP_ASSEMBLY_CHECKS and page.check_tabs.currentIndex() == 1,
         "linkki avaa välilehden Geometria",
     )
 

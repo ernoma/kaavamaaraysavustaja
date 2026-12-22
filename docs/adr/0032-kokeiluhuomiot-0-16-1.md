@@ -1,7 +1,7 @@
 # ADR-0032 Kokeiluhuomiot 0.16.1: aluevarauksen pääkäyttötarkoitus, lähdeaineisto, luovutus ja kansallinen kaava kartalla
 
 - Tila: hyväksytty 22.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-5, tehtävä T-62). Toteutus
-  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1, osa D 0.17.2.
+  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1, osa D 0.17.2, osa E 0.18.0.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_16_1.md](../suunnitelma_kokeiluhuomiot_0_16_1.md)
 - Muuttaa: ADR-0022 (käyttäjän version tallennus ei enää sulje kysymystä pääkäyttötarkoituksesta),
   ADR-0025 K-6 (kohteen nimi ja kuvaus), ADR-0029 ja ADR-0030 (luovutus, tallennusikkuna, teeman
@@ -79,9 +79,29 @@ puutteita. Virheet toistettiin testikaavalla ennen suunnitelmaa.
 4. **Tekstitiedosto** luetaan ytimessä (`workflow.read_text_file`): väärä merkistö, Word ja PDF
    kerrotaan selvästi.
 
-### Osat E–F
+### Osa E: kokoajan asiat pois Teemaprojektista
 
-Hyväksytty suunnitelman luvun 4 mukaan; tarkennukset kirjataan tähän osien valmistuessa.
+1. **Teemaprojektin 4 Tarkistus on yksi näkymä.** Geometrian luettelo, teeman Ryhti-JSONin vienti ja
+   Ryhti-JSON-välilehti ovat vain kokoajalla. Geometriasta näkyy yksi rivi, eikä se ole
+   valmiuslistassa (P-a). Korvaa ADR-0029:n ja ADR-0030:n kohdat, joissa ne ovat Teemaprojektissa.
+2. **Syken havainnot jaetaan aiheittain** säännön tunnuksen mukaan
+   (`rules_v1.yaml` `syken_havaintojen_aiheet`: `kaavamaaraykset`, `geometria`, `kaavan_tiedot`).
+   Aihe tulee säännön sisällöstä, ei nimestä: `req-geom-codelist-additionalinfotype-mainuseclass-section-area`
+   koskee kaavamääräystä. Sääntö, jota luettelossa ei ole, näytetään aina kaikille. Rakentaja
+   tarkistaa tunnukset Ryhdin sääntöluettelosta.
+3. **Kaavasuunnittelijalle ei sanota hyväksytty, jos muita havaintoja on.** Hän näkee määräysten
+   havainnot ja muiden määrän.
+4. **Syke tarkistaa määräykset myös, kun geometria on virheellinen, mutta topologian vasta viimeisenä**
+   (GH-04, todettu Syken testiympäristössä 22.12.2026). Kokoajalle kerrotaan, että peittävyys,
+   päällekkäisyys ja ylitykset tarkistetaan vasta, kun muita havaintoja ei ole.
+5. **Teeman Ryhti-JSONin vie kokoaja** luettelosta valitusta teemaprojektista (K-2 a). Vienti ei muuta
+   teemaprojektia.
+6. **Ryhti-JSON-välilehti** kokoajan vaiheessa 4: koko kaava on sama teksti kuin viety tiedosto, ja ryhmä
+   on viedyn kaavan ryhmä samoin avaimin (`plan.json_view`). Tekstimuunnoksen välilehti säilyy.
+
+### Osa F
+
+Hyväksytty suunnitelman luvun 4 mukaan; tarkennukset kirjataan tähän osan valmistuessa.
 
 ## Seuraukset
 

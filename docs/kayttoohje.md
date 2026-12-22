@@ -447,7 +447,7 @@ ryhmän rivin, sen kohteet ja niiden kopiot valitaan kartalla kaikilla tasoilla;
 valitsee teeman rajauksen. **Aineiston huomiot** kertovat aineiston eroista, jotka eivät ole
 sääntövirheitä: kopio eri tekstillä tai otsikolla, aluevaraus muulla kuin pääteemalla ja teeman
 rajaus, joka eroaa pääteeman rajauksesta (ero lasketaan QGISissa). Valitse huomion rivi, niin
-kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös vaiheen *4 Tarkistus*
+kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös kokoamisen vaiheen *4 Tarkistus*
 välilehdellä *Geometria* huomiona. Kokoamisen vaihe *3 Kaava* kertoo pääteeman ja
 yleismääräysryhmät teemoittain.
 
@@ -468,14 +468,13 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
 3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
    paneelissa.
-4. **Tarkistus**: *Säännöt ja Syke* (kaavalaji, kunta ja elinkaaren tila, avustajan tarkistus ja
-   geometrian tila aina ajan tasalla ilman painiketta sekä **Tarkista Sykellä**, joka ei kirjoita
-   tiedostoja; versio 0.14.0), *Geometria* (tarkistetaan automaattisesti muunnoksen jälkeen;
-   **Tarkista geometriat** tarkistaa uudelleen; aluevarausten peittävyys
-   tarkistetaan vasta kootusta kaavasta) ja *Teeman Ryhti-JSON* (valinnainen **Vie teeman
-   Ryhti-JSON…**: teeman Ryhti-JSON ja raportti tarkistukseen, tiedostonimen loppu `_teema`;
-   sitä ei toimiteta Ryhtiin. Teemaprojektia vienti ei kirjoita: tallenna se painikkeella
-   **Tallenna**).
+4. **Tarkistus**: yksi näkymä (versio 0.18.0): kaavalaji, kunta ja elinkaaren tila, avustajan
+   tarkistus aina ajan tasalla ja **Tarkista Sykellä**, joka ei kirjoita tiedostoja. Syken
+   vastauksesta näet kaavamääräyksiä koskevat havainnot. Muista (geometria, kaavan tiedot) näkyy
+   vain määrä: *Muita havaintoja 3 (geometria, kaavan tiedot): kokoaja käsittelee ne.* Jos vain
+   niitä on, vastaus on *Kaavamääräyksistä ei havaintoja*. *Syke hyväksyi* näkyy vain, kun Sykellä
+   ei ole mitään huomautettavaa. Avustajan geometriatarkistuksesta näkyy yksi rivi, eikä se
+   vaikuta valmiuteen. Geometria ja teeman Ryhti-JSON ovat kokoajan paneelissa.
 5. **Luovutus**: **Palaute kokoajalta** ja **Havainnot kokoajan työkalusta** (kun kokoaja on
    lähettänyt ne), valmiuslista, luovutuksen tila muistiinpanoineen ja **Tallenna ja luovuta…**.
 
@@ -575,6 +574,10 @@ vieressä (vaihe *4 Tarkistus*).
    Sen jälkeen taulukossa ovat kaikkien teemaprojektien teemat ja sarake, josta näet, mistä
    teemaprojektista teema tuli, sekä **pääteeman** valinta: kokoaja vahvistaa pääteeman, ja sen
    vaihto yhdistää kaavan uudelleen.
+
+   **Vie teeman Ryhti-JSON…** (versio 0.18.0; ennen Teemaprojekti-paneelissa) vie luettelosta
+   valitun teemaprojektin Ryhti-JSONin ja raportin valitsemaasi kansioon tarkistusta varten
+   (tiedostonimen loppu `_teema`). Sitä ei toimiteta Ryhtiin, eikä vienti muuta teemaprojektia.
 2. **Erot**: kortit, jos teemaprojekteissa on tehty samasta asiasta eri ratkaisut:
    - **Kaksi muunnosta samasta kaavamääräyksestä**: sama ryhmä (kohdetyyppi, otsikko, teksti ja
      kirjaintunnus) on muunnettu projekteissa eri tavoin, esim. toisessa on käyttäjän versio.
@@ -589,9 +592,13 @@ vieressä (vaihe *4 Tarkistus*).
    kirjaintunnukset. Välilehdellä **Korjaa kokoajana** voit poikkeuksena ratkaista kysymyksiä ja
    muokata kaavamääräysryhmiä; korjaukset säilyvät päivityksessä, mutta pyydä mieluummin
    kaavasuunnittelijaa korjaamaan teemaprojektinsa.
-4. **Tarkistus**: *Säännöt ja Syke* (avustajan tarkistus ajan tasalla ja **Tarkista Sykellä**) ja
+4. **Tarkistus**: *Säännöt ja Syke* (avustajan tarkistus ajan tasalla ja **Tarkista Sykellä**;
+   Syken havainnot aiheittain: kaavamääräykset, geometria, kaavan tiedot),
    *Geometria* (tarkistetaan automaattisesti yhdistämisen jälkeen), jossa
-   tarkistetaan myös aluevarausten peittävyys koko kaavasta. Jokainen havainto kertoo
+   tarkistetaan myös aluevarausten peittävyys koko kaavasta, ja *Ryhti-JSON* (versio 0.18.0): koko
+   kaavan tai valitun ryhmän Ryhti-JSON sellaisena kuin se viedään, ja **Kopioi**. Syke tarkistaa
+   aluevarausten peittävyyden, päällekkäisyydet ja rajan ylitykset vasta, kun muita havaintoja ei
+   ole (GH-04), joten korjausten jälkeen voi tulla uusia havaintoja. Jokainen havainto kertoo
    **Teemaprojekti**-tiedon: geometriassa se on oma sarakkeensa, säännöissä rivin lopussa.
    Kopioiden ja päällekkäisyyksien vuoksi projekteja voi olla useampi. **Lähetä havainnot ja
    palaute…** (versio 0.14.2; ennen *Palaute teemaprojekteille…*) kirjoittaa jokaisen
@@ -1002,11 +1009,11 @@ Jokaisen ryhmän alla on kohta **Syke ja paikallinen tarkistus** (ADR-0024):
 Komentorivillä `kma validate <projekti>.kma.json --syke` tulostaa saman vertailun, ja
 `kma validate` ilman Sykeä luettelee ristiriidat erikseen sääntövirheistä.
 
-### Kaavan geometria (vaihe 4 Tarkistus, välilehti Geometria, versio 0.9.1)
+### Kaavan geometria (kokoamisen vaihe 4 Tarkistus, välilehti Geometria, versio 0.9.1)
 
-Ryhti hylkää kaavan, jos sen geometriassa on virheitä. Vaiheen *4 Tarkistus* välilehti
-**Geometria** tarkistaa
-vietävät geometriat ennen kuin lähetät kaavan Ryhtiin (ADR-0025, osa 4C):
+Ryhti hylkää kaavan, jos sen geometriassa on virheitä. Paneelin *Kaavan kokoaminen* vaiheen
+*4 Tarkistus* välilehti **Geometria** tarkistaa vietävät geometriat ennen kuin lähetät kaavan
+Ryhtiin (ADR-0025, osa 4C; Teemaprojekti-paneelissa ei ole välilehteä versiosta 0.18.0):
 
 | Sääntö | Tarkistus |
 |---|---|

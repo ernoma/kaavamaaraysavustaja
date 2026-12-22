@@ -229,6 +229,7 @@ class PlanPage(QWidget):
 
     role = panels.THEME_ROLE  # the projects this page opens (core/panels.py, project_role)
     theme_role = False  # the panel Teemaprojekti: always a theme project, no merging
+    can_export = True  # the panel has the export form (not Teemaprojekti, ADR-0032 K-2 a)
     intro_text = INTRO
     work_where = "Kaavan muunnoksessa"  # the question of unsaved changes
     work_what = "Kaavan muunnoksen"  # the notice of the recovery file
@@ -245,7 +246,8 @@ class PlanPage(QWidget):
         self.settings.source.theme_project = self.theme_role
         # Opens a project of another role in its own panel (the plugin sets it): (role, path) → opened.
         self.open_elsewhere = None
-        self.syke_result: tuple[str, bool] | None = None  # (ISO date, accepted) of the latest Syke check
+        # (ISO date, ok, the number of the other findings) of the latest Syke check
+        self.syke_result: tuple[str, bool, int] | None = None
         self.syke_digest = ""  # the plan the Syke check was of (``geometry.check_digest``)
         self._check_lines: tuple[int, list] | None = None  # (id of the project, plan.check_lines)
         self.data: plan.SourceData | None = None  # the features as last read
@@ -871,7 +873,7 @@ class PlanPage(QWidget):
         result, (check, geometry_error) = task.result
         self.show_merged(result, update=update, check=check)
         if geometry_error:
-            self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
+            self._geometry_failed(geometry_error)
 
     def show_merged(self, result: merge.MergeResult, *, update: bool = False, check=None) -> None:
         """A merged plan in the view: the themes of all projects, the groups, the cards."""
@@ -1341,7 +1343,7 @@ class PlanPage(QWidget):
         self.session.set_project(result.project)
         self.after_project()
         if geometry_error:
-            self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {geometry_error}")
+            self._geometry_failed(geometry_error)
         self.changed()  # a new conversion result is not saved yet
         self.session.show_page(self)
         self.show_conversion_step()
@@ -1847,6 +1849,8 @@ class PlanPage(QWidget):
         missing = plan.national_missing_text(project.plan_source if project else self.settings.source)
         self.national_note.setText(f"<dim>⚠ {_e(missing)}</dim>" if missing else "")
         self.national_note.setVisible(bool(missing))
+        if not self.can_export:
+            return
         extract = plan.theme_extract_text(project) if project is not None else ""
         if not extract and project is None and self.settings.source.theme_project:
             extract = "Teemaprojekti: vienti on teeman Ryhti-JSON tarkistukseen (ei toimiteta Ryhtiin)."
@@ -1935,11 +1939,13 @@ class PlanPage(QWidget):
             self.session.notify("Muunna ensin kaava (vaihe 2 Määräykset → Muunna ja tarkista).", warning=True)
             return
         access = None
-        if self.syke.isChecked() if syke is None else syke:
+        if syke is None:
+            syke = self.can_export and self.syke.isChecked()
+        if syke:
             access = self._syke_key()
             if not access:
                 return
-        srid = self.srid.currentData() or project.plan.srid
+        srid = (self.srid.currentData() if self.can_export else None) or project.plan.srid
         self.settings.plan["srid"] = srid
         try:
             work = self._work(srid, write, access)
@@ -2024,26 +2030,22 @@ class PlanPage(QWidget):
         info = self.project.plan
         parts.append(f"<p>Koordinaattijärjestelmä EPSG:{_e(info.srid)}.</p>")
         parts.append(plan.validation_html(validation))
-        mark = "✔" if check is not None and not check.count("virhe") else "✖"
-        line = (
-            geometry.export_line(check)
-            if not geometry_error
-            else f"Geometria: tarkistus epäonnistui ({geometry_error})."
-        )
-        parts.append(f'<p>{mark} <a href="kma:geometria">{_e(line)}</a></p>')
+        parts.append(self.geometry_html(check, geometry_error))
+        syke_ok = True
         if syke is not None:
-            parts.append(plan.syke_plan_html(syke))
-            self.syke_result = (date.today().isoformat(), syke.accepted)
+            syke_verdict, syke_ok, syke_html = self.syke_verdict(syke)
+            parts.append(syke_html)
+            self.syke_result = (date.today().isoformat(), syke_ok, len(syke.other_issues))
             self.syke_digest = geometry.check_digest(self.kb, self.project)
         state = "Kaava viety" if written else "Kaava tarkistettu"
         verdict = "ei virheitä" if validation.ok else f"virheitä {validation.errors}"
         if syke is not None:
-            verdict += ", Syke hyväksyi" if syke.accepted else ", Syke ei hyväksynyt"
+            verdict += f", {syke_verdict}"
         summary = f"{state}: {verdict}."
         self._result_project = self.project  # kept until the project changes
         self.result.setHtml(f"<p><b>{_e(summary)}</b></p>" + "".join(parts))  # the summary first (ADR-0030)
         self.show_checks()
-        if validation.ok and (syke is None or syke.accepted):
+        if validation.ok and syke_ok:
             folder = (
                 next(iter(written.paths.values())).parent if written is not None and written.paths else None
             )
@@ -2064,8 +2066,20 @@ class PlanPage(QWidget):
             return
         lines = plan.check_lines(self.kb, project)
         check = self.geometry_check
-        line = geometry.export_line(check) if check is not None else None
-        self.result.setHtml(plan.local_checks_html(lines, line))
+        self.result.setHtml(
+            plan.local_checks_html(lines, self.geometry_html(check) if check is not None else "")
+        )
+
+    def geometry_html(self, check, error: str | None = None) -> str:
+        """The geometry in the results of the checks, with a link to the tab Geometria."""
+        line = f"Geometria: tarkistus epäonnistui ({error})." if error else geometry.export_line(check)
+        mark = "✔" if check is not None and not check.count("virhe") else "✖"
+        return f'<p>{mark} <a href="kma:geometria">{_e(line)}</a></p>'
+
+    def syke_verdict(self, syke) -> tuple[str, bool, str]:
+        """(in the summary, is it good, HTML) of Syke's answer: the whole plan."""
+        text = "Syke hyväksyi" if syke.accepted else "Syke ei hyväksynyt"
+        return text, syke.accepted, plan.syke_plan_html(syke)
 
     def after_checks(self) -> None:
         """After a check or an export (the panel Teemaprojekti: its readiness)."""
@@ -2137,7 +2151,10 @@ class PlanPage(QWidget):
         return page
 
     def show_geometry(self) -> None:
-        """The list and the status of the latest check (also stale, after changes)."""
+        """The list and the status of the latest check (also stale, after changes). Teemaprojekti has
+        no list: the geometry is the assembler's (ADR-0032 P-a)."""
+        if not hasattr(self, "geometry_table"):
+            return
         check, project = self.geometry_check, self.project
         stale = check is not None and project is not None and geometry.is_stale(self.kb, project, check)
         self.geometry_status.setText(_e(geometry.status_text(check, stale)).replace("\n", "<br>"))
@@ -2157,6 +2174,10 @@ class PlanPage(QWidget):
         self.geometry_detail.setText("<dim>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</dim>")
         self.fix_button.setEnabled(check is not None and bool(geometry.fixable_issues(check)) and not stale)
         self._update_map()
+
+    def _geometry_failed(self, error: str) -> None:
+        if hasattr(self, "geometry_status"):
+            self.geometry_status.setText(f"Geometrian tarkistus epäonnistui: {error}")
 
     def _update_map(self, *_args) -> None:
         check = self.geometry_check
@@ -2354,7 +2375,7 @@ class PlanPage(QWidget):
         name = workflow.dated_stem(  # Tallenna nimellä…: dated (ADR-0030 K-8 a)
             plan.suggested_plan_stem(project) if project else workflow.file_stem(self.name.text() or "kaava")
         )
-        return str(Path(folder or self.folder.text() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
+        return str(Path(folder or self._typed_folder() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
 
     def save(self) -> bool:
         """*Tallenna*: to the remembered file; the first time the name is asked."""
@@ -2802,7 +2823,11 @@ class PlanPage(QWidget):
     # Settings file (T-28 H4): *Vie asetukset…* and *Tuo asetukset…* (logic in core/plan.py)
 
     def _settings_folder(self) -> str:
-        return self.folder.text().strip() or self.session.export_folder().strip() or ""
+        return self._typed_folder() or self.session.export_folder().strip() or ""
+
+    def _typed_folder(self) -> str:
+        """The folder of the export, where the panel has one."""
+        return self.folder.text().strip() if self.can_export else ""
 
     def save_settings_file(self, path: Path, *, asked: bool = False) -> Path | None:
         """*Tallenna vain asetukset…*: an existing file is replaced only when the user agrees
@@ -2970,9 +2995,10 @@ class PlanPage(QWidget):
         self.convert_summary.setText("Muunna ensin kaava vaiheessa 2 Määräykset.")
         self.show_merges([], [])
         self.level.clear()
-        self.stem.clear()
-        self.overwrite.setChecked(False)
-        self.syke.setChecked(False)
+        if self.can_export:
+            self.stem.clear()
+            self.overwrite.setChecked(False)
+            self.syke.setChecked(False)
         self.refresh_layers()
         self.fill_export()
         self.steps.setCurrentIndex(0)

@@ -355,19 +355,6 @@ def run(out: Path) -> None:
     page.convert()
     issues = [i for i in page.geometry_check.all_issues if i.rule_id == "K-6"]
     check(issues and issues[0].severity == "huomio", "Geometria: rajausten ero huomiona")
-    row = next(
-        n
-        for n in range(page.geometry_table.rowCount())
-        if page.geometry_check.all_issues[
-            page.geometry_table.item(n, 0).data(Qt.ItemDataRole.UserRole)
-        ].rule_id
-        == "K-6"
-    )
-    page.geometry_table.selectRow(row)
-    check(
-        page.layer_map()["liikenne_kaavarajaus"].selectedFeatureCount() == 1,
-        "rajausten eron rivi valitsee teeman rajauksen kartalla",
-    )
     database_checks()
     plugin.unload()
     print(f"Teemojen savutesti läpi. Tiedostot: {out}")

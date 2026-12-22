@@ -60,10 +60,6 @@ STEP_THEMES, STEP_GROUPS, STEP_CONVERSION, STEP_CHECKS, STEP_HANDOVER = range(5)
 
 OK, WARN, FAIL, NONE = "✔", "⚠", "✖", "–"
 COVERAGE_RULE = "R-32"  # checked from the assembled plan (ADR-0028 chapter 4.8)
-COVERAGE_NOTE = (
-    "Aluevarausten peittävyys (R-32) tarkistetaan kootusta kaavasta, koska teemaprojektissa ei ole kaikkia "
-    "aluevarauksia. Muut geometrian virheet kannattaa korjata ennen luovutusta."
-)
 
 
 def project_role(project: ConversionProject | None) -> str:
@@ -125,10 +121,13 @@ def rule_error_count(lines: list[Any]) -> int:
     return sum(1 for line in lines if line.severity == "virhe")
 
 
-def geometry_errors(check: Any) -> int:
-    """The geometry errors that count before the handover: the coverage of the area
-    reservations is checked from the assembled plan."""
-    return sum(1 for i in check.all_issues if i.severity == "virhe" and i.rule_id != COVERAGE_RULE)
+def geometry_line(check: Any) -> str:
+    """The planner's one line about the geometry in 4 Tarkistus (ADR-0032 P-a; "" = nothing found):
+    the assistant's findings without the coverage, which is checked from the assembled plan."""
+    count = (
+        sum(1 for i in check.issues if i.severity == "virhe" and i.rule_id != COVERAGE_RULE) if check else 0
+    )
+    return f"Geometriahavaintoja {count}: kokoaja käsittelee ne." if count else ""
 
 
 def fi_date(value: date | datetime | str) -> str:
@@ -150,17 +149,15 @@ def readiness(
     layers_changed: bool = False,
     lines: list[Any] | None = None,
     missing_letter_codes: int = 0,
-    geometry_check: Any = None,
-    geometry_stale: bool = False,
-    syke: tuple[str, bool] | None = None,
+    syke: tuple[str, bool, int] | None = None,
     syke_stale: bool = False,
     feedback: Feedback | None = None,
 ) -> list[ReadinessItem]:
     """The checklist of a theme project (plan chapter 5.2, step 5). ``project`` is the converted
     project (None or without groups = not converted); ``lines`` are its rule results
-    (``plan.check_lines``), ``geometry_check`` the latest geometry check and ``syke`` (ISO date,
-    accepted) the latest validation in Syke's test environment, if any (``syke_stale``: the plan
-    has changed since), ``feedback`` what the assembler sent (its errors of the current handover
+    (``plan.check_lines``) and ``syke`` (ISO date, no findings of the regulations, the number of the
+    other findings) the latest validation in Syke, if any (``syke_stale``: the plan has changed
+    since). The geometry is the assembler's (ADR-0032 P-a). ``feedback`` what the assembler sent (its errors of the current handover
     are an item, ADR-0030 3.9)."""
     items = [
         ReadinessItem(
@@ -257,35 +254,6 @@ def readiness(
             STEP_THEMES,
         )
     items.append(national)
-    if geometry_check is None:
-        items.append(
-            ReadinessItem(
-                "geometria", WARN, "geometria ei tarkistettu", "Geometriaa ei ole tarkistettu.", STEP_CHECKS
-            )
-        )
-    elif geometry_stale:
-        items.append(
-            ReadinessItem(
-                "geometria",
-                WARN,
-                "geometria vanhentunut",
-                "Geometrian tarkistus on vanhentunut: kohteet tai ryhmät ovat muuttuneet sen jälkeen.",
-                STEP_CHECKS,
-            )
-        )
-    else:
-        bad = geometry_errors(geometry_check)
-        items.append(
-            ReadinessItem(
-                "geometria",
-                FAIL if bad else OK,
-                _count(bad, "geometrian virhe", "geometrian virhettä") if bad else "geometria",
-                f"Geometriassa on {_count(bad, 'virhe', 'virhettä')} (peittävyys tarkistetaan kootusta kaavasta)."
-                if bad
-                else "Geometria on tarkistettu ilman virheitä (peittävyys tarkistetaan kootusta kaavasta).",
-                STEP_CHECKS,
-            )
-        )
     if syke is None:
         items.append(
             ReadinessItem(
@@ -307,13 +275,22 @@ def readiness(
             )
         )
     else:
-        day, accepted = syke
+        day, regulations_ok, others = syke
+        if not regulations_ok:
+            short, text = "Syke: havaintoja", "löysi kaavamääräyksistä havaintoja"
+        elif others:  # never "accepted" when others remain
+            short = "Syke: määräykset kunnossa"
+            text = (
+                f"ei löytänyt kaavamääräyksistä havaintoja; muita havaintoja {others} (kokoaja käsittelee ne)"
+            )
+        else:
+            short, text = "Syke hyväksyi", "hyväksyi teeman"
         items.append(
             ReadinessItem(
                 "syke",
-                OK if accepted else FAIL,
-                "Syke hyväksyi" if accepted else "Syke ei hyväksynyt",
-                f"Ryhdin validointi (Syke) {'hyväksyi' if accepted else 'ei hyväksynyt'} teeman {fi_date(day)}.",
+                OK if regulations_ok else FAIL,
+                short,
+                f"Ryhdin validointi (Syke, {fi_date(day)}) {text}.",
                 STEP_CHECKS,
             )
         )

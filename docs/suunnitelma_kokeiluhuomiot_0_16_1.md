@@ -1,7 +1,7 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.16.1 (Tekstimuunnos ja Teemaprojekti)
 
 - Tila: **hyväksytty 22.12.2026** (P-a–P-d ja K-1–K-5 suositusten mukaan, tehtävä T-62). Osat A
-  (0.16.2), B (0.17.0), C (0.17.1) ja D (0.17.2) toteutettu.
+  (0.16.2), B (0.17.0), C (0.17.1), D (0.17.2) ja E (0.18.0) toteutettu.
 - Lähde: käyttäjän huomiot kokeilusta 22.12.2026 ja vastaukset neljään tarkennukseen (luku 2).
 - Liittyy: ADR-0028 (teemat), ADR-0029 (paneelit), ADR-0030 (tallennusikkuna, luovutus),
   ADR-0031 (Tekstimuunnos). Päätökset: ADR-0032.

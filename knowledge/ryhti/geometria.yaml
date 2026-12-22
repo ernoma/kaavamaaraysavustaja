@@ -85,6 +85,16 @@ saannot:
           peittävyyttä, päällekkäisyyttä eikä rajan ylityksiä. Topologiavirheet näkyvät Sykessä
           vasta korjauksen jälkeen; avustajan oma tarkistus näyttää ne heti.
         tapaukset: [rikottu_21, rikottu_korjattu_21]
+      - tunnus: GH-04
+        kuvaus: >
+          Kaavamääräysten säännöt Syke tarkistaa myös, kun geometria ei ole kelvollinen. Sen sijaan
+          peittävyyden, päällekkäisyyden ja rajan ylitykset se tarkistaa vasta, kun muita
+          havaintoja ei ole: yksikin havainto kaavamääräyksistä jättää ne pois vastauksesta.
+          Todettu 22.12.2026 (kaavalaji 21) viidellä kaavamääräysten säännöllä: kirjaintunnus
+          puuttuu, kaksi pääkäyttötarkoitusta, pääkäyttötarkoitus viivalla, sanallisen määräyksen
+          laji puuttuu ja koodi, joka ei kuulu Aluevaraus-hierarkiaan. Tuntematon koodi estää koko
+          tarkistuksen (HTTP 400, req-json-deserialization-failure).
+        tapaukset: []
   quality/req-geom-secondary-coordinates-not-allowed:
     tarkistaa: Ei peräkkäisiä toistuvia pisteitä (viejä poistaa ne pyöristyksen jälkeen).
     kohdistus: kohde   # instance plan.planObjects[n].geometry.geometry

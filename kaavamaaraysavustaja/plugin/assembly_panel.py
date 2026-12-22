@@ -26,8 +26,10 @@ from pathlib import Path
 
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QDockWidget,
     QFileDialog,
@@ -105,7 +107,7 @@ FEEDBACK_HELP = (
     "havaintojen määrän ja palautteen; uudet korvaavat aiemmat. Teemaprojekteihin ei kirjoiteta."
 )
 PLAN_INFO, PLAN_FIX = 0, 1  # the tabs of 3 Kaava
-CHECK_RULES, CHECK_GEOMETRY = 0, 1  # the tabs of 4 Tarkistus
+CHECK_RULES, CHECK_GEOMETRY, CHECK_JSON = 0, 1, 2  # the tabs of 4 Tarkistus
 
 
 class _AssemblyHost(SessionHost):
@@ -244,7 +246,6 @@ class AssemblyPage(PlanPage):
         self.message_field.setMaximumHeight(80)
         self.message_field.textChanged.connect(self._message_edited)
         layout.addWidget(self.message_field)
-        self._list_selected()
         row = QHBoxLayout()
         row.addWidget(
             self._button(
@@ -272,6 +273,18 @@ class AssemblyPage(PlanPage):
             )
         )
         layout.addLayout(row)
+        self.theme_json_button = self._button(
+            "Vie teeman Ryhti-JSON…",
+            self.export_theme_json,
+            "Valitun teemaprojektin Ryhti-JSON ja raportti tarkistusta varten (tiedostonimen loppu "
+            f"{plan.THEME_EXTRACT_SUFFIX}). Sitä ei toimiteta Ryhtiin. Teemaprojektia ei muuteta.",
+        )
+        layout.addWidget(self.theme_json_button)
+        self.theme_json_result = _wrapped()
+        self.theme_json_result.setOpenExternalLinks(True)
+        self.theme_json_result.setVisible(False)
+        layout.addWidget(self.theme_json_result)
+        self._list_selected()
         layout.addWidget(
             self._button(
                 "Kokoa avoimesta teemaprojektista",
@@ -359,6 +372,60 @@ class AssemblyPage(PlanPage):
                 "lähtee havaintojen kanssa (4 Tarkistus)."
             )
         self.message_field.setPlaceholderText(placeholder)
+        self.theme_json_button.setEnabled(row is not None)
+
+    def ask_theme_json_folder(self) -> str:
+        """The folder dialog (a wrapper for the tests)."""
+        return QFileDialog.getExistingDirectory(
+            self, "Vie teeman Ryhti-JSON kansioon", self.session.export_folder()
+        )
+
+    def export_theme_json(self) -> None:
+        """*Vie teeman Ryhti-JSON…* (ADR-0032 K-2 a): the selected theme project as it is in its file."""
+        row = self.selected_row()
+        if row is None:
+            self.session.notify("Valitse yksi teemaprojekti luettelosta.", warning=True)
+            return
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return
+        try:
+            item = merge.load_theme_project(row.path)
+        except merge.MergeError as error:
+            self.session.notify(str(error), warning=True)
+            return
+        folder = self.ask_theme_json_folder()
+        if not folder:
+            return
+        self.session.remember_export_folder(folder)
+        kb = self.kb
+
+        def work(task):
+            check, _error = _geometry_check(kb, item.project, task.stopped)
+            validation = plan.validate_local(kb, item.project)
+            written = plan.export_plan(kb, item.project, Path(folder), item.stem, geometry=check)
+            return validation, written
+
+        self.session.start_task(
+            "Kaavamääräysavustaja: teeman Ryhti-JSON", work, lambda t: self._theme_json_done(t, item.name)
+        )
+
+    def _theme_json_done(self, task, name: str) -> None:
+        if task.error is not None:
+            self.session.notify(
+                f"Teeman Ryhti-JSONin vienti epäonnistui: {task.error}", warning=True, details=task.error_text
+            )
+            return
+        validation, written = task.result
+        links = "<br>".join(
+            f'<a href="{p.resolve().as_uri()}">{_e(p.name)}</a>' for p in written.paths.values()
+        )
+        self.theme_json_result.setText(f"Teeman Ryhti-JSON viety ({_e(name)}):<br>{links}")
+        self.theme_json_result.setVisible(True)
+        verdict = "ei virheitä" if validation.ok else f"virheitä {validation.errors}"
+        self.session.done(
+            f"Teeman Ryhti-JSON viety ({name}): {verdict}.", next(iter(written.paths.values())).parent
+        )
 
     def _merged_keys(self) -> set[str]:
         return {panels.message_key(m.file) for m in merge.merged_files(self.project)}
@@ -703,7 +770,7 @@ class AssemblyPage(PlanPage):
         fix_layout = QVBoxLayout(fix)
         fix_layout.setContentsMargins(0, 0, 0, 0)
         fix_layout.addWidget(_wrapped(f"<dim>⚠ {_e(FIX_HELP)}</dim>"))
-        self.review = ReviewPanel(self.session)
+        self.review = ReviewPanel(self.session, json_tab=False)
         fix_layout.addWidget(self.review, 1)
         self.plan_tabs.addTab(fix, "Korjaa kokoajana")
         return self.plan_tabs
@@ -789,7 +856,58 @@ class AssemblyPage(PlanPage):
         layout.addWidget(self.checks, 1)
         self.check_tabs.addTab(page, "Säännöt ja Syke")
         self.check_tabs.addTab(self._geometry_step(), "Geometria")
+        self.check_tabs.addTab(self._json_tab(), "Ryhti-JSON")
+        self.check_tabs.currentChanged.connect(self.show_json)
         return self.check_tabs
+
+    # The tab Ryhti-JSON (ADR-0032 part E): made when it is looked at, as a plan is large.
+
+    def _json_tab(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Näytä:"))
+        self.json_scope = _combo()
+        self.json_scope.activated.connect(self.show_json)
+        row.addWidget(self.json_scope, 1)
+        row.addWidget(self._button("Kopioi", self.copy_json, "Kopioi näkyvä Ryhti-JSON leikepöydälle."))
+        layout.addLayout(row)
+        self.json_note = _wrapped()
+        layout.addWidget(self.json_note)
+        self.json_view = QPlainTextEdit()
+        self.json_view.setReadOnly(True)
+        self.json_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.json_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        layout.addWidget(self.json_view, 1)
+        return page
+
+    def show_json(self, *_args) -> None:
+        if not hasattr(self, "json_view") or self.check_tabs.currentIndex() != CHECK_JSON:
+            return
+        project = self.project
+        if project is None or project.plan is None:
+            self.json_scope.clear()
+            self.json_view.clear()
+            self.json_note.setText("<dim>Yhdistä ensin teemaprojektit (1 Teemaprojektit).</dim>")
+            return
+        chosen = self.json_scope.currentData() or ""
+        choices = [("", "Koko kaava")]
+        for unit in project.units:
+            code = unit.proposal.letter_code if unit.proposal else None
+            choices.append((unit.id, " ".join(x for x in (code, unit.heading or unit.id) if x)))
+        self._set_items(self.json_scope, choices, chosen if any(c == chosen for c, _ in choices) else "")
+        text, note = plan.json_view(self.kb, project, self.json_scope.currentData() or "")
+        self.json_note.setText(f"<dim>{_e(note)}</dim>")
+        self.json_view.setPlainText(text)
+
+    def show_checks(self) -> None:
+        super().show_checks()
+        self.show_json()
+
+    def copy_json(self) -> None:
+        if self.json_view.toPlainText():
+            QApplication.clipboard().setText(self.json_view.toPlainText())
+            self.session.status.setText("Ryhti-JSON kopioitu leikepöydälle.")
 
     def show_geometry_step(self) -> None:
         self.steps.setCurrentIndex(panels.STEP_ASSEMBLY_CHECKS)
@@ -1070,6 +1188,8 @@ class AssemblyPage(PlanPage):
     def _reset_views(self) -> None:
         super()._reset_views()
         self.export_result.clear()
+        self.theme_json_result.setVisible(False)
+        self.show_json()
         if hasattr(self, "feedback_result"):
             self.feedback_result.clear()
             self.feedback_result.setVisible(False)

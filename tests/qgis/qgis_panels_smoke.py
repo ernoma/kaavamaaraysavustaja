@@ -184,7 +184,7 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         and any("projekti_a.kma.json" in o and "projekti_b.kma.json" in o for o in owners),
         f"geometriassa sarake Teemaprojekti ({sorted(set(owners))})",
     )
-    check(page.geometry_table.isColumnHidden(3), "teemaprojektin paneelissa ei saraketta Teemaprojekti")
+    check(not hasattr(page, "geometry_table"), "teemaprojektin paneelissa ei geometrian luetteloa")
     # 1 Teemaprojektit: the column Muistiinpano, the note in full and the feedback to A's planner
     notes = [apage.list_table.item(n, 5).text() for n in range(apage.list_table.rowCount())]
     check(
@@ -404,10 +404,13 @@ def run(out: Path) -> None:
         f"A: valmius ({[i.line for i in ready.values()]})",
     )
     check("● tallentamaton" in page.title_row.text(), "otsikkorivi: tallentamaton")
-    page._readiness_link("kma:geometria")
+    page._readiness_link("kma:virheet")
+    check(page.steps.currentIndex() == panels.STEP_CHECKS, "valmiusrivin validointi vie tarkistukseen")
+    check("geometria" not in ready, "geometria ei ole valmiuslistassa (kokoajan asia)")
+    tabs = panel.review.detail_tabs
     check(
-        page.steps.currentIndex() == panels.STEP_CHECKS and page.check_tabs.currentIndex() == 1,
-        "valmiusrivin geometria vie tarkistuksen geometriaan",
+        [tabs.tabText(n) for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
+        "Teemaprojektissa ei ole Ryhti-JSON-välilehteä",
     )
     page._readiness_link("kma:kysymykset")
     check(page.conversion_tabs.currentWidget() is panel.review, "valmiusrivin kysymykset vie kysymyksiin")
@@ -420,11 +423,12 @@ def run(out: Path) -> None:
     check(all(hidden) and not any(shown), "tarkistuksen kaavatiedot: kaavalaji, kunta ja elinkaaren tila")
     from qgis.PyQt.QtWidgets import QPushButton
 
-    buttons = [b.text() for b in page.check_tabs.widget(0).findChildren(QPushButton)]
+    buttons = [b.text() for b in page.steps.widget(panels.STEP_CHECKS).findChildren(QPushButton)]
     check("Tarkista" not in buttons and "Tarkista Sykellä" in buttons, f"vain Tarkista Sykellä ({buttons})")
     check(
-        "Avustajan tarkistus:" in page.result.toPlainText() and "Geometria" in page.result.toPlainText(),
-        f"avustajan tarkistus ja geometria näkyvät ilman painiketta ({page.result.toPlainText()[:80]})",
+        "Avustajan tarkistus:" in page.result.toPlainText()
+        and "ks. Geometria" not in page.result.toPlainText(),
+        f"avustajan tarkistus näkyy ilman painiketta ({page.result.toPlainText()[:80]})",
     )
     check(not (out / "vienti").exists(), "tarkistus ei kirjoita tiedostoja")
     if os.environ.get("KMA_SYKE") == "1":
@@ -436,15 +440,8 @@ def run(out: Path) -> None:
             f"Syke hyväksyi teeman Ryhti-JSONin ({panel.status.text()})",
         )
     exports = out / "vienti"
-    page.folder.setText(str(exports))
-    page.srid.setCurrentIndex(page.srid.findData(srid))
-    page.stem.setText("a")
-    page.export()
-    extract = exports / "a_teema.ryhti.json"
-    check(extract.exists() and page.check_tabs.currentIndex() == 2, "Vie teeman Ryhti-JSON: a_teema")
     check(
-        canonical(json.loads(extract.read_text(encoding="utf-8")))
-        == canonical(ryhti_plan.plan_json(kb, reference)),
+        canonical(ryhti_plan.plan_json(kb, panel.project)) == canonical(ryhti_plan.plan_json(kb, reference)),
         "A: teeman Ryhti-JSON on sama kuin asetustiedoston teemaprojektin",
     )
     answer_question(panel, page)
@@ -546,7 +543,7 @@ def run(out: Path) -> None:
         f"otsikkorivi ja vaihe 5 luovutuksen jälkeen ({page.title_row.text()})",
     )
     check(
-        page.readiness_list.count() == 8
+        page.readiness_list.count() == 7
         and page.readiness_list.item(0).text() == "✔ Projekti on tallennettu.",
         "valmiuslista",
     )
@@ -600,7 +597,7 @@ def run(out: Path) -> None:
         if review.units.item(n).data(Qt.ItemDataRole.UserRole) == unit.id
     )
     review.units.setCurrentRow(row)
-    review.detail_tabs.setCurrentIndex(2)
+    review.detail_tabs.setCurrentIndex(review.edit_tab)
     review.group_code.setText("LX")
     review._code_edited()
     review.save_edits()
@@ -785,10 +782,7 @@ def run(out: Path) -> None:
         NOTE in page.handover_info.text() and "luovutettu" in page.title_row.text(),
         "avattu A: muistiinpano ja luovutus",
     )
-    check(
-        items(page)["geometria"].mark == panels.WARN,
-        "avattu A: geometriaa ei ole tarkistettu (ei B:n tarkistusta)",
-    )
+    check(page.geometry_check is None, "avattu A: ei B:n geometrian tarkistusta")
     page.ask_open_elsewhere = lambda text: False
     check(not page.open_path(assembled), "koottua kaavaa ei avata teemaprojektina")
     check("kaavan kokoaminen" in panel.session.last_notice, f"ilmoitus ({panel.session.last_notice})")

@@ -113,18 +113,7 @@ def run(out: Path) -> None:
         out,
         "A",
     )
-    check(
-        not page.extract_note.isHidden() and "Ryhti-JSON tarkistukseen" in page.extract_note.text(),
-        "A: Teeman Ryhti-JSON kertoo viennistä tarkistukseen",
-    )
     exports = out / "vienti"
-    page.folder.setText(str(exports))
-    page.srid.setCurrentIndex(page.srid.findData(srid))
-    page.stem.setText("a")
-    page.export()
-    check((exports / "a_teema.ryhti.json").exists(), "A: teeman Ryhti-JSON viety nimellä a_teema")
-    report = (exports / "a_teema_raportti.md").read_text(encoding="utf-8")
-    check("Teeman Ryhti-JSON" in report, "A: raportti kertoo teeman Ryhti-JSONista")
     path_a = out / "projekti_a.kma.json"
     hand_over(page, path_a)
     reset(page)
@@ -168,6 +157,25 @@ def run(out: Path) -> None:
         and [r.state for r in apage.rows] == [panels.NEW, panels.NEW],
         f"luettelo: teemat ja tila uusi ({[r.state for r in apage.rows]})",
     )
+    # Vie teeman Ryhti-JSON… of the selected theme project (ADR-0032 K-2 a)
+    check(not apage.theme_json_button.isEnabled(), "Vie teeman Ryhti-JSON… vaatii valitun rivin")
+    table.selectRow(0)
+    check(apage.theme_json_button.isEnabled(), "valittu teemaprojekti voidaan viedä")
+    before = path_a.read_bytes()
+    apage.ask_theme_json_folder = lambda: ""
+    apage.export_theme_json()
+    check(not exports.exists(), "Peruuta ei vie mitään")
+    apage.ask_theme_json_folder = lambda: str(exports)
+    apage.export_theme_json()
+    del apage.ask_theme_json_folder
+    check(
+        (exports / "projekti_a_teema.ryhti.json").exists()
+        and "projekti_a_teema.ryhti.json" in apage.theme_json_result.text(),
+        f"teeman Ryhti-JSON viety ({assembly.status.text()})",
+    )
+    report = (exports / "projekti_a_teema_raportti.md").read_text(encoding="utf-8")
+    check("Teeman Ryhti-JSON" in report, "raportti kertoo teeman Ryhti-JSONista")
+    check(path_a.read_bytes() == before, "vienti ei muuta teemaprojektia")
     check(
         "kaavanumero" in apage.check_notes.text() and "999" in apage.check_notes.text(),
         "luettelo: ero kaavanumerossa",
@@ -213,6 +221,25 @@ def run(out: Path) -> None:
     )
     check("ei virheitä" in assembly.status.text(), f"tarkistus: {assembly.status.text()}")
     check(apage.steps.currentIndex() == panels.STEP_EXPORT, "vienti näyttää vaiheen 5 Vienti")
+    # 4 Tarkistus → Ryhti-JSON: the whole plan and one group (ADR-0032 part E)
+    check(apage.json_view.toPlainText() == "", "Ryhti-JSON tehdään vasta, kun välilehti avataan")
+    apage.check_tabs.setCurrentIndex(2)
+    check(
+        apage.json_view.toPlainText() == (exports / "yhdistetty.ryhti.json").read_text(encoding="utf-8"),
+        "Ryhti-JSON: koko kaava on sama kuin viety tiedosto",
+    )
+    group = next(u for u in project.units if u.heading == heading and u.proposal)
+    apage.json_scope.setCurrentIndex(apage.json_scope.findData(group.id))
+    apage.show_json()
+    check(
+        json.loads(apage.json_view.toPlainText())["titleOfPlanRegulation"] == dict(group.proposal.title),
+        "Ryhti-JSON: valittu ryhmä",
+    )
+    tabs = apage.review.detail_tabs
+    check(
+        [tabs.tabText(n) for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
+        "Korjaa kokoajana: ei Ryhti-JSON-välilehteä",
+    )
     if os.environ.get("KMA_SYKE") == "1":
         apage.validate_syke()
         print(f"  Syke ({assembly.status.text()})")

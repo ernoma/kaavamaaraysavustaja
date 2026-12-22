@@ -3,8 +3,8 @@
 The planner makes the theme project of one or more source themes, checks it and hands it over to
 the assembler. Steps: 1 Teemat (the theme table without merging), 2 Määräykset, 3 Muunnos (the
 results and the questions and editing in the same panel, ``plugin/review_panel.py``), 4 Tarkistus
-(the plan information the checks need, K-8; the rules, Syke without files, the geometry and the
-optional theme extract) and 5 Luovutus (readiness, K-9, and *Luovuta kokoajalle…*).
+(the plan information the checks need, K-8, the rules and Syke without files, in one view; the
+geometry and the theme's Ryhti JSON are in Kaavan kokoaminen, ADR-0032 part E) and 5 Luovutus (readiness, K-9, and *Luovuta kokoajalle…*).
 
 The panel has its own session (``plugin/session.py``) and project: the unsaved changes, the
 recovery files (``…/palautus/teemaprojekti``) and *Tallenna*. The views are those of the dock's
@@ -22,14 +22,11 @@ from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
-    QCheckBox,
     QDockWidget,
-    QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
@@ -43,7 +40,7 @@ from kaavamaaraysavustaja import __version__
 from kaavamaaraysavustaja.core import geometry, panels, plan, recovery
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.linking import layers as qlayers
-from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _combo, _e, _scroll, _wrapped
+from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _e, _scroll, _wrapped
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.widgets import DimBrowser, help_label
@@ -79,7 +76,6 @@ NO_FEEDBACK = (
 )
 STATUS_DELAY_MS = 300  # a change refreshes the readiness after this pause
 CONVERSION_RESULTS, CONVERSION_REVIEW = 0, 1  # the tabs of 3 Muunnos
-CHECK_RULES, CHECK_GEOMETRY, CHECK_EXTRACT = 0, 1, 2  # the tabs of 4 Tarkistus
 
 
 class _ThemeHost(SessionHost):
@@ -130,6 +126,7 @@ class ThemeProjectPage(PlanPage):
     """The steps of the theme project: the dock's plan view in the theme role."""
 
     theme_role = True
+    can_export = False
     intro_text = INTRO
     work_where = "Teemaprojektissa"
     work_what = "Teemaprojektin"
@@ -181,28 +178,34 @@ class ThemeProjectPage(PlanPage):
         )
         self.conversion_tabs = QTabWidget()
         self.conversion_tabs.addTab(self.convert_scroll, "Tulokset")
-        self.review = ReviewPanel(self.session)
+        self.review = ReviewPanel(self.session, json_tab=False)
         self.conversion_tabs.addTab(self.review, "Kysymykset ja muokkaus")
         self.steps.addTab(self.conversion_tabs, panels.THEME_STEPS[panels.STEP_CONVERSION])
-        self.steps.addTab(self._checks_step(), panels.THEME_STEPS[panels.STEP_CHECKS])
+        self.steps.addTab(_scroll(self._checks_step()), panels.THEME_STEPS[panels.STEP_CHECKS])
         self.steps.addTab(_scroll(self._handover_step()), panels.THEME_STEPS[panels.STEP_HANDOVER])
         layout.addWidget(self.steps, 1)
 
     # -- 4 Tarkistus ------------------------------------------------------------------------------
 
-    def _checks_step(self) -> QWidget:
-        self.check_tabs = QTabWidget()
-        self.check_tabs.addTab(_scroll(self._rules_tab()), "Säännöt ja Syke")
-        geometry_page = QWidget()
-        layout = QVBoxLayout(geometry_page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(_wrapped(f"<dim>ⓘ {_e(panels.COVERAGE_NOTE)}</dim>"))
-        layout.addWidget(self._geometry_step(), 1)
-        self.check_tabs.addTab(geometry_page, "Geometria")
-        self.check_tabs.addTab(_scroll(self._extract_tab()), "Teeman Ryhti-JSON")
-        return self.check_tabs
+    def geometry_html(self, check, error: str | None = None) -> str:
+        """One line: the geometry is the assembler's (ADR-0032 P-a)."""
+        line = panels.geometry_line(check)
+        return f"<p>{_e(line)}</p>" if line else ""
 
-    def _rules_tab(self) -> QWidget:
+    def syke_verdict(self, syke) -> tuple[str, bool, str]:
+        """The planner is told of the regulations; other findings are only counted."""
+        if syke.accepted:
+            text = "Syke hyväksyi"
+        elif syke.regulations_ok:
+            text = "Sykeltä ei havaintoja kaavamääräyksistä"
+        elif syke.issues:
+            text = f"Sykeltä havaintoja kaavamääräyksistä {len(syke.own_issues)}"
+        else:
+            text = "Syke ei hyväksynyt"
+        return text, syke.regulations_ok, plan.syke_planner_html(syke)
+
+    def _checks_step(self) -> QWidget:
+        """One view (ADR-0032 part E): the geometry and the theme's Ryhti JSON are the assembler's."""
         page = QWidget()
         layout = QVBoxLayout(page)
         box = QGroupBox("Tarkistuksen kaavatiedot")
@@ -233,59 +236,12 @@ class ThemeProjectPage(PlanPage):
         self.national_note.setVisible(False)
         layout.addWidget(self.national_note)
         self.result = DimBrowser()
-        self.result.setOpenLinks(False)  # kma:geometria opens the tab Geometria, files open outside
+        self.result.setOpenLinks(False)
         self.result.anchorClicked.connect(self._result_link)
         self.result.setMinimumHeight(220)
         layout.addWidget(self.result, 1)
+        self.fill_export()  # the note of the national themes
         return page
-
-    def _extract_tab(self) -> QWidget:
-        """*Vie teeman Ryhti-JSON…* (optional, K-19; ADR-0030 K-5): the Ryhti JSON and the report ending
-        ``_teema``."""
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.addWidget(
-            _wrapped(
-                "<dim>Valinnainen. Teeman Ryhti-JSON tarkistukseen: teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
-                f"{plan.THEME_EXTRACT_SUFFIX}) tarkistusta varten; sitä ei toimiteta Ryhtiin. Kokoaja tarvitsee "
-                "vain luovutetun teemaprojektin.</dim>"
-            )
-        )
-        form = QFormLayout()
-        self.srid = _combo()
-        self.srid.setToolTip(
-            "Ryhdin sallimat järjestelmät. Oletus 3067 (ETRS-TM35FIN). Geometriat muunnetaan QGISissa."
-        )
-        form.addRow("Koordinaattijärjestelmä", self.srid)
-        row = QHBoxLayout()
-        self.folder = QLineEdit()
-        row.addWidget(self.folder, 1)
-        row.addWidget(self._button("Valitse…", self.choose_folder))
-        form.addRow("Kansio", row)
-        self.stem = QLineEdit()
-        self.stem.setToolTip("Tiedostonimen alku; oletus kaavan nimestä.")
-        form.addRow("Tiedostonimen alku", self.stem)
-        layout.addLayout(form)
-        self.overwrite = QCheckBox("Korvaa samannimiset tiedostot (kysytään ensin)")
-        layout.addWidget(self.overwrite)
-        self.syke = QCheckBox("Validoi myös Sykellä")  # Tarkista Sykellä does it here
-        self.syke.setVisible(False)
-        layout.addWidget(self.syke)
-        self.extract_note = _wrapped()
-        self.extract_note.setVisible(False)
-        layout.addWidget(self.extract_note)
-        layout.addWidget(
-            self._button(
-                "Vie teeman Ryhti-JSON…", self.export, "Kirjoittaa teeman Ryhti-JSONin ja raportin kansioon."
-            )
-        )
-        layout.addStretch(1)
-        self.fill_export()
-        return page
-
-    def show_geometry_step(self) -> None:
-        self.steps.setCurrentIndex(panels.STEP_CHECKS)
-        self.check_tabs.setCurrentIndex(CHECK_GEOMETRY)
 
     def show_conversion_step(self) -> None:
         self.steps.setCurrentIndex(panels.STEP_CONVERSION)
@@ -294,11 +250,6 @@ class ThemeProjectPage(PlanPage):
     def show_review_tab(self) -> None:
         self.steps.setCurrentIndex(panels.STEP_CONVERSION)
         self.conversion_tabs.setCurrentIndex(CONVERSION_REVIEW)
-
-    def _done(self, task) -> None:
-        super()._done(task)
-        if task.error is None:
-            self.check_tabs.setCurrentIndex(CHECK_EXTRACT if task.result[1] is not None else CHECK_RULES)
 
     # -- 5 Luovutus -------------------------------------------------------------------------------
 
@@ -572,7 +523,6 @@ class ThemeProjectPage(PlanPage):
 
     def readiness_items(self, *, saved: bool | None = None) -> list[panels.ReadinessItem]:
         project = self.project
-        check = self.geometry_check
         if saved is None:
             saved = self.tracker.saved_path is not None and not self.tracker.has_unsaved
         converted = project is not None and project.plan is not None
@@ -582,10 +532,6 @@ class ThemeProjectPage(PlanPage):
             layers_changed=self.layers_changed(),
             lines=self.current_check_lines() if converted else [],
             missing_letter_codes=plan.missing_letter_code_count(project) if converted else 0,
-            geometry_check=check,
-            geometry_stale=bool(
-                check is not None and converted and geometry.is_stale(self.kb, project, check)
-            ),
             syke=self.syke_result,
             feedback=getattr(self, "feedback", None),
             syke_stale=bool(
@@ -640,11 +586,6 @@ class ThemeProjectPage(PlanPage):
             self.show_review_tab()
         elif key == "kirjaintunnukset":
             self.go_to_letter_codes()
-        elif key == "geometria":
-            self.show_geometry_step()
-        elif key in ("virheet", "syke"):
-            self.steps.setCurrentIndex(panels.STEP_CHECKS)
-            self.check_tabs.setCurrentIndex(CHECK_RULES)
         elif key == "kansalliset":  # the choice opens at the first theme without one (ADR-0030)
             self.steps.setCurrentIndex(panels.STEP_THEMES)
             without = next((t.name for t in self.themes if t.name and not t.national_themes), None)

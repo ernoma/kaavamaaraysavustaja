@@ -64,10 +64,7 @@ def test_role_of_a_project(kb, root, project_a, tmp_path):
 
 
 def test_ready_theme_project(kb, project_a):
-    from kaavamaaraysavustaja.core import geometry
-
-    check = geometry.GeometryCheck([], "", "3067", "", False)
-    items = items_of(kb, project_a, geometry_check=check, syke=("2026-12-17", True))
+    items = items_of(kb, project_a, syke=("2026-12-17", True, 0))
     assert [i.key for i in items.values()] == [
         "tallennettu",
         "tasot",
@@ -75,13 +72,11 @@ def test_ready_theme_project(kb, project_a):
         "virheet",
         "kirjaintunnukset",
         "kansalliset",
-        "geometria",
         "syke",
     ]
     assert items["tallennettu"].mark == panels.OK
     assert items["tasot"].mark == panels.OK
     assert items["kansalliset"].mark == panels.OK
-    assert items["geometria"].mark == panels.OK
     assert items["syke"].mark == panels.OK and "17.12.2026" in items["syke"].text
     assert items["virheet"].step == panels.STEP_CHECKS
     assert items["kysymykset"].step == panels.STEP_CONVERSION
@@ -135,30 +130,34 @@ def test_unsaved_and_layers_changed(kb, project_a):
     assert items["tasot"].mark == panels.WARN and items["tasot"].step == panels.STEP_THEMES
 
 
-def test_geometry(kb, project_a):
+def test_geometry_is_one_line(kb, project_a):
+    """The geometry is the assembler's (ADR-0032 P-a): a count, not an item of the readiness."""
     from kaavamaaraysavustaja.core import geometry
 
-    def issue(rule):
-        return geometry.GeometryIssue(rule, "virhe", "", "taso", 1, None, "viesti")
+    def issue(rule, source="avustaja"):
+        return geometry.GeometryIssue(rule, "virhe", "", "taso", 1, None, "viesti", source=source)
 
-    items = items_of(kb, project_a)
-    assert items["geometria"].mark == panels.WARN  # not checked
-    assert items["syke"].mark == panels.NONE  # optional
+    assert "geometria" not in items_of(kb, project_a)
     coverage = geometry.GeometryCheck([issue("R-32")], "", "3067", "", True)
-    assert items_of(kb, project_a, geometry_check=coverage)["geometria"].mark == panels.OK
-    overlap = geometry.GeometryCheck([issue("R-33")], "", "3067", "", True)
-    assert items_of(kb, project_a, geometry_check=overlap)["geometria"].mark == panels.FAIL
-    assert (
-        items_of(kb, project_a, geometry_check=overlap, geometry_stale=True)["geometria"].mark == panels.WARN
-    )
-    assert items_of(kb, project_a, syke=("2026-12-17", False))["syke"].mark == panels.FAIL
-    stale = items_of(kb, project_a, syke=("2026-12-17", True), syke_stale=True)["syke"]
+    assert panels.geometry_line(coverage) == "" == panels.geometry_line(None)
+    found = geometry.GeometryCheck([issue("R-32"), issue("R-33")], "", "3067", "", True)
+    found.syke = [issue("R-33", "Syke")]  # counted in the line of Syke's findings
+    assert panels.geometry_line(found) == "Geometriahavaintoja 1: kokoaja käsittelee ne."
+
+
+def test_syke_of_the_theme(kb, project_a):
+    assert items_of(kb, project_a)["syke"].mark == panels.NONE  # optional
+    assert items_of(kb, project_a, syke=("2026-12-17", False, 0))["syke"].mark == panels.FAIL
+    others = items_of(kb, project_a, syke=("2026-12-17", True, 2))["syke"]
+    assert others.mark == panels.OK and "hyväksyi" not in others.short + others.text
+    assert "muita havaintoja 2" in others.text
+    stale = items_of(kb, project_a, syke=("2026-12-17", True, 0), syke_stale=True)["syke"]
     assert stale.mark == panels.WARN and "vanhentunut" in stale.text
 
 
 def test_summary(kb, project_a):
     items = list(items_of(kb, project_a, saved=False).values())
-    assert panels.readiness_summary(items) == "✔ 4 · ⚠ 3"  # unsaved, 16 questions, geometry
+    assert panels.readiness_summary(items) == "✔ 4 · ⚠ 2"  # unsaved, 16 questions
 
 
 # --------------------------------------------------------------------------------------

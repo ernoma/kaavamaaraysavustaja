@@ -4497,8 +4497,8 @@ def validate_local(kb: KnowledgeBase, project: ConversionProject) -> PlanValidat
     )
 
 
-def local_checks_html(lines: list[CheckLine], geometry_line: str | None) -> str:
-    """Step 4 without a button (ADR-0030 3.3): the assistant's check, up to date after every
+def local_checks_html(lines: list[CheckLine], geometry_html: str) -> str:
+    """``geometry_html``: the line about the geometry of the panel ("" = none). Step 4 without a button (ADR-0030 3.3): the assistant's check, up to date after every
     conversion, and the geometry; Syke's validation is the only check to run."""
     import html
 
@@ -4506,11 +4506,9 @@ def local_checks_html(lines: list[CheckLine], geometry_line: str | None) -> str:
     out = [
         f"<p><b>{'✖' if counts['virhe'] else '✔'} Avustajan tarkistus: {html.escape(check_summary(lines))}</b></p>"
     ]
-    if geometry_line:
-        out.append(f'<p><a href="kma:geometria">{html.escape(geometry_line)}</a></p>')
+    out.append(geometry_html)
     out.append(
-        "<p><small>Tarkistus päivittyy jokaisen muunnoksen ja ratkaisun jälkeen, ja geometria tarkistetaan "
-        "muunnoksen jälkeen. Ryhdin validointi tehdään Sykellä: Tarkista Sykellä (ympäristö valitaan kohdassa API-avaimet…).</small></p>"
+        "<p><small>Tarkistus päivittyy jokaisen muunnoksen ja ratkaisun jälkeen. Ryhdin validointi tehdään Sykellä: Tarkista Sykellä (ympäristö valitaan kohdassa API-avaimet…).</small></p>"
     )
     return "".join(out)
 
@@ -4555,13 +4553,38 @@ class SykePlanResult:
     cover_note: str | None = None  # Syke does not check the cover for the plan type (K-1)
 
     @property
+    def other_issues(self) -> list:
+        """The findings the assembler handles: the geometry and the plan information."""
+        return [i for i in self.issues if i.topic in ("geometria", "kaavan_tiedot")]
+
+    @property
+    def own_issues(self) -> list:
+        """The findings of the planner: the regulations, and every rule whose topic is not known."""
+        return [i for i in self.issues if i.topic not in ("geometria", "kaavan_tiedot")]
+
+    @property
+    def regulations_ok(self) -> bool:
+        return self.accepted or (bool(self.issues) and not self.own_issues)
+
+    @property
+    def topology_left_out(self) -> bool:
+        """Syke checks the cover and the overlaps only when nothing else is found (GH-04)."""
+        return bool(self.issues) and not any(
+            i.rule_id in ("R-32", "R-33", "R-34", "R-35") for i in self.issues
+        )
+
+    @property
     def findings(self) -> list[str]:
         """The findings as lines of text."""
+        return self.lines(self.issues)
+
+    @staticmethod
+    def lines(issues: list) -> list[str]:
         return [
             f"{issue.target}: {issue.message} (Ryhdin sääntö {', '.join(issue.ryhti)})"
             if issue.layer is not None
             else f"{issue.message} (Ryhdin sääntö {', '.join(issue.ryhti)})"
-            for issue in self.issues
+            for issue in issues
         ]
 
     @property
@@ -4588,7 +4611,44 @@ def syke_plan(
     return SykePlanResult(result.status, issues, plan_type, env, geometry.cover_note(kb, project))
 
 
+SYKE_TOPICS = (
+    ("kaavamaaraykset", "Kaavamääräykset"),
+    ("geometria", "Geometria"),
+    ("kaavan_tiedot", "Kaavan tiedot"),
+    ("", "Muut havainnot"),
+)
+TOPOLOGY_LATER = "Syke tarkistaa peittävyyden ja päällekkäisyydet vasta, kun muut havainnot on korjattu."
+
+
+def syke_other_text(result: SykePlanResult) -> str:
+    """The planner's one line about the findings that are the assembler's ("" = none)."""
+    others = result.other_issues
+    if not others:
+        return ""
+    names = [name.lower() for topic, name in SYKE_TOPICS if topic and any(i.topic == topic for i in others)]
+    return f"Muita havaintoja {len(others)} ({', '.join(names)}): kokoaja käsittelee ne."
+
+
+def syke_planner_html(result: SykePlanResult) -> str:
+    """Syke's answer in Teemaprojekti (ADR-0032 part E): the findings of the regulations. Syke is
+    never said to have accepted the plan when others remain."""
+    import html
+
+    if result.accepted or not result.issues:
+        return syke_plan_html(result)
+    where = "testiympäristö" if result.env == "test" else "tuotantoympäristö"
+    own = result.own_issues
+    if own:
+        items = "".join(f"<li>{html.escape(f)}</li>" for f in result.lines(own))
+        out = f"<p>✖ <b>Syke ({where}): havaintoja kaavamääräyksistä {len(own)}</b></p><ul>{items}</ul>"
+    else:
+        out = f"<p>✔ <b>Kaavamääräyksistä ei havaintoja</b> (Syke, {where}).</p>"
+    other = syke_other_text(result)
+    return out + (f"<p>{html.escape(other)}</p>" if other else "")
+
+
 def syke_plan_html(result: SykePlanResult) -> str:
+    """All the findings by topic (Kaavan kokoaminen)."""
     import html
 
     where = "testiympäristö" if result.env == "test" else "tuotantoympäristö"
@@ -4599,5 +4659,39 @@ def syke_plan_html(result: SykePlanResult) -> str:
         f"<p>✖ <b>Syke ({where}) ei hyväksynyt kaavaa</b> (HTTP {result.status}, havaintoja "
         f"{len(result.issues)}).</p>"
     )
-    items = "".join(f"<li>{html.escape(f)}</li>" for f in result.findings)
-    return head + (f"<ul>{items}</ul>" if items else "") + note
+    out = []
+    for topic, name in SYKE_TOPICS:
+        found = result.lines([i for i in result.issues if i.topic == topic])
+        if found:
+            out.append(f"<p><b>{name} ({len(found)})</b></p>")
+            out.append("<ul>" + "".join(f"<li>{html.escape(f)}</li>" for f in found) + "</ul>")
+    if result.topology_left_out:
+        out.append(f"<p><small>{html.escape(TOPOLOGY_LATER)}</small></p>")
+    return head + "".join(out) + note
+
+
+def json_view(kb: KnowledgeBase, project: ConversionProject, unit_id: str = "") -> tuple[str, str]:
+    """(JSON, note) of *Ryhti-JSON* in Kaavan kokoaminen: the whole plan, or one group of it."""
+    import json
+
+    from kaavamaaraysavustaja.core.workflow import _not_exported
+    from kaavamaaraysavustaja.exporters import ryhti_plan
+
+    data: Any = ryhti_plan.plan_json(kb, project)
+    note = f"Koko kaava (EPSG:{project.plan.srid}): sama kuin viety Ryhti-JSON."
+    if unit_id:
+        unit = project.unit(unit_id)
+        key = ryhti_plan.group_key(project, unit)
+        groups = [*(data.get("planRegulationGroups") or []), *(data.get("generalRegulationGroups") or [])]
+        data = next(
+            (
+                g
+                for g in groups
+                if key and key in (g.get("planRegulationGroupKey"), g.get("generalRegulationGroupKey"))
+            ),
+            None,
+        )
+        if data is None:
+            return "", _not_exported(unit)
+        note = "Sama ryhmä kuin viedyssä Ryhti-JSONissa."
+    return json.dumps(data, ensure_ascii=False, indent=1) + "\n", note
