@@ -48,7 +48,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import editor, plan, search, workflow
+from kaavamaaraysavustaja.core import editor, html_text, plan, search, workflow
 
 FILTERS = [
     ("kaikki", "Kaikki"),
@@ -1421,7 +1421,11 @@ class ReviewPanel(QWidget):
             return
         self.detail.setHtml(
             workflow.detail_html(
-                self.session.kb, unit, self.session.glossary, self._severities.get(unit.id, "")
+                self.session.kb,
+                unit,
+                self.session.glossary,
+                self._severities.get(unit.id, ""),
+                plan.backgrounds(self.session.project, unit.id),
             )
         )
         self._show_letter_code(unit)
@@ -1527,7 +1531,7 @@ class ReviewPanel(QWidget):
         )
         self._fill_codes(
             self.session.project.meta.plan_level,
-            unit.heading_raw or unit.heading,
+            html_text.one_line(unit.heading_raw) or unit.heading,
             zone or self.view.main_use_only,
         )
         chosen = self.view.chosen_code

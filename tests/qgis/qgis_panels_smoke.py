@@ -504,7 +504,7 @@ def run(out: Path) -> None:
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
-        saved.format_version == 15
+        saved.format_version == 16
         and handover is not None
         and handover.note == NOTE
         and handover.tool_version == __version__

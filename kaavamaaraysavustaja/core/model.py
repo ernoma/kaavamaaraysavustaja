@@ -56,7 +56,11 @@ from typing import Any
 # 15 (0.14.3, ADR-0030 3.9): the assembler's draft of the feedback to each planner
 # (``merged_from[].message``), saved with the assembled plan. Older files load: the field shows the
 # text last sent (``<teemaprojekti>.kokoajalta.json``).
-FORMAT_VERSION = 15
+# 16 (0.17.0, ADR-0032 part B): the background description of a plan object, shown only in the
+# panel (``features[].background``, ``features[].copies[].background``, ``layers[].
+# background_field``), and where the national planning themes of a theme came from
+# (``themes[].national_from``). Older files load without them.
+FORMAT_VERSION = 16
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -479,7 +483,9 @@ class BoundarySource:
 class LayerSource:
     """A layer of plan objects: its feature type (aluevaraus, osa-alue, viiva, piste) and fields.
 
-    Only the title field is required; without a name field the objects get no name (K-6).
+    Only the title field is required. ``name_field`` and ``background_field`` (the description
+    shown only in the panel, not exported; ADR-0032): ``None`` = guess the field from its name,
+    ``""`` = none chosen. ``description_field`` is the description of the object in Ryhti.
     ``role`` (ADR-0028) is the role of the layer in its theme (aluevaraukset, taydentavat, viivat,
     pisteet); it sets the feature type. "" = the feature type as given (one-theme data)."""
 
@@ -492,6 +498,7 @@ class LayerSource:
     name_field: str | None = None
     description_field: str | None = None
     role: str = ""
+    background_field: str | None = None
 
     def __post_init__(self) -> None:
         self.path = without_credentials(self.path)
@@ -501,12 +508,15 @@ class LayerSource:
 class ThemeSource:
     """A source theme (aineiston teema, ADR-0028): a theme map of the data with its boundary and
     layers, and the national planning themes (koodisto kaavoitusteema) it stands for (zero or
-    more; K-1, K-9). Not the same as a national planning theme."""
+    more; K-1, K-9). Not the same as a national planning theme. ``national_from``: ``nimi`` = the
+    national themes were inferred from the name, ``kayttaja`` = the user's choice (also an empty
+    one, which is not inferred again), "" = not known (older projects, settings files)."""
 
     name: str
     national_themes: list[CodeRef] = field(default_factory=list)
     boundary: BoundarySource | None = None
     layers: list[LayerSource] = field(default_factory=list)
+    national_from: str = ""
 
 
 @dataclass
@@ -730,6 +740,7 @@ class FeatureCopy:
     name: str | None = None
     description: str | None = None
     source_unit_id: str | None = None
+    background: str | None = None  # format 16: only shown in the panel
 
 
 @dataclass
@@ -754,6 +765,7 @@ class PlanFeature:
     theme: str = ""
     copies: list[FeatureCopy] = field(default_factory=list)
     source_unit_id: str | None = None  # the unit of its own text after a K16 merge (format 11)
+    background: str | None = None  # format 16: a description that is not binding nor exported
 
     def unit_ids(self) -> list[str]:
         """The units (groups) of the object: its own and those of copies with another title or

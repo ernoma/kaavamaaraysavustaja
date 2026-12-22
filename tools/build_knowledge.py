@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-13"  # -12-13: kaavoitusteema, tasoroolit ja R-37 (ADR-0028, osa T1)
+KNOWLEDGE_VERSION = "TP-2026.12-22"  # -12-22: kenttien nimet ja teema nimestä (ADR-0032, osa B)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"

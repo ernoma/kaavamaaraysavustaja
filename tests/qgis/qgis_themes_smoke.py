@@ -161,6 +161,8 @@ def run(out: Path) -> None:
             "title_field": "kaavamaarays_otsikko",
             "text_field": "kaavamaarays_teksti",
             "letter_code_field": None,
+            "name_field": None,
+            "background_field": None,
         },
         f"yhteiset kentät ({common})",
     )

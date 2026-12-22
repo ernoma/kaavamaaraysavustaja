@@ -134,6 +134,14 @@ kaava:
     taydentavat: [taydentava, osa-alue, osa_alue, osaalue]
     viivat: [viiva]
     pisteet: [piste]
+  # Kohdetasojen kenttien tunnistus koko nimestä (ADR-0032, osa B). kohteen_nimi viedään
+  # kaavakohteen nimeksi; taustakuvaus näytetään vain paneelissa, eikä sitä viedä Ryhtiin.
+  kenttien_nimet:
+    kohteen_nimi: [paikan_nimi_julkinen]
+    taustakuvaus: [kuvaus_teksti]
+  # Kansallinen kaavoitusteema päätellään aineiston teeman nimestä, kun niissä on sama sana.
+  # Nämä sidesanat ja yleiset sanat ohitetaan.
+  teeman_ohitettavat_sanat: [ja, muu, muut, käyttö, ohjaus, alue, alueet, toiminnot, teema, kaavoitusteema]
   oletukset:
     # Synteettinen testikaava läpäisi Syken validoinnin näillä (vaihe 1); K-3 6.12.2026.
     elinkaari: http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/03

@@ -35,7 +35,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import main_use
+from kaavamaaraysavustaja.core import html_text, main_use
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import convert_units
 from kaavamaaraysavustaja.core.editor import (  # noqa: F401 – also the K5 card of the dock
@@ -1034,12 +1034,35 @@ def conflicts_html(kb: KnowledgeBase, proposal: GroupProposal, g: Glossary | Non
     return out
 
 
+def background_html(backgrounds: list) -> str:
+    """The descriptions of the group's objects (``plan.Background``) under the source text."""
+    if not backgrounds:
+        return ""
+    out = [
+        "<h4>Kuvaus</h4><p><small>Ei oikeudellisesti sitova, ei viedä Ryhtiin. Tausta-aineistoa "
+        "muunnosta varten.</small></p>"
+    ]
+    for item in backgrounds:
+        if len(backgrounds) > 1:
+            shown = ", ".join(item.objects[:5])
+            if len(item.objects) > 5:
+                shown += f" ja {len(item.objects) - 5} muuta"
+            out.append(f"<p><b>{_e(shown)}</b></p>")
+        out.append(html_text.display(item.text))
+    return "".join(out)
+
+
 def detail_html(
-    kb: KnowledgeBase, unit: SourceUnit, g: Glossary | None = None, plan_severity: str = ""
+    kb: KnowledgeBase,
+    unit: SourceUnit,
+    g: Glossary | None = None,
+    plan_severity: str = "",
+    backgrounds: list | None = None,
 ) -> str:
     """Proposal in the planner's language, technical view, rationale and rule results (plan 7.1).
 
-    Texts written by the core are shown with :func:`plain_text`; the source text as it is.
+    Texts written by the core are shown with :func:`plain_text`; the source text as it is, or
+    formatted when it has HTML markup.
     """
     from kaavamaaraysavustaja.exporters.report import KIND, plain_structure
 
@@ -1130,7 +1153,11 @@ def detail_html(
             "</small></p>"
         )
     out.append("<h4>Lähdeteksti</h4>")
-    out.append("<p>" + _e(unit.normalized_text or "(ei tekstiä)").replace("\n\n", "</p><p>") + "</p>")
+    if html_text.is_html(unit.raw_text):
+        out.append(html_text.display(unit.raw_text))
+    else:
+        out.append("<p>" + _e(unit.normalized_text or "(ei tekstiä)").replace("\n\n", "</p><p>") + "</p>")
+    out.append(background_html(backgrounds or []))
     pending = [c for c in unit.normalization_diff if c.needs_confirmation]
     if pending:
         out.append(
@@ -1322,7 +1349,7 @@ def _one_line(text: str | None) -> str:
 
 def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion, decision: Decision) -> str:
     """``LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue``: the marking and the answer, plainly."""
-    title = _one_line(unit.heading_raw) or _one_line(unit.heading)
+    title = html_text.one_line(unit.heading_raw) or _one_line(unit.heading)
     title = title or ("Yleismääräys" if unit.kind == "yleismaarays" else unit.id)
     marking = f"{unit.letter_code} {title}" if unit.letter_code else title
     value = decision_log.chosen_code(decision.option)

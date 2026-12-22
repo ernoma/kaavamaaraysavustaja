@@ -231,6 +231,8 @@ def test_common_fields_and_layer_exception(theme_list, infos):
         "title_field": "kaavamaarays_otsikko",
         "text_field": "kaavamaarays_teksti",
         "letter_code_field": None,
+        "name_field": None,
+        "background_field": None,
     }
     fields_of = {i.key: i.fields for i in infos}
     fields_of["liikenne_viivakohteet"] = ("kaavamaarays_otsikko", "kaavamaarays_teksti")  # no such field

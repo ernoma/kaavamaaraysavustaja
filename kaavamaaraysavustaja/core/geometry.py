@@ -27,6 +27,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from kaavamaaraysavustaja.core import html_text
 from kaavamaaraysavustaja.core.model import ConversionProject, GeometryFix, PlanFeature
 from kaavamaaraysavustaja.core.rules.checks import MAIN_USE, info_values
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase, rule_key
@@ -550,7 +551,7 @@ def geos_text(detail: str) -> str:
 
 
 def _title(feature: PlanFeature | None) -> str:
-    return f" ({feature.title})" if feature is not None and feature.title else ""
+    return f" ({html_text.one_line(feature.title)})" if feature is not None and feature.title else ""
 
 
 def issues_from_raw(

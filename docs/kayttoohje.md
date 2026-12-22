@@ -192,6 +192,15 @@ Mitä avustaja tekee laadintatilassa:
    (tarkistussääntö R-19 varmistaa sen), ja linjaukset (esim. *Kirjaintunnukset*) ratkaisevat
    osan kysymyksistä (luku 7).
 
+**HTML-merkinnät.** Jos otsikossa tai tekstissä on HTML-merkintöjä (`<p>`, `<b>`, `&nbsp;`), ne
+poistetaan, koska Ryhti-JSONissa on vain tekstiä. Sanat eivät muutu. `<p>`, `<div>`, `<li>` ja kaksi
+peräkkäistä `<br>`-merkintää ovat kappalerajoja, ja esim. `m<sup>2</sup>` muuttuu muotoon m². Vain
+tunnetut HTML-elementit poistetaan, joten "< 50 m" säilyy. Alkuperäinen teksti jää projektiin, ja
+ryhmän näkymä näyttää sen muotoiltuna (kappaleet, lihavointi, luettelot). Sama koskee kaavan
+tasoilta luettuja tekstejä ja yleismääräyksiä. Jos olit muokannut HTML-tekstistä ryhmää ennen
+versiota 0.17.0, paneeli ilmoittaa lähdetekstin muuttuneen: ota versiosi käyttöön
+Muokkaa-välilehden painikkeella *Käytä silti*.
+
 ## 5 Kielimalli, kustannusarvio ja budjetti
 
 - Valitse *Kielimalli: Claude* ja aseta **Budjettiraja ajoa kohden** (oletus 2 $).
@@ -392,13 +401,23 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
   tai antaa tasolle omat kentät (*Kentät…*). Rajaussolu kertoo, onko teemalla yleismääräyksiä
   (*✓ yleism.*); vihjeessä ovat kentät ja tekstin alku. Kapeassa telakassa teksti voi lyhentyä:
   koko teksti on vihjeessä.
-- **Kentät (kaikki tasot)**: otsikon, tekstin ja kirjaintunnuksen kenttä valitaan kerran kaikille
-  tasoille. Jos jollakin tasolla ei ole valittua kenttää, se pitää oman kenttänsä, ja tilarivi
-  kertoo sen. Tason oma kenttä (myös kohteen nimi ja kuvaus) annetaan solun valikosta *Kentät…*.
+- **Kentät (kaikki tasot)**: kentät valitaan kerran kaikille tasoille. Jos jollakin tasolla ei ole
+  valittua kenttää, se pitää oman kenttänsä, ja tilarivi kertoo sen. Tason oma kenttä annetaan
+  solun valikosta *Kentät…*. Kentät tunnistetaan nimestä:
+  - *Otsikko*, *Teksti* ja *Kirjaintunnus*: kaavamääräyksen kentät.
+  - *Kohteen nimi*: `paikan_nimi_julkinen`. Viedään kaavakohteen nimeksi.
+  - *Kuvaus (ei viedä)*: `kuvaus_teksti`. Ei ole oikeudellisesti sitova: teksti näkyy vaiheessa
+    *3 Muunnos* ryhmän lähdetekstin alla muunnoksen taustatietona. Sitä ei viedä Ryhtiin eikä
+    lähetetä kielimallille. Jos ryhmän kohteilla on eri kuvauksia, ne luetellaan kohteittain.
+
+  Valitse *(ei valittu)*, jos et halua käyttää kohteen nimeä tai kuvausta. Kaavakohteelle Ryhtiin
+  vietävä kuvaus on erikseen solun valikossa *Kentät…* (*Kohteen kuvaus (viedään)*).
 - **Kansalliset**: valitse koodiston kaavoitusteemat, joihin teeman kaavamääräykset kuuluvat
   (esim. Kaupunkirakenne: 01 ja 02). Valinnat viedään teeman kaavamääräyksille ja -suosituksille.
   Teeman voi jättää ilman kansallista teemaa, jos sitä ei tiedetä; valmiusrivi kertoo silloin
-  siitä.
+  siitä. Uuden tai uudelleen nimetyn teeman valinta tehdään nimestä, kun nimessä on sama sana kuin
+  koodiston teemassa (*Liikenne* → 12, *Yhdyskuntarakenne* → 01). Silloin solussa lukee *päätelty
+  nimestä*. Omaa valintaasi tai tyhjennystäsi ei korvata.
 - **★ Pääteema** on teema, jonka aluevaraustasolla ovat kaikki aluevaraukset (myös muiden
   teemojen). Siitä tulevat kaavan aluerajaus, nimi ja numero. Avustaja päättelee pääteeman
   aineistosta, kun kohteet kootaan, ja merkitsee sen tähdellä; voit myös valita sen. Jos vaihdat

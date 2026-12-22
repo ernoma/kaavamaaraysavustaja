@@ -73,7 +73,7 @@ def test_states_of_the_list(kb, shared, tmp_path):
     assert [r.state for r in rows] == [panels.NEW, panels.NEW]
     assert rows[0].themes == "★ Kaupunkirakenne, Viherverkko"
     assert rows[0].handed == "17.12.2026 klo 09.40" and rows[0].readiness == "✔ 1"
-    assert "Muistiinpano: projekti a" in rows[0].tip and "muoto 15" in rows[0].tip
+    assert "Muistiinpano: projekti a" in rows[0].tip and "muoto 16" in rows[0].tip
     merged = merged_plan(kb, [paths["a"], paths["b"]])
     assert [r.state for r in panels.assembly_rows([paths["a"], paths["b"]], merged)] == [panels.CURRENT] * 2
     assert "ajan tasalla" in panels.assembly_state_text(
@@ -498,7 +498,7 @@ def test_feedback_drafts_are_saved_with_the_assembled_plan(kb, shared, tmp_path)
     saved = tmp_path / "koottu.kma.json"
     saved.write_text(merged.to_json(), encoding="utf-8")
     again = ConversionProject.load(saved)
-    assert again.format_version == 15
+    assert again.format_version == 16
     assert panels.saved_messages(again) == {panels.message_key(paths["a"]): text}
     panels.store_messages(again.plan_source, {panels.message_key(paths["a"]): "  "})
     assert panels.saved_messages(again) == {}

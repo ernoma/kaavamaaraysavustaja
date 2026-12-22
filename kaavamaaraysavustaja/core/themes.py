@@ -77,6 +77,30 @@ def guess_role(name: str, words: dict[str, list[str]], geometry: str | None = No
 
 
 # --------------------------------------------------------------------------------------
+# National planning themes from the name of a theme (ADR-0032, part B)
+
+
+def _name_words(text: str, skipped: set[str]) -> set[str]:
+    return {w.strip("-,.()/") for w in plain(text).split()} - skipped - {""}
+
+
+def guess_national(kb: Any, name: str) -> list[str]:
+    """The URIs of the national planning themes that share a word with the name of a source theme:
+    *Liikenne* → 12, *Yhdyskuntarakenne* → 01. Linking and general words are skipped (data,
+    ``rules_v1.yaml`` ``kaava.teeman_ohitettavat_sanat``)."""
+    data = (kb.rules or {}).get("kaava") or {}
+    skipped = {plain(w) for w in data.get("teeman_ohitettavat_sanat") or []}
+    wanted = _name_words(name, skipped)
+    if not wanted:
+        return []
+    return [
+        code.uri
+        for code in kb.index.codes(PLANNING_THEMES)
+        if wanted & _name_words(code.name.get("fi", ""), skipped)
+    ]
+
+
+# --------------------------------------------------------------------------------------
 # Geometry comparison (P-1, K-5)
 
 

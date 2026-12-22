@@ -383,8 +383,9 @@ class PlanPage(QWidget):
         layout.addLayout(row)
         fields = QGroupBox("Kentät (kaikki tasot)")
         fields.setToolTip(
-            "Kaavamääräyksen otsikon, tekstin ja kirjaintunnuksen kentät kaikilla kohdetasoilla. Tason oman "
-            "kentän voi valita solun valikosta Kentät…."
+            "Kaavamääräyksen otsikon, tekstin ja kirjaintunnuksen kentät kaikilla kohdetasoilla. Kohteen nimi "
+            "viedään kaavakohteen nimeksi. Kuvaus (ei viedä) ei ole oikeudellisesti sitova: se näkyy vain "
+            "paneelissa muunnoksen taustatietona. Tason oman kentän voi valita solun valikosta Kentät…."
         )
         form = QFormLayout(fields)
         self.common_combos: dict[str, QComboBox] = {}
@@ -532,7 +533,7 @@ class PlanPage(QWidget):
             self._themes_changed()
 
     def rename_theme(self, name: str, new: str) -> None:
-        self.main_choice = plan.rename_theme(self.themes, name, new, self.main_choice)
+        self.main_choice = plan.rename_theme(self.themes, name, new, self.main_choice, self.kb)
         self._themes_changed()
 
     def _rename_dialog(self, name: str) -> None:
@@ -579,8 +580,8 @@ class PlanPage(QWidget):
             for attribute, value in values.get(plan.layer_key(source), {}).items():
                 if role == theme_roles.BOUNDARY_ROLE and attribute.startswith("general_"):
                     value = value or ""  # "" = chosen: none (K-4)
-                elif attribute == "title_field":
-                    value = value or ""
+                elif role != theme_roles.BOUNDARY_ROLE:
+                    value = plan.field_choice(attribute, value)
                 setattr(source, attribute, value)
         self._themes_changed()
 
@@ -598,8 +599,9 @@ class PlanPage(QWidget):
         else:
             attributes = [(a, plan.FIELD_LABELS[a].capitalize()) for a in plan.FIELD_LABELS]
             help_text = (
-                "Tason omat kentät. Otsikko, teksti ja kirjaintunnus ovat oletuksena yhteiset kentät; kohteen "
-                "nimi ja kuvaus valitaan vain, jos kohteille annetaan nimi Ryhdissä."
+                "Tason omat kentät; oletuksena ovat kaikkien tasojen yhteiset kentät. Kohteen nimi viedään "
+                "kaavakohteen nimeksi. Kuvaus (ei viedä) näkyy vain paneelissa muunnoksen taustatietona. "
+                "Kohteen kuvaus (viedään) valitaan vain, jos kaavakohteille annetaan kuvaus Ryhdissä."
             )
         for source in self._sources_of_cell(name, role):
             key = plan.layer_key(source)

@@ -200,6 +200,7 @@ def source_features(
                 letter_code=code,
                 name=feature.name,
                 description=feature.description,
+                background=feature.background,
                 theme=theme,
             )
         )
@@ -218,6 +219,7 @@ def source_features(
                     letter_code=code,
                     name=feature.name if old else item.name,
                     description=feature.description if old else item.description,
+                    background=item.background,
                     theme=rename.get(item.theme, item.theme),
                 )
             )

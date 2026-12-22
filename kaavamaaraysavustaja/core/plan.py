@@ -29,7 +29,7 @@ from typing import Any
 import yaml
 
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import gpkg, main_use, match, themes
+from kaavamaaraysavustaja.core import gpkg, html_text, main_use, match, themes
 from kaavamaaraysavustaja.core.ingest import single_unit
 from kaavamaaraysavustaja.core.model import (
     FEATURE_TYPES,
@@ -103,6 +103,7 @@ LAYER_FIELDS = {
     "kirjaintunnuskentta",
     "nimikentta",
     "kuvauskentta",
+    "taustakuvauskentta",
 }
 PLAN_FIELDS = {
     "nimi",
@@ -134,7 +135,13 @@ SETTINGS_FIELDS = {
 SETTINGS_VERSION = 2
 THEME_FIELDS = {"nimi", "kansalliset_teemat", "tasot"}
 THEME_LAYER_FIELDS = (BOUNDARY_FIELDS | LAYER_FIELDS | {"rooli"}) - {"kohdetyyppi"}
-COMMON_FIELDS = ("otsikkokentta", "tekstikentta", "kirjaintunnuskentta")
+COMMON_FIELDS = (
+    "otsikkokentta",
+    "tekstikentta",
+    "kirjaintunnuskentta",
+    "nimikentta",
+    "taustakuvauskentta",
+)
 # The title of a theme's general regulation group when its boundary gives none (K-7).
 GENERAL_THEME_TITLE = "Yleismääräykset: {theme}"
 # The parts of a settings file that can be imported one by one (T-28 H4), in the order shown.
@@ -170,6 +177,7 @@ class SourceFeature:
     letter_code: str | None = None
     name: str | None = None
     description: str | None = None
+    background: str | None = None  # shown only in the panel (ADR-0032, part B)
     had_z: bool = False
     theme: str = ""  # the source theme (ADR-0028); "" = one-theme data
     copies: list[SourceFeature] = field(default_factory=list)  # set by build (canonical source)
@@ -354,8 +362,9 @@ def _read_layers_v1(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
                 title_field=str(item.get("otsikkokentta") or ""),
                 text_field=_text(item.get("tekstikentta")),
                 letter_code_field=_text(item.get("kirjaintunnuskentta")),
-                name_field=_text(item.get("nimikentta")),
+                name_field=_chosen(item, "nimikentta"),
                 description_field=_text(item.get("kuvauskentta")),
+                background_field=_chosen(item, "taustakuvauskentta"),
             )
         )
     return PlanSource(boundary, layers)
@@ -370,6 +379,18 @@ def _role_words() -> dict[str, list[str]]:
     return _ROLE_WORDS
 
 
+def _field_names() -> dict[str, list[str]]:
+    """The names of the fields recognized as a whole (``kaava.kenttien_nimet`` of the rules)."""
+    from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
+
+    global _FIELD_NAMES
+    if _FIELD_NAMES is None:
+        data = ((KnowledgeBase.load().rules or {}).get("kaava") or {}).get("kenttien_nimet") or {}
+        _FIELD_NAMES = {key: [match.fold(n) for n in names or []] for key, names in data.items()}
+    return _FIELD_NAMES
+
+
+_FIELD_NAMES: dict[str, list[str]] | None = None
 _ROLE_WORDS: dict[str, list[str]] | None = None
 
 
@@ -391,7 +412,7 @@ def _read_themes(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
     The common fields (``kentat``) apply to every layer that does not give its own."""
     common = data.get("kentat") or {}
     if not isinstance(common, dict):
-        raise PlanError("kentat: sanakirja (otsikkokentta, tekstikentta, kirjaintunnuskentta)")
+        raise PlanError(f"kentat: sanakirja ({', '.join(COMMON_FIELDS)})")
     _unknown("kentat", common, set(COMMON_FIELDS))
     items = data.get("teemat")
     if partial and items is None:
@@ -459,6 +480,9 @@ def _read_themes(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
             def field_of(key: str, layer: dict[str, Any] = layer) -> str | None:
                 return _text(layer.get(key)) if key in layer else _text(common.get(key))
 
+            def chosen_field(key: str, layer: dict[str, Any] = layer) -> str | None:
+                return _chosen(layer if key in layer else common, key)
+
             theme.layers.append(
                 LayerSource(
                     path=file,
@@ -467,9 +491,10 @@ def _read_themes(data: dict[str, Any], resolve, partial: bool) -> PlanSource:
                     title_field=field_of("otsikkokentta") or "",
                     text_field=field_of("tekstikentta"),
                     letter_code_field=field_of("kirjaintunnuskentta"),
-                    name_field=_text(layer.get("nimikentta")),
+                    name_field=chosen_field("nimikentta"),
                     description_field=_text(layer.get("kuvauskentta")),
                     role=role,
+                    background_field=chosen_field("taustakuvauskentta"),
                 )
             )
         found.append(theme)
@@ -549,7 +574,8 @@ def description_as_text(theme_list: list[ThemeSource]) -> list[str]:
 
 def guess_fields(columns: list[str]) -> dict[str, str]:
     """Default fields: the title has *otsikko* in its name, the text *teksti* or *maarays*, the
-    letter code *kirjaintunnus*. The name and the description are never guessed (K-6), and a
+    letter code *kirjaintunnus*. The name of the object and the background description are
+    recognized only from the whole field name (``kaava.kenttien_nimet`` of the rules), and a
     description (``kuvaus_teksti``) is never the regulation text (ADR-0032)."""
     found: dict[str, str] = {}
     folded = [(c, match.fold(c)) for c in columns if not is_description_field(c)]
@@ -563,6 +589,11 @@ def guess_fields(columns: list[str]) -> dict[str, str]:
     code = next((c for c, f in folded if "kirjaintunnus" in f and c not in (title, text)), None)
     if code:
         found["letter_code"] = code
+    names = _field_names()
+    for key, wanted in (("name", "kohteen_nimi"), ("background", "taustakuvaus")):
+        field_name = next((c for c in columns if match.fold(c) in names.get(wanted, [])), None)
+        if field_name and field_name not in found.values():
+            found[key] = field_name
     return found
 
 
@@ -697,12 +728,18 @@ def prepare_layer(
     if layer_source.text_field is None and "text" in guessed:
         layer_source.text_field = guessed["text"]
         warnings.append(f"Tason {name} tekstikenttä: {guessed['text']} (päätelty nimestä).")
+    if layer_source.name_field is None and "name" in guessed:
+        layer_source.name_field = guessed["name"]
+        warnings.append(f"Tason {name} kohteiden nimet: {guessed['name']} (päätelty nimestä).")
+    if layer_source.background_field is None and "background" in guessed:
+        layer_source.background_field = guessed["background"]
     for wanted in (
         layer_source.title_field,
         layer_source.text_field,
         layer_source.letter_code_field,
         layer_source.name_field,
         layer_source.description_field,
+        layer_source.background_field,
     ):
         if wanted and wanted not in columns:
             raise PlanError(f"Tasolla {name} ei ole kenttää {wanted}.")
@@ -732,6 +769,7 @@ def source_feature(
         letter_code=value(layer_source.letter_code_field),
         name=value(layer_source.name_field),
         description=value(layer_source.description_field),
+        background=value(layer_source.background_field),
         had_z=had_z,
     )
 
@@ -861,7 +899,7 @@ def group_features(features: list[SourceFeature]) -> Grouping:
     by_key: dict[tuple[str, str, str, str], SourceUnit] = {}
 
     def unit_of(f: SourceFeature) -> str | None:
-        if not (f.title or "").strip():
+        if not html_text.one_line(f.title):
             grouping.problems.append(
                 f"Kohteelta {f.layer}/{f.fid} puuttuu kaavamääräyksen otsikko: sille ei tule kaavamääräysryhmää."
             )
@@ -891,6 +929,7 @@ def group_features(features: list[SourceFeature]) -> Grouping:
             name=f.name,
             description=f.description,
             theme=f.theme,
+            background=f.background,
         )
         grouping.features.append(item)
         item.unit_id = unit_of(f)
@@ -904,6 +943,7 @@ def group_features(features: list[SourceFeature]) -> Grouping:
                     geometry=None if copy_feature.geometry == f.geometry else copy_feature.geometry,
                     name=copy_feature.name,
                     description=copy_feature.description,
+                    background=copy_feature.background,
                 )
             )
     grouping.near, grouping.same_title_other_type = similar_pairs(grouping.units, grouping.types)
@@ -1208,7 +1248,7 @@ def general_unit(
         return None, []
     where_theme = f"Teeman {theme} aluerajauksella" if theme else "Aluerajauksella"
     text, title = boundary.general_text, boundary.general_title
-    if not (text or "").strip():
+    if not html_text.plain(text).strip():
         if title:
             return None, [
                 f"{where_theme} on yleismääräysten otsikko ({title}) mutta ei tekstiä kentässä "
@@ -1216,13 +1256,38 @@ def general_unit(
             ]
         return None, []
     notes = []
-    if not (title or "").strip():
+    if not html_text.one_line(title):
         title = GENERAL_THEME_TITLE.format(theme=theme) if theme else GENERAL_TITLE
         where = f"kentässä {source.general_title_field}" if source.general_title_field else "valittuna"
         prefix = f"Teeman {theme} y" if theme else "Y"
         notes.append(f"{prefix}leismääräysten otsikkoa ei ole {where}: otsikoksi tulee {title}.")
     unit = single_unit(title, text or "", kind="yleismaarays", unit_id=f"u{number:03d}")
     return unit, notes
+
+
+@dataclass(frozen=True)
+class Background:
+    """A description of plan objects that is not binding (``kuvaus_teksti``): only for the panel."""
+
+    text: str  # as in the field, HTML included
+    objects: tuple[str, ...]  # the names of the objects, else layer/fid
+
+
+def backgrounds(project: ConversionProject, unit_id: str) -> list[Background]:
+    """The background descriptions of the objects of a group (ADR-0032, P-b): each different text
+    once, with its objects. They are not part of the unit, so they are not exported nor sent to a
+    language model."""
+    found: dict[str, tuple[str, list[str]]] = {}
+    for feature in project.features:
+        for source in (feature, *feature.copies):
+            text = html_text.plain(source.background).strip()
+            if source.unit_id != unit_id or not text:
+                continue
+            names = found.setdefault(fold_key(text), (source.background or "", []))[1]
+            label = source.name or f"{source.layer}/{source.fid}"
+            if label not in names:
+                names.append(label)
+    return [Background(text, tuple(names)) for text, names in found.values()]
 
 
 def group_content_key(ns: uuid.UUID, unit: SourceUnit, feature_type: str) -> str:
@@ -1279,6 +1344,11 @@ def resolve_national_themes(kb: KnowledgeBase, source: PlanSource) -> list[str]:
     return notes
 
 
+def _content(f: SourceFeature) -> tuple[str, str, str]:
+    """The regulation of a feature for comparing copies: HTML markup makes no difference."""
+    return fold_key(html_text.plain(f.title)), fold_key(html_text.plain(f.text)), f.letter_code or ""
+
+
 def combine_copies(
     kb: KnowledgeBase, source: PlanSource, data: SourceData
 ) -> tuple[list[SourceFeature], str, Boundary | None, list[str], list[str]]:
@@ -1314,11 +1384,7 @@ def combine_copies(
         head.copies = members[1:]
         canonical.append(head)
         for other in head.copies:
-            same = (fold_key(other.title), fold_key(other.text), other.letter_code or "") == (
-                fold_key(head.title),
-                fold_key(head.text),
-                head.letter_code or "",
-            )
+            same = _content(other) == _content(head)
             if not same:
                 data_notes.append(
                     f"Kohteella {head.layer}/{head.fid} ja sen kopiolla {other.layer}/{other.fid} (teema "
@@ -1332,7 +1398,7 @@ def combine_copies(
         for head in canonical:
             if head.feature_type == "aluevaraus" and head.theme != main:
                 data_notes.append(
-                    f"Teeman {head.theme} aluevaraukselle {head.layer}/{head.fid} ({' '.join((head.title or '').split())}) "
+                    f"Teeman {head.theme} aluevaraukselle {head.layer}/{head.fid} ({html_text.one_line(head.title)}) "
                     f"ei löytynyt paria pääteeman {main} aluevaraustasolta: se viedään omana aluevarauksenaan. "
                     "Tarkista geometria, jos kohde on kopio."
                 )
@@ -1600,10 +1666,34 @@ FIELD_LABELS = {
     "text_field": "teksti",
     "letter_code_field": "kirjaintunnus",
     "name_field": "kohteen nimi",
-    "description_field": "kohteen kuvaus",
+    "background_field": "kuvaus (ei viedä)",
+    "description_field": "kohteen kuvaus (viedään)",
 }
-COMMON_ATTRIBUTES = ("title_field", "text_field", "letter_code_field")
-GUESS_KEYS = {"title_field": "title", "text_field": "text", "letter_code_field": "letter_code"}
+COMMON_ATTRIBUTES = ("title_field", "text_field", "letter_code_field", "name_field", "background_field")
+GUESS_KEYS = {
+    "title_field": "title",
+    "text_field": "text",
+    "letter_code_field": "letter_code",
+    "name_field": "name",
+    "background_field": "background",
+}
+# The fields that may be left out on purpose: "" is not guessed again from the field names.
+OPTIONAL_ATTRIBUTES = ("name_field", "background_field")
+
+
+def field_choice(attribute: str, value: str | None) -> str | None:
+    """A field chosen in the panel as it is saved: *(ei valittu)* is ``""`` where ``None`` would
+    be guessed again (and for the title, which is required)."""
+    return (value or "") if attribute in ("title_field", *OPTIONAL_ATTRIBUTES) else value
+
+
+def field_label(attribute: str) -> str:
+    """``otsikkokenttä``, ``kohteen nimen kenttä`` in the notes."""
+    return {
+        "name_field": "kohteen nimen kenttä",
+        "background_field": "kuvauksen kenttä (ei viedä)",
+        "description_field": "kohteen kuvauksen kenttä",
+    }.get(attribute, f"{FIELD_LABELS[attribute]}kenttä")
 
 
 @dataclass(frozen=True)
@@ -1752,7 +1842,8 @@ def new_boundary_source(info: LayerInfo) -> BoundarySource:
 
 def new_layer_source(info: LayerInfo, role: str, common: dict[str, str | None] | None = None) -> LayerSource:
     """A layer of plan objects: the common fields when the layer has them, otherwise guessed
-    from its own field names (*otsikko*, *teksti*, *kirjaintunnus*). No name field (K-6)."""
+    from its own field names (*otsikko*, *teksti*, *kirjaintunnus*, and the name and the
+    background description by their whole names, ADR-0032)."""
     common = common or {}
     guessed = guess_fields(list(info.fields))
     values = {}
@@ -1766,6 +1857,8 @@ def new_layer_source(info: LayerInfo, role: str, common: dict[str, str | None] |
         title_field=values["title_field"] or "",
         text_field=values["text_field"],
         letter_code_field=values["letter_code_field"],
+        name_field=values["name_field"],
+        background_field=values["background_field"],
         role=role,
     )
 
@@ -1892,6 +1985,9 @@ def make_theme(
         raise PlanError("Valitse teemalle vähintään yksi taso.")
     common = common_fields(theme_list)
     theme = ThemeSource(name, list(current.national_themes) if current else [])
+    theme.national_from = current.national_from if current else ""
+    if current is None or current.name != name:
+        infer_national(kb, theme)
     old = theme_sources(current) if current is not None else []
     for info, role in chosen:
         if not role:
@@ -1947,7 +2043,19 @@ def remove_theme(theme_list: list[ThemeSource], name: str, main: str) -> str:
     return "" if main == name else main
 
 
-def rename_theme(theme_list: list[ThemeSource], name: str, new: str, main: str) -> str:
+def infer_national(kb: KnowledgeBase, theme: ThemeSource) -> None:
+    """The national planning themes from the name of a new or renamed theme (ADR-0032). The user's
+    own choice, also an empty one, is never replaced, nor themes whose origin is not known."""
+    if theme.national_from == "kayttaja" or (theme.national_themes and theme.national_from != "nimi"):
+        return
+    version = kb.codelist_version(themes.PLANNING_THEMES)
+    theme.national_themes = [CodeRef(uri, version) for uri in themes.guess_national(kb, theme.name)]
+    theme.national_from = "nimi" if theme.national_themes else ""
+
+
+def rename_theme(
+    theme_list: list[ThemeSource], name: str, new: str, main: str, kb: KnowledgeBase | None = None
+) -> str:
     """Rename a theme; returns the main theme choice (follows the rename)."""
     new = clean_theme_name(new)
     theme = theme_list[_theme_index(theme_list, name)]
@@ -1956,6 +2064,8 @@ def rename_theme(theme_list: list[ThemeSource], name: str, new: str, main: str) 
     if any(t is not theme and t.name.casefold() == new.casefold() for t in theme_list):
         raise PlanError(f"Teema {new} on jo olemassa: anna toinen nimi.")
     theme.name = new
+    if kb is not None and new != name:
+        infer_national(kb, theme)
     return new if main == name else main
 
 
@@ -2033,21 +2143,20 @@ def set_common_field(
             fields = fields_of.get(layer_key(layer))
             if value and fields is not None and value not in fields:
                 notes.append(
-                    f"Tasolla {layer_key(layer)} ei ole kenttää {value}: sen {FIELD_LABELS[attribute]}kenttä on "
+                    f"Tasolla {layer_key(layer)} ei ole kenttää {value}: sen {field_label(attribute)} on "
                     f"{current or 'valitsematta'}."
                 )
                 continue
-            setattr(layer, attribute, value if attribute != "title_field" else (value or ""))
+            setattr(layer, attribute, field_choice(attribute, value))
     return notes
 
 
 def layer_overrides(layer: LayerSource, common: dict[str, str | None]) -> dict[str, str | None]:
-    """The fields of a layer that differ from the common ones (and its name and description
-    fields, which are never common)."""
+    """The fields of a layer that differ from the common ones (and the exported description of
+    its objects, which is never common)."""
     out = {a: getattr(layer, a) for a in COMMON_ATTRIBUTES if (getattr(layer, a) or None) != common.get(a)}
-    for attribute in ("name_field", "description_field"):
-        if getattr(layer, attribute):
-            out[attribute] = getattr(layer, attribute)
+    if layer.description_field:
+        out["description_field"] = layer.description_field
     return out
 
 
@@ -2074,6 +2183,7 @@ def set_national_themes(kb: KnowledgeBase, theme_list: list[ThemeSource], name: 
         raise PlanError(f"Koodia {unknown[0]} ei ole koodistossa {themes.PLANNING_THEMES}.")
     version = kb.codelist_version(themes.PLANNING_THEMES)
     theme.national_themes = [CodeRef(uri, version) for uri in order if uri in set(uris)]
+    theme.national_from = "kayttaja"
 
 
 @dataclass(frozen=True)
@@ -2169,7 +2279,7 @@ def _role_cell(
     tips = []
     for layer in layers:
         own = layer_overrides(layer, common)
-        fields = ", ".join(f"oma {FIELD_LABELS[a]}kenttä {v or '–'}" for a, v in own.items())
+        fields = ", ".join(f"oma {field_label(a)} {v or '–'}" for a, v in own.items())
         tips.append(
             f"Taso {layer_key(layer)}: {counts.get(layer_key(layer), 0)} kohdetta"
             + (f" ({fields})" if fields else "")
@@ -2221,6 +2331,9 @@ def theme_rows(
             else "Ei kansallista kaavoitusteemaa: teeman kaavamääräykset viedään ilman sen teemaa. Valitse "
             "teemat, jos ne tiedetään."
         )
+        if names and theme.national_from == "nimi":
+            national += ", päätelty nimestä"
+            national_tip += "\nPäätelty teeman nimestä: tarkista ja vaihda tarvittaessa."
         is_main = bool(main) and theme.name == main and len(theme_list) > 1
         label = ("★ " if is_main else "") + theme_label(theme.name)
         tooltip = theme_label(theme.name)
@@ -2685,9 +2798,13 @@ def _layer_item(source: LayerSource, base: Path, common: dict[str, str] | None =
         ("kirjaintunnuskentta", source.letter_code_field),
         ("nimikentta", source.name_field),
         ("kuvauskentta", source.description_field),
+        ("taustakuvauskentta", source.background_field),
     ):
         if value and common.get(key) != value:
             item[key] = value
+    for key, value in (("nimikentta", source.name_field), ("taustakuvauskentta", source.background_field)):
+        if value == "":  # none chosen on purpose: not guessed when read
+            item[key] = ""
     return item
 
 
@@ -2698,7 +2815,7 @@ def _theme_sections(source: PlanSource, base: Path) -> list[dict[str, Any]]:
     if not theme_list:
         return []
     common: dict[str, str] = {}
-    for key, attribute in zip(COMMON_FIELDS, ("title_field", "text_field", "letter_code_field"), strict=True):
+    for key, attribute in zip(COMMON_FIELDS, COMMON_ATTRIBUTES, strict=True):
         values = {getattr(layer, attribute) or "" for layer in layers}
         if len(values) == 1 and next(iter(values)):
             common[key] = next(iter(values))
@@ -3012,8 +3129,9 @@ def _merge_themes(new: PlanSettings, imported: PlanSettings, notice: ImportNotic
             mine, theirs = [c.uri for c in same.national_themes], [c.uri for c in theme.national_themes]
             if not theirs or mine == theirs:
                 notice.same += bool(theirs)
-            elif not mine:
+            elif not mine or same.national_from == "nimi":  # inferred: the file's choice is better
                 same.national_themes = copy.deepcopy(theme.national_themes)
+                same.national_from = "kayttaja"
                 national += 1
             else:
                 notice.conflicts.append(
@@ -3273,7 +3391,7 @@ def general_text(units: list[SourceUnit], boundary: Boundary | None, source: Bou
 
 def missing_titles(features: list[PlanFeature]) -> list[str]:
     """Features without a regulation title: they would get no group (shown as errors)."""
-    return [f"{f.layer}/{f.fid}" for f in features if not (f.title or "").strip()]
+    return [f"{f.layer}/{f.fid}" for f in features if not html_text.one_line(f.title)]
 
 
 @dataclass

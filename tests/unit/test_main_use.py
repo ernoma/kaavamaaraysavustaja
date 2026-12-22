@@ -196,7 +196,8 @@ def test_the_first_option_tells_what_results(kb, source):
 
 def test_a_description_is_never_the_text_field():
     columns = ["id", "paikan_nimi_julkinen", "kuvaus_teksti", "maarays_otsikko", "maarays_teksti"]
-    assert plan.guess_fields(columns) == {"title": "maarays_otsikko", "text": "maarays_teksti"}
+    found = plan.guess_fields(columns)
+    assert (found["title"], found["text"]) == ("maarays_otsikko", "maarays_teksti")
     assert "text" not in plan.guess_fields(["otsikko", "kuvaus_teksti"])
 
 

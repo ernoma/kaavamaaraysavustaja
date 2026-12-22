@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from kaavamaaraysavustaja.core import html_text
 from kaavamaaraysavustaja.core.model import NormalizationChange, SourcePlan, SourceUnit
 
 SOFT_HYPHEN = "­"
@@ -238,6 +239,13 @@ def normalize_lines(lines: list[tuple[int | None, str]]) -> Normalized:
     return Normalized(text, changes)
 
 
+def html_change(removed: list[str], part: str = "teksti", note: str = "") -> NormalizationChange:
+    """The record of HTML markup removed from a text (ADR-0032, part B); the words did not change."""
+    return NormalizationChange(
+        "html", ", ".join(removed), "", None, note or "HTML-merkinnät poistettu, sanat ennallaan", part=part
+    )
+
+
 def normalize_text(text: str) -> Normalized:
     return normalize_lines([(None, line) for line in text.split("\n")])
 
@@ -252,6 +260,8 @@ CONTENT_CHANGING = {"epailyttava_korjaus", "kaksoistunnus"}
 
 def normalization_preserves_content(raw: str, normalized: str, changes: list[NormalizationChange]) -> bool:
     """True if ``normalized`` differs from ``raw`` only by layout and recorded corrections."""
+    if any(change.kind == "html" and change.part == "teksti" for change in changes):
+        raw = html_text.plain(raw)
     skeleton = content_skeleton(raw)
     for change in changes:
         if change.kind in CONTENT_CHANGING and change.part == "teksti":
@@ -637,8 +647,15 @@ class _Parser:
 
 
 def parse(text: str) -> ParseResult:
-    """Parse the compilation text into source units (all maps)."""
-    return _Parser(text).run()
+    """Parse the compilation text into source units (all maps). HTML markup is removed from the
+    whole text first: the markings are recognized from plain lines."""
+    cleaned, removed = html_text.strip(text.replace("\r\n", "\n").replace("\r", "\n"))
+    result = _Parser(cleaned if removed else text).run()
+    if removed:
+        note = "HTML-merkinnät poistettu koko tekstistä ennen jakoa merkintöihin, sanat ennallaan"
+        for unit in result.units:
+            unit.normalization_diff.insert(0, html_change(removed, "kooste", note))
+    return result
 
 
 def single_unit(
@@ -653,16 +670,27 @@ def single_unit(
     """One unit from a heading and a text typed or pasted by the user (QGIS dock, UC2).
 
     The text is normalized as in :func:`parse` (line breaks inside a paragraph joined, an
-    empty line = paragraph break), the raw text is kept and every change is recorded.
+    empty line = paragraph break), the raw text is kept and every change is recorded. HTML markup
+    is removed first (:mod:`html_text`).
     """
     raw = text.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
-    normalized = normalize_lines([(n, line) for n, line in enumerate(raw.split("\n"), 1)])
-    title = normalize_text(heading.strip()) if heading and heading.strip() else None
+    cleaned, removed = html_text.strip(raw)
+    normalized = normalize_lines([(n, line) for n, line in enumerate(cleaned.split("\n"), 1)])
     changes = list(normalized.changes)
-    if title:
-        for change in title.changes:
-            change.part = "otsikko"
-        changes = [*title.changes, *changes]
+    if removed:
+        changes.insert(0, html_change(removed))
+    title = None
+    if heading and heading.strip():
+        plain_heading, removed = html_text.strip(heading.strip())
+        if removed:
+            plain_heading = " ".join(plain_heading.split())
+        if plain_heading.strip():
+            title = normalize_text(plain_heading)
+            for change in title.changes:
+                change.part = "otsikko"
+            if removed:
+                title.changes.insert(0, html_change(removed, "otsikko"))
+            changes = [*title.changes, *changes]
     code = (letter_code or "").strip() or None
     return SourceUnit(
         id=unit_id,
