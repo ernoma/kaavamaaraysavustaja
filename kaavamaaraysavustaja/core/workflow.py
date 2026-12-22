@@ -145,6 +145,39 @@ class InputError(ValueError):
     """The input text cannot be converted (empty, no units, unknown map …)."""
 
 
+TEXT_FILE_HELP = (
+    "Tekstitiedosto (.txt tai .md, merkistö UTF-8), jossa on yhden määräyksen teksti tai kooste. Koosteessa "
+    "jokainen merkintä alkaa otsikolla ISOIN KIRJAIMIN omalla rivillään, ja tyhjä rivi erottaa kappaleet. "
+    "Word- ja PDF-tiedostot eivät käy: kopioi niistä teksti. Esimerkki koosteesta:"
+)
+
+
+def read_text_file(path: Path | str) -> str:
+    """The text of *Avaa tekstitiedosto…*; another file type or encoding is told plainly."""
+    path = Path(path)
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise InputError(f"Tiedostoa {path.name} ei voi lukea: {error}") from error
+    if path.suffix.lower() in (".doc", ".docx", ".odt", ".rtf", ".pdf") or data[:4] in (
+        b"%PDF",
+        b"PK\x03\x04",
+    ):
+        raise InputError(
+            f"{path.name} ei ole tekstitiedosto. Kopioi teksti Word- tai PDF-tiedostosta ja liitä se kenttään."
+        )
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = "\0"
+    if "\0" in text:
+        raise InputError(
+            f"Tiedoston {path.name} merkistö ei ole UTF-8. Tallenna tiedosto UTF-8-muodossa (esim. Muistio: "
+            "Tallenna nimellä → Koodaus UTF-8) tai liitä teksti kenttään."
+        )
+    return text.replace("\r\n", "\n")
+
+
 # --------------------------------------------------------------------------------------
 # Input and the rule-based conversion
 
@@ -609,6 +642,38 @@ def add_decision(decisions: list[Decision], decision: Decision) -> list[Decision
 def find_decision(decisions: Iterable[Decision], unit: SourceUnit, kind: str) -> Decision | None:
     """The user's own answer made for this unit (not one made for a similar unit)."""
     return next((d for d in decisions if d.kind == kind and decision_log.targets(d, unit)), None)
+
+
+def decision_units(
+    kb: KnowledgeBase,
+    project: ConversionProject,
+    unit: SourceUnit,
+    question: InterpretationQuestion,
+    decisions: Iterable[Decision],
+) -> list[SourceUnit]:
+    """The groups an answer with the scope *Kaikki samankaltaiset* concerns: this group and the
+    similar ones with the same question, unless they have an answer of their own."""
+    answer = decision_for(unit, question, "", scope="projekti")
+    others = decision_log.merge_decisions(list(decisions), [answer])
+    reached = {a.unit.id for a in decision_log.applicable(kb, others, project.units) if a.decision is answer}
+    return [
+        u
+        for u in project.units
+        if u.id == unit.id
+        or (
+            u.id in reached
+            and u.proposal is not None
+            and any(q.kind == question.kind for q in u.proposal.questions)
+        )
+    ]
+
+
+def scope_text(units: list[SourceUnit], scope: str) -> str:
+    """Beside the scope of the card: how many groups the answer concerns."""
+    if scope != "projekti":
+        return "Koskee vain tätä ryhmää."
+    count = len(units)
+    return "Koskee vain tätä ryhmää: samankaltaisia ei ole." if count < 2 else f"Koskee {count} ryhmää."
 
 
 def remove_decision(decisions: list[Decision], unit: SourceUnit, kind: str) -> list[Decision]:

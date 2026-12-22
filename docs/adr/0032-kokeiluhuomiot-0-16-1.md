@@ -1,7 +1,7 @@
 # ADR-0032 Kokeiluhuomiot 0.16.1: aluevarauksen pääkäyttötarkoitus, lähdeaineisto, luovutus ja kansallinen kaava kartalla
 
 - Tila: hyväksytty 22.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-5, tehtävä T-62). Toteutus
-  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1.
+  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1, osa D 0.17.2.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_16_1.md](../suunnitelma_kokeiluhuomiot_0_16_1.md)
 - Muuttaa: ADR-0022 (käyttäjän version tallennus ei enää sulje kysymystä pääkäyttötarkoituksesta),
   ADR-0025 K-6 (kohteen nimi ja kuvaus), ADR-0029 ja ADR-0030 (luovutus, tallennusikkuna, teeman
@@ -67,7 +67,19 @@ puutteita. Virheet toistettiin testikaavalla ennen suunnitelmaa.
 4. **Muistiinpanon luonnos tallentuu projektiin** (`plan_source.handover_note`, muoto 17), jotta
    kirjoitettu teksti ei katoa, jos projektia ei luovuteta heti.
 
-### Osat D–F
+### Osa D: paneelien pienet muutokset
+
+1. **Ohjetekstit paneelin fontilla** (K-1 a): himmeämpi väri, ei pienempää kokoa. Väri lasketaan
+   teemasta (`plugin/widgets.py`: `<dim>`, `DimLabel`, `DimBrowser`). Pisimmät ohjeet ovat vihjeissä (ⓘ).
+2. **Laajuuden oletus on *Kaikki samankaltaiset*** (K-3 a), ja kortti kertoo ryhmien määrän
+   (`workflow.decision_units`). Koodistosta valittu kaavamääräyslaji (K5, K17) sovelletaan
+   samankaltaisuuden perusteella vain ryhmiin, joilla on sama kysymys (`convert.drop_unasked_codes`).
+   Aiemmin se korvasi myös ryhmän, jonka koodi oli jo löytynyt (esim. R-2 ryhmän R-1 vieressä).
+3. **Yleismääräysryhmät** ovat kirjaintunnustaulukon lopussa viivalla, ei muokattavina.
+4. **Tekstitiedosto** luetaan ytimessä (`workflow.read_text_file`): väärä merkistö, Word ja PDF
+   kerrotaan selvästi.
+
+### Osat E–F
 
 Hyväksytty suunnitelman luvun 4 mukaan; tarkennukset kirjataan tähän osien valmistuessa.
 

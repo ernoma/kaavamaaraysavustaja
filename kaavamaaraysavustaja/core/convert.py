@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -944,6 +944,21 @@ def apply_versions(
     return warnings
 
 
+CODE_QUESTIONS = ("K5", main_use.QUESTION)  # their answer is the group's regulation type
+
+
+def drop_unasked_codes(ctx: Context, similar: list[decision_log.Applicable]) -> None:
+    """A regulation type chosen for *all similar groups* is used only in the groups that ask the
+    same question: a group whose code was found (e.g. R-2 beside R-1) keeps it (ADR-0032)."""
+    for item in similar:
+        kind = item.decision.kind
+        answers = {k: v for k, v in ctx.answers.items() if k != (item.unit.id, kind)}
+        trial = replace(ctx, keys={}, proposals={}, answers=answers)
+        asked = propose(trial, copy.deepcopy(item.unit)).questions
+        if not any(q.kind == kind for q in asked):
+            ctx.answers.pop((item.unit.id, kind), None)
+
+
 def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     heading = unit.heading or ""
     questions: list[InterpretationQuestion] = []
@@ -1756,6 +1771,7 @@ def convert_units(
     ctx = Context(kb, plan_level, mode, {c.id: c for c in choices}, name)
     ctx.feature_types = dict(feature_types or {})
     ctx.answers = decision_log.apply_input_hints(kb, decisions, units)
+    drop_unasked_codes(ctx, decision_log.of_similar_groups(kb, decisions, units, CODE_QUESTIONS))
     engine = RuleEngine(kb)
     for unit in units:
         unit.proposal = propose(ctx, unit)

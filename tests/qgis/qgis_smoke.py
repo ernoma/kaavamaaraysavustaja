@@ -260,6 +260,16 @@ def own_code(dock, code: str) -> None:
     dock.review.save_decision()
 
 
+def scope_default(dock) -> None:
+    """The card's scope: all similar groups, with the number of groups beside it (ADR-0032 K-3 a)."""
+    review = dock.review
+    check(
+        review.scope.currentData() == "projekti" and "Koskee" in review.scope_info.text(),
+        f"laajuuden oletus ja ryhmien määrä ({review.scope_info.text()})",
+    )
+    check("<small>" not in review.scope_info.text(), "ohjeteksti ei ole pienennettyä")
+
+
 def choose(dock, kind: str, option: str, scope: str = "merkinta") -> None:
     select_question(dock, kind)
     button = next(b for b in dock.review.option_group.buttons() if b.property("option_id") == option)
@@ -329,7 +339,8 @@ def run() -> None:
         "linjaukset: yhteenveto ilman tunnisteita, oletukset ei ohituksia (P1-04)",
     )
     check(
-        dock.policy_button.text() == "Linjaukset…" and dock.theme_panel_button.text() == "Avaa Teemaprojekti",
+        dock.policy_button.text() == "Linjaukset…"
+        and dock.theme_panel_button.text() == "Siirry Teemaprojektiin",
         "telakassa Linjaukset… ja ohjaus Teemaprojektiin (ADR-0031)",
     )
     # ADR-0031: the window Linjaukset… gives the defaults of every panel.
@@ -372,7 +383,12 @@ def run() -> None:
     # T-28 feedback: the language model is not remembered; Ei kielimallia at every start.
     key = dock_module.SETTINGS + "kielimalli"
     check(dock.llm.currentData() == "ei", "kielimalli oletuksena Ei kielimallia")
+    check(
+        dock.llm_box.isCollapsed() and dock.llm_box.title() == "Kielimalli (valinnainen)",
+        "Kielimalli-kohta on oletuksena suljettu",
+    )
     dock.llm.setCurrentIndex(dock.llm.findData("claude"))
+    check(dock.llm_box.title() == "Kielimalli: Claude", "otsikko kertoo valitun kielimallin")
     dock._save_settings()
     check(dock.settings.value(key) is None, "kielimallin valintaa ei tallenneta asetuksiin")
     dock.settings.setValue(key, "claude")  # as saved by 0.7.2 and earlier
@@ -620,6 +636,7 @@ def run() -> None:
     dock.review.filter.setCurrentIndex(dock.review.filter.findData("kaikki"))
     dock.review.units.setCurrentRow(1)
     if any(dock.review.question.itemData(i).endswith("K1") for i in range(dock.review.question.count())):
+        scope_default(dock)
         choose(dock, "K1", "osa_alue", scope="projekti")
         dock.convert()
         k1 = next(q for q in dock.project.units[1].proposal.questions if q.kind == "K1")

@@ -16,7 +16,6 @@ from qgis.PyQt.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QHeaderView,
-    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -26,18 +25,13 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja.core import plan, themes
+from kaavamaaraysavustaja.plugin.widgets import wrapped as _label
 
 NONE = "(ei valittu)"
 
 
 def _e(text) -> str:
     return html.escape(str(text if text is not None else ""))
-
-
-def _label(text: str) -> QLabel:
-    label = QLabel(text)
-    label.setWordWrap(True)
-    return label
 
 
 def _buttons(dialog: QDialog, ok: str) -> QDialogButtonBox:
@@ -77,9 +71,9 @@ class ThemeDialog(QDialog):
         layout.addLayout(form)
         layout.addWidget(
             _label(
-                "<small>Rastita teeman tasot. Rooli tunnistetaan tason nimestä (kaavarajaus, aluevaraukset, "
+                "<dim>Rastita teeman tasot. Rooli tunnistetaan tason nimestä (kaavarajaus, aluevaraukset, "
                 "täydentävät, viivat, pisteet); jos nimestä ei tunnisteta, valitse rooli. Teemalla voi olla "
-                "yksi rajaustaso. Harmaa taso on jo toisella teemalla.</small>"
+                "yksi rajaustaso. Harmaa taso on jo toisella teemalla.</dim>"
             )
         )
         self.table = QTableWidget(len(choices), 2)
@@ -153,7 +147,7 @@ class FieldsDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(title)
         layout = QVBoxLayout(self)
-        layout.addWidget(_label(f"<small>{_e(help_text)}</small>"))
+        layout.addWidget(_label(f"<dim>{_e(help_text)}</dim>"))
         form = QFormLayout()
         self.combos: list[tuple[str, str, QComboBox]] = []
         shown = None
@@ -187,9 +181,9 @@ class NationalDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(
             _label(
-                "<small>Valitse kansallisen koodiston kaavoitusteemat, joihin teeman kaavamääräykset kuuluvat. "
+                "<dim>Valitse kansallisen koodiston kaavoitusteemat, joihin teeman kaavamääräykset kuuluvat. "
                 "Ne viedään teeman kaavamääräyksille ja -suosituksille. Voit valita useita tai jättää "
-                "valitsematta, jos teemaa ei tiedetä.</small>"
+                "valitsematta, jos teemaa ei tiedetä.</dim>"
             )
         )
         self.list = QListWidget()

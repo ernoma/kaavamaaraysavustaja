@@ -3740,6 +3740,18 @@ def letter_code_rows(project: ConversionProject, settings: PlanSettings) -> list
     ]
 
 
+GENERAL_LETTER_CODE = "–"  # no letter code: Ryhti's general regulation group has none
+
+
+def general_code_rows(project: ConversionProject) -> list[str]:
+    """The titles of the general regulation groups, last in the table *Kirjaintunnukset*."""
+    return [
+        u.heading or "Yleismääräykset"
+        for u in project.units
+        if u.kind == "yleismaarays" and u.proposal is not None and not u.duplicates_of
+    ]
+
+
 def set_letter_codes(settings: PlanSettings, codes: dict[str, str]) -> None:
     """Title → letter code; an empty code removes it. Takes effect when converted again."""
     for heading, code in codes.items():

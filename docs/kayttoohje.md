@@ -130,9 +130,10 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
    Valinnan alla oleva *Vaikutus*-rivi kertoo, mitä määräyksen lähde muuttaa (luettelo alla).
 2. Kirjoita **Otsikko** (esim. "Kerrostalovaltainen asuntoalue"), halutessasi
    **Kirjaintunnus**, ja **Määräysteksti**. Tyhjä rivi erottaa kappaleet. Tekstin voi myös avata
-   tiedostosta (*Avaa tekstitiedosto…*). Jos otsikko ja tunnus ovat valmiiksi tekstissä, voit
+   tiedostosta (*Avaa tekstitiedosto…*): .txt tai .md, merkistö UTF-8. Word- ja PDF-tiedostoista
+   teksti kopioidaan. Koosteen muoto on painikkeen vihjeessä. Jos otsikko ja tunnus ovat valmiiksi tekstissä, voit
    käyttää myös syötettä *Liitetty teksti* (luku 4).
-3. **Kielimalli**: *Ei kielimallia* riittää kokeiluun. Claude tarkentaa epävarmat kohdat
+3. **Kielimalli** (kohta on aluksi suljettu; otsikko kertoo valitun mallin): *Ei kielimallia* riittää kokeiluun. Claude tarkentaa epävarmat kohdat
    (sanallisen määräyksen lajit, lähimmän koodin, kysymykset); ks. luku 5. Valinta ei säily:
    telakka avautuu aina valinnalla *Ei kielimallia*, myös QGISin tai lisäosan uudelleen
    asennuksen jälkeen, joten maksullinen kielimalli on valittava joka kerta erikseen.
@@ -203,7 +204,7 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 
 ## 5 Kielimalli, kustannusarvio ja budjetti
 
-- Valitse *Kielimalli: Claude* ja aseta **Budjettiraja ajoa kohden** (oletus 2 $).
+- Valitse *Kielimalli: Claude* ja aseta **Budjettiraja ajoa kohden kielimallia käyttäessä** (oletus 2 $).
 - Sääntöpohjainen muunnos tehdään aina ensin. Kielimallille lähetetään vain yksiköt, joita se
   ei ratkaissut varmasti. Myös muokkaamasi ryhmä (käyttäjän versio) lähetetään, jos siinä on
   virheitä, varoituksia tai avoimia kysymyksiä; vastaus näytetään silloin ehdotuksina
@@ -227,7 +228,7 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 - **Lista**: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
 - **Ehdotus**-välilehti valitusta yksiköstä:
-  - kaavan näkymässä ylimpänä rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
+  - kaavan näkymässä tulkintakysymysten alla rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
     perusteineen ja **Muokkaa →**), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7,
     *Kirjaintunnukset kaavan näkymässä*)
   - otsikko, kirjaintunnus, geometria, **varmuus** ja sen peruste
@@ -351,8 +352,11 @@ Mitä sinun pitää tehdä:
    **Valitse pääkäyttötarkoitus**: aluevaraus tarvitsee kaavamääräyksen, joka voi olla alueen
    pääkäyttötarkoitus. Haku näyttää vain sellaiset koodit. Kysymys on avoinna, kunnes koodi on
    valittu, vaikka olisit tallentanut ryhmän Muokkaa-välilehdellä.
-3. **Laajuus**: *Vain tämä merkintä* tai *Kaikki samankaltaiset tässä muunnoksessa* (sama
-   tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti). Kirjoita
+3. **Laajuus**: oletuksena *Kaikki samankaltaiset tässä muunnoksessa* (sama
+   tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti), tai *Vain tämä
+   merkintä*. Valinnan alla lukee, montaako ryhmää ratkaisu koskee; vihje luettelee ne. Ryhmän oma
+   ratkaisu säilyy, ja koodistosta valittu kaavamääräyslaji koskee vain ryhmiä, joilla on sama
+   kysymys. Aiemmin tallennetun ratkaisun laajuus ei muutu (versio 0.17.2). Kirjoita
    halutessasi perustelu ja paina **Tallenna ratkaisu** (kortissa on vain tämä yksi
    tallennuspainike). Ratkaisu menee päätöslokiin.
 4. **Uudelleenajo**: sääntöpohjaisessa muunnoksessa ja paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen*
@@ -534,7 +538,7 @@ Kokoaja yhdistää luovutetut teemaprojektit paneelissa *Kaavan kokoaminen* (all
 ### Paikkatietoasiantuntija: paneeli Kaavan kokoaminen (versio 0.13.1)
 
 Kun kaavan teemat tekevät eri kaavasuunnittelijat, kukin tekee **teemaprojektin** paneelissa
-*Teemaprojekti* ja luovuttaa sen. Kokoaja (yleensä paikkatietoasiantuntija) yhdistää
+*Teemaprojekti* ja luovuttaa sen. Kokoaja eli pääkäyttäjä (yleensä paikkatietoasiantuntija) yhdistää
 teemaprojektit yhdeksi kaavaksi ja vie sen Ryhti-JSONina. Avaa paneeli työkalupalkin
 painikkeella **Kaavan kokoaminen** (tai valikosta *Lisäosat → Kaavamääräysavustaja → Kaavan
 kokoaminen*). Paneeli avautuu välilehdeksi avustajan viereen, ja se voi olla auki samaan aikaan
@@ -685,7 +689,7 @@ valinta **Kirjaintunnus koskee**:
 
 Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
 
-- **Ehdotus-välilehti**: ylimpänä on rivi **Kirjaintunnus**, jossa tunnus näkyy vain luettavana.
+- **Tulkintakysymysten alla** on rivi **Kirjaintunnus** (versio 0.17.2), jossa tunnus näkyy vain luettavana.
   Kun Ryhdin vaatima tunnus puuttuu, rivi on korostettu ja siinä lukee "Kirjaintunnus puuttuu
   (Ryhti vaatii sen)". Ehdotus ja sen peruste näkyvät rivillä (esim. "liite 4, rivi 25
   (Vapaa-ajan asumisen alue)"). **Muokkaa →** avaa Muokkaa-välilehden; puuttuvan tunnuksen
@@ -707,7 +711,10 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
   tallentuvat kaikille saman otsikon ryhmille (kuten Muokkaa-välilehden oletus) ja muunnos
   ajetaan uudelleen. Painike ei koske otsikoita, joilla on jo tunnus.
 
-Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
+Yleismääräysryhmät ovat taulukon *Kirjaintunnukset* lopussa viivalla (–): Ryhdissä niillä ei ole
+kirjaintunnusta, eikä riviä muokata.
+
+Tekstimuunnoksessa (*1 Syöte*) kirjaintunnusriviä ei ole, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
 
 ### Asetukset tiedostosta (Tallenna vain asetukset… ja Avaa vain asetukset…)
@@ -929,7 +936,7 @@ näet selitteen, valinnan ja sen **vaikutuksen**.
   päätti ja milloin. Tällä hetkellä yksikään linjaus ei ole lukittu.
 - Linjauksen kysymys näkyy työkaluvihjeessä, kun viet hiiren linjauksen nimen päälle.
 - Kaavakohteita ei tehdä tekstistä: Tekstimuunnos tekee kaavamääräysryhmät, ja kaavakohteet
-  tehdään paikkatietoaineistosta paneelissa *Teemaprojekti* (painike *Avaa Teemaprojekti*).
+  tehdään paikkatietoaineistosta paneelissa *Teemaprojekti* (painike *Siirry Teemaprojektiin*).
 - *Ryhmän otsikko* (L-15) koskee versiosta 0.5.0 alkaen kaikkia ryhmiä: oletuksena lähteen
   otsikko säilyy myös ryhmässä, jossa ei ole sanallista määräystä (esim. *Hautausmaa*), ja
   vakiomääräysluettelon otsikko (*Hautausmaa-alue*) näkyy perusteluissa. Valinta *liitteen 4

@@ -30,7 +30,6 @@ from qgis.PyQt.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QInputDialog,
-    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -39,7 +38,6 @@ from qgis.PyQt.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
-    QTextBrowser,
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -49,6 +47,8 @@ from qgis.PyQt.QtWidgets import (
 
 from kaavamaaraysavustaja.core import arho_library, recovery, template_dock, templates, workflow
 from kaavamaaraysavustaja.core.templates import TemplateLibrary
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser
+from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
 INTRO = (
     "Kaavakohdepohja on nimetty kaavakohteen malli ilman geometriaa: kohdetyyppi, maanalaisuus ja yksi tai "
@@ -69,12 +69,6 @@ RECOVERY_DELAY_MS = 2000
 
 def _e(text) -> str:
     return html.escape(str(text if text is not None else ""))
-
-
-def _wrapped(text: str = "") -> QLabel:
-    label = QLabel(text)
-    label.setWordWrap(True)
-    return label
 
 
 def _combo() -> QComboBox:
@@ -194,7 +188,7 @@ class TemplatesPage(QWidget):
         scroll.setWidget(body)
         outer.addWidget(scroll)
 
-        layout.addWidget(_wrapped(f"<small>{_e(INTRO)}</small>"))
+        layout.addWidget(_wrapped(f"<dim>{_e(INTRO)}</dim>"))
         tools = QGridLayout()
         tools.addWidget(self._button("Avaa kirjasto…", self.open_library_file, self._open_tip()), 0, 0)
         tools.addWidget(
@@ -318,7 +312,7 @@ class TemplatesPage(QWidget):
             "Lähetä pohjat yhtenä synteettisenä kaavana Syken validointiin (API-avain ja ympäristö: Avaimet…).",
         )
         layout.addWidget(self.syke_button)
-        self.result = QTextBrowser()
+        self.result = DimBrowser()
         self.result.setOpenExternalLinks(False)
         self.result.setMinimumHeight(120)
         layout.addWidget(self.result)

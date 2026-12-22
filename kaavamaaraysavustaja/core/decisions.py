@@ -205,6 +205,11 @@ def unmatched(decisions: list[Decision], units: list[SourceUnit]) -> list[Decisi
     return [d for d in decisions if not any(targets(d, u) for u in units)]
 
 
+def of_similar_groups(kb, decisions: list[Decision], units: list[SourceUnit], kinds) -> list[Applicable]:
+    """The answers of ``kinds`` that reach a group only because it is similar (scope ``projekti``)."""
+    return [a for a in applicable(kb, decisions, units) if a.via != "merkinta" and a.decision.kind in kinds]
+
+
 def apply_input_hints(kb, decisions: list[Decision], units: list[SourceUnit]) -> dict[tuple[str, str], str]:
     """Answers that change the input of the rule-based step. Returns ``{(unit id, kind): option}``."""
     answers = {}
@@ -231,9 +236,10 @@ def apply_answers(kb, project: ConversionProject, decisions: list[Decision]) -> 
             continue
         ids = {o.id for o in question.options}
         if ids and item.decision.option not in ids:
-            warnings.append(
-                f"{question.id}: valinta {item.decision.option!r} ei ole vaihtoehto ({', '.join(sorted(ids))})"
-            )
+            if item.via == "merkinta":  # a similar group without the option stays open
+                warnings.append(
+                    f"{question.id}: valinta {item.decision.option!r} ei ole vaihtoehto ({', '.join(sorted(ids))})"
+                )
             continue
         question.answer = item.decision.option
         question.resolved_by = "kayttaja" if item.via == "merkinta" else f"kayttaja, {item.via}"

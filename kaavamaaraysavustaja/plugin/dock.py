@@ -22,6 +22,7 @@ import copy
 from pathlib import Path
 
 from qgis.core import QgsSettings
+from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -43,7 +44,6 @@ from qgis.PyQt.QtWidgets import (
     QSizePolicy,
     QSpinBox,
     QTabWidget,
-    QTextBrowser,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -55,6 +55,7 @@ from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _CheckRow, _e, _narrow, _wrapped
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser
 
 SETTINGS = "kaavamaaraysavustaja/telakka/"
 WORK_FOLDER = "telakka"  # the folder of Avaa… and Tallenna nimellä… (plugin/file_dialog.py)
@@ -154,7 +155,7 @@ class AvustajaDock(QDockWidget):
             iface,
             title=TITLE,
             host=_DockHost(self),
-            unsaved_text=f"<small><b>{UNSAVED}</b> kaavakohdepohjissa</small>",  # T-28 H6
+            unsaved_text=f"<dim><b>{UNSAVED}</b> kaavakohdepohjissa</dim>",  # T-28 H6
             unsaved_tip=(
                 "Tallenna kirjasto Kaavakohdepohjat-välilehdellä. Muutokset tallentuvat myös palautustiedostoon, "
                 "joka tarjotaan, jos QGIS suljetaan kesken."
@@ -420,13 +421,17 @@ class AvustajaDock(QDockWidget):
         layout.addWidget(self.text, 1)
         files = QHBoxLayout()
         open_text = QPushButton("Avaa tekstitiedosto…")
+        example = _e(workflow.LEGEND_EXAMPLE).replace("\n", "<br>")
+        open_text.setToolTip(f"{_e(workflow.TEXT_FILE_HELP)}<br><br><tt>{example}</tt>")
         open_text.clicked.connect(self.open_text_file)
         files.addWidget(open_text)
         files.addStretch(1)
         layout.addLayout(files)
         layout.addWidget(self._policy_section())
 
-        llm = QGroupBox("Kielimalli (valinnainen)")
+        llm = QgsCollapsibleGroupBox()  # closed at first; the title tells the chosen model (ADR-0032)
+        llm.setSaveCollapsedState(False)
+        self.llm_box = llm
         lform = QFormLayout(llm)
         self.llm = QComboBox()
         for value, text in LLMS:
@@ -437,12 +442,15 @@ class AvustajaDock(QDockWidget):
         self.budget.setDecimals(2)
         self.budget.setSuffix(" $")
         self.budget.setValue(2.0)
-        lform.addRow("Budjettiraja ajoa kohden", self.budget)
+        lform.addRow("Budjettiraja ajoa kohden kielimallia käyttäessä", self.budget)
         self.show_content = QCheckBox("Näytä lähetettävä sisältö ennen lähetystä")
         lform.addRow(self.show_content)
         keys = QPushButton("Avaimet…")
         keys.clicked.connect(self.open_keys)
         lform.addRow(keys)
+        self.llm.currentIndexChanged.connect(self._show_llm)
+        self._show_llm()
+        llm.setCollapsed(True)
         layout.addWidget(llm)
 
         buttons = QHBoxLayout()
@@ -453,6 +461,12 @@ class AvustajaDock(QDockWidget):
         outer.addLayout(buttons)
         self._update_input_fields()
         return page
+
+    def _show_llm(self, *_args) -> None:
+        chosen = self.llm.currentData() != DEFAULT_LLM
+        self.llm_box.setTitle(
+            f"Kielimalli: {self.llm.currentText()}" if chosen else "Kielimalli (valinnainen)"
+        )
 
     def _set_row_visible(self, field: QWidget, visible: bool) -> None:
         """Qt 5 has no QFormLayout.setRowVisible: hide the label and the field."""
@@ -518,7 +532,7 @@ class AvustajaDock(QDockWidget):
         layout.addLayout(row)
         row = QHBoxLayout()
         row.addWidget(_wrapped(PLAN_OBJECTS_TEXT), 1)
-        self.theme_panel_button = QPushButton("Avaa Teemaprojekti")
+        self.theme_panel_button = QPushButton("Siirry Teemaprojektiin")
         self.theme_panel_button.setToolTip(
             "Paneeli Teemaprojekti: kaavakohteet ja niiden kaavamääräysryhmät paikkatietoaineistosta."
         )
@@ -580,8 +594,12 @@ class AvustajaDock(QDockWidget):
         path, _ = QFileDialog.getOpenFileName(
             self, "Avaa tekstitiedosto", "", "Teksti (*.txt *.md);;Kaikki (*)"
         )
-        if path:
-            self.text.setPlainText(Path(path).read_text(encoding="utf-8-sig"))
+        if not path:
+            return
+        try:
+            self.text.setPlainText(workflow.read_text_file(path))
+        except workflow.InputError as error:
+            self.notify(str(error), warning=True)
 
     def _project_tools(self) -> QHBoxLayout:
         """Uusi, Avaa… and Tallenna as in the panels (ADR-0030 3.12)."""
@@ -994,8 +1012,8 @@ class AvustajaDock(QDockWidget):
         layout.addWidget(row)
         layout.addWidget(
             _wrapped(
-                "<small>Jos kansiossa on jo samannimisiä tiedostoja, niitä ei korvata: nimeen lisätään "
-                "juokseva numero (esim. _2), ellei korvaamista ole valittu.</small>"
+                "<dim>Jos kansiossa on jo samannimisiä tiedostoja, niitä ei korvata: nimeen lisätään "
+                "juokseva numero (esim. _2), ellei korvaamista ole valittu.</dim>"
             )
         )
         export = QPushButton("Vie")
@@ -1012,7 +1030,7 @@ class AvustajaDock(QDockWidget):
         validate.clicked.connect(self.validate_syke)
         sform.addRow(validate)
         layout.addWidget(syke)
-        self.export_result = QTextBrowser()
+        self.export_result = DimBrowser()
         self.export_result.setOpenExternalLinks(True)
         layout.addWidget(self.export_result, 1)
         return page
@@ -1088,7 +1106,7 @@ class AvustajaDock(QDockWidget):
             lines.append(
                 "<p>Ryhti-skeema: paikallista skeematarkistusta ei tehty, koska QGISista puuttuu "
                 "jsonschema-paketti. Tämä ei ole virhe. Ryhdin oman tarkistuksen saat painikkeella "
-                f"<i>Validoi Sykellä</i>.<br><small>{_e(problems['skeema'][0])}</small></p>"
+                f"<i>Validoi Sykellä</i>.<br><dim>{_e(problems['skeema'][0])}</dim></p>"
             )
         else:
             lines.append(

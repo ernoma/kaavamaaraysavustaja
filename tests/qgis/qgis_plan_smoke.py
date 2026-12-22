@@ -213,6 +213,17 @@ def letter_codes(dock, page) -> None:
         "linkki vie taulukon ensimmäiseen puuttuvaan tunnukseen",
     )
 
+    # The general regulation groups are last, without a code and not to edit (ADR-0032 part D)
+    last = page.codes.rowCount() - 1
+    check(
+        page.codes.item(last, 1).text() == "yleismääräys"
+        and page.codes.item(last, 2).text() == "–"
+        and page.codes.item(last, 0).text() not in page.letter_codes_in_table(),
+        f"yleismääräysryhmä taulukon lopussa ({page.codes.item(last, 1).text()})",
+    )
+    page._letter_code_row_clicked(last)
+    check("ei ole Ryhdissä kirjaintunnusta" in dock.status.text(), "yleismääräysryhmän rivi: selitys")
+
     # Kysymykset ja muokkaus: the row is highlighted and the suggestion is in the field, not saved
     page.show_review_tab()
     select_unit(dock, mixed)
@@ -223,7 +234,7 @@ def letter_codes(dock, page) -> None:
         and dock.review.lc_row.property("korostettu")
         and plan.LETTER_CODE_MISSING in dock.review.lc_message.text()
         and not dock.review.lc_message.isHidden(),
-        "Ehdotus-välilehdellä korostettu rivi: kirjaintunnus puuttuu",
+        "kysymysten alla korostettu rivi: kirjaintunnus puuttuu",
     )
     check(
         view.suggestion is not None

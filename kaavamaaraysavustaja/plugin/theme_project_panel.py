@@ -35,7 +35,6 @@ from qgis.PyQt.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QTabWidget,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -47,14 +46,18 @@ from kaavamaaraysavustaja.linking import layers as qlayers
 from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _combo, _e, _scroll, _wrapped
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser, help_label
 
 TITLE = "Kaavamääräysavustaja: teemaprojekti"
 OBJECT_NAME = "KaavamaaraysavustajaTeemaprojekti"
 SETTINGS = "kaavamaaraysavustaja/teemaprojekti/"
 INTRO = (
     "Tee teemaprojekti omista teemoistasi: kokoa teemat ja tasot, kokoa ja muunna kaavamääräykset, "
-    "ratkaise kysymykset, tarkista ja luovuta projekti kokoajalle. Kokoaja yhdistää teemaprojektit "
+    "ratkaise kysymykset, tarkista ja luovuta projekti kokoajalle (pääkäyttäjälle). Kokoaja yhdistää teemaprojektit "
     "kaavaksi ja vie sen."
+)
+CHECK_INFO_SHORT = (
+    "Säännöt ja Syken tarkistus tarvitsevat nämä. Muut kaavan tiedot antaa kokoaja (pääkäyttäjä)."
 )
 CHECK_INFO_HELP = (
     "Kaavalaji vaikuttaa siihen, mitkä koodit ovat sallittuja (määrityshierarkiat), joten säännöt "
@@ -67,12 +70,12 @@ HANDOVER_HELP = (
     "ratkaisee asian). Napsauta kohtaa, niin pääset vaiheeseen, jossa sen voi korjata."
 )
 SAVE_AND_HAND_OVER_HELP = (
-    "Tallentaa saman tiedoston kuin Tallenna ja merkitsee sen valmiiksi kokoajalle. Voit avata luovutetun "
+    "Tallentaa saman tiedoston kuin Tallenna ja merkitsee sen valmiiksi kokoajalle (pääkäyttäjälle). Voit avata luovutetun "
     "projektin myöhemmin (Avaa…), jatkaa sitä ja luovuttaa uudelleen."
 )
 NO_FEEDBACK = (
-    "<small>Kokoajalta ei ole palautetta eikä havaintoja tälle projektille. Ne tulevat projektin viereen "
-    "(&lt;teemaprojekti&gt;.kokoajalta.json), kun kokoaja lähettää ne.</small>"
+    "<dim>Kokoajalta (pääkäyttäjältä) ei ole palautetta eikä havaintoja tälle projektille. Ne tulevat projektin viereen "
+    "(&lt;teemaprojekti&gt;.kokoajalta.json), kun kokoaja lähettää ne.</dim>"
 )
 STATUS_DELAY_MS = 300  # a change refreshes the readiness after this pause
 CONVERSION_RESULTS, CONVERSION_REVIEW = 0, 1  # the tabs of 3 Muunnos
@@ -193,7 +196,7 @@ class ThemeProjectPage(PlanPage):
         geometry_page = QWidget()
         layout = QVBoxLayout(geometry_page)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(_wrapped(f"<small>ⓘ {_e(panels.COVERAGE_NOTE)}</small>"))
+        layout.addWidget(_wrapped(f"<dim>ⓘ {_e(panels.COVERAGE_NOTE)}</dim>"))
         layout.addWidget(self._geometry_step(), 1)
         self.check_tabs.addTab(geometry_page, "Geometria")
         self.check_tabs.addTab(_scroll(self._extract_tab()), "Teeman Ryhti-JSON")
@@ -206,7 +209,7 @@ class ThemeProjectPage(PlanPage):
         box.setToolTip(CHECK_INFO_HELP)
         box_layout = QVBoxLayout(box)
         box_layout.addWidget(self._plan_step())
-        box_layout.addWidget(_wrapped(f"<small>{_e(CHECK_INFO_HELP)}</small>"))
+        box_layout.addWidget(help_label(CHECK_INFO_SHORT, CHECK_INFO_HELP))
         # K-8: the plan type, the municipality and the lifecycle; the rest is the assembler's.
         for widget in (self.name, self.number, self.level, self.legal, self.scale, self.description):
             widget.setVisible(False)
@@ -229,7 +232,7 @@ class ThemeProjectPage(PlanPage):
         self.national_note = _wrapped()
         self.national_note.setVisible(False)
         layout.addWidget(self.national_note)
-        self.result = QTextBrowser()
+        self.result = DimBrowser()
         self.result.setOpenLinks(False)  # kma:geometria opens the tab Geometria, files open outside
         self.result.anchorClicked.connect(self._result_link)
         self.result.setMinimumHeight(220)
@@ -243,9 +246,9 @@ class ThemeProjectPage(PlanPage):
         layout = QVBoxLayout(page)
         layout.addWidget(
             _wrapped(
-                "<small>Valinnainen. Teeman Ryhti-JSON tarkistukseen: teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
+                "<dim>Valinnainen. Teeman Ryhti-JSON tarkistukseen: teemaprojektin Ryhti-JSON ja raportti (tiedostonimen loppu "
                 f"{plan.THEME_EXTRACT_SUFFIX}) tarkistusta varten; sitä ei toimiteta Ryhtiin. Kokoaja tarvitsee "
-                "vain luovutetun teemaprojektin.</small>"
+                "vain luovutetun teemaprojektin.</dim>"
             )
         )
         form = QFormLayout()
@@ -310,7 +313,7 @@ class ThemeProjectPage(PlanPage):
         self.readiness_list.itemClicked.connect(self._readiness_item_clicked)
         self.readiness_list.setMinimumHeight(200)
         layout.addWidget(self.readiness_list)
-        layout.addWidget(_wrapped(f"<small>{_e(HANDOVER_HELP)}</small>"))
+        layout.addWidget(_wrapped(f"<dim>{_e(HANDOVER_HELP)}</dim>"))
         layout.addWidget(QLabel("<b>Luovutus</b>"))
         self.handover_info = _wrapped()
         layout.addWidget(self.handover_info)
@@ -323,7 +326,7 @@ class ThemeProjectPage(PlanPage):
             "tallenneta.",
         )
         layout.addWidget(self.handover_button)
-        layout.addWidget(_wrapped(f"<small>{_e(SAVE_AND_HAND_OVER_HELP)}</small>"))
+        layout.addWidget(_wrapped(f"<dim>{_e(SAVE_AND_HAND_OVER_HELP)}</dim>"))
         layout.addStretch(1)
         return page
 
@@ -432,9 +435,7 @@ class ThemeProjectPage(PlanPage):
         )
         text = panels.feedback_text(self.feedback, self.settings.source.handover, why_not)
         self.feedback_info.setText(
-            "<small>" + "<br>".join(_e(line) for line in text.splitlines()) + "</small>"
-            if text
-            else NO_FEEDBACK
+            "<dim>" + "<br>".join(_e(line) for line in text.splitlines()) + "</dim>" if text else NO_FEEDBACK
         )
         self.feedback_list.clear()
         for row in self.feedback_rows:
@@ -604,9 +605,9 @@ class ThemeProjectPage(PlanPage):
         self._show_note()
         items = self.readiness_items()
         self.readiness_row.setText(
-            "<small>Valmius: "
+            "<dim>Valmius: "
             + " · ".join(f'<a href="kma:{item.key}">{_e(item.mark)} {_e(item.short)}</a>' for item in items)
-            + "</small>"
+            + "</dim>"
         )
         self.readiness_list.clear()
         for item in items:
@@ -617,9 +618,9 @@ class ThemeProjectPage(PlanPage):
         self._readiness = {item.key: item for item in items}
         text = panels.handover_text(self.settings.source)
         self.handover_info.setText(
-            "<small>" + "<br>".join(_e(line) for line in text.splitlines()) + "</small>"
+            "<dim>" + "<br>".join(_e(line) for line in text.splitlines()) + "</dim>"
             if text
-            else "<small>Projektia ei ole luovutettu.</small>"
+            else "<dim>Projektia ei ole luovutettu.</dim>"
         )
 
     def show_title(self) -> None:
@@ -628,8 +629,8 @@ class ThemeProjectPage(PlanPage):
         unsaved = " ● tallentamaton" if self.tracker.has_unsaved else ""
         state = panels.handover_state(self.settings.source)
         self.title_row.setText(
-            f"<b>Teemaprojekti</b> · tulos: teemaprojekti kokoajalle<br><small>{_e(file)}{_e(unsaved)} · "
-            f"{_e(state)}</small>"
+            f"<b>Teemaprojekti</b> · tulos: teemaprojekti kokoajalle (pääkäyttäjälle)<br><dim>{_e(file)}{_e(unsaved)} · "
+            f"{_e(state)}</dim>"
         )
 
     def go_to(self, key: str) -> None:
@@ -745,7 +746,7 @@ class ThemeProjectPanel(QDockWidget):
             iface,
             title=TITLE,
             host=_ThemeHost(self),
-            unsaved_text=f"<small><b>{recovery.UNSAVED}</b> teemaprojektissa</small>",
+            unsaved_text=f"<dim><b>{recovery.UNSAVED}</b> teemaprojektissa</dim>",
             unsaved_tip=(
                 "Tallenna työkalurivillä tai luovuta projekti kokoajalle. Muutokset tallentuvat myös "
                 "palautustiedostoon, joka tarjotaan, jos QGIS suljetaan kesken."

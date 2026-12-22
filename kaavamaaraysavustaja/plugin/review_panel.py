@@ -42,13 +42,14 @@ from qgis.PyQt.QtWidgets import (
     QSpinBox,
     QSplitter,
     QTabWidget,
-    QTextBrowser,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from kaavamaaraysavustaja.core import editor, html_text, plan, search, workflow
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser
+from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
 FILTERS = [
     ("kaikki", "Kaikki"),
@@ -56,7 +57,11 @@ FILTERS = [
     ("ongelma", "Virheet ja varoitukset"),
     ("valmis", "Valmiit"),
 ]
-SCOPES = [("merkinta", "Vain tämä merkintä"), ("projekti", "Kaikki samankaltaiset tässä muunnoksessa")]
+SCOPES = [("projekti", "Kaikki samankaltaiset tässä muunnoksessa"), ("merkinta", "Vain tämä merkintä")]
+SCOPE_TIP = (
+    "Samankaltaisia ovat ryhmät, joilla on sama otsikko, sama kirjaintunnuksen alku (esim. c-1 ja c-2) tai sama "
+    "teksti ja joilla on sama kysymys. Ryhmän oma ratkaisu säilyy."
+)
 EDIT_TAB = 2  # Ehdotus, Ryhti-JSON, Muokkaa
 ALL_GROUPS, THIS_GROUP = "otsikko", "ryhma"  # the scope of a letter code in a plan (ADR-0030 K-6 a)
 
@@ -67,12 +72,6 @@ def _e(text) -> str:
 
 def _capital(text: str) -> str:
     return text[:1].upper() + text[1:]
-
-
-def _wrapped(text: str = "") -> QLabel:
-    label = QLabel(text)
-    label.setWordWrap(True)
-    return label
 
 
 def _narrow(combo: QComboBox) -> QComboBox:
@@ -263,7 +262,7 @@ class _RegulationCard(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 4, 6, 4)
         head = QHBoxLayout()
-        self.title = _wrapped(f"▣ <b>{_e(card.title)}</b> <small>({_e(card.code)})</small>")
+        self.title = _wrapped(f"▣ <b>{_e(card.title)}</b> <dim>({_e(card.code)})</dim>")
         self.title.setToolTip(card.description)
         head.addWidget(self.title, 1)
         self.remove_button = None
@@ -341,7 +340,7 @@ class _RegulationCard(QFrame):
         if card.verbal:
             for n, (code, name) in enumerate(card.verbal_classes):
                 row = QHBoxLayout()
-                row.addWidget(_wrapped(f"Laji: {_e(name)} <small>({_e(code)})</small>"), 1)
+                row.addWidget(_wrapped(f"Laji: {_e(name)} <dim>({_e(code)})</dim>"), 1)
                 button = QToolButton()
                 button.setText("✕")
                 button.setToolTip("Poista laji")
@@ -376,7 +375,7 @@ class _RegulationCard(QFrame):
             self.info_button.setToolTip("Lisää lisätieto tähän kaavamääräykseen.")
             self.info_button.clicked.connect(lambda: panel.open_info_panel(card.index))
             layout.addWidget(self.info_button)
-        self.messages = _wrapped("<br>".join(f"<small>{_e(m)}</small>" for m in card.messages))
+        self.messages = _wrapped("<br>".join(f"<dim>{_e(m)}</dim>" for m in card.messages))
         self.messages.setVisible(bool(card.messages))
         layout.addWidget(self.messages)
 
@@ -466,8 +465,7 @@ class ReviewPanel(QWidget):
         proposal_page = QWidget()
         proposal_layout = QVBoxLayout(proposal_page)
         proposal_layout.setContentsMargins(0, 0, 0, 0)
-        proposal_layout.addWidget(self._letter_code_row())
-        self.detail = QTextBrowser()
+        self.detail = DimBrowser()
         self.detail.setOpenExternalLinks(False)
         proposal_layout.addWidget(self.detail, 1)
         self.detail_tabs.addTab(proposal_page, "Ehdotus")
@@ -481,7 +479,13 @@ class ReviewPanel(QWidget):
         questions = QScrollArea()
         questions.setWidgetResizable(True)
         questions.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # texts wrap
-        questions.setWidget(self._questions_box())
+        below = QWidget()
+        below_layout = QVBoxLayout(below)
+        below_layout.setContentsMargins(0, 0, 0, 0)
+        below_layout.addWidget(self._questions_box())
+        below_layout.addWidget(self._letter_code_row())  # below the questions (ADR-0032 part D)
+        below_layout.addStretch(1)
+        questions.setWidget(below)
         splitter.addWidget(questions)
         splitter.setSizes([140, 340, 300])
         layout.addWidget(splitter, 1)
@@ -489,7 +493,7 @@ class ReviewPanel(QWidget):
         self._show_edits(None)
 
     def _letter_code_row(self) -> QWidget:
-        """*Kirjaintunnus* of the Ehdotus tab in a plan (H3): the code, its suggestion and Tallenna.
+        """*Kirjaintunnus* of a plan below the questions (H3): the code, its suggestion and Tallenna.
         The logic is in ``core/plan.py`` (``letter_code_view``); hidden in a text conversion."""
         self.lc_row = QFrame()
         self.lc_row.setObjectName("kirjaintunnusrivi")
@@ -532,7 +536,7 @@ class ReviewPanel(QWidget):
             f"ehdotus {view.suggestion.code}" if view.suggestion else "ei tunnusta"
         )
         self.lc_field.setCursorPosition(0)
-        self.lc_basis.setText(f"<small>{_e(view.basis)}</small>")
+        self.lc_basis.setText(f"<dim>{_e(view.basis)}</dim>")
         self.lc_row.setProperty("korostettu", view.missing)
         self.lc_row.setStyleSheet(
             "QFrame#kirjaintunnusrivi { background: #fde8c8; border: 2px solid #d08000; }"
@@ -663,7 +667,11 @@ class ReviewPanel(QWidget):
         self.scope = _narrow(QComboBox())
         for value, text in SCOPES:
             self.scope.addItem(text, value)
+        self.scope.setToolTip(SCOPE_TIP)
+        self.scope.currentIndexChanged.connect(self._show_scope)
         form.addRow("Laajuus", self.scope)
+        self.scope_info = _wrapped()
+        form.addRow("", self.scope_info)
         self.basis = QLineEdit()
         self.basis.setPlaceholderText("valinnainen perustelu päätöslokiin")
         form.addRow("Perustelu", self.basis)
@@ -989,7 +997,7 @@ class ReviewPanel(QWidget):
         self.group_code_scope.setCurrentIndex(
             self.group_code_scope.findData(THIS_GROUP if own else ALL_GROUPS)
         )
-        self.group_source.setText(f"<small>{_e(view.source)}</small>")
+        self.group_source.setText(f"<dim>{_e(view.source)}</dim>")
         self._fill_cards(view)
         self.recs_label.setText(
             "<b>Suositukset</b> (lähteen mukaiset, lukittu):<br>"
@@ -1067,7 +1075,7 @@ class ReviewPanel(QWidget):
             self.suggestion_buttons[row.id] = (take, drop)
             self.suggest_layout.addWidget(box)
         if not view.suggestions:
-            self.suggest_layout.addWidget(_wrapped("<small>Ei ehdotuksia.</small>"))
+            self.suggest_layout.addWidget(_wrapped("<dim>Ei ehdotuksia.</dim>"))
 
     # -- changes (each one checked at once)
 
@@ -1158,7 +1166,7 @@ class ReviewPanel(QWidget):
         choice = self._reg_choices.get(value) if value else None
         text = choice.description if choice else ""
         self.reg_desc.setText(
-            f"<small>{'<b>' + _e(choice.label) + '</b><br>' if choice else ''}{_e(_short(text))}</small>"
+            f"<dim>{'<b>' + _e(choice.label) + '</b><br>' if choice else ''}{_e(_short(text))}</dim>"
         )
         self.reg_desc.setToolTip(text)
 
@@ -1197,7 +1205,7 @@ class ReviewPanel(QWidget):
 
     def _info_selected(self, *_args) -> None:
         choice = self.selected_info() if self.info_search.currentIndex() >= 0 else None
-        self.info_desc.setText(f"<small>{_e(_short(choice.description))}</small>" if choice else "")
+        self.info_desc.setText(f"<dim>{_e(_short(choice.description))}</dim>" if choice else "")
         self.info_desc.setToolTip(choice.description if choice else "")
         self.info_search.lineEdit().setCursorPosition(0)  # the name, not the end of a long label
         kind = choice.value_input if choice else None
@@ -1245,7 +1253,7 @@ class ReviewPanel(QWidget):
     def _value_selected(self, *_args) -> None:
         index = self.value_search.currentIndex()
         text = self.value_search.itemData(index, Qt.ItemDataRole.ToolTipRole) if index >= 0 else ""
-        self.value_desc.setText(f"<small>{_e(_short(text or ''))}</small>")
+        self.value_desc.setText(f"<dim>{_e(_short(text or ''))}</dim>")
         self.value_desc.setToolTip(text or "")
         self.value_search.lineEdit().setCursorPosition(0)
 
@@ -1542,7 +1550,7 @@ class ReviewPanel(QWidget):
         if choice is None:
             self.code_info.setText("")
             return
-        self.code_info.setText(f"<small><b>{_e(choice.label)}</b><br>{_e(choice.description)}" + "</small>")
+        self.code_info.setText(f"<dim><b>{_e(choice.label)}</b><br>{_e(choice.description)}" + "</dim>")
 
     def _set_options(self, unit, q, editable: bool = True) -> None:
         """The radio buttons of the card (core: workflow.card_choices); the last one of K5,
@@ -1560,6 +1568,7 @@ class ReviewPanel(QWidget):
         for widget in (self.save_answer, self.scope, self.basis):
             widget.setEnabled(enabled)
         self.code_row.setVisible(False)
+        self._select_scope(unit, q)
         if q is None or self.view is None:
             return
         for choice in workflow.card_choices(unit, q, self.view, self.session.decisions):
@@ -1574,6 +1583,26 @@ class ReviewPanel(QWidget):
             )
             if choice.checked:
                 self._show_code_search(choice.id)
+
+    def _select_scope(self, unit, q) -> None:
+        """All similar groups, unless the saved answer says otherwise (ADR-0032 K-3 a)."""
+        own = workflow.find_decision(self.session.decisions, unit, q.kind) if q is not None else None
+        self._scope_units = (
+            workflow.decision_units(self.session.kb, self.session.project, unit, q, self.session.decisions)
+            if q is not None
+            else []
+        )
+        self.scope.setCurrentIndex(self.scope.findData(own.scope if own is not None else "projekti"))
+        self._show_scope()
+
+    def _show_scope(self, *_args) -> None:
+        units = self._scope_units
+        self.scope_info.setText(
+            f"<dim>{_e(workflow.scope_text(units, self.scope.currentData()))}</dim>" if units else ""
+        )
+        self.scope_info.setToolTip(
+            "\n".join(u.heading or u.id for u in units) if self.scope.currentData() == "projekti" else ""
+        )
 
     def chosen_option(self) -> str | None:
         button = self.option_group.checkedButton() if self.option_group is not None else None

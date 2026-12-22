@@ -25,6 +25,7 @@ from kaavamaaraysavustaja.core import workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
+from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
 
 class SessionHost:
@@ -102,12 +103,6 @@ def store_policy_defaults(options: list[workflow.PolicyOption], defaults: dict[s
             settings.setValue(POLICY_SETTINGS + option.id, value)
         else:
             settings.remove(POLICY_SETTINGS + option.id)
-
-
-def _wrapped(text: str = "") -> QLabel:
-    label = QLabel(text)
-    label.setWordWrap(True)
-    return label
 
 
 class _StatusLabel(QLabel):

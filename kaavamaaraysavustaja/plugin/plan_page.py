@@ -52,7 +52,6 @@ from qgis.PyQt.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QTextBrowser,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -63,6 +62,8 @@ from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject, PlanSource, themes_of
 from kaavamaaraysavustaja.linking import geometry as qgeometry
 from kaavamaaraysavustaja.linking import layers as qlayers
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser, help_label
+from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
 NONE = "(ei valittu)"
 INTRO = (
@@ -107,6 +108,15 @@ GEOMETRY_HELP = (
     "testiympäristön mukainen: alle 1 cm:n rako, päällekkäisyys tai ylitys hyväksytään. Valitse rivi: kohde "
     "valitaan lähdetasolla ja kartta siirtyy virheeseen. Kun muutat lähdetasoa, kokoa ja muunna kaava "
     "uudelleen (2 Määräykset): tarkistus käyttää muunnoksessa luettuja geometrioita."
+)
+GENERAL_ROLE = int(Qt.ItemDataRole.UserRole) + 2  # a row of a general regulation group
+GENERAL_CODE_TIP = "Yleismääräysryhmällä ei ole Ryhdissä kirjaintunnusta."
+THEMES_SHORT = (
+    "Teema on yksi aineiston kartta tasoineen. Solun valikosta voit vaihtaa tason tai valita sen kentät."
+)
+GEOMETRY_SHORT = (
+    "Valitse rivi: kohde valitaan lähdetasolla ja kartta siirtyy virheeseen. Kun muutat lähdetasoa, kokoa ja "
+    "muunna kaava uudelleen."
 )
 RECOVERY_DELAY_MS = 2000  # a change writes the recovery file after this pause (T-28 H6)
 
@@ -188,12 +198,6 @@ def _e(text) -> str:
     return html.escape(str(text if text is not None else ""))
 
 
-def _wrapped(text: str = "") -> QLabel:
-    label = QLabel(text)
-    label.setWordWrap(True)
-    return label
-
-
 def _combo() -> QComboBox:
     combo = QComboBox()
     combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -265,7 +269,7 @@ class PlanPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
         self._add_header(layout)
-        intro = _wrapped(f"<small>{_e(self.intro_text)}</small>")
+        intro = _wrapped(f"<dim>{_e(self.intro_text)}</dim>")
         layout.addWidget(intro)
         # Unsaved changes and the recovery file (T-28 H6, logic in core/recovery.py).
         self.tracker = recovery.ChangeTracker()
@@ -321,7 +325,7 @@ class PlanPage(QWidget):
         for button in self.buttons[1:]:
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         layout.addLayout(tools)
-        self.tools_help = _wrapped(f"<small>{TOOLS_HELP}</small>")
+        self.tools_help = _wrapped(f"<dim>{TOOLS_HELP}</dim>")
         layout.addWidget(self.tools_help)
         self.steps = QTabWidget()
         self._add_steps(layout)
@@ -376,7 +380,7 @@ class PlanPage(QWidget):
     def _layers_step(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.addWidget(_wrapped(f"<small>{_e(THEMES_HELP)}</small>"))
+        layout.addWidget(help_label(THEMES_SHORT, THEMES_HELP))
         row = QHBoxLayout()
         row.addWidget(
             self._button(
@@ -743,8 +747,8 @@ class PlanPage(QWidget):
         main_text = plan.main_theme_text(self.themes, self.main_choice, self.main_used())
         if self.theme_role:
             main_text += " Kokoaja vahvistaa pääteeman, kun hän yhdistää teemaprojektit."
-        self.main_text.setText(f"<small>{_e(main_text)}</small>")
-        self.layers_hint.setText(f"<small>{_e(plan.theme_table_hint(self.themes))}</small>")
+        self.main_text.setText(f"<dim>{_e(main_text)}</dim>")
+        self.layers_hint.setText(f"<dim>{_e(plan.theme_table_hint(self.themes))}</dim>")
 
     def _theme_button(self, row: plan.ThemeRow) -> QToolButton:
         button = QToolButton()
@@ -1120,9 +1124,7 @@ class PlanPage(QWidget):
         copies = plan.copies_text(features)
         if copies:
             text += f"<br>{_e(copies)}"
-        text += (
-            f"<br><small>{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</small>"
-        )
+        text += f"<br><dim>{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</dim>"
         if missing:
             text += (
                 f"<br>✖ Kohteilta puuttuu kaavamääräyksen otsikko, joten ne jäisivät ilman ryhmää: "
@@ -1180,14 +1182,14 @@ class PlanPage(QWidget):
         self.merge_groups = []
         views = plan.merge_views(units, features, self.session.decisions)
         if not views:
-            self.merge_box.addWidget(_wrapped("<small>Lähes samoja määräyksiä ei löytynyt.</small>"))
+            self.merge_box.addWidget(_wrapped("<dim>Lähes samoja määräyksiä ei löytynyt.</dim>"))
             return
         self.merge_box.addWidget(
             _wrapped(
-                "<b>Lähes samat määräykset</b><br><small>Samalla otsikolla ja kohdetyypillä on tekstejä, jotka "
+                "<b>Lähes samat määräykset</b><br><dim>Samalla otsikolla ja kohdetyypillä on tekstejä, jotka "
                 "eroavat vähän. Oletuksena ryhmät ovat erilliset. Teksti on koskematon, joten yhdistäminen "
                 "tarkoittaa toisen tekstin valitsemista. Valinta kirjataan päätöslokiin ja näkyy, kun "
-                "muunnat.</small>"
+                "muunnat.</dim>"
             )
         )
         for view in views:
@@ -1195,9 +1197,9 @@ class PlanPage(QWidget):
             layout = QVBoxLayout(box)
             layout.addWidget(
                 _wrapped(
-                    f"<small>{_e(plan.TYPE_LABELS.get(view.feature_type))}: ryhmä {_e(view.a.id)} "
+                    f"<dim>{_e(plan.TYPE_LABELS.get(view.feature_type))}: ryhmä {_e(view.a.id)} "
                     f"({view.count_a} kohdetta) ja {_e(view.b.id)} ({view.count_b}). Ero: "
-                    f"{_e(view.difference)}</small>"
+                    f"{_e(view.difference)}</dim>"
                 )
             )
             group = QButtonGroup(box)
@@ -1210,7 +1212,7 @@ class PlanPage(QWidget):
                 group.addButton(button)
                 layout.addWidget(button)
             state = "valintasi" if view.chosen else "oletus, ei vielä valittu"
-            layout.addWidget(_wrapped(f"<small>Tila: {_e(state)}.</small>"))
+            layout.addWidget(_wrapped(f"<dim>Tila: {_e(state)}.</dim>"))
             save = QPushButton("Tallenna valinta")
             save.clicked.connect(lambda _=False, v=view, g=group: self.save_merge(v, g))
             layout.addWidget(save)
@@ -1391,7 +1393,7 @@ class PlanPage(QWidget):
             "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
         )
         layout.addWidget(self.review_button)
-        self.checks = QTextBrowser()
+        self.checks = DimBrowser()
         self.checks.setMinimumHeight(220)
         layout.addWidget(self.checks)
         codes = QGroupBox("Kirjaintunnukset ryhmille, joilla sitä ei ole")
@@ -1399,10 +1401,10 @@ class PlanPage(QWidget):
         codes_layout = QVBoxLayout(codes)
         codes_layout.addWidget(
             _wrapped(
-                "<small>Muunnos ei antanut näille ryhmille kirjaintunnusta. Ryhti vaatii tunnuksen ryhmältä, jossa "
+                "<dim>Muunnos ei antanut näille ryhmille kirjaintunnusta. Ryhti vaatii tunnuksen ryhmältä, jossa "
                 "on pääkäyttötarkoitus (korostettu rivi). Napsauta riviä: ryhmä avautuu Muokkaa-välilehdelle "
                 "ehdotuksen kanssa, ja tallennat tunnuksen siellä. Käytä kaikkia ehdotuksia… tallentaa kaikki "
-                "ehdotukset kerralla, kun olet nähnyt ne.</small>"
+                "ehdotukset kerralla, kun olet nähnyt ne.</dim>"
             )
         )
         self.codes = QTableWidget(0, 4)
@@ -1440,7 +1442,8 @@ class PlanPage(QWidget):
         self.missing_codes.setVisible(bool(link))
         rows = plan.letter_code_rows(project, self.settings)
         self.suggestions = plan.letter_code_suggestions(self.kb, project, self.settings)
-        self.codes.setRowCount(len(rows))
+        general = plan.general_code_rows(project)
+        self.codes.setRowCount(len(rows) + len(general))
         highlight = QBrush(QColor("#fde8c8"))
         for n, row in enumerate(rows):
             suggestion = self.suggestions.get(row.heading)
@@ -1464,6 +1467,14 @@ class PlanPage(QWidget):
             self.codes.setItem(n, 1, kinds)
             self.codes.setItem(n, 2, code)
             self.codes.setItem(n, 3, hint)
+        for n, heading in enumerate(general, len(rows)):  # last, not to edit (ADR-0032 part D)
+            texts = (heading, plan.TYPE_LABELS[plan.GENERAL_TYPE].lower(), plan.GENERAL_LETTER_CODE, "")
+            for column, text in enumerate(texts):
+                item = QTableWidgetItem(text)
+                item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                item.setToolTip(GENERAL_CODE_TIP)
+                item.setData(GENERAL_ROLE, True)
+                self.codes.setItem(n, column, item)
         self.codes.resizeColumnsToContents()
         self.use_all_button.setEnabled(
             bool(plan.suggestions_to_save(self.letter_codes_in_table(), self.suggestions))
@@ -1490,17 +1501,17 @@ class PlanPage(QWidget):
             _wrapped(
                 f"<b>Teemaprojektien erot ({len(questions)}"
                 + (f", valitsematta {open_count}" if open_count else "")
-                + ")</b><br><small>Teemaprojekteissa on tehty samasta asiasta eri ratkaisut. Valitse, kumpi "
+                + ")</b><br><dim>Teemaprojekteissa on tehty samasta asiasta eri ratkaisut. Valitse, kumpi "
                 "otetaan yhdistettyyn kaavaan. Kunnes valitset, käytetään oletusta (pääteeman projekti tai "
                 "viimeksi tallennettu). Valinta kirjataan päätöslokiin ja säilyy, kun päivität "
-                "yhdistelmän.</small>"
+                "yhdistelmän.</dim>"
             )
         )
         for question in questions:
             box = QGroupBox()
             box_layout = QVBoxLayout(box)
             box_layout.addWidget(_wrapped(f"<b>{_e(question.question)}</b>"))
-            box_layout.addWidget(_wrapped(f"<small>{_e(question.basis)}</small>"))
+            box_layout.addWidget(_wrapped(f"<dim>{_e(question.basis)}</dim>"))
             group = QButtonGroup(box)
             chosen = question.answer or question.recommendation
             for option in question.options:
@@ -1511,9 +1522,9 @@ class PlanPage(QWidget):
                 group.addButton(button)
                 box_layout.addWidget(button)
                 if option.consequence:
-                    box_layout.addWidget(_wrapped(f"<small>{_e(option.consequence)}</small>"))
+                    box_layout.addWidget(_wrapped(f"<dim>{_e(option.consequence)}</dim>"))
             state = "valintasi" if question.answer is not None else "oletus, ei vielä valittu"
-            box_layout.addWidget(_wrapped(f"<small>Tila: {_e(state)}.</small>"))
+            box_layout.addWidget(_wrapped(f"<dim>Tila: {_e(state)}.</dim>"))
             save = QPushButton("Tallenna valinta")
             save.clicked.connect(lambda _=False, q=question.id, g=group: self._save_merge_card(q, g))
             box_layout.addWidget(save)
@@ -1548,6 +1559,7 @@ class PlanPage(QWidget):
         return {
             self.codes.item(n, 0).text(): (self.codes.item(n, 2).text() if self.codes.item(n, 2) else "")
             for n in range(self.codes.rowCount())
+            if not self.codes.item(n, 0).data(GENERAL_ROLE)
         }
 
     def use_all_suggestions(self) -> int:
@@ -1576,7 +1588,11 @@ class PlanPage(QWidget):
 
     def _letter_code_row_clicked(self, row: int, _column: int = 0) -> None:
         item = self.codes.item(row, 0)
-        if item is not None:
+        if item is None:
+            return
+        if item.data(GENERAL_ROLE):
+            self.session.status.setText(GENERAL_CODE_TIP)
+        else:
             self.edit_letter_code(item.text())
 
     def edit_letter_code(self, heading: str) -> bool:
@@ -1661,9 +1677,9 @@ class PlanPage(QWidget):
         self.general_info = _wrapped()
         layout.addWidget(self.general_info)
         self.plan_note = _wrapped(
-            "<small>Nimi ja numero tulevat (pää)teeman rajaustasolta ja yleismääräykset teemojen "
+            "<dim>Nimi ja numero tulevat (pää)teeman rajaustasolta ja yleismääräykset teemojen "
             "rajaustasoilta. Kansalliset kaavoitusteemat viedään teeman kaavamääräyksille. Kaavan nimi "
-            "annetaan Arhossa myös tuontidialogissa.</small>"
+            "annetaan Arhossa myös tuontidialogissa.</dim>"
         )
         layout.addWidget(self.plan_note)
         layout.addWidget(self._button("Tallenna kaavan tiedot", self.save_form))
@@ -1705,7 +1721,7 @@ class PlanPage(QWidget):
         """Ryhti–code list conflicts (ADR-0024): apart from the checks, do not block the export."""
         self.code_conflicts.setText(
             "<br>".join(
-                f"<small>⚠ {_e(c)} Avustaja noudattaa Ryhtiä; ei estä vientiä.</small>"
+                f"<dim>⚠ {_e(c)} Avustaja noudattaa Ryhtiä; ei estä vientiä.</dim>"
                 for c in form.code_conflicts
             )
         )
@@ -1715,7 +1731,7 @@ class PlanPage(QWidget):
         boundary = self._main_boundary()
         form = plan.plan_form(self.kb, self.settings, boundary)
         self.name.setPlaceholderText(form.name_default)
-        self.name_hint.setText(f"<small>ⓘ {_e(plan.default_name_hint(form.name_default))}</small>")
+        self.name_hint.setText(f"<dim>ⓘ {_e(plan.default_name_hint(form.name_default))}</dim>")
         self.name.setText(form.name)
         self._show_name_hint()
         self.number.setText(form.number)
@@ -1737,19 +1753,19 @@ class PlanPage(QWidget):
         general_themes = project.plan_source.general_themes if project and project.plan_source else None
         theme_list = self._source_themes()
         text = (
-            f"<small><b>Yleismääräykset:</b> "
-            f"{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</small>"
+            f"<dim><b>Yleismääräykset:</b> "
+            f"{_e(plan.theme_general_text(units, theme_list, self.data, general_themes))}</dim>"
         )
         source = project.plan_source if project is not None else self.settings.source
         themes_text = plan.plan_themes_text(source, project)
         if themes_text:
-            text += f"<br><small><b>Teemat:</b> {_e(themes_text)}</small>"
+            text += f"<br><dim><b>Teemat:</b> {_e(themes_text)}</dim>"
         merged = merge.merged_text(project)
         if merged:
             lines = "<br>".join(_e(line) for line in merged.splitlines())
             text += (
-                f"<br><small><b>Yhdistetty teemaprojekteista:</b><br>{lines}<br>Projektien kaavan tiedot "
-                "voivat erota toisistaan: tämän lomakkeen tiedot ovat yhdistetyn kaavan.</small>"
+                f"<br><dim><b>Yhdistetty teemaprojekteista:</b><br>{lines}<br>Projektien kaavan tiedot "
+                "voivat erota toisistaan: tämän lomakkeen tiedot ovat yhdistetyn kaavan.</dim>"
             )
         self.general_info.setText(text)
 
@@ -1763,9 +1779,9 @@ class PlanPage(QWidget):
         self._set_items(self.plan_type, form.plan_types, form.plan_type)
         names = dict(form.plan_types)
         self.plan_type_hint.setText(
-            f"<small>Ehdotus kaavan nimestä: {_e(names[form.suggested])}.</small>"
+            f"<dim>Ehdotus kaavan nimestä: {_e(names[form.suggested])}.</dim>"
             if form.suggested
-            else "<small>Kaavan nimestä ei löytynyt kaavalajia: valitse se.</small>"
+            else "<dim>Kaavan nimestä ei löytynyt kaavalajia: valitse se.</dim>"
         )
 
     def _level_changed(self, *_args) -> None:
@@ -1800,7 +1816,7 @@ class PlanPage(QWidget):
         self.changed()
         project = self.project
         if project is None:
-            self.session.status.setText("Kaavan tiedot tallennettu; ne viedään, kun kaava on muunnettu.")
+            self.session.done("Kaavan tiedot tallennettu; ne viedään, kun kaava on muunnettu.")
             return
         try:
             again = plan.update_plan_info(self.kb, project, self.settings)
@@ -1808,13 +1824,13 @@ class PlanPage(QWidget):
             self.session.notify(str(error), warning=True)
             return
         if again:
-            self.session.status.setText("Kaavataso muuttui: kaava muunnetaan uudelleen.")
+            self.session.done("Kaavan tiedot tallennettu. Kaavataso muuttui: kaava muunnetaan uudelleen.")
             self.convert()
             return
         self.show_checks()
         self.fill_export()
         self.show_geometry()  # e.g. another plan type: the check is stale
-        self.session.status.setText("Kaavan tiedot päivitetty.")
+        self.session.done("Kaavan tiedot tallennettu.")
 
     # ==================================================================================
     # The checks, Syke and the export
@@ -1829,12 +1845,12 @@ class PlanPage(QWidget):
         choices, default = plan.export_srids(self.kb)
         project = self.project
         missing = plan.national_missing_text(project.plan_source if project else self.settings.source)
-        self.national_note.setText(f"<small>⚠ {_e(missing)}</small>" if missing else "")
+        self.national_note.setText(f"<dim>⚠ {_e(missing)}</dim>" if missing else "")
         self.national_note.setVisible(bool(missing))
         extract = plan.theme_extract_text(project) if project is not None else ""
         if not extract and project is None and self.settings.source.theme_project:
             extract = "Teemaprojekti: vienti on teeman Ryhti-JSON tarkistukseen (ei toimiteta Ryhtiin)."
-        self.extract_note.setText(f"<small>ⓘ {_e(extract)}</small>" if extract else "")
+        self.extract_note.setText(f"<dim>ⓘ {_e(extract)}</dim>" if extract else "")
         self.extract_note.setVisible(bool(extract))
         current = project.plan.srid if project else self._srid_setting()
         self._set_items(self.srid, choices, current if any(c == current for c, _ in choices) else default)
@@ -2004,7 +2020,7 @@ class PlanPage(QWidget):
             if written.replaced:
                 parts.append(f"<p>Korvattiin {len(written.replaced)} aiempaa tiedostoa.</p>")
             if written.notes:
-                parts.append("<p><small>" + "<br>".join(f"ⓘ {_e(n)}" for n in written.notes) + "</small></p>")
+                parts.append("<p><dim>" + "<br>".join(f"ⓘ {_e(n)}" for n in written.notes) + "</dim></p>")
         info = self.project.plan
         parts.append(f"<p>Koordinaattijärjestelmä EPSG:{_e(info.srid)}.</p>")
         parts.append(plan.validation_html(validation))
@@ -2107,9 +2123,7 @@ class PlanPage(QWidget):
         self._row_fitter = RowFitter(self.geometry_table)
         self.geometry_table.itemSelectionChanged.connect(self._geometry_selected)
         layout.addWidget(self.geometry_table, 1)
-        self.geometry_detail = _wrapped(
-            "<small>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</small>"
-        )
+        self.geometry_detail = _wrapped("<dim>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</dim>")
         layout.addWidget(self.geometry_detail)
         self.fix_button = self._button(
             "Korjaa viennissä…",
@@ -2119,7 +2133,7 @@ class PlanPage(QWidget):
         )
         self.fix_button.setEnabled(False)
         layout.addWidget(self.fix_button)
-        layout.addWidget(_wrapped(f"<small>{_e(GEOMETRY_HELP)} {_e(geometry.MANUAL_FIX_HELP)}</small>"))
+        layout.addWidget(help_label(GEOMETRY_SHORT, f"{GEOMETRY_HELP} {geometry.MANUAL_FIX_HELP}"))
         return page
 
     def show_geometry(self) -> None:
@@ -2140,7 +2154,7 @@ class PlanPage(QWidget):
                     item.setBackground(QBrush(QColor(SEVERITY_COLORS[row.severity])))
                 self.geometry_table.setItem(n, column, item)
         self.geometry_table.resizeRowsToContents()
-        self.geometry_detail.setText("<small>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</small>")
+        self.geometry_detail.setText("<dim>Valitse rivi, niin näet sen koko kuvauksen ja säännön.</dim>")
         self.fix_button.setEnabled(check is not None and bool(geometry.fixable_issues(check)) and not stale)
         self._update_map()
 
@@ -2193,7 +2207,7 @@ class PlanPage(QWidget):
         row = geometry.issue_rows(check)[index]
         self.geometry_detail.setText(
             f"<b>{_e(row.severity)} · {_e(row.target)}</b> ({_e(row.source)}): {_e(row.text)}<br>"
-            f"<small>{_e(row.tooltip)}</small>"
+            f"<dim>{_e(row.tooltip)}</dim>"
         )
         selection = geometry.selection(issue, project)
         if issue.rule_id == geometry.BOUNDARY_NOTE:  # a theme's boundary differs from the main theme's
@@ -2244,8 +2258,8 @@ class PlanPage(QWidget):
             boxes.append((box, proposal))
         layout.addWidget(
             _wrapped(
-                "<small>Korjausehdotukset näkyvät kartalla tasolla korjausehdotukset (ryhmä Ryhti-tarkistus). "
-                f"{_e(geometry.MANUAL_FIX_HELP)}</small>"
+                "<dim>Korjausehdotukset näkyvät kartalla tasolla korjausehdotukset (ryhmä Ryhti-tarkistus). "
+                f"{_e(geometry.MANUAL_FIX_HELP)}</dim>"
             )
         )
         buttons = QDialogButtonBox(

@@ -41,7 +41,6 @@ from qgis.PyQt.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -62,13 +61,15 @@ from kaavamaaraysavustaja.plugin.plan_page import (
 )
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser
 
 TITLE = "Kaavamääräysavustaja: kaavan kokoaminen"
 OBJECT_NAME = "KaavamaaraysavustajaKokoaminen"
 SETTINGS = "kaavamaaraysavustaja/kokoaminen/"
 INTRO = (
     "Kokoa kaavasuunnittelijoiden teemaprojektit yhdeksi kaavaksi: lisää ja yhdistä projektit, ratkaise "
-    "erot, anna kaavan tiedot, tarkista koko kaava ja vie kaavasuunnitelman Ryhti-JSON."
+    "erot, anna kaavan tiedot, tarkista koko kaava ja vie kaavasuunnitelman Ryhti-JSON. Tämän tekee kokoaja "
+    "(pääkäyttäjä)."
 )
 LIST_HEADINGS = ["Teemaprojekti", "Teemat", "Valmius", "Luovutettu", "Tila", "Muistiinpano"]
 LIST_HELP = (
@@ -340,7 +341,7 @@ class AssemblyPage(PlanPage):
         """The selected theme project's note in full and the field of the feedback to its planner."""
         row = self.selected_row()
         note = panels.note_text(row)
-        self.note_view.setText("<small>" + "<br>".join(_e(line) for line in note.splitlines()) + "</small>")
+        self.note_view.setText("<dim>" + "<br>".join(_e(line) for line in note.splitlines()) + "</dim>")
         self.note_view.setVisible(bool(note))
         self._message_key = panels.message_key(row.path) if row is not None else ""
         self.message_field.blockSignals(True)
@@ -418,7 +419,7 @@ class AssemblyPage(PlanPage):
         self._list_fitter.fit()
         self._list_selected()
         self.merge_button.setText("Päivitä yhdistelmä" if merged is not None else "Yhdistä")
-        self.list_state.setText(f"<small>{_e(panels.assembly_state_text(self.rows, merged))}</small>")
+        self.list_state.setText(f"<dim>{_e(panels.assembly_state_text(self.rows, merged))}</dim>")
         readable = [Path(r.path) for r in self.rows if r.state not in (panels.MISSING, panels.UNREADABLE)]
         notes: list[str] = []
         self.merge_check = None
@@ -429,7 +430,7 @@ class AssemblyPage(PlanPage):
             except merge.MergeError as error:
                 notes = [str(error)]
         self.check_notes.setText(
-            "<small>" + "<br>".join(f"• {_e(n)}" for n in notes) + "</small>" if notes else ""
+            "<dim>" + "<br>".join(f"• {_e(n)}" for n in notes) + "</dim>" if notes else ""
         )
         self.check_notes.setVisible(bool(notes))
         self.fill_export()
@@ -620,8 +621,8 @@ class AssemblyPage(PlanPage):
         self.main_row.setVisible(many)
         self.main_text.setVisible(many)
         self.main_text.setText(
-            f"<small>{_e(plan.main_theme_text(self.themes, self.main_choice, self.main_used()))} Vahvista "
-            "pääteema: siitä tulevat kaavan aluerajaus, nimi ja numero sekä kopioiden geometria.</small>"
+            f"<dim>{_e(plan.main_theme_text(self.themes, self.main_choice, self.main_used()))} Vahvista "
+            "pääteema: siitä tulevat kaavan aluerajaus, nimi ja numero sekä kopioiden geometria.</dim>"
         )
 
     def _main_chosen(self, *_args) -> None:
@@ -684,7 +685,7 @@ class AssemblyPage(PlanPage):
                 f"Kortteja {cards}, aineiston huomioita {notes}. Kortin vihjeessä ovat projektien tallennusajat; "
                 "luovutusajat ja muistiinpanot ovat luettelon vihjeessä (1 Teemaprojektit)."
             )
-        self.differences_text.setText(f"<small>{_e(text)}</small>")
+        self.differences_text.setText(f"<dim>{_e(text)}</dim>")
 
     # -- 3 Kaava --------------------------------------------------------------------------------------
 
@@ -701,7 +702,7 @@ class AssemblyPage(PlanPage):
         fix = QWidget()
         fix_layout = QVBoxLayout(fix)
         fix_layout.setContentsMargins(0, 0, 0, 0)
-        fix_layout.addWidget(_wrapped(f"<small>⚠ {_e(FIX_HELP)}</small>"))
+        fix_layout.addWidget(_wrapped(f"<dim>⚠ {_e(FIX_HELP)}</dim>"))
         self.review = ReviewPanel(self.session)
         fix_layout.addWidget(self.review, 1)
         self.plan_tabs.addTab(fix, "Korjaa kokoajana")
@@ -778,7 +779,7 @@ class AssemblyPage(PlanPage):
         self.national_note = _wrapped()
         self.national_note.setVisible(False)
         layout.addWidget(self.national_note)
-        self.result = QTextBrowser()
+        self.result = DimBrowser()
         self.result.setOpenLinks(False)  # kma:geometria opens the tab Geometria, files open outside
         self.result.anchorClicked.connect(self._result_link)
         self.result.setMinimumHeight(160)
@@ -872,7 +873,7 @@ class AssemblyPage(PlanPage):
                 "⚠ Geometriaa ei ole tarkistettu tai tarkistus on vanhentunut: geometrian havaintoja ei ole. "
                 "Tarkista geometria ja lähetä havainnot uudelleen."
             )
-        self.feedback_result.setText("<small>" + "<br>".join(lines) + "</small>")
+        self.feedback_result.setText("<dim>" + "<br>".join(lines) + "</dim>")
         self.feedback_result.setVisible(True)
         self.session.done(
             "Havainnot ja palaute lähetetty: "
@@ -930,8 +931,8 @@ class AssemblyPage(PlanPage):
         layout.addWidget(self.export_templates)
         layout.addWidget(
             _wrapped(
-                "<small>Muunnosprojektia ei viedä: tallenna kokoaminen painikkeella Tallenna. Samannimisiä "
-                "tiedostoja ei korvata: nimeen lisätään numero.</small>"
+                "<dim>Muunnosprojektia ei viedä: tallenna kokoaminen painikkeella Tallenna. Samannimisiä "
+                "tiedostoja ei korvata: nimeen lisätään numero.</dim>"
             )
         )
         self.extract_note = _wrapped()  # never a theme extract here
@@ -941,7 +942,7 @@ class AssemblyPage(PlanPage):
         self.export_notes.setVisible(False)
         layout.addWidget(self.export_notes)
         layout.addWidget(self._button("Vie", self.export, "Kirjoittaa kaavasuunnitelman kansioon."))
-        self.export_result = QTextBrowser()
+        self.export_result = DimBrowser()
         self.export_result.setOpenLinks(False)
         self.export_result.anchorClicked.connect(self._result_link)
         self.export_result.setMinimumHeight(160)
@@ -966,7 +967,7 @@ class AssemblyPage(PlanPage):
             return
         notes = panels.export_notes(self.rows, self.project)
         self.export_notes.setText(
-            "<small>" + "<br>".join(f"⚠ {_e(n)}" for n in notes) + "</small>" if notes else ""
+            "<dim>" + "<br>".join(f"⚠ {_e(n)}" for n in notes) + "</dim>" if notes else ""
         )
         self.export_notes.setVisible(bool(notes))
 
@@ -991,8 +992,8 @@ class AssemblyPage(PlanPage):
         unsaved = " ● tallentamaton" if self.tracker.has_unsaved else ""
         count = len(self.entries)
         self.title_row.setText(
-            f"<b>Kaavan kokoaminen</b> · tulos: kaavasuunnitelman Ryhti-JSON<br><small>{_e(file)}{_e(unsaved)} · "
-            f"teemaprojekteja {count}</small>"
+            f"<b>Kaavan kokoaminen</b> · tulos: kaavasuunnitelman Ryhti-JSON<br><dim>{_e(file)}{_e(unsaved)} · "
+            f"teemaprojekteja {count}</dim>"
         )
 
     def has_work(self) -> bool:
@@ -1087,7 +1088,7 @@ class AssemblyPanel(QDockWidget):
             iface,
             title=TITLE,
             host=_AssemblyHost(self),
-            unsaved_text=f"<small><b>{recovery.UNSAVED}</b> kaavan kokoamisessa</small>",
+            unsaved_text=f"<dim><b>{recovery.UNSAVED}</b> kaavan kokoamisessa</dim>",
             unsaved_tip=(
                 "Tallenna työkalurivillä. Muutokset tallentuvat myös palautustiedostoon, joka tarjotaan, jos QGIS "
                 "suljetaan kesken."

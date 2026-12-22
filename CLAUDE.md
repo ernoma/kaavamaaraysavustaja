@@ -170,6 +170,10 @@ Paikkatietoasiantuntijan työ, jossa teemaprojektit yhdistetään yhdeksi kaavak
 viedään Ryhti-JSONina toimitettavaksi (ADR-0029). Yhdistäminen (`merge`) on sen yksi vaihe.
 Koodissa `assembly`.
 
+**Kokoaja (assembler)**:
+Henkilö, joka yhdistää teemaprojektit ja vie kaavan: pääkäyttäjä, yleensä paikkatietoasiantuntija.
+Käyttöliittymässä jokaisen näkymän ensimmäinen maininta on *kokoaja (pääkäyttäjä)* (ADR-0032).
+
 **Luovutus (handover)**:
 Kaavasuunnittelijan kirjaus siitä, että teemaprojekti on valmis yhdistettäväksi: aika,
 muistiinpano kokoajalle ja valmiuden yhteenveto (ADR-0029). Tehdään vaiheen *5 Luovutus*

@@ -27,6 +27,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja.plugin import auth
+from kaavamaaraysavustaja.plugin.widgets import wrapped
 
 
 class TextDialog(QDialog):
@@ -57,14 +58,14 @@ class EstimateDialog(QDialog):
             f"<b>Kielimalli:</b> {plan.provider} ({plan.model})",
             f"<b>Kutsuja:</b> {e.units} (yksiköt, joita sääntöpohjainen vaihe ei ratkaissut)",
             f"<b>Arvio:</b> noin {e.usd:.2f} $" + ("" if e.verified_prices else " (hinta vahvistamaton)"),
-            f"<small>{e.describe()}</small>",
+            f"<dim>{e.describe()}</dim>",
         ]
         if plan.reuse:
             lines.append(f"Aiempia vastauksia käytetään uudelleen ilman kustannusta: {len(plan.reuse)}.")
         lines.append(
             "Mallille lähetetään vain määräysteksti ja tietopohjan konteksti (ei PDF:iä, kuvia eikä avaimia)."
         )
-        info = QLabel("<br>".join(lines))
+        info = wrapped("<br>".join(lines))
         info.setWordWrap(True)
         layout.addWidget(info)
         form = QFormLayout()
@@ -124,11 +125,11 @@ class ImportDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Tuo kaavan asetukset")
         layout = QVBoxLayout(self)
-        intro = QLabel(
+        intro = wrapped(
             f"<b>{html.escape(summary.source)}</b>: {html.escape(summary.text)}.<br>"
-            "<small>Valitse, mitkä osat otetaan käyttöön. Tuonti ei korvaa omia valintojasi: jos sinulla on jo "
+            "<dim>Valitse, mitkä osat otetaan käyttöön. Tuonti ei korvaa omia valintojasi: jos sinulla on jo "
             "kirjaintunnus tai ratkaisu samalle otsikolle, omasi jää, ja tiedoston tunnus näkyy "
-            "ehdotuksena.</small>"
+            "ehdotuksena.</dim>"
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -156,8 +157,8 @@ class ImportDialog(QDialog):
                 + "".join(f"<li>{html.escape(p)}</li>" for p in summary.missing_layers)
                 + "</ul>"
             )
-        lines += [f"<p><small>{html.escape(n)}</small></p>" for n in summary.notes]
-        self.details = QLabel("".join(lines))
+        lines += [f"<p><dim>{html.escape(n)}</dim></p>" for n in summary.notes]
+        self.details = wrapped("".join(lines))
         self.details.setWordWrap(True)
         self.details.setVisible(bool(lines))
         layout.addWidget(self.details)
