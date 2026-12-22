@@ -324,8 +324,8 @@ Ensimmäisen kokeilun (0.13.2) palaute ja sen korjaukset: [suunnitelma_korjaukse
 1. Käynnistä QGIS uudelleen (kehityskoneella lisäosa tulee säilöstä) ja aloita tyhjästä
    QGIS-projektista. Tee jaettu kansio, esim. `work\jaettu`.
 2. *Kaavasuunnittelija 1, paneeli Teemaprojekti:*
-   - Paina **Avaa…**, valitse `tests\data\teemat\projektit\projekti_a_asetukset.yaml` (ikkuna
-     näyttää esikatselun ja valitsee *Vain asetukset*) ja pidä yhteenvedon kaikki rastit.
+   - Paina **Avaa…**, valitse `tests\data\teemat\projektit\projekti_a_asetukset.yaml`
+     (asetustiedosto avautuu asetuksina) ja pidä yhteenvedon kaikki rastit.
      Vaiheeseen *1 Teemat* tulevat Kaupunkirakenne ja Viherverkko, ja niiden tasot lisätään
      kartalle teemojen tasoryhmiin.
    - Paina vaiheessa *2 Määräykset* **Muunna ja tarkista →**.
@@ -333,9 +333,8 @@ Ensimmäisen kokeilun (0.13.2) palaute ja sen korjaukset: [suunnitelma_korjaukse
      jossa sen voi korjata. Ratkaise yksi tulkintakysymys välilehdellä *Kysymykset ja muokkaus*.
    - Vaiheessa *4 Tarkistus* paina **Tarkista Sykellä** (avustajan tarkistukset ja geometria
      päivittyvät itsestään).
-   - Vaiheessa *5 Luovutus* paina **Tallenna ja luovuta…**: kirjoita ikkunassa muistiinpano
-     kokoajalle ja tallenna nimellä `work\jaettu\projekti_a.kma.json` (*Valmis kokoajalle* on
-     valittuna). QGISin viestipalkki kertoo luovutuksesta.
+   - Vaiheessa *5 Luovutus* kirjoita muistiinpano kokoajalle (*Lisävalinnat*), paina
+     **Tallenna ja luovuta…** ja tallenna nimellä `work\jaettu\projekti_a.kma.json`. QGISin viestipalkki kertoo luovutuksesta.
 3. *Kaavasuunnittelija 2, sama paneeli:* Paina **Uusi** ja avaa samoin asetuksina
    `projekti_b_asetukset.yaml` (teema Liikennejärjestelmä). Muunna. Tee yksi oma muutos: valitse
    välilehdellä *Kysymykset ja muokkaus* ryhmä *KESKUSTATOIMINTOJEN ALUE*, vaihda välilehdellä
@@ -343,7 +342,7 @@ Ensimmäisen kokeilun (0.13.2) palaute ja sen korjaukset: [suunnitelma_korjaukse
    Luovuta nimellä `work\jaettu\projekti_b.kma.json`.
 4. *Kokoaja, paneeli Kaavan kokoaminen:*
    - *1 Teemaprojektit*: paina **Lisää kansiosta…** ja valitse `work\jaettu` (tai **Lisää
-     teemaprojekteja…**, jonka ikkunassa on esikatselu). Katso tilat ja sarake *Muistiinpano*;
+     teemaprojekteja…**). Katso tilat ja sarake *Muistiinpano*;
      valitse rivi, niin koko muistiinpano näkyy luettelon alla. Paina **Yhdistä**.
    - *2 Erot*: kortissa *Kaksi muunnosta samasta kaavamääräyksestä – KESKUSTATOIMINTOJEN ALUE*
      valitse projekti B ja paina **Tallenna valinta**.
@@ -356,8 +355,7 @@ Ensimmäisen kokeilun (0.13.2) palaute ja sen korjaukset: [suunnitelma_korjaukse
      Arho-kirjasto ja kaavakohdepohjat valinnaisina) ja vie. Tallenna kokoaminen (**Tallenna**);
      palauteluonnos tallentuu sen mukana.
 5. *Kaavasuunnittelija 1, paneeli Teemaprojekti:* Paina **Avaa…** ja valitse
-   `projekti_a.kma.json`: esikatselussa näkyvät luovutus, muistiinpano sekä kokoajan palaute ja
-   havaintojen määrä. Avaa se. Viestipalkki kertoo palautteesta. Katso vaiheessa *5 Luovutus*
+   `projekti_a.kma.json`. Viestipalkki kertoo palautteesta. Katso vaiheessa *5 Luovutus*
    kohdat *Palaute kokoajalta* ja *Havainnot kokoajan työkalusta*: havainnoissa pitäisi olla
    kortti, jossa kokoaja valitsi B:n muunnoksen (LX). Valitse rivejä: kohteet valitaan kartalla.
 6. *Kaavasuunnittelija 2:* Avaa `projekti_b.kma.json`, tee pieni muutos ja luovuta uudelleen
@@ -372,7 +370,7 @@ ja Viherverkko yhteen ja Liikennejärjestelmä toiseen. Käytä jaettuna kansion
 verkkolevyä, jos mahdollista.
 
 **Kirjaa** (ilman aineistoa): oliko jokin vaihe tai painike epäselvä, olivatko Uusi, Avaa… ja
-Tallenna sekä luovutus tallennusikkunassa selviä, auttoiko esikatselu, olivatko palaute ja
+Tallenna sekä luovutus selviä, olivatko palaute ja
 havainnot erillään ymmärrettäviä ja osuivatko havainnot oikeisiin kohteisiin, toimiko *Päivitä
 yhdistelmä*, ja mikä oli Syken tulos.
 

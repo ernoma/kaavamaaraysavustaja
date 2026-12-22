@@ -1,7 +1,7 @@
 # ADR-0032 Kokeiluhuomiot 0.16.1: aluevarauksen pääkäyttötarkoitus, lähdeaineisto, luovutus ja kansallinen kaava kartalla
 
 - Tila: hyväksytty 22.12.2026 (käyttäjän päätökset P-a–P-d ja K-1–K-5, tehtävä T-62). Toteutus
-  osittain: osa A 0.16.2, osa B 0.17.0.
+  osittain: osa A 0.16.2, osa B 0.17.0, osa C 0.17.1.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_16_1.md](../suunnitelma_kokeiluhuomiot_0_16_1.md)
 - Muuttaa: ADR-0022 (käyttäjän version tallennus ei enää sulje kysymystä pääkäyttötarkoituksesta),
   ADR-0025 K-6 (kohteen nimi ja kuvaus), ADR-0029 ja ADR-0030 (luovutus, tallennusikkuna, teeman
@@ -53,7 +53,21 @@ puutteita. Virheet toistettiin testikaavalla ennen suunnitelmaa.
    dataa. `ThemeSource.national_from` kertoo, onko valinta päätelty vai käyttäjän. Komentorivi ei
    päättele teemaa.
 
-### Osat C–F
+### Osa C: tiedostoikkunat ja luovutus
+
+1. **Järjestelmän omat tiedostoikkunat** (`plugin/file_dialog.py`), ilman esikatselua. Korvaa
+   ADR-0030:n kohdan 3.12 ikkunat. *Vain asetukset* on painikkeiden nuolivalikoissa. Järjestelmän
+   ikkuna kysyy korvaamisesta. Paneeli kysyy vain, jos kirjoitettava nimi on eri kuin ikkunassa
+   valittu, eli kun pääte on lisätty (`SaveChoice.asked`).
+2. **Yksi työkansio paneelia kohden** (QGISin asetukset, `<paneeli>/tyokansio`): viimeksi tallennus-
+   tai avausikkunassa käytetty. Luovutuskansio ja kokoajan teemaprojektien kansio ovat erikseen,
+   koska ne ovat tavallisesti jaettuja.
+3. **Luovutus vain vaiheessa 5.** Korvaa ADR-0030:n päätöksen K-10 a (rasti *Valmis kokoajalle*
+   tallennusikkunassa). Avoimista tulkintakysymyksistä kysytään ennen tallennusikkunaa.
+4. **Muistiinpanon luonnos tallentuu projektiin** (`plan_source.handover_note`, muoto 17), jotta
+   kirjoitettu teksti ei katoa, jos projektia ei luovuteta heti.
+
+### Osat D–F
 
 Hyväksytty suunnitelman luvun 4 mukaan; tarkennukset kirjataan tähän osien valmistuessa.
 

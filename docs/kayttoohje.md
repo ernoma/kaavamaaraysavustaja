@@ -431,10 +431,10 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
 - **Kopiot**: saman kohteen eri teemojen tasoilla olevat kopiot (sama kohdetyyppi, kärkipisteet
   1 cm:n päässä) yhdistetään yhdeksi kaavakohteeksi. Kun kohteet on koottu, solu kertoo kopioiden
   määrän (esim. *3 kopiota*).
-- **Avaa… → Vain asetukset** toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
+- **Avaa vain asetukset…** (painikkeen *Avaa…* nuolesta) toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
   kansalliset teemat, jos sillä ei vielä ole niitä (ristiriita luetellaan), ja uusi teema lisätään
   tasoineen. Näin voit ottaa esim. kansalliset koodit toisen projektin asetuksista. *Tallenna
-  nimellä… → Vain asetukset* kirjoittaa teemat (asetustiedoston versio 2).
+  vain asetukset…* kirjoittaa teemat (asetustiedoston versio 2).
 
 Vaiheessa *2 Määräykset* taulukossa on sarake **Teemat**, yhteenvedossa rivi kopioista (esim.
 "Kopiot: 5 aluevarausta ja 2 muuta kohdetta on useammalla teemalla, ja ne yhdistettiin.
@@ -447,7 +447,7 @@ kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös vaiheen *4 Tarki
 välilehdellä *Geometria* huomiona. Kokoamisen vaihe *3 Kaava* kertoo pääteeman ja
 yleismääräysryhmät teemoittain.
 
-Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Avaa… → Vain asetukset* tiedostosta
+Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Avaa vain asetukset…* tiedostosta
 `teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
 tekstillä ja Liikennejärjestelmän rajaus, joka on 5 cm sivussa.
 
@@ -488,11 +488,14 @@ Kansalliset kaavoitusteemat valitset vaiheessa *1 Teemat* sarakkeen **Kansallise
 kaavoitusteemat…*. Tallennus, luovutus, vienti ja Syken tarkistus kertovat onnistumisesta QGISin
 viestipalkissa kartan yläreunassa (versio 0.13.3).
 
-**Luovutus tallennusikkunassa** (versio 0.15.0). Luovutat projektin tallentaessasi:
-*Tallenna nimellä…* -ikkunan alareunassa on rasti **Valmis kokoajalle** ja kenttä
-**Muistiinpano kokoajalle**. Vaiheen 5 painike **Tallenna ja luovuta…** avaa saman ikkunan, jossa
-rasti on valmiina ja kansio on viimeksi käytetty luovutuskansio (esim. jaettu kansio).
-Muistiinpanoon on valmiina edellisen luovutuksen muistiinpano. Luovutus kirjaa projektiin ajan,
+**Tallenna ja luovuta…** (versio 0.17.1) tallentaa saman tiedoston kuin *Tallenna* ja merkitsee sen
+valmiiksi kokoajalle. Luovutus tehdään vain tässä vaiheessa. Jos tulkintakysymyksiä on
+ratkaisematta, avustaja kysyy ensin, luovutetaanko silti: *Näytä kysymykset* vie avoimiin
+kysymyksiin. Sen jälkeen avautuu järjestelmän tallennusikkuna, jossa on valmiina viimeksi käytetty
+luovutuskansio (esim. jaettu kansio). **Muistiinpano kokoajalle** kirjoitetaan ennen luovutusta
+painikkeen yläpuolelle kohtaan **Lisävalinnat**. Se tallentuu projektin mukana, ja edellisen
+luovutuksen muistiinpano on siinä valmiina. Voit avata luovutetun projektin myöhemmin (*Avaa…*),
+jatkaa sitä ja luovuttaa uudelleen. Luovutus kirjaa projektiin ajan,
 muistiinpanon, valmiuslistan sekä lisäosan ja tietopohjan version. Nimeäsi ei tallenneta. Jos
 muutat projektia luovutuksen jälkeen ja tallennat sen tavallisesti, kokoaja näkee projektin
 muutettuna; luovuta se uudelleen, kun se on valmis. **Uusi** aloittaa uuden teemaprojektin, ja
@@ -629,7 +632,7 @@ voi siirtää toiseen paikkaan tai koneelle. QGIS-projektin mukana kokoaminen ta
 `<qgis-projekti>.kokoaminen.kma.json` (teemaprojekti nimellä `<qgis-projekti>.kma.json`), ja sen
 palautustiedostot ovat kansiossa `…/palautus/kokoaminen`. Jos avaat kootun kaavan
 teemaprojekti-paneelissa (tai teemaprojektin kokoamisessa), avustaja tarjoaa sen avattavaksi
-oikeassa paneelissa. *Avaa… → Vain asetukset* ottaa asetustiedostosta kaavan tiedot, ratkaisut,
+oikeassa paneelissa. *Avaa vain asetukset…* ottaa asetustiedostosta kaavan tiedot, ratkaisut,
 linjaukset ja kirjaintunnukset kuten komennon `--asetukset` (tasoja ei).
 
 **Avaimet.** Koottu kaava saa samat kaavan, kohteiden ja ryhmien avaimet kuin sama kaava
@@ -688,7 +691,7 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
   (Vapaa-ajan asumisen alue)"). **Muokkaa →** avaa Muokkaa-välilehden; puuttuvan tunnuksen
   kohdalla kenttään tulee ehdotus, joka tallentuu vasta, kun painat *Tallenna muutokset*.
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
-  annettu tunnus, (2) tuodut asetukset (*Avaa… → Vain asetukset*, peruste esim. "tuodut asetukset
+  annettu tunnus, (2) tuodut asetukset (*Avaa vain asetukset…*, peruste esim. "tuodut asetukset
   (kaava_asetukset.yaml)"; alla), (3) hyväksytyt muunnokset ja
   (4) vakiomääräysluettelon (liite 4) rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
   vapaa-ajan asumisen alue → RA). Sekoittuneen alueen ehdotus on sen pääkäyttötarkoitusten
@@ -707,25 +710,24 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
 Tekstimuunnoksessa (*1 Syöte*) Ehdotus-välilehdellä ei ole kirjaintunnusriviä, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
 
-### Asetukset tiedostosta (Tallenna nimellä… ja Avaa… → vain asetukset)
+### Asetukset tiedostosta (Tallenna vain asetukset… ja Avaa vain asetukset…)
 
-Paneelien *Teemaprojekti* ja *Kaavan kokoaminen* tallennus- ja avausikkunoissa valitset
-**Tallennettava** tai **Avattava**: *Projekti* tai *Vain asetukset* (versio 0.15.0; ennen
-painikkeet *Vie asetukset…* ja *Tuo asetukset…*). Asetukset ovat uudelleen käytettävä
+Paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen* toiminnot ovat painikkeiden *Tallenna* ja
+*Avaa…* nuolivalikoissa (versio 0.17.1; ennen valinta tallennus- ja avausikkunassa). Asetukset ovat uudelleen käytettävä
 ”resepti” ilman muunnoksen tulosta ja Muokkaa-välilehden muutoksia; ero projektiin on
 taulukossa luvussa 9 (*Kaavan tallennus, palautustiedosto ja QGIS-projekti*). Asetustiedosto on
 sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yaml`).
 
-- **Tallenna nimellä… → Vain asetukset** kirjoittaa nykyiset valinnat tiedostoon (`.yaml`):
+- **Tallenna vain asetukset…** kirjoittaa nykyiset valinnat tiedostoon (`.yaml`):
   tasot ja kentät, kaavan tiedot, linjausvalinnat, ratkaisut (myös lähes samojen valinnat) ja
   kirjaintunnukset alkuperäisillä otsikoilla. Tasojen polut ovat suhteessa tiedostoon. Jos
-  tiedosto on jo olemassa, avustaja kysyy ennen kuin korvaa sen. Tallennettu projekti pysyy
+  tiedosto on jo olemassa, tallennusikkuna kysyy ennen kuin korvaa sen. Tallennettu projekti pysyy
   ennallaan. Tilarivi kertoo, mitä tallennettiin, esim. "Asetukset tallennettu:
   kaava_asetukset.yaml (7 kirjaintunnusta, 10 ratkaisua, kaavan tiedot, 4 tasoa)". Viennin
   koordinaattijärjestelmää ja vientikansiota ei viedä: `kma kaava` käyttää lähdetasojen
   järjestelmää, ja QGISissa järjestelmä valitaan kokoamisen vaiheessa *5 Vienti*. Tiedostossa ei ole
   API-avaimia.
-- **Avaa… → Vain asetukset** lukee asetustiedoston (`.yaml`, avautuu aina asetuksina) tai
+- **Avaa vain asetukset…** lukee asetustiedoston (`.yaml`, avautuu aina asetuksina) tai
   tallennetun projektin asetukset (`.kma.json`) ja näyttää yhteenvedon, jossa on rasti
   jokaiselle osalle (tasot, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset). Tiedostossa
   voi olla myös vain osa, esim. pelkät kirjaintunnukset toisesta kaavasta. Poista rasti osista,
@@ -1174,16 +1176,16 @@ versiot ja käyttää aiemmat kielimallivastaukset. *Uusi* tyhjentää syötteen
 versiot ja tuloksen. *Tallenna* (nuolesta *Tallenna nimellä…*) tallentaa muunnoksen
 (`.kma.json`) kuten viennin rasti *Muunnosprojekti*; ensimmäisellä kerralla kysytään nimi.
 Muokkaa-välilehden tallentamattomat muutokset hylätään uudelleenajossa (telakka kertoo sen),
-joten tallenna ennen kuin ajat uudelleen. Avausikkuna näyttää valitun tiedoston esikatselun.
+joten tallenna ennen kuin ajat uudelleen.
 
 ### Kaavan tallennus, palautustiedosto ja QGIS-projekti (paneelit, versio 0.7.7)
 
 Paneelien työkalurivillä vaiheiden yläpuolella on kolme painiketta (versio 0.15.0, ADR-0030):
-**Uusi**, **Avaa…** ja **Tallenna** (nuolesta *Tallenna nimellä…*). Tallennus- ja avausikkunassa
-valitset, koskeeko se **projektia** vai **vain asetuksia**. Avausikkunan sivussa on
-**esikatselu**: tiedoston laji (teemaprojekti, koottu kaava, tekstimuunnos, palautustiedosto tai
-asetukset), teemat, tallennus- ja luovutusaika, muistiinpano kokoajalle, valmius sekä kokoajan
-palaute ja havaintojen määrä. Esikatselu on myös kokoajan *Lisää teemaprojekteja…* -ikkunassa.
+**Uusi**, **Avaa…** (nuolesta *Avaa vain asetukset…*) ja **Tallenna** (nuolesta *Tallenna
+nimellä…* ja *Tallenna vain asetukset…*). Tallennus- ja avausikkunat ovat järjestelmän omat
+(versio 0.17.1). Kukin paneeli, myös *Tekstimuunnos*, ehdottaa kansiota, jota käytit siinä viimeksi
+tallennus- tai avausikkunassa. Luovutuskansio ja kokoajan teemaprojektien kansio muistetaan
+erikseen, joten luovutus ei vaihda omaa työkansiotasi.
 
 Projekti on koko työ saman kaavan jatkamiseen. Asetukset ovat uudelleen käytettävä ”resepti”
 toisen kaavan pohjaksi. Painikerivin alla oleva selitys ja painikkeiden vihjeet kertovat saman.
@@ -1195,7 +1197,7 @@ toisen kaavan pohjaksi. Painikerivin alla oleva selitys ja painikkeiden vihjeet 
 | Muunnoksen tulos (ryhmät, kaavakohteet geometrioineen) | kyllä | ei: muunnos ajetaan uudelleen |
 | Muokkaa-välilehden muutokset (käyttäjän versiot), kielimallin vastaukset | kyllä | **ei** |
 | Tasojen polut | absoluuttiset | suhteessa tiedostoon, siirrettävä aineiston mukana |
-| Luettaessa | *Avaa… → Projekti* korvaa näkymän sisällön | *Avaa… → Vain asetukset* yhdistää rasteilla valitut osat eikä korvaa omia valintoja |
+| Luettaessa | *Avaa…* korvaa näkymän sisällön | *Avaa vain asetukset…* yhdistää rasteilla valitut osat eikä korvaa omia valintoja |
 | Tiedosto | koneluettava JSON | luettava ja muokattava teksti |
 
 Asetustiedosto toimii myös komentorivillä (`kma kaava`, luku 7).

@@ -73,7 +73,7 @@ def test_states_of_the_list(kb, shared, tmp_path):
     assert [r.state for r in rows] == [panels.NEW, panels.NEW]
     assert rows[0].themes == "★ Kaupunkirakenne, Viherverkko"
     assert rows[0].handed == "17.12.2026 klo 09.40" and rows[0].readiness == "✔ 1"
-    assert "Muistiinpano: projekti a" in rows[0].tip and "muoto 16" in rows[0].tip
+    assert "Muistiinpano: projekti a" in rows[0].tip and "muoto 17" in rows[0].tip
     merged = merged_plan(kb, [paths["a"], paths["b"]])
     assert [r.state for r in panels.assembly_rows([paths["a"], paths["b"]], merged)] == [panels.CURRENT] * 2
     assert "ajan tasalla" in panels.assembly_state_text(
@@ -498,7 +498,7 @@ def test_feedback_drafts_are_saved_with_the_assembled_plan(kb, shared, tmp_path)
     saved = tmp_path / "koottu.kma.json"
     saved.write_text(merged.to_json(), encoding="utf-8")
     again = ConversionProject.load(saved)
-    assert again.format_version == 16
+    assert again.format_version == 17
     assert panels.saved_messages(again) == {panels.message_key(paths["a"]): text}
     panels.store_messages(again.plan_source, {panels.message_key(paths["a"]): "  "})
     assert panels.saved_messages(again) == {}
@@ -575,43 +575,43 @@ def test_save_and_open_choices(tmp_path):
     assert panels.open_what(tmp_path / "a.kma.json", panels.SAVE_PROJECT) == panels.SAVE_PROJECT
 
 
-def test_preview_of_the_open_dialog(kb, root, shared, tmp_path):
-    """The preview (ADR-0030 3.12): what the file is, its themes, the handover with the note and
-    the readiness, the assembler's feedback and findings; never raises."""
-    folder, paths = shared
-    assert panels.preview_lines(None) == [] and panels.preview_lines(tmp_path / "ei_ole.kma.json") == []
-    lines = panels.preview_lines(paths["a"])
-    assert lines[0] == "Teemaprojekti" and lines[1].startswith("Tallennettu: ")
-    assert "Teemat: Kaupunkirakenne, Viherverkko" in lines and "Muunnettu." in lines
-    assert "Luovutus: luovutettu 17.12.2026 klo 09.40" in lines
-    assert "Muistiinpano kokoajalle: projekti a" in lines and "Valmius luovutettaessa: ✔ 1" in lines
-    assert not any(line.startswith("Havainnot") for line in lines)  # nothing sent yet
+def test_the_system_dialog_asks_once(tmp_path):
+    """ADR-0032 part C: the system's dialog asks about replacing the file; the panel asks only when
+    the written name differs from the one chosen (the suffix was added)."""
+    chosen = panels.chosen_save(str(tmp_path / "kaava.kma.json"), panels.SAVE_PROJECT)
+    assert chosen.asked and chosen.path == tmp_path / "kaava.kma.json" and chosen.what == panels.SAVE_PROJECT
+    added = panels.chosen_save(tmp_path / "kaava", panels.SAVE_PROJECT)
+    assert not added.asked and added.path.name == "kaava.kma.json"
+    settings = panels.chosen_save(tmp_path / "kaava.yaml", panels.SAVE_SETTINGS)
+    assert settings.asked and settings.path.name == "kaava.yaml"
+    assert not panels.SaveChoice(tmp_path / "kaava.kma.json").asked
+
+
+def test_handover_note_and_question(kb, shared, tmp_path):
+    """ADR-0032 part C: the draft note is saved with the project (format 17) and wins over that of
+    the last handover; open interpretation questions are asked about before a handover."""
+    _, paths = shared
+    project = ConversionProject.load(paths["a"])
+    source = project.plan_source
+    assert source.handover_note is None and panels.handover_note(source) == "projekti a"
+    source.handover_note = "Uusi muistiinpano"
+    assert panels.handover_note(source) == "Uusi muistiinpano"
+    again = ConversionProject.load(recovery.save_project(project, tmp_path / "a.kma.json"))
+    assert panels.handover_note(again.plan_source) == "Uusi muistiinpano"
+    source.handover_note = ""  # removed on purpose
+    assert panels.handover_note(source) == "" and panels.handover_note(None) == ""
+    kept = plan.source_of_themes(source.themes, "", again.plan_source)
+    assert kept.handover_note == "Uusi muistiinpano"
     merged = merged_plan(kb, [paths["a"], paths["b"]])
-    pairs = panels.feedback(kb, merged, messages={panels.message_key(paths["a"]): "Korjaa rajaus, kiitos."})
-    panels.write_feedback(pairs)
-    lines = panels.preview_lines(paths["a"])
-    assert "Palaute kokoajalta: Korjaa rajaus, kiitos." in lines
-    assert any(line.startswith("Havainnot kokoajan työkalusta: ") for line in lines)
-    plan_file = folder / "koottu.kma.json"
-    recovery.save_project(merged, plan_file)
-    lines = panels.preview_lines(plan_file)
-    assert lines[0] == "Koottu kaava" and "Teemaprojekteja: 2" in lines
-    assert any(line.strip().startswith("projekti_a.kma.json: ") for line in lines)
-    settings_file = root / DATA / "projektit" / "projekti_a_asetukset.yaml"
-    lines = panels.preview_lines(settings_file)
-    assert lines[0] == "Kaavan asetukset" and lines[1].startswith("Sisältö: ")
-    broken = tmp_path / "rikki.kma.json"
-    broken.write_text("{", encoding="utf-8")
-    assert panels.preview_lines(broken)[0].startswith("Ei luettavissa: ")
-    other = tmp_path / "muu.txt"
-    other.write_text("x", encoding="utf-8")
-    assert panels.preview_lines(other) == ["Ei projekti- eikä asetustiedosto."]
-    written = recovery.write_recovery(tmp_path, merged, saved_path=plan_file, name="koottu")
-    lines = panels.preview_lines(written)
-    assert (
-        lines[0] == "Palautustiedosto: tallentamattomat muutokset (koottu.kma.json)"
-        and "Koottu kaava" in lines
-    )
+    assert merged.plan_source.handover_note is None
+    count = panels.open_question_count(project)
+    assert panels.handover_question(None) == ""
+    question = panels.handover_question(project)
+    assert question == "" if not count else f"ratkaisematta {count}. Ne on tarkoitettu" in question
+    for unit in project.units:
+        unit.questions = []
+    if panels.open_question_count(project) == 0:
+        assert panels.handover_question(project) == ""
 
 
 def test_settings_of_a_project(kb, root, shared):

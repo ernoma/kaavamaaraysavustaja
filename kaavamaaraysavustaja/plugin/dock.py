@@ -57,6 +57,7 @@ from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 
 SETTINGS = "kaavamaaraysavustaja/telakka/"
+WORK_FOLDER = "telakka"  # the folder of Avaa… and Tallenna nimellä… (plugin/file_dialog.py)
 TITLE = "Kaavamääräysavustaja: tekstimuunnos"  # the panel Tekstimuunnos (ADR-0031)
 MODES = [(value, text) for value, text in workflow.MODE_TEXT.items()]
 LEVELS = [("yleiskaava", "Yleiskaava"), ("asemakaava", "Asemakaava"), ("maakuntakaava", "Maakuntakaava")]
@@ -591,7 +592,7 @@ class AvustajaDock(QDockWidget):
         tools.addWidget(new, 1)
         open_button = QPushButton("Avaa…")
         open_button.setToolTip(
-            "Avaa aiemman muunnoksen (*.kma.json); ikkuna näyttää valitun tiedoston esikatselun. Ratkaisut ja "
+            "Avaa aiemman muunnoksen (*.kma.json). Ratkaisut ja "
             "kielimallin vastaukset säilyvät uudelleenajossa. Kaavan projekti (teemaprojekti tai koottu kaava) "
             "avautuu omassa paneelissaan."
         )
@@ -617,17 +618,16 @@ class AvustajaDock(QDockWidget):
         """The dialog of *Avaa…* (the smoke tests replace it)."""
         from kaavamaaraysavustaja.plugin import file_dialog
 
-        start = (
+        start = file_dialog.last_folder(WORK_FOLDER) or (
             str(self.project_path.parent) if self.project_path is not None else self.export_dir.text().strip()
         )
         choice = file_dialog.ask_open(
-            self,
-            "Avaa muunnos",
-            start,
-            what=False,
-            filters=(file_dialog.PROJECT_FILTER, "Kaikki (*)"),
+            self, "Avaa muunnos", start, filters=(file_dialog.PROJECT_FILTER, file_dialog.ALL_FILTER)
         )
-        return choice.path if choice is not None else None
+        if choice is None:
+            return None
+        file_dialog.remember_folder(WORK_FOLDER, choice.path)
+        return choice.path
 
     def open_project_file(self) -> None:
         path = self.ask_open_conversion()
@@ -648,12 +648,16 @@ class AvustajaDock(QDockWidget):
         """The dialog of *Tallenna nimellä…* (the smoke tests replace it)."""
         from kaavamaaraysavustaja.plugin import file_dialog
 
+        folder = file_dialog.last_folder(WORK_FOLDER)
         if self.project_path is not None:
-            start = str(self.project_path)
+            start = str(Path(folder or self.project_path.parent) / self.project_path.name)
         else:
             name = workflow.dated_stem(workflow.suggested_stem(self.project)) if self.project else "muunnos"
-            start = str(Path(self.export_dir.text().strip() or ".") / f"{name}.kma.json")
-        return file_dialog.ask_save(self, "Tallenna nimellä", start, what=False)
+            start = str(Path(folder or self.export_dir.text().strip() or ".") / f"{name}.kma.json")
+        choice = file_dialog.ask_save(self, "Tallenna nimellä", start)
+        if choice is not None:
+            file_dialog.remember_folder(WORK_FOLDER, choice.path)
+        return choice
 
     def save_conversion(self) -> bool:
         """*Tallenna*: to the remembered file; the first time the name is asked."""
@@ -666,15 +670,15 @@ class AvustajaDock(QDockWidget):
             self.notify("Muunna ensin määräys.", warning=True)
             return False
         choice = self.ask_save_conversion()
-        return choice is not None and self.write_conversion(choice.path) is not None
+        return choice is not None and self.write_conversion(choice.path, asked=choice.asked) is not None
 
-    def write_conversion(self, path: Path) -> Path | None:
+    def write_conversion(self, path: Path, *, asked: bool = False) -> Path | None:
         if self.project is None:
             self.notify("Muunna ensin määräys.", warning=True)
             return None
         path = panels.save_target(path, panels.SAVE_PROJECT)
         same = self.project_path is not None and self.project_path.resolve() == path.resolve()
-        if path.exists() and not same and not self.confirm_overwrite([path]):
+        if path.exists() and not (same or asked) and not self.confirm_overwrite([path]):
             self.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
             return None
         try:

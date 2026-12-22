@@ -459,8 +459,8 @@ class AssemblyPage(PlanPage):
         from kaavamaaraysavustaja.plugin import file_dialog
 
         paths = file_dialog.ask_files(
-            self, "Lisää teemaprojekteja", self._projects_folder()
-        )  # with the preview
+            self, "Lisää teemaprojekteja", self._projects_folder() or self.work_folder()
+        )
         if paths:
             self._remember_projects_folder(Path(paths[0]).parent)
             self.add_paths([Path(p) for p in paths])

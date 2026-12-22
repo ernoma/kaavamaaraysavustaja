@@ -60,7 +60,10 @@ from typing import Any
 # panel (``features[].background``, ``features[].copies[].background``, ``layers[].
 # background_field``), and where the national planning themes of a theme came from
 # (``themes[].national_from``). Older files load without them.
-FORMAT_VERSION = 16
+# 17 (0.17.1, ADR-0032 part C): the planner's draft of the note to the assembler
+# (``plan_source.handover_note``), written in the panel before the handover. Older files load: the
+# field shows the note of the last handover.
+FORMAT_VERSION = 17
 PROJECT_SUFFIX = ".kma.json"
 
 # Enumerations are plain strings (Finnish, as shown to the user) to keep the JSON readable.
@@ -672,6 +675,7 @@ class PlanSource:
     merge_questions: list[InterpretationQuestion] = field(default_factory=list)
     merge_inputs: list[str] = field(default_factory=list)
     handover: Handover | None = None  # format 12 (ADR-0029): a theme project handed over
+    handover_note: str | None = None  # format 17: the draft note; None = that of the handover
 
 
 def themes_of(source: PlanSource | None) -> list[ThemeSource]:

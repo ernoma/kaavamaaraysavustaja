@@ -152,9 +152,8 @@ def broken_feedback(plugin, out: Path, srid: int) -> None:
         make_themes(page, layers, themes, broken_settings(folder, name, themes), srid)
         page.convert()
         path = shared / f"projekti_{name}.kma.json"
-        page.ask_save = lambda path=path, **options: panels.SaveChoice(
-            path, ready=options.get("ready", False)
-        )
+        page.open_questions_answer = lambda text: "luovuta"
+        page.ask_save = lambda path=path, **options: panels.SaveChoice(path)
         check(page.hand_over() == path, f"rikottu {name.upper()} luovutettu")
         paths[name] = path
     del page.ask_save
@@ -450,61 +449,87 @@ def run(out: Path) -> None:
     )
     answer_question(panel, page)
 
-    # 5 Luovutus: the save dialog with Valmis kokoajalle and the note (ADR-0030 K-10 a)
-    from kaavamaaraysavustaja.plugin.file_dialog import ProjectFileDialog
+    # 5 Luovutus: the note behind Lisävalinnat, the question and the system's dialog (ADR-0032 C)
+    from qgis.PyQt.QtWidgets import QFileDialog
+
+    from kaavamaaraysavustaja.plugin import file_dialog
 
     path_a = shared / "projekti_a.kma.json"
-    asked_options = []
+    asked_options, questions = [], []
 
     def answer_save(**options):
         asked_options.append(options)
-        return panels.SaveChoice(path_a, ready=options.get("ready", False), note=options.get("note") or NOTE)
+        return panels.SaveChoice(path_a)
 
     page.ask_save = answer_save
     check(
-        page.handover_button.text() == "Tallenna ja luovuta…" and not hasattr(page, "handover_note"),
-        "vaihe 5: Tallenna ja luovuta…, muistiinpano tallennusikkunassa",
+        page.handover_button.text() == "Tallenna ja luovuta…"
+        and page.handover_options.isCollapsed()
+        and page.handover_options.title() == "Lisävalinnat",
+        "vaihe 5: Tallenna ja luovuta…, muistiinpano suljetun Lisävalinnat-kohdan takana",
     )
+    page.handover_note.setPlainText(NOTE)
+    check(
+        page.settings.source.handover_note == NOTE
+        and page.tracker.has_unsaved
+        and "muistiinpano" in page.handover_options.title(),
+        "muistiinpanon luonnos on projektissa",
+    )
+    question = panels.handover_question(panel.project)
+    check(question.startswith("Tulkintakysymyksiä on ratkaisematta"), f"avoimia kysymyksiä ({question})")
+    page.open_questions_answer = lambda text: questions.append(text) or "nayta"
+    check(
+        page.hand_over() is None
+        and questions == [question]
+        and not asked_options
+        and page.steps.currentIndex() == panels.STEP_CONVERSION
+        and panel.review.filter.currentData() == "kysymys",
+        "Näytä kysymykset: ei luovutusta, avoimet kysymykset näkyvissä",
+    )
+    page.open_questions_answer = lambda text: "peruuta"
+    check(page.hand_over() is None and not asked_options, "Peruuta: ei luovutusta")
+    panel.review.filter.setCurrentIndex(0)
+    page.open_questions_answer = lambda text: "luovuta"
+    work_before = page.work_folder()
     check(page.hand_over() == path_a and path_a.exists(), "Tallenna ja luovuta… tallentaa jaettuun kansioon")
     check(
-        asked_options[-1].get("ready") and asked_options[-1].get("handover"),
-        f"tallennusikkunassa Valmis kokoajalle valittuna ({asked_options[-1]})",
+        page.work_folder() == work_before and page.handover_folder() == str(shared),
+        "luovutus ei siirrä omaa työkansiota",
     )
-    save_dialog = ProjectFileDialog(
-        page, "Tallenna nimellä", str(path_a), saving=True, handover=True, note=NOTE
+    # The system's dialogs: static functions of QFileDialog, answered here
+    calls = []
+    originals = (QFileDialog.getSaveFileName, QFileDialog.getOpenFileName)
+    QFileDialog.getSaveFileName = staticmethod(
+        lambda parent, title, start, filters: calls.append((title, start, filters)) or (str(path_a), "")
     )
-    save_dialog.ready.setChecked(True)
-    choice = save_dialog.save_choice()
-    check(
-        not save_dialog.ready.isHidden()
-        and choice is not None
-        and choice.ready
-        and choice.note == NOTE
-        and choice.path.name == "projekti_a.kma.json",
-        f"tallennusikkuna: Valmis kokoajalle ja muistiinpano ({choice})",
+    QFileDialog.getOpenFileName = staticmethod(
+        lambda parent, title, start, filters: (
+            calls.append((title, start, filters)) or (str(DATA / "teemat_asetukset.yaml"), "")
+        )
     )
-    save_dialog.settings_choice.setChecked(True)
-    choice = save_dialog.save_choice()
-    check(
-        choice.what == panels.SAVE_SETTINGS and not choice.ready and choice.path.name == "projekti_a.yaml",
-        f"tallennusikkuna: vain asetukset ilman luovutusta ({choice})",
-    )
-    open_dialog = ProjectFileDialog(page, "Avaa", str(path_a))
-    open_dialog._preview(str(path_a))
-    preview = open_dialog.preview.text()
-    check(
-        "<b>Teemaprojekti</b>" in preview and NOTE in preview and open_dialog.what() == panels.SAVE_PROJECT,
-        "avausikkunan esikatselu: teemaprojekti ja muistiinpano",
-    )
-    open_dialog._preview(str(DATA / "rikottu" / "teemat_rikottu_asetukset.yaml"))
-    check(
-        "Kaavan asetukset" in open_dialog.preview.text() and open_dialog.what() == panels.SAVE_SETTINGS,
-        "avausikkuna: asetustiedosto avataan asetuksina",
-    )
+    try:
+        choice = file_dialog.ask_save(page, "Tallenna nimellä", str(out / "x.kma.json"))
+        check(
+            choice == panels.SaveChoice(path_a, asked=True),
+            f"järjestelmän ikkuna kysyy korvaamisen ({choice})",
+        )
+        file_dialog.ask_save(page, "Tallenna vain asetukset", str(out / "x.kma.json"), panels.SAVE_SETTINGS)
+        check(
+            Path(calls[-1][1]).name == "x.yaml" and calls[-1][2] == file_dialog.SETTINGS_FILTER,
+            f"Tallenna vain asetukset…: .yaml ({calls[-1]})",
+        )
+        file_dialog.remember_folder(page.recovery_subfolder, path_a)
+        opened = page.ask_open()
+        check(
+            opened.what == panels.SAVE_SETTINGS and calls[-1][1] == str(shared),
+            f"Avaa…: viimeksi käytetty kansio, asetustiedosto asetuksina ({opened}, {calls[-1][1]})",
+        )
+    finally:
+        QFileDialog.getSaveFileName, QFileDialog.getOpenFileName = originals
     saved = ConversionProject.load(path_a)
     handover = saved.plan_source.handover
     check(
-        saved.format_version == 16
+        saved.format_version == 17
         and handover is not None
         and handover.note == NOTE
         and handover.tool_version == __version__
@@ -536,7 +561,7 @@ def run(out: Path) -> None:
     )
     page.hand_over()
     check(not ConversionProject.load(path_a).plan_source.handover.changed_after, "uusi luovutus")
-    check(asked_options[-1].get("note") == NOTE, "uusi luovutus: aiempi muistiinpano valmiina ikkunassa")
+    check(page.handover_note.toPlainText() == NOTE, "uusi luovutus: aiempi muistiinpano valmiina")
 
     # The QGIS project: the theme project next to it
     qgz = out / "kaava.qgz"
@@ -586,7 +611,7 @@ def run(out: Path) -> None:
     )
     review.detail_tabs.setCurrentIndex(0)
     path_b = shared / "projekti_b.kma.json"
-    page.ask_save = lambda **options: panels.SaveChoice(path_b, ready=options.get("ready", False))
+    page.ask_save = lambda **options: panels.SaveChoice(path_b)
     check(page.hand_over() == path_b, "B luovutettu")
 
     # -- R3: the panel Kaavan kokoaminen beside the panel Teemaprojekti ---------------------------

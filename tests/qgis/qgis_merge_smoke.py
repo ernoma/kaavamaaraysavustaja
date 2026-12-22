@@ -64,10 +64,11 @@ def theme_project(dock, page, layers, names, settings_file, srid, out, stem):
 
 
 def hand_over(page, path: Path) -> None:
-    """*Tallenna ja luovuta…* to ``path`` (the save dialog answered, ADR-0030 3.12)."""
+    """*Tallenna ja luovuta…* to ``path`` (the dialogs answered)."""
     from kaavamaaraysavustaja.core import panels
 
-    page.ask_save = lambda **options: panels.SaveChoice(path, ready=options.get("ready", False))
+    page.open_questions_answer = lambda text: "luovuta"
+    page.ask_save = lambda **options: panels.SaveChoice(path)
     check(page.hand_over() == path, f"{path.name}: luovutettu")
     del page.ask_save
 

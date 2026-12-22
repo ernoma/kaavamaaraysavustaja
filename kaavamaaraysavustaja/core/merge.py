@@ -971,6 +971,7 @@ def merge_projects(
     merged = project.plan_source
     merged.theme_project = False
     merged.handover = None  # a handover belongs to its theme project (ADR-0029)
+    merged.handover_note = None
     merged.merged_from = [
         MergedProject(
             str(i.path),

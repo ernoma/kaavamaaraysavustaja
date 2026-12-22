@@ -96,10 +96,9 @@ SETTINGS_HELP = (
     "eivätkä Muokkaa-välilehden muutokset siirry."
 )
 TOOLS_HELP = (
-    "Tallenna tallentaa projektin: koko työ tuloksineen saman kaavan jatkamiseen. Tallenna nimellä… ja Avaa… "
-    "kysyvät, koskeeko se projektia vai vain asetuksia: uudelleen käytettävä ”resepti” (valinnat ilman tulosta) "
-    "toisen kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry. Avaa… näyttää valitun tiedoston "
-    "esikatselun."
+    "Tallenna tallentaa projektin: koko työ tuloksineen saman kaavan jatkamiseen. Painikkeiden nuolista "
+    "voit tallentaa tai avata vain asetukset: uudelleen käytettävä ”resepti” (valinnat ilman tulosta) toisen "
+    "kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
 )
 SEVERITY_COLORS = {"virhe": "#fde0dd", "varoitus": "#fff3cd"}
 GEOMETRY_PROJECT_COLUMN = 3  # Teemaprojekti: shown in the assembly (ADR-0029 part R4)
@@ -278,14 +277,14 @@ class PlanPage(QWidget):
         self._close_guard: CloseGuard | None = None
         self._qgis_connected = False
         # The tools above the steps (ADR-0030 3.12): Uusi (the panels add it), Avaa… and Tallenna
-        # with Tallenna nimellä…; the settings are a choice of the save and open dialogs.
+        # with Tallenna nimellä…; only the settings are in the buttons' menus (ADR-0032 part C).
         tools = QGridLayout()
         self.save_button = QToolButton()
         self.save_button.setText("Tallenna")
         self.save_button.setToolTip(
             f"{PROJECT_HELP}<br><br>Tallenna kirjoittaa projektin (*.kma.json). Ensimmäisellä kerralla "
-            "kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon. Nuolesta Tallenna nimellä…: projekti "
-            f"tai vain asetukset.<br><br>{SETTINGS_HELP}"
+            "kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon. Nuolesta Tallenna nimellä… ja "
+            f"Tallenna vain asetukset….<br><br>{SETTINGS_HELP}"
         )
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -293,17 +292,27 @@ class PlanPage(QWidget):
         menu = QMenu(self.save_button)
         self.save_as_action = menu.addAction("Tallenna nimellä…")
         self.save_as_action.triggered.connect(self.save_as)
+        self.save_settings_action = menu.addAction("Tallenna vain asetukset…")
+        self.save_settings_action.triggered.connect(self.save_settings_as)
         self.save_button.setMenu(menu)
         self.buttons.append(self.save_button)
-        self.open_button = self._button(
-            "Avaa…",
-            self.open_file,
-            f"{PROJECT_HELP}<br><br>Avaa projektin (*.kma.json) tai palautustiedoston (*.palautus.json); ikkuna "
-            "näyttää valitun tiedoston esikatselun. Avaus korvaa näkymän sisällön; tallentamattomista muutoksista "
-            f"kysytään ensin.<br><br>{SETTINGS_HELP}<br><br>Vain asetukset (myös projektista tai asetustiedostosta "
-            "*.yaml): ensin yhteenveto, ja valitset rasteilla, mitkä osat otetaan käyttöön (esim. pelkät "
-            "kirjaintunnukset toisesta kaavasta). Omia valintojasi ei korvata.",
+        self.open_button = QToolButton()
+        self.open_button.setText("Avaa…")
+        self.open_button.setToolTip(
+            f"{PROJECT_HELP}<br><br>Avaa projektin (*.kma.json) tai palautustiedoston (*.palautus.json). Avaus "
+            "korvaa näkymän sisällön; tallentamattomista muutoksista kysytään ensin.<br><br>"
+            f"{SETTINGS_HELP}<br><br>Nuolesta Avaa vain asetukset… (asetustiedostosta *.yaml tai projektista): "
+            "ensin yhteenveto, ja valitset rasteilla, mitkä osat otetaan käyttöön (esim. pelkät "
+            "kirjaintunnukset toisesta kaavasta). Omia valintojasi ei korvata. Asetustiedosto avautuu aina "
+            "asetuksina."
         )
+        self.open_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.open_button.clicked.connect(lambda *_: self.open_file())
+        open_menu = QMenu(self.open_button)
+        self.open_settings_action = open_menu.addAction("Avaa vain asetukset…")
+        self.open_settings_action.triggered.connect(lambda *_: self.open_file(panels.SAVE_SETTINGS))
+        self.open_button.setMenu(open_menu)
+        self.buttons.append(self.open_button)
         tools.addWidget(self.open_button, 0, 1)
         tools.addWidget(self.save_button, 0, 2)
         self._add_tools(tools)  # Uusi first (column 0)
@@ -953,6 +962,7 @@ class PlanPage(QWidget):
         old = self.settings.source
         self.settings.source = PlanSource(None, [], old.plan, old.letter_codes)
         self.settings.source.handover = old.handover
+        self.settings.source.handover_note = old.handover_note
         self._mark_role()
 
     def _geometry_fixes(self) -> list:
@@ -2308,17 +2318,29 @@ class PlanPage(QWidget):
         """Something to save: layers, a conversion or decisions of the plan."""
         return bool(self.themes) or self.project is not None or bool(themes_of(self.settings.source))
 
+    def work_folder(self) -> str:
+        """The folder the panel last saved to or opened from (ADR-0032 part C)."""
+        from kaavamaaraysavustaja.plugin import file_dialog
+
+        return file_dialog.last_folder(self.recovery_subfolder)
+
+    def remember_work_folder(self, file: Path) -> None:
+        from kaavamaaraysavustaja.plugin import file_dialog
+
+        file_dialog.remember_folder(self.recovery_subfolder, file)
+
     def _start_path(self) -> str:
-        if self.tracker.saved_path is not None:
-            return str(self.tracker.saved_path)
+        folder, saved = self.work_folder(), self.tracker.saved_path
+        if saved is not None:
+            return str(Path(folder) / saved.name) if folder else str(saved)
         beside = recovery.sidecar_path(self._qgis_file(), self.sidecar_kind)
-        if beside is not None:
+        if beside is not None and not folder:
             return str(beside)
         project = self.project
         name = workflow.dated_stem(  # Tallenna nimellä…: dated (ADR-0030 K-8 a)
             plan.suggested_plan_stem(project) if project else workflow.file_stem(self.name.text() or "kaava")
         )
-        return str(Path(self.folder.text() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
+        return str(Path(folder or self.folder.text() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
 
     def save(self) -> bool:
         """*Tallenna*: to the remembered file; the first time the name is asked."""
@@ -2327,33 +2349,45 @@ class PlanPage(QWidget):
         return self.save_project(self.tracker.saved_path) is not None
 
     def save_as(self) -> bool:
-        """*Tallenna nimellä…*: the project or only the settings (ADR-0030 3.12)."""
-        choice = self.ask_save(**self.save_options())
+        """*Tallenna nimellä…*: the project."""
+        choice = self.ask_save()
         return choice is not None and self.save_choice(choice) is not None
 
-    def save_options(self) -> dict:
-        """More of the save dialog (the panel Teemaprojekti: the handover)."""
-        return {}
+    def save_settings_as(self) -> bool:
+        """*Tallenna vain asetukset…* in the menu of *Tallenna*."""
+        choice = self.ask_save(what=panels.SAVE_SETTINGS, title="Tallenna vain asetukset")
+        return choice is not None and self.save_choice(choice) is not None
 
-    def ask_save(self, *, start: str = "", **options) -> panels.SaveChoice | None:
-        """The dialog of *Tallenna nimellä…* (the smoke tests replace it)."""
+    def ask_save(
+        self, *, start: str = "", what: str = panels.SAVE_PROJECT, title: str = "Tallenna nimellä"
+    ) -> panels.SaveChoice | None:
+        """The system's save dialog (the smoke tests replace it)."""
         from kaavamaaraysavustaja.plugin import file_dialog
 
-        return file_dialog.ask_save(self, "Tallenna nimellä", start or self._start_path(), **options)
+        return file_dialog.ask_save(self, title, start or self._start_path(), what)
 
     def save_choice(self, choice: panels.SaveChoice) -> Path | None:
-        """The answer of the save dialog: the settings, or the project (an existing other file is
-        replaced only when the user agrees)."""
+        """The answer of the save dialog: the settings, or the project."""
         if choice.what == panels.SAVE_SETTINGS:
-            return self.save_settings_file(panels.save_target(choice.path, panels.SAVE_SETTINGS))
-        path = panels.save_target(choice.path, panels.SAVE_PROJECT)
-        same = (
-            self.tracker.saved_path is not None and Path(self.tracker.saved_path).resolve() == path.resolve()
-        )
-        if path.exists() and not same and not self.session.confirm_overwrite([path]):
-            self.session.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
-            return None
-        return self.save_project(path)
+            saved = self.save_settings_file(
+                panels.save_target(choice.path, panels.SAVE_SETTINGS), asked=choice.asked
+            )
+        else:
+            path = panels.save_target(choice.path, panels.SAVE_PROJECT)
+            if not self.may_replace(path, choice.asked):
+                self.session.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
+                return None
+            saved = self.save_project(path)
+        if saved is not None:
+            self.remember_work_folder(saved)
+        return saved
+
+    def may_replace(self, path: Path, asked: bool) -> bool:
+        """An existing other file is replaced only when the user agrees (``asked``: already did in
+        the system's dialog)."""
+        saved = self.tracker.saved_path
+        same = saved is not None and Path(saved).resolve() == path.resolve()
+        return asked or same or not path.exists() or self.session.confirm_overwrite([path])
 
     def save_project_file(self) -> None:  # the name of earlier versions
         self.save_as()
@@ -2379,20 +2413,22 @@ class PlanPage(QWidget):
         self.recovery_written = None
         self.session.show_unsaved(False)
 
-    def ask_open(self) -> panels.OpenChoice | None:
-        """The dialog of *Avaa…* with the preview (the smoke tests replace it)."""
+    def ask_open(self, what: str = panels.SAVE_PROJECT) -> panels.OpenChoice | None:
+        """The system's open dialog (the smoke tests replace it)."""
         from kaavamaaraysavustaja.plugin import file_dialog
 
         saved = self.tracker.saved_path
-        start = str(saved.parent) if saved is not None else self._settings_folder()
-        return file_dialog.ask_open(self, "Avaa", start)
+        start = self.work_folder() or (str(saved.parent) if saved is not None else self._settings_folder())
+        title = "Avaa vain asetukset" if what == panels.SAVE_SETTINGS else "Avaa"
+        return file_dialog.ask_open(self, title, start, what)
 
-    def open_file(self) -> bool:
-        """*Avaa…*: a project (replaces the view; unsaved changes ask first) or only its settings
-        (chosen parts, ADR-0030 3.12)."""
-        choice = self.ask_open()
+    def open_file(self, what: str = panels.SAVE_PROJECT) -> bool:
+        """*Avaa…*: a project (replaces the view; unsaved changes ask first); *Avaa vain
+        asetukset…*, or a settings file: only the settings (chosen parts)."""
+        choice = self.ask_open(what)
         if choice is None:
             return False
+        self.remember_work_folder(choice.path)
         if choice.what == panels.SAVE_SETTINGS:
             return self.open_settings_file(choice.path)
         if not self.ask_save_changes():
@@ -2754,13 +2790,13 @@ class PlanPage(QWidget):
     def _settings_folder(self) -> str:
         return self.folder.text().strip() or self.session.export_folder().strip() or ""
 
-    def save_settings_file(self, path: Path) -> Path | None:
-        """*Tallenna nimellä… → vain asetukset*: an existing file is replaced only when the user
-        agrees."""
+    def save_settings_file(self, path: Path, *, asked: bool = False) -> Path | None:
+        """*Tallenna vain asetukset…*: an existing file is replaced only when the user agrees
+        (``asked``: already did in the system's dialog)."""
         overwrite = False
         existing = plan.existing_settings_file(path)
         if existing is not None:
-            if not self.session.confirm_overwrite([existing]):
+            if not asked and not self.session.confirm_overwrite([existing]):
                 self.session.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
                 return None
             overwrite = True
@@ -2788,7 +2824,7 @@ class PlanPage(QWidget):
         return written
 
     def open_settings_file(self, path: Path) -> bool:
-        """*Avaa… → vain asetukset*: the summary and the parts to take (a settings file or a
+        """*Avaa vain asetukset…*: the summary and the parts to take (a settings file or a
         project's settings)."""
         from kaavamaaraysavustaja.plugin.dialogs import ImportDialog
 

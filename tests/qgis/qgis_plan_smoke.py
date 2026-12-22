@@ -557,7 +557,9 @@ def unfinished_work(plugin, iface, out: Path):
     check(
         isinstance(page.save_button, QToolButton)
         and not step1.isAncestorOf(page.save_button)
-        and [a.text() for a in page.save_button.menu().actions()] == ["Tallenna nimellä…"]
+        and [a.text() for a in page.save_button.menu().actions()]
+        == ["Tallenna nimellä…", "Tallenna vain asetukset…"]
+        and [a.text() for a in page.open_button.menu().actions()] == ["Avaa vain asetukset…"]
         and not any(b.text().startswith("Tallenna projekti") for b in page.buttons),
         "Tallenna ja Avaa työkalurivillä, Tallenna nimellä… valikossa",
     )
@@ -577,13 +579,16 @@ def unfinished_work(plugin, iface, out: Path):
     )
     page.save_as_action.trigger()
     check(len(asked) == 2, "Tallenna nimellä… kysyy nimen")
-    # Tallenna nimellä… → vain asetukset (ADR-0030 3.12): a settings file, the project stays
+    # Tallenna vain asetukset…: a settings file, the project stays
     recipe = out / "tallennus" / "resepti.kma.json"
     page.ask_save = lambda **_: panels.SaveChoice(recipe, panels.SAVE_SETTINGS)
     written = recipe.with_name("resepti.yaml")
     check(
-        page.save_as() and written.is_file() and not recipe.exists() and page.tracker.saved_path == target,
-        "Tallenna nimellä… → vain asetukset kirjoittaa asetustiedoston (.yaml)",
+        page.save_settings_as()
+        and written.is_file()
+        and not recipe.exists()
+        and page.tracker.saved_path == target,
+        "Tallenna vain asetukset… kirjoittaa asetustiedoston (.yaml)",
     )
     del page.ask_save
 
@@ -951,7 +956,7 @@ def run(out: Path) -> None:
     check(
         [cell(b) for b in (page.new_button, page.open_button, page.save_button)] == [(0, 0), (0, 1), (0, 2)]
         and grid.rowCount() == 1,
-        "yksi rivi: Uusi, Avaa… ja Tallenna (asetukset tallennus- ja avausikkunassa)",
+        "yksi rivi: Uusi, Avaa… ja Tallenna (asetukset nuolivalikoissa)",
     )
     texts = [page.tools_help.text()] + [b.toolTip() for b in page.buttons[:3]]
     check(
