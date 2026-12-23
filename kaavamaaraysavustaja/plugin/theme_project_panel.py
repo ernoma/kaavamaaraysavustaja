@@ -15,11 +15,12 @@ are in ``core/panels.py``.
 from __future__ import annotations
 
 import copy
+import time
 from pathlib import Path
 
 from qgis.core import QgsSettings
 from qgis.gui import QgsCollapsibleGroupBox
-from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEventLoop, Qt, QTimer
 from qgis.PyQt.QtGui import QBrush, QColor
 from qgis.PyQt.QtWidgets import (
     QDockWidget,
@@ -31,6 +32,7 @@ from qgis.PyQt.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPlainTextEdit,
+    QProgressBar,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -161,11 +163,11 @@ class ThemeProjectPage(PlanPage):
             self.collapse_top()
         return done
 
-    def save(self) -> bool:
-        return self._collapse_after(super().save())
+    def save(self, *, background: bool = False) -> bool:
+        return self._collapse_after(super().save(background=background))
 
-    def save_as(self) -> bool:
-        return self._collapse_after(super().save_as())
+    def save_as(self, *, background: bool = False) -> bool:
+        return self._collapse_after(super().save_as(background=background))
 
     def save_settings_as(self) -> bool:
         return self._collapse_after(super().save_settings_as())
@@ -319,6 +321,19 @@ class ThemeProjectPage(PlanPage):
             "tallenneta.",
         )
         layout.addWidget(self.handover_button)
+        self.handover_busy = QWidget()  # in the place of the button during the saving (ADR-0037)
+        busy = QVBoxLayout(self.handover_busy)
+        busy.setContentsMargins(0, 0, 0, 0)
+        busy.addWidget(QLabel("<b>Tallennetaan luovutusta…</b>"))
+        moving = QProgressBar()
+        moving.setRange(0, 0)
+        moving.setTextVisible(False)
+        busy.addWidget(moving)
+        self.handover_busy.setVisible(False)
+        layout.addWidget(self.handover_busy)
+        self.handover_result = _wrapped()
+        self.handover_result.setVisible(False)
+        layout.addWidget(self.handover_result)
         layout.addWidget(_wrapped(f"<dim>{_e(SAVE_AND_HAND_OVER_HELP)}</dim>"))
         layout.addStretch(1)
         return page
@@ -529,6 +544,11 @@ class ThemeProjectPage(PlanPage):
         if not self.may_replace(chosen, choice.asked):
             self.session.status.setText("Luovutus peruttu: tiedostoa ei korvattu.")
             return None
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return None
+        began = time.monotonic()
+        self._show_handing_over(True)
         items = self.readiness_items(saved=True)
         handover = panels.make_handover(
             items,
@@ -538,28 +558,46 @@ class ThemeProjectPage(PlanPage):
         )
         previous = self.settings.source.handover
         self._set_handover(handover)
-        saved = self.save_project(chosen, handing_over=True)
-        if saved is None:
-            self._set_handover(previous)
-            return None
-        QgsSettings().setValue(SETTINGS + "luovutuskansio", str(saved.parent))
-        self.session.done(
-            f"Luovutettu kokoajalle: {saved.name}. Valmius: {panels.readiness_summary(items) or 'ei kohtia'}.",
-            saved.parent,
-        )
-        self.refresh_status()
-        return saved
 
-    def save_project(self, path: Path, *, handing_over: bool = False) -> Path | None:
+        def handed_over(saved: Path) -> None:
+            QgsSettings().setValue(SETTINGS + "luovutuskansio", str(saved.parent))
+            text = panels.handed_over_text(saved.name, time.monotonic() - began)
+            self._show_handing_over(False, f"<b>{_e(text)}</b>")
+            ready = panels.readiness_summary(items) or "ei kohtia"
+            self.session.done(f"Luovutettu kokoajalle: {saved.name}. Valmius: {ready}.", saved.parent)
+            self.refresh_status()
+
+        def failed(text: str) -> None:
+            self._set_handover(previous)
+            self._show_handing_over(False, f"<b>✖ Projektia ei luovutettu.</b> {_e(text)}")
+            self.refresh_status()
+
+        try:
+            return self.save_in_background(
+                chosen, then=handed_over, failed=failed, row=False, handing_over=True
+            )
+        except Exception as error:  # before the writing: the button must come back
+            failed(str(error))
+            raise
+
+    def _show_handing_over(self, on: bool, result: str = "") -> None:
+        """The progress in the place of the button, and in the end what happened."""
+        self.handover_button.setVisible(not on)
+        self.handover_busy.setVisible(on)
+        self.handover_result.setText(result)
+        self.handover_result.setVisible(bool(result))
+        if on:  # seen before the project is copied for the file
+            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+
+    def before_saving(self) -> bool:
         """A plain save after a handover with changes since it marks the project unfinished for
         the assembler (``Handover.changed_after``)."""
-        if not handing_over:
-            changed = self.tracker.has_unsaved
-            panels.saved_after_handover(self.settings.source, changed)
-            project = self.project
-            if project is not None and project.plan_source is not self.settings.source:
-                panels.saved_after_handover(project.plan_source, changed)
-        return super().save_project(path)
+        changed = self.tracker.has_unsaved
+        panels.saved_after_handover(self.settings.source, changed)
+        project = self.project
+        if project is not None and project.plan_source is not self.settings.source:
+            panels.saved_after_handover(project.plan_source, changed)
+        return True
 
     # -- readiness and the title row --------------------------------------------------------------
 
@@ -662,8 +700,9 @@ class ThemeProjectPage(PlanPage):
             self.show_title()
             self._status_timer.start()
 
-    def _saved(self, path: Path | None) -> None:
-        super()._saved(path)
+    def _saved(self, path: Path | None, count: int | None = None) -> None:
+        super()._saved(path, count)
+        self._show_handing_over(False)  # what was told of an earlier handover
         self.refresh_status()
         self.load_feedback()
 
@@ -724,6 +763,8 @@ class ThemeProjectPage(PlanPage):
     def reset(self) -> None:
         super().reset()
         self._opened_themes = None
+        if hasattr(self, "handover_result"):
+            self._show_handing_over(False)
         self.refresh_status()
         if hasattr(self, "feedback_list"):
             self.load_feedback()

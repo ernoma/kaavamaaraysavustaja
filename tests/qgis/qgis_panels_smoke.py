@@ -274,12 +274,80 @@ def sub_area_checks(panel, out) -> None:
     check(all(u.heading != heading for u in panel.project.units), "Muunna lukee tasot uudelleen")
 
 
+def background_save_checks(panel, path_a, out) -> None:
+    """ADR-0037 part E: the handover is written in a real background task; a change made meanwhile
+    stays unsaved, closing waits, and an error leaves the project not handed over."""
+    import time
+
+    from kaavamaaraysavustaja.core import panels, recovery
+    from kaavamaaraysavustaja.core.model import ConversionProject
+
+    page, session = panel.page, panel.session
+    write = recovery.save_project
+
+    def slow(project, path):
+        time.sleep(0.6)
+        return write(project, path)
+
+    page.show_handover_step()
+    qgis_smoke.show_offscreen(panel)
+    session.run_synchronously = False
+    recovery.save_project = slow
+    try:
+        check(page.hand_over_to(panels.SaveChoice(path_a, asked=True)) == path_a, "luovutus alkoi")
+        QCoreApplication.processEvents()
+        check(
+            page.saving
+            and page.handover_busy.isVisible()
+            and not page.handover_button.isVisible()
+            and not page.save_button.isEnabled(),
+            "Tallennetaan luovutusta… painikkeen paikalla, painikkeet pois käytöstä",
+        )
+        page.handover_busy.parentWidget().grab().save(str(out / "luovutus_kaynnissa.png"))
+        page.changed()  # the user goes on working
+        check(page.wait_for_saving(10), "sulkeminen odottaa tallennuksen")
+        QCoreApplication.processEvents()
+        text = page.handover_result.text()
+        check(
+            page.handover_button.isVisible()
+            and "✔ Luovutettu kokoajalle: projekti_a.kma.json" in text
+            and page.save_button.isEnabled(),
+            f"lopputulos samassa kohdassa ({text})",
+        )
+        check(page.tracker.has_unsaved, "tallennuksen aikana tehty muutos jää tallentamattomaksi")
+        page.handover_result.parentWidget().grab().save(str(out / "luovutus_valmis.png"))
+        page.save(background=True)
+        check(page.saving and page.ask_save_changes() and not page.tracker.has_unsaved, "Tallenna taustalla")
+        saved = ConversionProject.load(path_a).plan_source.handover
+        check(saved.changed_after, "taustatallennus kirjaa muutoksen luovutuksen jälkeen")
+
+        def broken(_project, _path):
+            raise OSError("verkkolevy ei vastaa")
+
+        before = page.settings.source.handover
+        recovery.save_project = broken
+        page.hand_over_to(panels.SaveChoice(path_a, asked=True))
+        page.wait_for_saving(10)
+        check(
+            "ei luovutettu" in page.handover_result.text()
+            and "verkkolevy" in page.handover_result.text()
+            and page.settings.source.handover is before
+            and page.handover_button.isVisible(),
+            f"virhe kerrotaan, ei luovutettu ({page.handover_result.text()})",
+        )
+    finally:
+        recovery.save_project = write
+        session.run_synchronously = True
+        qgis_smoke.hide_offscreen(panel)
+    page.hand_over()  # as before these checks
+
+
 def next_step_checks(panel, out) -> None:
     """ADR-0037 parts A–C: the open questions among the results, the buttons to the next step, the
     parts that collapse and unsaved changes that are asked about and never vanish."""
     from qgis.PyQt.QtCore import QUrl
 
-    from kaavamaaraysavustaja.core import editor, panels, plan, workflow
+    from kaavamaaraysavustaja.core import editor, panels, plan, search, workflow
 
     page, review, tabs = panel.page, panel.review, panel.review.detail_tabs
     session = panel.session
@@ -334,6 +402,13 @@ def next_step_checks(panel, out) -> None:
             results = review.code_search.results
             check(results.height() >= 170 and results.isVisible(), f"tuloslista {results.height()} px")
             panel.grab().save(str(out / "haku_laatikot_kiinni.png"))
+            results.setCurrentRow(1)
+            level = search.hierarchy(session.kb, "puisto", session.review.code_search._source[2])[0]
+            review.code_search._follow(QUrl(search.BRANCH + level.value))
+            settle()
+            check(results.item(0).text().startswith("← Takaisin"), f"haara {level.name}")
+            panel.grab().save(str(out / "haku_haara.png"))
+            review.code_search.toggle(search.BACK)
             room = review.questions_area.viewport().height()
             check(results.height() <= max(170, room), "tuloslista mahtuu näkymään")
         check(review.units_box.isCollapsed(), "ryhmän vaihto ei avaa laatikkoa")
@@ -1008,6 +1083,7 @@ def run(out: Path) -> None:
     page.hand_over()
     check(not ConversionProject.load(path_a).plan_source.handover.changed_after, "uusi luovutus")
     check(page.handover_note.toPlainText() == NOTE, "uusi luovutus: aiempi muistiinpano valmiina")
+    background_save_checks(panel, path_a, out)
 
     # The QGIS project: the theme project next to it
     qgz = out / "kaava.qgz"

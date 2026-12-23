@@ -55,6 +55,7 @@ class ChangeTracker:
     saved_path: Path | None = None
     changed: bool = False
     last_change: datetime | None = None
+    count: int = 0  # the changes so far: a save tells which of them it has
     _quiet: int = field(default=0, repr=False)
 
     @property
@@ -70,12 +71,15 @@ class ChangeTracker:
         if self._quiet:
             return False
         self.changed = True
+        self.count += 1
         self.last_change = now or datetime.now()
         return True
 
-    def mark_saved(self, path: Path | None) -> None:
+    def mark_saved(self, path: Path | None, count: int | None = None) -> None:
+        """``count``: the value of :attr:`count` when a background save began; changes made after
+        it stay unsaved (ADR-0037 part E)."""
         self.saved_path = Path(path) if path else None
-        self.changed = False
+        self.changed = count is not None and self.count > count
 
     def mark_opened(self, path: Path | None) -> None:
         self.mark_saved(path)

@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Telakassa voi muuntaa uuden tai voimassa olevan määräyksen (kielimalli on valinnainen, ja kustannusarvio näytetään ennen lähetystä), ratkaista tulkintakysymykset ja muokata kaavamääräysryhmää, koota koko kaavan QGISin tasoista yleismääräyksineen ja geometriatarkistuksineen Ryhti-JSONiksi sekä tehdä kaavakohdepohjia Arhon muodossa. Tehty ennen kaikkea yleiskaavoille; toimii ilman Arhoa. Kokeiluversio, ei vielä tuotantokäyttöön.
-version=0.23.1
+version=0.24.0
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.23.1 Tulokset-välilehdellä näkyvät avoimet tulkintakysymykset ja vinkit. Painikkeet vievät seuraavaan vaiheeseen, ja Kaavamääräysryhmät ja Valittu kaavamääräysryhmä ovat suljettavia laatikoita. Korjattu: Muokkaa-välilehden tallentamattomat muutokset eivät enää häviä uudessa muunnoksessa, ja luovutus kysyy niistä (ADR-0037, osat A–C)
+changelog=0.24.0 Kaavamääräyslajin haku näyttää lajin paikan koodiston hierarkiassa, ja kuvauksen linkit listaavat saman haaran lajit. Tallenna ja luovuta… ja Tallenna kirjoittavat tiedoston taustalla: luovutus kertoo painikkeen paikalla etenemisen, keston ja virheen (ADR-0037, osat D ja E)
+ 0.23.1 Tulokset-välilehdellä näkyvät avoimet tulkintakysymykset ja vinkit. Painikkeet vievät seuraavaan vaiheeseen, ja Kaavamääräysryhmät ja Valittu kaavamääräysryhmä ovat suljettavia laatikoita. Korjattu: Muokkaa-välilehden tallentamattomat muutokset eivät enää häviä uudessa muunnoksessa, ja luovutus kysyy niistä (ADR-0037, osat A–C)
  0.23.0 Osa-alueen kaavamääräyslajin voi valita itse myös silloin, kun kirjaintunnus on pienaakkosin (esim. km), ja osa-alueen voi kohdistaa yhteen tai useaan käyttötarkoitukseen. Tallenna ratkaisu on nopeampi: se käyttää jo luettuja kohteita, ja tilarivi kertoo keston. Tasot luetaan uudelleen, kun kaava muunnetaan (ADR-0036, osat C–D)
  0.22.1 Teemaprojektin yläosa sulkeutuu käytön jälkeen otsikkoriviksi, joten vaiheille jää enemmän tilaa. Tulokset-välilehti kertoo ryhmän virheen kerran ryhmän nimellä, ei jokaisesta kohteesta erikseen, ja linkki Korjaa → vie suoraan ryhmään. Sisäisiä tunnuksia (u007) ei enää näytetä. Pelkkää sanallista määräystä ei ehdoteta, jos määräystekstiä ei ole (ADR-0036, osat A–B)
  0.22.0 Puuttuva sanallisen määräyksen laji kysytään Ehdotus-välilehden kortilla, ja virheissä on linkki Korjaa →. Kortti kertoo, milloin Ryhti hyväksyy pelkän sanallisen määräyksen. Kirjaintunnukset luetaan aineiston kentästä karttamerkinta_teksti tai lahtoaineisto_teksti arvo kerrallaan (ADR-0035, osat B–D)

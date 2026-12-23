@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.23.1)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.24.0)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -368,8 +368,14 @@ esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
    ruotsinkielisestä nimestä ja kuvauksesta, esim. "työpaikka", "keskuspuisto" tai "loma". Yksi
    tai kaksi kirjainta hakee vain kirjaintunnuksia: "A" löytää tunnukset A, AK, AP jne. Kaksi
    käyttötarkoitusta voi hakea kerralla, esim. "asuminen ja virkistys": tulokset ovat omissa
-   osissaan. Rivillä on koodin nimi ja kirjaintunnus, ja sen alla osuman syy (esim. *synonyymi:
-   loma-asunto (Rakennetun ympäristön pääsanasto)* tai *kirjaintunnus: RA*).
+   osissaan. Rivillä on koodin nimi ja kirjaintunnus. Sen alla on koodin paikka koodiston hierarkiassa
+   (versiosta 0.24.0) ja osuman syy, esim. *Viheralue → Virkistysalue · nimi* tai *synonyymi:
+   loma-asunto (Rakennetun ympäristön pääsanasto)*.
+
+   **Koodiston hierarkia** (versiosta 0.24.0): valitun lajin kuvauksessa jokainen yläkoodi on linkki. Linkki
+   listaa kaikki sen alla olevat lajit sisennettyinä, eikä valintasi muutu. *← Takaisin hakutuloksiin* on
+   listan ylimpänä. *(yläkoodi, ei valittavissa)* tarkoittaa koodia, joka vain ryhmittelee muita tai ei kuulu
+   kaavatasoon.
 
    **Kohteen geometria**: ensin ovat koodit, jotka koodiston kuvauksen mukaan sopivat kohteelle
    (alue, viiva tai piste). Muut ovat osassa *▸ Koodiston mukaan muulle geometrialle (n)*. Koodiston
@@ -587,6 +593,12 @@ Kansalliset kaavoitusteemat valitset vaiheessa *1 Teemat* sarakkeen **Kansallise
 (*Valitse…* tai valittujen määrä ja ✎) tai teeman nimen valikosta *Kansalliset
 kaavoitusteemat…*. Tallennus, luovutus, vienti ja Syken tarkistus kertovat onnistumisesta QGISin
 viestipalkissa kartan yläreunassa (versio 0.13.3).
+
+**Tallennus taustalla** (versiosta 0.24.0): *Tallenna ja luovuta…* näyttää painikkeen paikalla
+*Tallennetaan luovutusta…*, kunnes tiedosto on kirjoitettu, ja kertoo sitten samassa kohdassa tiedoston, ajan ja
+keston tai virheen. Jos tallennus epäonnistuu, projektia ei merkitä luovutetuksi. Myös *Tallenna* kirjoittaa
+tiedoston taustalla. Tallennuksen aikana tekemäsi muutos jää tallentamattomaksi (●), ja QGISia suljettaessa
+odotetaan, että tallennus on valmis.
 
 **Tallenna ja luovuta…** (versio 0.17.1) tallentaa saman tiedoston kuin *Tallenna* ja merkitsee sen
 valmiiksi kokoajalle. Luovutus tehdään vain tässä vaiheessa. Jos tulkintakysymyksiä on

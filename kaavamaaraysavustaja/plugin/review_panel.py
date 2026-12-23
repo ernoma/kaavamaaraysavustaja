@@ -165,6 +165,7 @@ class _CodeSearch(QWidget):
         self._chosen: str | None = None
         self._saved: str | None = None  # the choice shown first in the list without a query
         self._toggled: set[str] = set()
+        self._branch: str | None = None  # the level whose codes are listed (ADR-0037 part D)
 
     def set_source(
         self, kb, plan_level: str, choices, heading: str | None = None, group_type: str = ""
@@ -196,6 +197,7 @@ class _CodeSearch(QWidget):
         self.results.setFixedHeight(max(RESULTS_MIN, min(room, RESULTS_MAX)))
 
     def _typed(self, _text: str) -> None:
+        self._branch = None
         self._timer.start()
         self.bring_into_view()
 
@@ -225,6 +227,7 @@ class _CodeSearch(QWidget):
                 group_type=group_type,
                 chosen=self._saved,
                 toggled=self._toggled,
+                branch=self._branch,
             ):
                 item = QListWidgetItem(row.text)
                 if row.toggle:
@@ -247,6 +250,10 @@ class _CodeSearch(QWidget):
 
     def toggle(self, key: str) -> None:
         """Open or close a header; the list keeps its place and the header is the current row."""
+        if key == search.BACK:
+            self._branch = None
+            self.refresh()
+            return
         self._toggled ^= {key}
         place = self.results.verticalScrollBar().value()
         self.refresh()
@@ -276,8 +283,16 @@ class _CodeSearch(QWidget):
         self.details.setHtml(search.details_html(details))
 
     def _follow(self, url) -> None:
-        """A link in the description: that code becomes the choice."""
-        self.select(url.toString().removeprefix(search.LINK))
+        """A link in the description: a level of the hierarchy lists its codes and the choice stays;
+        a narrower code becomes the choice."""
+        link = url.toString()
+        if not link.startswith(search.BRANCH):
+            self.select(link.removeprefix(search.LINK))
+            return
+        self._branch = link.removeprefix(search.BRANCH)
+        self.refresh()
+        self.results.scrollToTop()  # the way back and the level first
+        self.bring_into_view()
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API name)
         """Down moves from the field to the results; Enter in the field chooses the first code and
@@ -310,6 +325,7 @@ class _CodeSearch(QWidget):
         """Show a saved choice first in the list without a query, and its description."""
         self._chosen = self._saved = value
         self._toggled = set()
+        self._branch = None
         self.field.blockSignals(True)
         self.field.clear()
         self.field.blockSignals(False)

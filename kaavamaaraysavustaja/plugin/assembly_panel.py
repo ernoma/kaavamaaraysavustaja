@@ -1120,20 +1120,20 @@ class AssemblyPage(PlanPage):
     def has_work(self) -> bool:
         return self.project is not None
 
-    def save_project(self, path: Path) -> Path | None:
+    def before_saving(self) -> bool:
         if not merge.is_merged(self.project):
             self.session.notify(
                 "Yhdistä ensin teemaprojektit: koottu kaava tallennetaan yhdistämisen jälkeen.", warning=True
             )
-            return None
-        return super().save_project(path)
+            return False
+        return True
 
     def changed(self, *_args) -> None:
         super().changed()
         self.show_title()
 
-    def _saved(self, path: Path | None) -> None:
-        super()._saved(path)
+    def _saved(self, path: Path | None, count: int | None = None) -> None:
+        super()._saved(path, count)
         self.show_title()
 
     def discard_changes(self) -> None:

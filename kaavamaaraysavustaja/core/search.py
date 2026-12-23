@@ -392,6 +392,9 @@ def _listed(names: list[str], last: str = "tai") -> str:
 # The result list (question card and Muokkaa): what each row says
 
 
+BACK = "takaisin"  # the key of the row that closes a branch
+
+
 @dataclass(frozen=True)
 class ResultRow:
     """One row of the result list: a code, a header, or a header that opens and closes the rows
@@ -403,6 +406,7 @@ class ResultRow:
     depth: int = 0  # a narrower code under a hit: 1, 2 …
     toggle: str = ""
     open: bool = False
+    path: str = ""  # the broader codes, "Viheralue → Virkistysalue" (ADR-0037 part D)
 
     @property
     def header(self) -> bool:
@@ -411,12 +415,16 @@ class ResultRow:
     @property
     def text(self) -> str:
         indent = "      " * self.depth
+        if self.toggle == BACK:
+            return f"← {self.title}"
         if self.toggle:
             return f"{indent}{'▾' if self.open else '▸'} {self.title}"
-        return f"{indent}{self.title}" + (f"\n{indent}    {self.reason}" if self.reason else "")
+        below = " · ".join(t for t in (self.path, self.reason) if t)
+        return f"{indent}{self.title}" + (f"\n{indent}    {below}" if below else "")
 
 
 SEARCH_LIMIT = 40
+NOT_SELECTABLE = "(yläkoodi, ei valittavissa)"
 NO_HITS = (
     "Ei osumia. Kokeile sanan alkua, toista sanaa tai kirjaintunnusta (esim. RA), tai tyhjennä haku ja "
     "selaa ryhmiä. Kaikille asioille ei ole omaa kaavamääräyslajia."
@@ -445,6 +453,59 @@ def narrower_codes(kb: KnowledgeBase, value: str, values: Iterable[str]) -> list
     return out
 
 
+@dataclass(frozen=True)
+class Level:
+    """A code on the way from the top of the code list to a code. Some levels only group the codes
+    or belong to another plan level: they cannot be chosen."""
+
+    value: str
+    name: str
+    selectable: bool
+
+
+def _level_of(kb: KnowledgeBase, value: str, names: dict[str, str]) -> Level:
+    code = kb.code(REGULATION_TYPE, value)
+    name = names.get(value) or (code.name.get("fi") if code is not None else "") or value
+    return Level(value, name.strip(), value in names)
+
+
+def hierarchy(kb: KnowledgeBase, value: str, choices: Iterable[Any]) -> tuple[Level, ...]:
+    """The broader codes of a code in the national code list, the broadest first."""
+    names = {c.value: c.name for c in choices}
+    out: list[Level] = []
+    code = kb.code(REGULATION_TYPE, value)
+    while code is not None and code.parent and all(code.parent != level.value for level in out):
+        out.append(_level_of(kb, code.parent, names))
+        code = kb.code(REGULATION_TYPE, code.parent)
+    return tuple(reversed(out))
+
+
+def branch_codes(kb: KnowledgeBase, value: str, choices: Iterable[Any]) -> list[tuple[Level, int]]:
+    """A code and all the choices under it with their depth; a level that cannot be chosen is
+    there when something under it can."""
+    names = {c.value: c.name for c in choices}
+    children: dict[str, list[str]] = {}
+    for candidate in names:
+        way, code = [candidate], kb.code(REGULATION_TYPE, candidate)
+        while way[-1] != value and code is not None and code.parent and code.parent not in way:
+            way.append(code.parent)
+            code = kb.code(REGULATION_TYPE, code.parent)
+        if way[-1] != value:
+            continue
+        for child, parent in zip(way, way[1:], strict=False):
+            if child not in children.setdefault(parent, []):
+                children[parent].append(child)
+    out: list[tuple[Level, int]] = []
+
+    def walk(at: str, depth: int) -> None:
+        out.append((_level_of(kb, at, names), depth))
+        for child in children.get(at, []):
+            walk(child, depth + 1)
+
+    walk(value, 0)
+    return out
+
+
 # A hit found only in the description, the Swedish name or inside a word is too loose to bring its
 # narrower codes along; so is a longer letter code (AK for A).
 NO_NARROWER = ("kuvaus", "ruotsiksi", INSIDE_WORD, LETTER_BEGINS)
@@ -461,6 +522,7 @@ class _Rows:
 
     def __init__(self, kb, plan_level: str, choices: list[Any], geometry: str, toggled: Iterable[str]):
         self.kb, self.plan_level, self.geometry = kb, plan_level, geometry
+        self.choices = choices
         self.by_value = {c.value: c for c in choices}
         self.toggled = frozenset(toggled)
         self.out: list[ResultRow] = []
@@ -476,7 +538,7 @@ class _Rows:
         self.out.append(ResultRow(title, depth=depth, toggle=key, open=is_open))
         return is_open
 
-    def code(self, value: str, reason: str = "", depth: int = 0) -> None:
+    def code(self, value: str, reason: str = "", depth: int = 0, *, path: bool = False) -> None:
         code = self.kb.code(REGULATION_TYPE, value)
         name = self.by_value[value].name.strip()
         told = (
@@ -485,7 +547,10 @@ class _Rows:
         title = f"{name}   {code.short_name}" if code.short_name else name
         if told and not reason:  # browsing: one line for each code
             title, told = f"{title}   · {told}", ""
-        self.out.append(ResultRow(title, value, " · ".join(t for t in (reason, told) if t), depth))
+        above = " → ".join(level.name for level in hierarchy(self.kb, value, self.choices)) if path else ""
+        self.out.append(
+            ResultRow(title, value, " · ".join(t for t in (reason, told) if t), depth, path=above)
+        )
 
     def narrower(self, value: str, key: str, values: Iterable[str], skip: Iterable[str] = ()) -> None:
         """*Tarkempia koodeja (n)* under a code; codes that have a row of their own are left out."""
@@ -502,7 +567,7 @@ class _Rows:
 
         def rows(part: list[Hit]) -> None:
             for hit in part:
-                self.code(hit.value, hit.reason)
+                self.code(hit.value, hit.reason, path=True)
                 if not hit.reason.startswith(NO_NARROWER):
                     self.narrower(hit.value, key, self.by_value, listed)
 
@@ -526,14 +591,28 @@ def result_rows(
     group_type: str = "",
     chosen: str | None = None,
     toggled: Iterable[str] = (),
+    branch: str | None = None,
 ) -> list[ResultRow]:
     """The rows of the code search. ``choices`` are the codes in browsing order
     (``editor.code_choices`` or ``editor.regulation_choices``): ``value``, ``name`` and ``group``.
 
     With a query: the hits, best first, each with the reason; those the code list describes for
     another geometry than that of ``group_type`` in a part of their own. Without one: the saved
-    choice, the suggestions for the heading and the code list's groups, closed (ADR-0033)."""
+    choice, the suggestions for the heading and the code list's groups, closed (ADR-0033).
+    ``branch``: the codes under that code instead, and first the way back (ADR-0037 part D)."""
     rows = _Rows(kb, plan_level, choices, geometry_of_type(group_type), toggled)
+    if branch is not None:
+        found = branch_codes(kb, branch, choices)
+        count = sum(level.selectable for level, _ in found)
+        back = "Takaisin hakutuloksiin" if fold(query) else "Takaisin ehdotuksiin ja ryhmiin"
+        rows.out.append(ResultRow(back, toggle=BACK))
+        rows.header(f"Koodiston haara: {found[0][0].name} ({count})")
+        for level, depth in found:
+            if level.selectable:
+                rows.code(level.value, depth=depth)
+            else:
+                rows.out.append(ResultRow(f"{level.name} {NOT_SELECTABLE}", depth=depth))
+        return rows.out
     if fold(query):
         groups = search_groups(kb, plan_level, query, values=list(rows.by_value), limit=SEARCH_LIMIT)
         for used, hits in groups:
@@ -541,13 +620,13 @@ def result_rows(
         return rows.out or [ResultRow(NO_HITS)]
     if chosen in rows.by_value:
         rows.header("Valittu")
-        rows.code(chosen)
+        rows.code(chosen, path=True)
     if heading:
         suggestions = suggest_codes(kb, plan_level, heading, values=list(rows.by_value))
         if suggestions:
             rows.header(f"Ehdotukset otsikon perusteella ({heading})")
             for hit in sorted(suggestions, key=lambda h: not rows.fits(h.value)):
-                rows.code(hit.value, hit.reason)
+                rows.code(hit.value, hit.reason, path=True)
     groups_: dict[str, list[str]] = {}
     for choice in choices:
         groups_.setdefault(choice.group or "Kaikki kaavatason koodit", []).append(choice.value)
@@ -567,7 +646,8 @@ def result_rows(
 # --------------------------------------------------------------------------------------
 # The details of the chosen code under the list
 
-LINK = "koodi:"  # href of a broader or a narrower code
+LINK = "koodi:"  # href of a narrower code: chooses it
+BRANCH = "haara:"  # href of a level of the hierarchy: its codes to the list
 
 
 @dataclass(frozen=True)
@@ -578,14 +658,15 @@ class CodeDetails:
     geometry: str  # "" when the description does not tell it
     use: str
     note: str  # the code is described for another geometry than the object's
-    broader: tuple[tuple[str, str], ...]  # (value, name)
-    narrower: tuple[tuple[str, str], ...]
+    path: tuple[Level, ...]  # the broader codes, the broadest first
+    narrower: tuple[tuple[str, str], ...]  # (value, name)
     value: str
 
 
 def code_details(
     kb: KnowledgeBase, plan_level: str, value: str, choices: Iterable[Any], group_type: str = ""
 ) -> CodeDetails | None:
+    choices = list(choices)
     by_value = {c.value: c for c in choices}
     code = kb.code(REGULATION_TYPE, value)
     if code is None or value not in by_value:
@@ -615,7 +696,7 @@ def code_details(
         geometry,
         use,
         note,
-        ((code.parent, by_value[code.parent].name.strip()),) if code.parent in by_value else (),
+        hierarchy(kb, value, choices),
         tuple(
             (v, by_value[v].name.strip()) for v, depth in narrower_codes(kb, value, by_value) if depth == 1
         ),
@@ -639,8 +720,12 @@ def details_html(details: CodeDetails | None) -> str:
     if details.geometry:
         lines.append(f"<small>Geometria koodiston mukaan:</small> {e(details.geometry)}")
     lines.append(f"<small>Käyttö:</small> {e(details.use)}")
-    if details.broader:
-        lines.append(f"<small>Yleisempi koodi:</small> {links(details.broader)}")
+    if details.path or details.narrower:
+        levels = [(level.value, level.name) for level in details.path]
+        way = [f'<a href="{BRANCH}{e(value)}">{e(name)}</a>' for value, name in levels]
+        own = e(details.title)
+        way.append(f'<a href="{BRANCH}{e(details.value)}">{own}</a>' if details.narrower else own)
+        lines.append(f"<small>Koodiston hierarkia:</small> {' → '.join(way)}")
     if details.narrower:
         lines.append(f"<small>Tarkempia koodeja:</small> {links(details.narrower)}")
     lines.append(f"<small>Koneluettava koodi: {e(details.value)}</small>")

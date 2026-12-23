@@ -227,7 +227,8 @@ def test_result_rows_without_query_suggest_then_closed_groups(kb_terms):
     rows = search.result_rows(kb_terms, YK, "", choices, heading="LOMA-ASUNTOALUE")
     assert rows[0].header and rows[0].title == "Ehdotukset otsikon perusteella (LOMA-ASUNTOALUE)"
     assert rows[1].value == LEISURE and rows[1].title == "Vapaa-ajan asumisen alue   RA"
-    assert rows[1].text.splitlines()[1].strip().startswith("synonyymi: loma-asunto (")
+    assert rows[1].reason.startswith("synonyymi: loma-asunto (")
+    assert rows[1].text.splitlines()[1].strip() == f"{rows[1].path} · {rows[1].reason}"
     groups = [r for r in rows if r.toggle]
     assert groups[0].toggle == "ryhma:Aluevaraukset" and not any(g.open for g in groups)
     assert len(codes_of(rows)) <= 5  # only the suggestions
@@ -334,7 +335,11 @@ def test_code_details(kb):
         kb.code("RY_Kaavamaarayslaji", "virkistysalue").description["fi"].split()
     )
     puisto = search.code_details(kb, YK, "puisto", choices)
-    assert puisto.broader == (("virkistysalue", "Virkistysalue"),)
+    assert [(x.value, x.name, x.selectable) for x in puisto.path][-1] == (
+        "virkistysalue",
+        "Virkistysalue",
+        True,
+    )
     assert search.code_details(kb, YK, "eiOle", choices) is None
 
 
@@ -346,10 +351,53 @@ def test_details_tell_another_geometry_without_forbidding(kb):
         "Voit silti valita sen."
     )
     text = search.details_html(details)
-    assert details.note in text and 'href="koodi:erityisalue"' in text and "<b>Yhdyskuntateknisen" in text
+    assert details.note in text and 'href="haara:erityisalue"' in text and "<b>Yhdyskuntateknisen" in text
     assert "Valitse kaavamääräyslaji" in search.details_html(None)
     zone = search.code_details(kb, YK, "kehittamisvyohyke", choices, "osa-alue")
     assert zone.use == "Ei voi olla alueen pääkäyttötarkoitus."
+
+
+# -- the hierarchy of the code list (ADR-0037 part D) --------------------------------------------
+
+
+def test_a_hit_tells_its_place_in_the_code_list(kb):
+    choices = editor.code_choices(kb, YK)
+    rows = search.result_rows(kb, YK, "puisto", choices)
+    puisto = next(r for r in rows if r.value == "puisto")
+    assert puisto.path.endswith("Virkistysalue") and puisto.reason == "nimi"
+    assert puisto.text.splitlines()[1].strip() == f"{puisto.path} · nimi"
+    top = next(c.value for c in choices if not kb.code("RY_Kaavamaarayslaji", c.value).parent)
+    rows = search.result_rows(kb, YK, "", choices, chosen=top)
+    assert rows[1].value == top and rows[1].path == "" and "\n" not in rows[1].text
+
+
+@pytest.mark.parametrize("kind", ["code_choices", "regulation_choices"])
+def test_every_level_opens_its_branch(kb, kind):
+    """Each level of each code's path lists that code; levels that cannot be chosen have no value."""
+    choices = getattr(editor, kind)(kb, YK)
+    values = {c.value for c in choices}
+    hidden = 0
+    for choice in choices:
+        for level in search.hierarchy(kb, choice.value, choices):
+            rows = search.result_rows(kb, YK, "", choices, branch=level.value)
+            assert rows[0].toggle == search.BACK and rows[0].text.startswith("← ")
+            found = codes_of(rows)
+            assert choice.value in found and len(found) == len(set(found)) and set(found) <= values
+            assert level.selectable == (level.value in values)
+            if not level.selectable:
+                hidden += 1
+                assert rows[2].value is None and search.NOT_SELECTABLE in rows[2].title
+    assert hidden
+
+
+def test_branch_is_indented_and_returns_to_the_search(kb):
+    choices = editor.code_choices(kb, YK)
+    rows = search.result_rows(kb, YK, "puisto", choices, branch="virkistysalue")
+    assert rows[0].title == "Takaisin hakutuloksiin"
+    assert rows[1].title == f"Koodiston haara: Virkistysalue ({len(codes_of(rows))})"
+    assert rows[2].value == "virkistysalue" and rows[2].depth == 0
+    assert next(r for r in rows if r.value == "puisto").depth == 1
+    assert next(r for r in rows if r.value == "ulkoiluTaiVirkistysReitti").depth == 2
 
 
 # -- the geometry in the code list's descriptions ------------------------------------------------

@@ -294,10 +294,23 @@ def own_code(dock, code: str) -> None:
     dock.review.code_search._follow(QUrl("koodi:puisto"))
     check(
         dock.review.code_search.value() == "puisto"
-        and "Yleisempi koodi: Virkistysalue" in dock.review.code_search.details.toPlainText()
+        and "→ Virkistysalue → Puisto" in dock.review.code_search.details.toPlainText()
         and search_rows(dock.review.code_search)[0][1] == "Valittu",
         "kuvauksen linkki valitsee koodin ja näyttää sen kuvauksen",
     )
+    # ADR-0037 part D: a level of the hierarchy lists its codes and the choice stays
+    type_search(dock.review.code_search, "leikki")
+    dock.review.code_search._follow(QUrl("haara:virkistysalue"))
+    rows = search_rows(dock.review.code_search)
+    check(
+        rows[0][1] == "← Takaisin hakutuloksiin"
+        and any(value == "lahivirkistysalue" for value, _ in rows)
+        and dock.review.code_search.value() == "puisto",
+        "hierarkian linkki listaa haaran koodit",
+    )
+    dock.review.code_search.toggle("takaisin")
+    rows = search_rows(dock.review.code_search)
+    check(rows[1][0] == "leikkipuisto" and "Virkistysalue · " in rows[1][1], f"paluu hakuun ({rows[:2]})")
     rows = type_search(dock.review.code_search, "xyzzy")
     check(len(rows) == 1 and rows[0][0] is None and rows[0][1].startswith("Ei osumia"), "ei osumia")
     type_search(dock.review.code_search, "")

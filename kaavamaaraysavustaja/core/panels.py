@@ -370,6 +370,13 @@ def make_handover(
     )
 
 
+def handed_over_text(file: str, seconds: float, now: datetime | None = None) -> str:
+    """In the place of the button when the handover is saved (ADR-0037 part E)."""
+    time = now or datetime.now()
+    took = f"{seconds:.1f}".replace(".", ",")
+    return f"✔ Luovutettu kokoajalle: {file} (klo {time:%H.%M}, kesto {took} s)."
+
+
 def saved_after_handover(source: PlanSource | None, changed: bool) -> None:
     """A plain save after a handover with changes since it: the assembler sees the project as
     unfinished until it is handed over again."""

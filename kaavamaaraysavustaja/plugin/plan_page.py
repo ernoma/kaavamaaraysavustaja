@@ -19,10 +19,11 @@ from __future__ import annotations
 
 import copy
 import html
+import time
 from datetime import date
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer, QUrl
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QEventLoop, QObject, Qt, QTimer, QUrl
 from qgis.PyQt.QtGui import QBrush, QColor, QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
@@ -283,6 +284,7 @@ class PlanPage(QWidget):
         top.addWidget(intro)
         # Unsaved changes and the recovery file (T-28 H6, logic in core/recovery.py).
         self.tracker = recovery.ChangeTracker()
+        self.saving = False  # a project file is being written in the background
         self.recovery_written: Path | None = None
         self._recovery_timer = QTimer(self)
         self._recovery_timer.setSingleShot(True)
@@ -302,10 +304,10 @@ class PlanPage(QWidget):
         )
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.save_button.clicked.connect(self.save)
+        self.save_button.clicked.connect(lambda *_: self.save(background=True))
         menu = QMenu(self.save_button)
         self.save_as_action = menu.addAction("Tallenna nimellä…")
-        self.save_as_action.triggered.connect(self.save_as)
+        self.save_as_action.triggered.connect(lambda *_: self.save_as(background=True))
         self.save_settings_action = menu.addAction("Tallenna vain kaavan asetukset…")
         self.save_settings_action.triggered.connect(self.save_settings_as)
         self.save_button.setMenu(menu)
@@ -2500,16 +2502,18 @@ class PlanPage(QWidget):
         )
         return str(Path(folder or self._typed_folder() or ".") / f"{name}{recovery.PROJECT_SUFFIX}")
 
-    def save(self) -> bool:
-        """*Tallenna*: to the remembered file; the first time the name is asked."""
+    def save(self, *, background: bool = False) -> bool:
+        """*Tallenna*: to the remembered file; the first time the name is asked. ``background``:
+        returns when the writing has begun."""
         if self.tracker.saved_path is None:
-            return self.save_as()
-        return self.save_project(self.tracker.saved_path) is not None
+            return self.save_as(background=background)
+        write = self.save_in_background if background else self.save_project
+        return write(self.tracker.saved_path) is not None
 
-    def save_as(self) -> bool:
+    def save_as(self, *, background: bool = False) -> bool:
         """*Tallenna nimellä…*: the project."""
         choice = self.ask_save()
-        return choice is not None and self.save_choice(choice) is not None
+        return choice is not None and self.save_choice(choice, background=background) is not None
 
     def save_settings_as(self) -> bool:
         """*Tallenna vain kaavan asetukset…* in the menu of *Tallenna*."""
@@ -2524,7 +2528,7 @@ class PlanPage(QWidget):
 
         return file_dialog.ask_save(self, title, start or self._start_path(), what)
 
-    def save_choice(self, choice: panels.SaveChoice) -> Path | None:
+    def save_choice(self, choice: panels.SaveChoice, *, background: bool = False) -> Path | None:
         """The answer of the save dialog: the settings, or the project."""
         if choice.what == panels.SAVE_SETTINGS:
             saved = self.save_settings_file(
@@ -2535,7 +2539,7 @@ class PlanPage(QWidget):
             if not self.may_replace(path, choice.asked):
                 self.session.status.setText("Tallennus peruttu: tiedostoa ei korvattu.")
                 return None
-            saved = self.save_project(path)
+            saved = self.save_in_background(path) if background else self.save_project(path)
         if saved is not None:
             self.remember_work_folder(saved)
         return saved
@@ -2550,10 +2554,71 @@ class PlanPage(QWidget):
     def save_project_file(self) -> None:  # the name of earlier versions
         self.save_as()
 
-    def save_project(self, path: Path) -> Path | None:
+    def before_saving(self) -> bool:
+        """What a panel does to its project first; False: there is nothing to save."""
+        return True
+
+    @staticmethod
+    def _project_file(path: Path) -> Path:
         path = Path(path)
-        if not path.name.endswith(recovery.PROJECT_SUFFIX):
-            path = path.with_name(path.name.removesuffix(".json") + recovery.PROJECT_SUFFIX)
+        if path.name.endswith(recovery.PROJECT_SUFFIX):
+            return path
+        return path.with_name(path.name.removesuffix(".json") + recovery.PROJECT_SUFFIX)
+
+    def save_in_background(
+        self, path: Path, *, then=None, failed=None, row: bool = True, handing_over: bool = False
+    ) -> Path | None:
+        """The button *Tallenna* and the handover (ADR-0037 part E): the project as it is now is
+        written in a background task, so a slow network drive does not stop QGIS. ``then(path)`` or
+        ``failed(text)`` in the end. Returns the file, or None if the saving did not begin (or, when
+        tasks are run at once, failed)."""
+        if self.session.tasks:
+            self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
+            return None
+        if not handing_over and not self.before_saving():
+            return None
+        path = self._project_file(path)
+        project, count = self.current_state(), self.tracker.count  # a copy: the work can go on
+        errors: list[str] = []
+
+        def done(task) -> None:
+            self.saving = False
+            if task.error is not None:
+                errors.append(f"Projektin tallennus epäonnistui: {task.error}")
+                self.session.notify(errors[0], warning=True)
+                self.session.status.setText(errors[0])
+                if failed is not None:
+                    failed(errors[0])
+                return
+            self._saved(path, count)
+            self.session.done(f"Projekti tallennettu: {path}")
+            if then is not None:
+                then(path)
+
+        self.saving = True
+        self.session.start_task(
+            "Tallennetaan luovutusta" if handing_over else "Tallennetaan projektia",
+            lambda _task: recovery.save_project(project, path),
+            done,
+            row=row,
+            can_cancel=False,
+        )
+        return None if errors else path
+
+    def wait_for_saving(self, seconds: float = 120) -> bool:
+        """Before closing QGIS, opening another project or a save at once: the file being written
+        first. Returns False if it is not ready in time (the changes then count as unsaved)."""
+        end = time.monotonic() + seconds
+        while self.saving and time.monotonic() < end:
+            QCoreApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents, 50)
+            time.sleep(0.01)
+        return not self.saving
+
+    def save_project(self, path: Path) -> Path | None:
+        """The project written at once (the questions before closing or opening, the QGIS project)."""
+        if not self.wait_for_saving() or not self.before_saving():
+            return None
+        path = self._project_file(path)
         try:
             recovery.save_project(self.current_state(), path)
         except OSError as error:
@@ -2563,10 +2628,15 @@ class PlanPage(QWidget):
         self.session.done(f"Projekti tallennettu: {path}")
         return path
 
-    def _saved(self, path: Path | None) -> None:
-        """Saved or opened: clean, the recovery file is no longer needed."""
+    def _saved(self, path: Path | None, count: int | None = None) -> None:
+        """Saved or opened: clean, the recovery file is no longer needed. ``count``: changes made
+        after it, during a background save, are still unsaved."""
         self._recovery_timer.stop()
-        self.tracker.mark_saved(path)
+        self.tracker.mark_saved(path, count)
+        if self.tracker.has_unsaved:
+            self._recovery_timer.start()
+            self.session.show_unsaved(True)
+            return
         recovery.remove_recovery(self.recovery_written)
         self.recovery_written = None
         self.session.show_unsaved(False)
@@ -2766,6 +2836,7 @@ class PlanPage(QWidget):
     def ask_save_changes(self) -> bool:
         """Before closing QGIS, *Resetoi lomake* or opening another conversion project: unsaved
         changes ask *Tallenna… / Älä tallenna / Peruuta*. Returns whether to go on."""
+        self.wait_for_saving()
         if not self.tracker.has_unsaved:
             return True
         answer = self.save_changes_answer(recovery.save_question(self.current_state(), self.work_where))
@@ -2839,6 +2910,7 @@ class PlanPage(QWidget):
     def disconnect_qgis(self) -> None:
         from qgis.core import QgsProject
 
+        self.wait_for_saving()  # the task must not outlive the panel
         self._recovery_timer.stop()
         if self._qgis_connected:
             project = QgsProject.instance()
@@ -2883,6 +2955,7 @@ class PlanPage(QWidget):
         """Another QGIS project is opened or a new one started (cannot be cancelled): unsaved
         changes go to the recovery file while the layers are still there, and the user is told.
         If QGIS's own question saved the project (writeProject), there is nothing to tell."""
+        self.wait_for_saving()
         if not self.tracker.has_unsaved:
             return None
         path = self.write_recovery_now()

@@ -342,15 +342,24 @@ class PanelSession:
 
     # -- tasks (QgsTask) --------------------------------------------------------------------
 
-    def start_task(self, description: str, function, on_done: Callable[[FunctionTask], None]) -> None:
+    def start_task(
+        self,
+        description: str,
+        function,
+        on_done: Callable[[FunctionTask], None],
+        *,
+        row: bool = True,
+        can_cancel: bool = True,
+    ) -> None:
+        """``row`` False: the panel shows the progress in its own place."""
         task = FunctionTask(description, function, lambda t: self._task_done(t, on_done))
         task.message.connect(self.status.setText)
         task.progressChanged.connect(lambda value: self.progress.setValue(int(value)))
         self.tasks.append(task)
         self.progress.setValue(0)
         self.progress.setVisible(True)
-        self.cancel_button.setEnabled(True)
-        if self.task_row is not None:
+        self.cancel_button.setEnabled(can_cancel)
+        if self.task_row is not None and row:
             self.task_row.setVisible(True)
         self.host.busy(True)
         if self.review is not None:
