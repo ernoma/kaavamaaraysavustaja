@@ -48,7 +48,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja import __version__
-from kaavamaaraysavustaja.core import geometry, merge, panels, plan, recovery
+from kaavamaaraysavustaja.core import geometry, merge, panels, plan, recovery, workflow
 from kaavamaaraysavustaja.core import themes as theme_roles
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.linking import layers as qlayers
@@ -210,6 +210,7 @@ class AssemblyPage(PlanPage):
         self.steps.addTab(self._plan_tabs(), panels.ASSEMBLY_STEPS[panels.STEP_PLAN])
         self.steps.addTab(self._checks_step(), panels.ASSEMBLY_STEPS[panels.STEP_ASSEMBLY_CHECKS])
         self.steps.addTab(_scroll(self._export_tab()), panels.ASSEMBLY_STEPS[panels.STEP_EXPORT])
+        self.steps.currentChanged.connect(self.show_suggested_stem)
         layout.addWidget(self.steps, 1)
         layout.addWidget(hidden)
 
@@ -399,11 +400,12 @@ class AssemblyPage(PlanPage):
             return
         self.session.remember_export_folder(folder)
         kb = self.kb
+        stem = workflow.dated_stem(item.stem)
 
         def work(task):
             check, _error = _geometry_check(kb, item.project, task.stopped)
             validation = plan.validate_local(kb, item.project)
-            written = plan.export_plan(kb, item.project, Path(folder), item.stem, geometry=check)
+            written = plan.export_plan(kb, item.project, Path(folder), stem, geometry=check)
             return validation, written
 
         self.session.start_task(

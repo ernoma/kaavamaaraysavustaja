@@ -842,6 +842,12 @@ def dated_stem(stem: str, today: date | None = None) -> str:
     return f"{(today or date.today()).strftime('%Y%m%d')}_{_DATE_PREFIX.sub('', stem)}"
 
 
+def suggested_save_name(saved: Path | str, today: date | None = None) -> str:
+    """*Tallenna nimellä…* of a file saved before: its name with today's date, not with the date
+    of the earlier save. Plain *Tallenna* and a new handover keep the name (ADR-0030 K-8 a)."""
+    return dated_stem(Path(saved).name, today)
+
+
 def suggested_stem(project: ConversionProject) -> str:
     """File name from the first group's title, or its letter code (P1-08)."""
     from kaavamaaraysavustaja.exporters import ryhti_json

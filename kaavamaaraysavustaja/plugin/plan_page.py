@@ -1918,8 +1918,12 @@ class PlanPage(QWidget):
         self._set_items(self.srid, choices, current if any(c == current for c, _ in choices) else default)
         if not self.folder.text():
             self.folder.setText(self.session.export_folder())
-        if project is not None:
-            self.stem.setPlaceholderText(plan.suggested_export_stem(project))
+        self.show_suggested_stem()
+
+    def show_suggested_stem(self, *_args) -> None:
+        """The suggested file name with today's date: QGIS may have been open since yesterday."""
+        if self.can_export and self.project is not None:
+            self.stem.setPlaceholderText(plan.suggested_export_stem(self.project))
 
     def choose_folder(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Vientikansio", self.folder.text())
@@ -2036,6 +2040,7 @@ class PlanPage(QWidget):
             folder = self.folder.text().strip()
             if not folder:
                 return
+        self.show_suggested_stem()
         stem = self.stem.text().strip() or plan.suggested_export_stem(project)
         formats = plan.plan_export_formats(self.export_formats())
         overwrite = False
@@ -2425,7 +2430,7 @@ class PlanPage(QWidget):
     def _start_path(self) -> str:
         folder, saved = self.work_folder(), self.tracker.saved_path
         if saved is not None:
-            return str(Path(folder) / saved.name) if folder else str(saved)
+            return str(Path(folder or saved.parent) / workflow.suggested_save_name(saved))
         beside = recovery.sidecar_path(self._qgis_file(), self.sidecar_kind)
         if beside is not None and not folder:
             return str(beside)
@@ -2609,7 +2614,7 @@ class PlanPage(QWidget):
         text = panels.wrong_panel_text(role, self.role)
         if self.open_elsewhere is not None and path is not None and self.ask_open_elsewhere(text):
             return bool(self.open_elsewhere(role, Path(path)))
-        self.session.notify(text, warning=True)
+        self.session.notify(panels.not_opened_text(role, self.role), warning=True)
         return False
 
     def ask_open_elsewhere(self, text: str) -> bool:

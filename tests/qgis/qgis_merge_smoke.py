@@ -78,7 +78,7 @@ def run(out: Path) -> None:
     from qgis_plan_smoke import PlanIface
 
     from kaavamaaraysavustaja import classFactory
-    from kaavamaaraysavustaja.core import merge, panels, plan
+    from kaavamaaraysavustaja.core import merge, panels, plan, workflow
     from kaavamaaraysavustaja.core import versions as versions_log
     from kaavamaaraysavustaja.exporters import ryhti_plan
 
@@ -168,12 +168,13 @@ def run(out: Path) -> None:
     apage.ask_theme_json_folder = lambda: str(exports)
     apage.export_theme_json()
     del apage.ask_theme_json_folder
+    theme_stem = workflow.dated_stem("projekti_a_teema")  # today (ADR-0030 K-8 a)
     check(
-        (exports / "projekti_a_teema.ryhti.json").exists()
-        and "projekti_a_teema.ryhti.json" in apage.theme_json_result.text(),
+        (exports / f"{theme_stem}.ryhti.json").exists()
+        and f"{theme_stem}.ryhti.json" in apage.theme_json_result.text(),
         f"teeman Ryhti-JSON viety ({assembly.status.text()})",
     )
-    report = (exports / "projekti_a_teema_raportti.md").read_text(encoding="utf-8")
+    report = (exports / f"{theme_stem}_raportti.md").read_text(encoding="utf-8")
     check("Teeman Ryhti-JSON" in report, "raportti kertoo teeman Ryhti-JSONista")
     check(path_a.read_bytes() == before, "vienti ei muuta teemaprojektia")
     check(

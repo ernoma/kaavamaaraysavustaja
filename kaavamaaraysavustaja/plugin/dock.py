@@ -668,7 +668,8 @@ class AvustajaDock(QDockWidget):
 
         folder = file_dialog.last_folder(WORK_FOLDER)
         if self.project_path is not None:
-            start = str(Path(folder or self.project_path.parent) / self.project_path.name)
+            name = workflow.suggested_save_name(self.project_path)
+            start = str(Path(folder or self.project_path.parent) / name)
         else:
             name = workflow.dated_stem(workflow.suggested_stem(self.project)) if self.project else "muunnos"
             start = str(Path(folder or self.export_dir.text().strip() or ".") / f"{name}.kma.json")
@@ -1057,6 +1058,8 @@ class AvustajaDock(QDockWidget):
         if not formats:
             self.notify("Valitse vähintään yksi vietävä tiedosto.", warning=True)
             return
+        if self.export_stem.text() == self._stem_suggestion:  # today's date, not the conversion's
+            self.suggest_stem(self.project)
         stem = workflow.file_stem(
             self.export_stem.text() or workflow.dated_stem(workflow.suggested_stem(self.project))
         )

@@ -4,6 +4,7 @@ import dataclasses
 import json
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -459,6 +460,13 @@ def test_dated_stem():
     assert workflow.dated_stem("kaava", day) == "20261220_kaava"
     assert workflow.dated_stem("20261101_kaava", day) == "20261220_kaava"  # replaced, not doubled
     assert workflow.dated_stem("2026_kaava", day) == "20261220_2026_kaava"
+
+
+def test_save_as_of_a_file_saved_yesterday():
+    day = date(2026, 12, 22)
+    saved = Path("jaettu") / "20261221_yleiskaava.kma.json"
+    assert workflow.suggested_save_name(saved, day) == "20261222_yleiskaava.kma.json"
+    assert workflow.suggested_save_name("yleiskaava.kma.json", day) == "20261222_yleiskaava.kma.json"
 
 
 # -- P1-09 export never overwrites without asking ------------------------------------------

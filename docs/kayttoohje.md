@@ -580,7 +580,8 @@ vieressä (vaihe *4 Tarkistus*).
 
 1. **Teemaprojektit**: luettelo teemaprojekteista. **Lisää teemaprojekteja…** lisää tiedostot ja
    **Lisää kansiosta…** kansion kaikki teemaprojektit (esim. jaettu luovutuskansio; kootut kaavat,
-   tekstimuunnokset ja palautustiedostot jäävät pois). **Poista** poistaa valitut luettelosta, ja
+   tekstimuunnokset ja palautustiedostot jäävät pois). Työkalurivin **Avaa…** on kootulle kaavalle,
+   ei teemaprojekteille. **Poista** poistaa valitut luettelosta, ja
    **Päivitä luettelo** lukee tiedostot uudelleen (luettelo päivittyy myös, kun paneeli tulee
    näkyviin). Jokaisella rivillä on tiedosto, teemat (★ pääteema), valmius ja luovutusaika
    luovutuksesta ja **tila**:
@@ -990,7 +991,8 @@ näet selitteen, valinnan ja sen **vaikutuksen**.
 - **Päivämäärä tiedostonimen alussa** (`vvvvkkpp_`, versio 0.13.4): kaikki ehdotetut nimet
   vienneissä (Ryhti-JSON, teeman Ryhti-JSON, raportti, Arho-YAML), *Tallenna nimellä…*, asetusten
   vienti ja kaavakohdepohjakirjaston tallennus alkavat päivämäärällä. Jos nimi alkaa jo
-  päivämäärällä, se vaihdetaan tämän päivän päivämääräksi. Teemaprojektin tavallinen tallennus ja
+  päivämäärällä, se vaihdetaan tämän päivän päivämääräksi, myös kun tallennat aiemmin tallennetun
+  projektin uudella nimellä (korjattu 0.20.2). Teemaprojektin tavallinen tallennus ja
   luovutus samaan tiedostoon pitävät nimen, jotta kokoajan luettelossa sama teemaprojekti ei
   ole kahdesti.
 - Vienti **ei korvaa** olemassa olevia tiedostoja: jos kansiossa on jo samannimisiä, nimeen

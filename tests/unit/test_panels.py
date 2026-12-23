@@ -57,6 +57,10 @@ def test_role_of_a_project(kb, root, project_a, tmp_path):
     assert merged.plan_source.handover is None
     assert panels.wrong_panel_text(panels.THEME_ROLE, panels.THEME_ROLE) == ""
     assert "kaavan kokoaminen" in panels.wrong_panel_text(panels.ASSEMBLY_ROLE, panels.THEME_ROLE)
+    hint = panels.not_opened_text(panels.THEME_ROLE, panels.ASSEMBLY_ROLE)
+    assert "1 Teemaprojektit" in hint and "Lisää teemaprojekteja…" in hint
+    other = panels.not_opened_text(panels.ASSEMBLY_ROLE, panels.THEME_ROLE)
+    assert other == panels.wrong_panel_text(panels.ASSEMBLY_ROLE, panels.THEME_ROLE)
 
 
 # --------------------------------------------------------------------------------------

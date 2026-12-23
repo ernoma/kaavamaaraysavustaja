@@ -116,6 +116,15 @@ puutteita. Virheet toistettiin testikaavalla ennen suunnitelmaa.
    tyyliä. Testikaavassa harmaita on 20/38: kysymyksiä on siinä paljon avoinna, ja sekoittuneille alueille
    ei ole tyyliä.
 
+### Korjaukset 0.20.2 (käyttäjän huomiot 23.12.2026)
+
+1. **Nimiehdotuksissa on tämän päivän päivämäärä.** Aiemmin tallennetun projektin *Tallenna nimellä…*
+   ehdotti vanhaa nimeä vanhoine päivämäärineen, teeman Ryhti-JSON vietiin teemaprojektin tiedoston
+   nimellä, ja viennin ehdotus jäi edelliselle päivälle, jos QGIS oli auki yön yli. *Tallenna* ja
+   uudelleenluovutus pitävät nimen (ADR-0030 K-8 a).
+2. **Teemaprojekti kokoamisen *Avaa…*-toiminnossa:** jos sitä ei avata Teemaprojektissa, viesti neuvoo
+   lisäämään sen painikkeella *Lisää teemaprojekteja…*.
+
 ## Seuraukset
 
 - Aluevaraustason ryhmä, jonka koodi ei voi olla pääkäyttötarkoitus (esim. selvitysalue), näkyy nyt

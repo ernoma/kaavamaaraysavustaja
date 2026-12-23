@@ -301,7 +301,7 @@ def run(out: Path) -> None:
     from qgis_plan_smoke import PlanIface
 
     from kaavamaaraysavustaja import __version__, classFactory, cli
-    from kaavamaaraysavustaja.core import panels, plan, recovery
+    from kaavamaaraysavustaja.core import panels, plan, recovery, workflow
     from kaavamaaraysavustaja.core.model import ConversionProject
     from kaavamaaraysavustaja.exporters import ryhti_plan
     from kaavamaaraysavustaja.plugin.assembly_panel import TITLE as ASSEMBLY_TITLE
@@ -791,7 +791,28 @@ def run(out: Path) -> None:
         page.open_path(assembled) and assembly.project is not None and len(apage.entries) == 2,
         "koottu kaava avautuu kokoamisen paneeliin",
     )
-    del page.ask_open_elsewhere, apage.save_changes_answer
+    del page.ask_open_elsewhere
+
+    # Kokeiluhuomiot 0.20.1: a declined theme project gets the hint; an old date is not suggested
+    apage.ask_open_elsewhere = lambda text: False
+    check(not apage.open_path(path_a), "teemaprojektia ei avata kokoamisessa")
+    check("Lisää teemaprojekteja…" in assembly.session.last_notice, f"vihje ({assembly.session.last_notice})")
+    del apage.ask_open_elsewhere
+    saved_before = apage.tracker.saved_path
+    apage.tracker.saved_path = out / "20200101_koottu.kma.json"
+    check(
+        Path(apage._start_path()).name == workflow.dated_stem("koottu.kma.json"),
+        f"Tallenna nimellä…: tämän päivän päivämäärä ({apage._start_path()})",
+    )
+    apage.tracker.saved_path = saved_before
+    apage.stem.setPlaceholderText("20200101_vanha")
+    apage.steps.setCurrentIndex(panels.STEP_PROJECTS)
+    apage.steps.setCurrentIndex(panels.STEP_EXPORT)
+    check(
+        apage.stem.placeholderText() == plan.suggested_export_stem(assembly.project),
+        f"viennin nimiehdotus päivittyy ({apage.stem.placeholderText()})",
+    )
+    del apage.save_changes_answer
 
     # The dock opened later: the source of the kaavakohdepohjat
     plugin.toggle_dock(True)

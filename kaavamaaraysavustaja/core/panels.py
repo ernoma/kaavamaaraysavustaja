@@ -84,6 +84,18 @@ def wrong_panel_text(role: str, panel: str) -> str:
     return f"Projekti on {what}: avaa se paneelissa {ROLE_PANELS[role]}."
 
 
+def not_opened_text(role: str, panel: str) -> str:
+    """The notice when the project was not opened in its own panel either: in the assembly a theme
+    project is usually meant to be added to the list."""
+    text = wrong_panel_text(role, panel)
+    if role == THEME_ROLE and panel == ASSEMBLY_ROLE:
+        text += (
+            f" Jos haluat koota sen kaavaan, lisää se vaiheessa {ASSEMBLY_STEPS[STEP_PROJECTS]} "
+            "painikkeella Lisää teemaprojekteja…"
+        )
+    return text
+
+
 # --------------------------------------------------------------------------------------
 # Readiness
 

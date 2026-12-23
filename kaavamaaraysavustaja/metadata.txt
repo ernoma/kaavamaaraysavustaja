@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Telakassa voi muuntaa uuden tai voimassa olevan määräyksen (kielimalli on valinnainen, ja kustannusarvio näytetään ennen lähetystä), ratkaista tulkintakysymykset ja muokata kaavamääräysryhmää, koota koko kaavan QGISin tasoista yleismääräyksineen ja geometriatarkistuksineen Ryhti-JSONiksi sekä tehdä kaavakohdepohjia Arhon muodossa. Tehty ennen kaikkea yleiskaavoille; toimii ilman Arhoa. Kokeiluversio, ei vielä tuotantokäyttöön.
-version=0.20.1
+version=0.20.2
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.20.1 Kaavamääräyslajin haku löytää 42 uutta sanaa, esim. vaihtoterminaali, aluekeskus ja lentoasema (ADR-0033, K-4)
+changelog=0.20.2 Tiedostonimien ehdotuksissa on aina tämän päivän päivämäärä, myös aiemmin tallennetun projektin Tallenna nimellä… -ikkunassa ja teeman Ryhti-JSONin viennissä. Kaavan kokoaminen neuvoo lisäämään teemaprojektin painikkeella Lisää teemaprojekteja…, kun se yritetään avata painikkeella Avaa… (ADR-0032)
+ 0.20.1 Kaavamääräyslajin haku löytää 42 uutta sanaa, esim. vaihtoterminaali, aluekeskus ja lentoasema (ADR-0033, K-4)
  0.20.0 Kaavamääräyslajin haku: kohteen geometrialle sopivat koodit ensin, koko kuvaus listan alla, tarkemmat koodit ja koodiston ryhmät avattavina, sama haku kysymyskortissa ja Muokkaa-välilehdellä (ADR-0033, osat S2 ja S3)
  0.19.1 Kaavamääräyslajin haku löytää koodiston kirjaintunnukset (AO, VP …), yksi tai kaksi kirjainta hakee vain tunnuksia, kaksi käyttötarkoitusta voi hakea kerralla ja erisnimet on poistettu hakusanoista (ADR-0033, osa S1)
  0.19.0 Näytä kansallinen kaava kartalla: muunnettu kaava neljällä väliaikaisella tasolla Arhon tyyleillä (yleis-, maakunta- ja asemakaava). Kohde ilman tyyliä on harmaa, ja paneeli kertoo syyn. Uusi muunnos päivittää tasot (ADR-0032, osa F)
