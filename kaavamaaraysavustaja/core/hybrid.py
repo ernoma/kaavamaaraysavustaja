@@ -222,8 +222,14 @@ class RequestBuilder:
 
     def resolved_items(self, unit: SourceUnit, proposal: GroupProposal | None = None) -> list[dict[str, str]]:
         proposal = proposal or unit.proposal
+        # An answered object type is already in the task as the unit's geometry (geometriavihje).
+        told = (decision_log.TYPE_QUESTION,) if unit.geometry_hint else ()
         return (
-            [decision_log.resolved_for_model(q) for q in proposal.questions if not q.is_open]
+            [
+                decision_log.resolved_for_model(q)
+                for q in proposal.questions
+                if not q.is_open and q.kind not in told
+            ]
             if proposal
             else []
         )

@@ -1320,7 +1320,24 @@ def question_view(
         current = decision_log.chosen_code(option) or decision_log.zone_target(option) or None
         only = main_use.takes_only_reservations(q)
         view = replace(view, code_choice=True, chosen_code=current, main_use_only=only)
+    if q.kind == decision_log.TYPE_QUESTION:
+        title = html_text.one_line(unit.heading_raw) or _one_line(unit.heading)
+        view = replace(view, title=f"{TYPE_TITLE} – {title}", basis=TYPE_BASIS)
     return view
+
+
+TYPE_TITLE = "Millaisella kohteella merkintä esitetään?"
+TYPE_BASIS = (
+    "Teksti ei kerro, onko merkintä kartalla alue, viiva vai piste. Tyyppi ratkaisee, tuleeko ryhmään "
+    "pääkäyttötarkoitus, ja kaavamääräyslajin haku näyttää sille sopivat lajit ensin."
+)
+
+
+def ordered_questions(questions: Iterable[InterpretationQuestion]) -> list[InterpretationQuestion]:
+    """The order of the cards: the open ones first, and of them the object type first (ADR-0034)."""
+    return sorted(
+        questions, key=lambda q: (not q.is_open, q.is_open and q.kind != decision_log.TYPE_QUESTION)
+    )
 
 
 # -- the card's choices and *Tallenna ratkaisu* (H2, T-28 feedback) ---------------------------
@@ -1355,8 +1372,10 @@ def card_choices(
         chosen = decision_log.ZONE_OPTION  # the target is in the search
     if not q.options and view.code_choice:
         chosen = OWN_CODE  # the only choice
+    if q.kind == decision_log.TYPE_QUESTION and chosen == "alue" and unit.proposal is not None:
+        chosen = versions_log.group_type_of(unit.proposal)  # an older answer or the user's version
     choices = []
-    for option in q.options:
+    for option in decision_log.options_of(q):
         if decision_log.zone_target(option.id) or (view.code_choice and decision_log.chosen_code(option.id)):
             continue  # the user's answer: shown by the choice it was made with
         label = option.description + (" (suositus)" if option.id == q.recommendation else "")
@@ -1387,7 +1406,7 @@ def choice_decision(
         option = code_option(code)
     elif choice == decision_log.ZONE_OPTION and code:
         option = f"{choice}:{code}"
-    elif choice in {o.id for o in q.options}:
+    elif choice in {o.id for o in decision_log.options_of(q)}:
         option = choice
     else:
         raise InputError(f"Tuntematon vaihtoehto {choice!r}.")
@@ -1428,7 +1447,9 @@ def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion
         code = kb.index.get("RY_Kaavamaarayslaji", value)
         answer = code.name.get("fi", value) if code else value
     else:
-        answer = next((o.description for o in q.options if o.id == decision.option), decision.option)
+        answer = next(
+            (o.description for o in decision_log.options_of(q) if o.id == decision.option), decision.option
+        )
     return f"{marking} → {answer}"
 
 
@@ -1471,7 +1492,7 @@ def next_open_question(
     for unit in units[start:] + units[:start]:
         if unit.proposal is None:
             continue
-        for q in unit.proposal.questions:
+        for q in ordered_questions(unit.proposal.questions):
             answerable = q.options or q.kind in main_use.CODE_QUESTIONS
             if q.is_open and answerable and find_decision(decisions, unit, q.kind) is None:
                 return unit.id, q.id
@@ -1493,7 +1514,7 @@ def _question_view(
     tooltip = f"Tulkintakysymys {q.kind}" + (f" – {name}" if name else "")
     if g.question_help.get(q.kind):
         tooltip += f": {plain_text(g.question_help[q.kind], g)}"
-    described = {o.id: o.description for o in q.options}
+    described = {o.id: o.description for o in [*q.options, *decision_log.options_of(q)]}
     answer = _option_text(kb, described, q.answer)
     own = find_decision(decisions, unit, q.kind)
     pending = ""

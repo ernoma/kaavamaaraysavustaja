@@ -228,7 +228,8 @@ def to_proposal(unit: SourceUnit, version: UserVersion, assistant: GroupProposal
     geometry = geometry_of(version)
     questions = []
     for q in copy.deepcopy(base.questions):
-        if q.is_open and q.kind in STRUCTURE_QUESTIONS:
+        # A version saved without a type does not tell it either: the question stays open (ADR-0034).
+        if q.is_open and q.kind in STRUCTURE_QUESTIONS and (geometry or q.kind != "K8"):
             ids = [o.id for o in q.options]
             answer = geometry[0] if q.kind == "K8" and geometry and geometry[0] in ids else None
             q.answer = answer or q.recommendation or (ids[0] if ids else "kayttajan_versio")

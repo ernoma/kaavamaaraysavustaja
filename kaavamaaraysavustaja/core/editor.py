@@ -22,6 +22,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import main_use, match
 from kaavamaaraysavustaja.core import suggestions as suggestion_log
@@ -300,9 +301,12 @@ def layer_type(project: ConversionProject, unit: SourceUnit) -> str:
 
 def base_type(project: ConversionProject, unit: SourceUnit) -> str:
     """The type of the group without the user's version: the layer tells it in a plan, otherwise
-    the geometry and the additional information of the proposal."""
+    the user's answer (K8) or the geometry and the additional information of the proposal."""
     proposal = assistant_of(unit)
-    return layer_type(project, unit) or (versions_log.group_type_of(proposal) if proposal else "")
+    if proposal is None:
+        return layer_type(project, unit)
+    answered = next((t for q in proposal.questions if (t := decision_log.answered_type(q))), "")
+    return layer_type(project, unit) or answered or versions_log.group_type_of(proposal)
 
 
 def start(project: ConversionProject, unit: SourceUnit) -> Draft:

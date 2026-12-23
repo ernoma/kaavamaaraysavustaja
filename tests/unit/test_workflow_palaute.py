@@ -543,7 +543,10 @@ def test_p3_01_k5_answered_with_a_code_from_the_code_list(kb):
     k5 = question(unit, "K5")
     view = workflow.question_view(kb, project, unit, k5)
     assert view.code_choice and view.chosen_code is None
-    request.decisions = [workflow.decision_for(unit, k5, workflow.code_option("tyopaikkojenAlue"))]
+    request.decisions = [
+        workflow.decision_for(unit, k5, workflow.code_option("tyopaikkojenAlue")),
+        workflow.decision_for(unit, question(unit, "K8"), "aluevaraus"),  # asked, not assumed (ADR-0034)
+    ]
     pending = workflow.question_view(kb, project, unit, k5, decisions=request.decisions)
     assert "Oma valinta koodistosta: Työpaikkojen alue (tyopaikkojenAlue)" in pending.pending
     again = workflow.rule_based(kb, request)

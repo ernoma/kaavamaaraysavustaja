@@ -757,7 +757,17 @@ def run() -> None:
     )
     p = dock.project.units[0].proposal
     check(
+        p.regulations[0].additional_infos == []
+        and dock.review.question.currentData().endswith("K8")
+        and dock.review.question.currentText().startswith(workflow.TYPE_TITLE)
+        and dock.review.group_type.currentIndex() == -1,
+        "oma koodi: kohteen tyyppi kysytään, ei oleteta aluevarausta (ADR-0034)",
+    )
+    choose(dock, "K8", "aluevaraus")
+    p = dock.project.units[0].proposal
+    check(
         p.regulations[0].type.value == "tyopaikkojenAlue"
+        and [i.type.value for i in p.regulations[0].additional_infos] == ["paakayttotarkoitus"]
         and p.letter_code == "TP"
         and not p.results("virhe"),
         "rakenne valitusta koodista (P3-01)",

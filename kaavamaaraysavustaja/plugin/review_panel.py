@@ -813,6 +813,7 @@ class ReviewPanel(QWidget):
         self.group_type = QComboBox()
         for value, label in editor.TYPE_LABELS.items():
             self.group_type.addItem(label, value)
+        self.group_type.setPlaceholderText("ei valittu")
         self.group_type.setToolTip(
             "Arhon kaavamääräysryhmän tyyppi. Johdetaan geometriasta ja pääkäyttötarkoituksesta tai "
             "osa-alueesta; vaihto muuttaa geometrian ja lisätiedon (pääkäyttötarkoitus tai osa-alue)."
@@ -1053,7 +1054,7 @@ class ReviewPanel(QWidget):
             box.setCursorPosition(0)
             box.blockSignals(False)
         self.group_type.blockSignals(True)
-        self.group_type.setCurrentIndex(max(0, self.group_type.findData(view.group_type)))
+        self.group_type.setCurrentIndex(self.group_type.findData(view.group_type))  # -1: not chosen
         self.group_type.blockSignals(False)
         in_plan = self.session.is_plan()
         self.group_code_scope.setVisible(in_plan)
@@ -1167,7 +1168,8 @@ class ReviewPanel(QWidget):
             self._edit(lambda d: editor.set_letter_code(d, self.group_code.text()))
 
     def _type_changed(self, *_args) -> None:
-        if self.form.available and self.group_type.currentData() != self.form.group_type:
+        chosen = self.group_type.currentData()
+        if self.form.available and chosen and chosen != self.form.group_type:
             self._edit(lambda d: editor.set_group_type(self.session.kb, d, self.group_type.currentData()))
             if self.form.needs_main_use:  # the search of the main uses opens at once (ADR-0032 P-d)
                 self.reg_search.bring_into_view()
@@ -1516,7 +1518,7 @@ class ReviewPanel(QWidget):
         self.question.blockSignals(True)
         self.question.clear()
         questions = [] if unit is None or unit.proposal is None else unit.proposal.questions
-        ordered = [q for q in questions if q.is_open] + [q for q in questions if not q.is_open]
+        ordered = workflow.ordered_questions(questions)
         for q in ordered:
             view = self._question_view(unit, q)
             self.question.addItem(f"{view.title} – {view.status}", q.id)

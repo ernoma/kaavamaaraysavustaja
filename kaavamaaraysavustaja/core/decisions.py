@@ -17,7 +17,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from kaavamaaraysavustaja.core import match
-from kaavamaaraysavustaja.core.model import ConversionProject, Decision, InterpretationQuestion, SourceUnit
+from kaavamaaraysavustaja.core.model import (
+    ConversionProject,
+    Decision,
+    InterpretationQuestion,
+    QuestionOption,
+    SourceUnit,
+)
 
 SCOPES = ("merkinta", "projekti")
 # K5 (no suitable Katja code) answered with a regulation type the user chose from the national
@@ -43,6 +49,36 @@ def zone_target(option: str | None) -> str | None:
     if option and option.startswith(f"{ZONE_OPTION}:"):
         return option.split(":", 1)[1].strip()
     return None
+
+
+# K8: the type of the plan object, when the source does not tell it (ADR-0034). The question goes to
+# the language model with the options of the model's schema (alue, viiva, piste); the user chooses
+# one of these four, the same as the type on the Muokkaa tab. An older answer ``alue`` still works.
+TYPE_QUESTION = "K8"
+TYPE_OPTIONS = (
+    QuestionOption("aluevaraus", "Aluevaraus", "Kaavamääräyslaji on alueen pääkäyttötarkoitus."),
+    QuestionOption("osa-alue", "Osa-alue", "Alue aluevarauksen päällä, lisätietona osa-alue."),
+    QuestionOption("viiva", "Viiva", "Ei pääkäyttötarkoitusta."),
+    QuestionOption("piste", "Piste", "Ei pääkäyttötarkoitusta."),
+)
+GEOMETRY_OF_ANSWER = {
+    "aluevaraus": "alue",
+    "osa-alue": "alue",
+    "alue": "alue",
+    "viiva": "viiva",
+    "piste": "piste",
+}
+
+
+def options_of(question: InterpretationQuestion) -> list[QuestionOption]:
+    """The options the user chooses from."""
+    return list(TYPE_OPTIONS) if question.kind == TYPE_QUESTION else question.options
+
+
+def answered_type(question: InterpretationQuestion) -> str:
+    """aluevaraus | osa-alue | viiva | piste of an answered K8, "" when it does not tell the type."""
+    known = question.kind == TYPE_QUESTION and question.answer in {o.id for o in TYPE_OPTIONS}
+    return question.answer or "" if known else ""
 
 
 FIELDS = {
@@ -215,8 +251,10 @@ def apply_input_hints(kb, decisions: list[Decision], units: list[SourceUnit]) ->
     answers = {}
     for item in applicable(kb, decisions, units):
         answers[(item.unit.id, item.decision.kind)] = item.decision.option
-        if item.decision.kind == "K8" and item.decision.option in ("alue", "viiva", "piste"):
-            item.unit.geometry_hint = item.decision.option
+        geometry = GEOMETRY_OF_ANSWER.get(item.decision.option)
+        # A geometry the source tells (a layer, ``@geometria``) is not changed by an answer.
+        if item.decision.kind == TYPE_QUESTION and geometry and item.unit.geometry_hint is None:
+            item.unit.geometry_hint = geometry
     return answers
 
 
@@ -234,7 +272,7 @@ def apply_answers(kb, project: ConversionProject, decisions: list[Decision]) -> 
                     f"{item.unit.id} {item.unit.heading}: ratkaisulle {item.decision.kind} ei ole kysymystä"
                 )
             continue
-        ids = {o.id for o in question.options}
+        ids = {o.id for o in question.options} | {o.id for o in options_of(question)}
         if ids and item.decision.option not in ids:
             if item.via == "merkinta":  # a similar group without the option stays open
                 warnings.append(
@@ -295,7 +333,7 @@ def template(project: ConversionProject) -> str:
             continue
         for q in unit.proposal.open_questions():
             count += 1
-            options = ", ".join(f"{o.id} = {o.description}" for o in q.options) or "vapaa valinta"
+            options = ", ".join(f"{o.id} = {o.description}" for o in options_of(q)) or "vapaa valinta"
             lines += [
                 "",
                 f"## {q.question}",

@@ -320,6 +320,13 @@ Mitä sinun pitää tehdä:
    jaossa, ja muiden ryhmien jako noudattaa oletusta. Yhden kappaleen tekstille, jossa on useita
    aiheita, kortti kertoo vain linjauksen (aiheittainen jako vaatisi kielimallin).
 
+   **Millaisella kohteella merkintä esitetään?** (versio 0.20.3): jos teksti ei kerro kohteen tyyppiä,
+   valitse *Aluevaraus*, *Osa-alue*, *Viiva* tai *Piste*. Vain aluevaraus saa pääkäyttötarkoituksen. Esimerkiksi
+   *Liikennealue* voi olla koodiston mukaan alue, viiva tai piste: viivana esitettävä kokoojakatu ei saa
+   pääkäyttötarkoitusta. Kysymys on ennen kaavamääräyslajia, jotta haku näyttää tyypille sopivat koodit ensin,
+   mutta voit vastata kummassa järjestyksessä tahansa ja vaihtaa vastausta myöhemmin. Teemaprojektissa tyyppi tulee
+   tasosta, joten sitä ei kysytä.
+
    **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
    vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
    kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
@@ -349,7 +356,7 @@ Mitä sinun pitää tehdä:
    Näppäimistöllä: nuoli alas siirtyy hakukentästä tuloksiin, ja Enter avaa otsikon. Enter ei tallenna
    ratkaisua.
 
-   Valitse rivi ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
+   Valitse rivi ja paina **Tallenna ratkaisu**. Ryhmän rakenne tehdään valitusta koodista ja kohteen tyypistä: aluevaraus saa pääkäyttötarkoituksen ja kirjaintunnuksen
    vakiomääräysluettelosta (liite 4), jos sillä on siellä rivi (esim. *Työpaikkojen alue* → TP). Sanallinen teksti
    säilyy ennallaan. Lista sisältää kaavatason kaavamääräyslajit ilman otsikkotason koodeja,
    sanallisia määräyksiä ja suureita. Ryhmää, jonka koodin valitsit itse, ei lähetetä
@@ -381,7 +388,7 @@ Mitä sinun pitää tehdä:
    (kielimalli on maksullinen)", painike **Aja uudelleen ratkaisuin** on korostettu ja kortti
    näyttää ⏳-merkin. Tallenna haluamasi ratkaisut ja paina sitten painiketta. Ratkaisu vaikuttaa
    rakenteeseen (esim. *Määräys vai suositus* → kaavasuositus, *Aluevaraus vai osa-alue* →
-   osa-alue, *Geometriatyyppi* → geometria) ja säilyy jokaisessa uudelleenajossa. Aiemmat
+   osa-alue, kohteen tyyppi → geometria ja pääkäyttötarkoitus) ja säilyy jokaisessa uudelleenajossa. Aiemmat
    kielimallivastaukset käytetään uudelleen ilman kustannusta, kun kielimalli on edelleen
    valittuna.
 
@@ -914,7 +921,7 @@ muutokset**. Uudelleenajoa ei tarvita.
   Valitse **Käytä silti**, jolloin rakenne otetaan versiosta ja sanallinen teksti uudesta
   lähteestä, ja tallenna. Voit myös jatkaa avustajan ehdotuksesta.
 - Versio ratkaisee ryhmän rakennetta koskevat tulkintakysymykset (esim. *Koodistosta puuttuu
-  sopiva koodi*, *Geometriatyyppi*). Muihin kysymyksiin vastataan kuten ennen.
+  sopiva koodi*, *Millaisella kohteella merkintä esitetään?*). Muihin kysymyksiin vastataan kuten ennen.
 - Muokkaus koskee vain tätä merkintää. Numeroidut alakohdat eivät peri yläkohdan versiota, vaan
   niitä muokataan erikseen.
 

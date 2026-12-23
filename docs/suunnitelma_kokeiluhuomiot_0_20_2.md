@@ -1,10 +1,9 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.20.2 (Tekstimuunnos)
 
-- Tila: **ehdotus 23.12.2026**, odottaa päätöksiä K-1–K-4 (luku 4, tehtävä T-69). Mitään ei ole vielä
-  toteutettu.
+- Tila: **hyväksytty 23.12.2026** (K-1–K-4 suositusten mukaan, tehtävä T-69). Osa A toteutettu (0.20.3).
 - Lähde: käyttäjän huomiot kokeilusta 23.12.2026.
 - Liittyy: ADR-0031 (Tekstimuunnos ja Linjaukset-ikkuna), ADR-0032 (pääkäyttötarkoitus), ADR-0033 (haku).
-  Päätöksistä tehdään ADR-0034.
+  Päätökset: ADR-0034.
 - Rajaus: kielimallin kehotteisiin, tallenteisiin ja kielimallille lähtevään pyyntöön ei kosketa.
 
 ## 1 Yhteenveto
@@ -14,7 +13,7 @@
 | Liikennealue sai pääkäyttötarkoituksen ja tyypin aluevaraus, vaikka merkintä on viiva | Virhe. Avustaja kysyy kohteen tyypin eikä oleta aluevarausta | A |
 | Tulkintakysymykset vain Ehdotus-välilehdelle | Kysymykset siirtyvät *Ehdotus*-välilehden sisään | B |
 | Kielimalli Linjaukset-ikkunaan, ikkunan nimeksi Asetukset | Ikkuna *Asetukset…*, jossa ovat linjaukset ja kielimalli | C |
-| Ryhti-JSON ylemmän tason välilehdeksi *Lisätieto* | Viimeinen välilehti *Kaavakohdepohjien* jälkeen | D |
+| Ryhti-JSON ylemmän tason välilehdeksi *Lisätieto* | Viimeinen välilehti *Kaavakohdepohjien* jälkeen, nimi *Tekniset tiedot* (K-3) | D |
 | *Kaavakohdepohjat* → *Arhon kaavakohdepohjat* | Välilehden nimi | D |
 | Teksti ”kaavakohteet tehdään…” | *Kaavamerkinnät muunnetaan paikkatietoaineistosta paneelissa Teemaprojekti.* | D |
 
@@ -113,7 +112,7 @@ viittaukset *Linjaukset…*, *Avaimet…* ja *Syöte-välilehden kielimalli* tek
 
 ### D Välilehdet ja tekstit (0.21.0)
 
-1. **Välilehdet:** *1 Syöte*, *2 Ehdotus*, *3 Vienti*, *Arhon kaavakohdepohjat*, *Lisätieto* (nimi: K-3).
+1. **Välilehdet:** *1 Syöte*, *2 Ehdotus*, *3 Vienti*, *Arhon kaavakohdepohjat*, *Tekniset tiedot* (K-3 b).
 2. **Ryhti-JSON** poistuu Ehdotuksen alivälilehdistä ja tulee viimeiselle välilehdelle.
    - Alussa lukee: *Ryhti-JSON on tekninen tiedostomuoto. Et tarvitse sitä muunnoksessa, mutta siitä voi olla
      apua esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.*
@@ -135,7 +134,7 @@ CLAUDE.md:n sanasto (*Linjaus*: ikkunan nimi), ADR-0034 ja kokeilutehtävä.
 **Järjestys:** A ensin omana versionaan, koska se korjaa väärän tuloksen. B, C ja D muuttavat samoja näkymiä ja
 savutestejä, joten ne tehdään yhteen versioon.
 
-## 4 Avoimet kysymykset (tehtävä T-69)
+## 4 Kysymykset (tehtävä T-69, suositukset hyväksytty 23.12.2026)
 
 | # | Kysymys | Vaihtoehdot | Suositus |
 |---|---|---|---|

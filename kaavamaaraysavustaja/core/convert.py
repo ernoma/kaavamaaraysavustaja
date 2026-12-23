@@ -756,10 +756,21 @@ def zone_choice(ctx: Context, unit: SourceUnit) -> tuple[bool, Code | None]:
     return code is not None, code
 
 
-def structure_from_user_code(ctx: Context, unit: SourceUnit, code: Code) -> Structure:
-    """The structure of a code chosen by the user, built as for a code found by its name."""
+def structure_from_user_code(
+    ctx: Context, unit: SourceUnit, code: Code, *, as_main_use: bool = False
+) -> Structure:
+    """The structure of a code chosen by the user, built as for a code found by its name.
+
+    When the type of the plan object is not known, nothing is assumed: the group gets only the
+    code, and the type is asked (K8, ADR-0034). ``as_main_use``: the answer to *Valitse
+    pääkäyttötarkoitus* (K17), always an area reservation."""
     structure = structure_from_code(ctx, unit, match.CodeMatch(code, 1.0, "kayttaja"))
-    reservation = code.in_extension(match.AREA_RESERVATION, ctx.kb.valid_on)
+    if unit.geometry_hint is None and not as_main_use:
+        _, modifiers = match.split_modifiers(ctx.kb, unit.heading or "")
+        infos = [(ADDITIONAL_INFO_TYPE, m.info_code, None) for m in modifiers]
+        structure.regulations = [regulation_from_codes(ctx, unit, 0, code.value, infos)]
+        structure.geometry = []
+    reservation = main_use.has(structure.regulations, main_use.MAIN_USE)
     structure.rationale[0] = Rationale(
         f'Käyttäjä valitsi kaavamääräyslajin {code.value} ("{code.name.get("fi")}") koodistosta '
         "(tulkintakysymys K5)"
@@ -892,7 +903,14 @@ def apply_versions(
         current = versions_log.to_proposal(unit, version, assistant) if version else assistant
         group_type = version.group_type if version else ""
         chosen = main_use_choice(ctx, unit)
-        filled = main_use.complete(
+        # A version saved before the type was chosen gets the answered type (ADR-0034).
+        typed = "" if group_type or current.geometry_types else answered_types(ctx).get(unit.id, "")
+        if version and typed:
+            group_type = typed
+            current.geometry_types = list(versions_log.GEOMETRY_OF_TYPE[typed])
+            main_use.fit(ctx.kb, current.regulations, typed)
+        filled = [f"Tyypiksi valittiin {typed}."] if version and typed else []
+        filled += main_use.complete(
             ctx.kb, current.regulations, group_type, chosen.value if chosen else None, edit_key(ctx, unit)
         )
         if filled:  # a version of the type aluevaraus without its main use (ADR-0032)
@@ -947,16 +965,34 @@ def apply_versions(
 CODE_QUESTIONS = ("K5", main_use.QUESTION)  # their answer is the group's regulation type
 
 
-def drop_unasked_codes(ctx: Context, similar: list[decision_log.Applicable]) -> None:
-    """A regulation type chosen for *all similar groups* is used only in the groups that ask the
-    same question: a group whose code was found (e.g. R-2 beside R-1) keeps it (ADR-0032)."""
-    for item in similar:
+def drop_unasked_answers(
+    ctx: Context, similar: list[decision_log.Applicable], hints: dict[str, str | None]
+) -> None:
+    """A regulation type or an object type chosen for *all similar groups* is used only in the
+    groups that ask the same question: a group whose code was found (e.g. R-2 beside R-1) keeps
+    it (ADR-0032). ``hints``: the geometry of the source, before the answers."""
+    # The object type last: whether it is asked depends on the regulation type.
+    for item in sorted(similar, key=lambda a: a.decision.kind == decision_log.TYPE_QUESTION):
         kind = item.decision.kind
         answers = {k: v for k, v in ctx.answers.items() if k != (item.unit.id, kind)}
         trial = replace(ctx, keys={}, proposals={}, answers=answers)
-        asked = propose(trial, copy.deepcopy(item.unit)).questions
-        if not any(q.kind == kind for q in asked):
+        unit = copy.deepcopy(item.unit)
+        if kind == decision_log.TYPE_QUESTION:
+            unit.geometry_hint = hints[unit.id]
+        if not any(q.kind == kind for q in propose(trial, unit).questions):
             ctx.answers.pop((item.unit.id, kind), None)
+            if kind == decision_log.TYPE_QUESTION:
+                item.unit.geometry_hint = hints[item.unit.id]
+
+
+def answered_types(ctx: Context) -> dict[str, str]:
+    """unit id → the object type the user chose (K8); not for the older answer ``alue``."""
+    types = {o.id for o in decision_log.TYPE_OPTIONS}
+    return {
+        unit_id: option
+        for (unit_id, kind), option in ctx.answers.items()
+        if kind == decision_log.TYPE_QUESTION and option in types
+    }
 
 
 def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
@@ -1002,7 +1038,7 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
         structure = structure_from_zone(ctx, unit, zone_target)
         questions.append(k5_question(ctx, unit, heading, zone_target=zone_target))
     if chosen_main_use is not None:  # asked when the earlier choice gave no main use
-        structure = structure_from_user_code(ctx, unit, chosen_main_use)
+        structure = structure_from_user_code(ctx, unit, chosen_main_use, as_main_use=True)
         questions.append(main_use.question(unit, own_code_option(chosen_main_use)))
     approved = (
         None if structure else approved_log.find(ctx.kb.approved, heading, unit.letter_code, ctx.plan_level)
@@ -1106,12 +1142,12 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
                 "Otsikko osoittaa useita käyttötarkoituksia yhtä aikaa (suunnitelma 6.10 K2).",
             )
         )
-    if not proposal.geometry_types:
+    if not proposal.geometry_types or ctx.answer(unit, decision_log.TYPE_QUESTION):
         questions.append(
             question(
                 ctx,
                 unit,
-                "K8",
+                decision_log.TYPE_QUESTION,
                 f"Geometriatyyppi – {heading}",
                 [("alue", "Alue", ""), ("viiva", "Viiva", ""), ("piste", "Piste", "")],
                 None,
@@ -1770,8 +1806,15 @@ def convert_units(
     edits = list(edits or [])
     ctx = Context(kb, plan_level, mode, {c.id: c for c in choices}, name)
     ctx.feature_types = dict(feature_types or {})
+    hints = {unit.id: unit.geometry_hint for unit in units}
     ctx.answers = decision_log.apply_input_hints(kb, decisions, units)
-    drop_unasked_codes(ctx, decision_log.of_similar_groups(kb, decisions, units, CODE_QUESTIONS))
+    # The source tells the type of these objects (a layer, ``@geometria``): an answer is not used.
+    for unit_id in [u for u, hint in hints.items() if hint is not None]:
+        ctx.answers.pop((unit_id, decision_log.TYPE_QUESTION), None)
+    asked = (*CODE_QUESTIONS, decision_log.TYPE_QUESTION)
+    drop_unasked_answers(ctx, decision_log.of_similar_groups(kb, decisions, units, asked), hints)
+    chosen_types = answered_types(ctx)
+    ctx.feature_types.update(chosen_types)
     engine = RuleEngine(kb)
     for unit in units:
         unit.proposal = propose(ctx, unit)
@@ -1812,6 +1855,9 @@ def convert_units(
     decision_log.record(project, decisions)
     for unit in units:
         apply_recommendations(ctx, unit)
+        if unit.id in chosen_types and unit.proposal.kind == "kaavakohde":
+            main_use.fit(kb, unit.proposal.regulations, chosen_types[unit.id])
+            main_use.settle(unit, chosen_types[unit.id])
         engine.apply(unit, plan_level=plan_level, mode=mode)
         unit.proposal.confidence, unit.proposal.confidence_basis = overall_confidence(unit.proposal)
     version_warnings = apply_versions(ctx, project, list(versions or []), edits, engine)
