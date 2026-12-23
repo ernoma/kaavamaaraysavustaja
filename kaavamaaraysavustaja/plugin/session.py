@@ -147,6 +147,8 @@ class _StatusLabel(QLabel):
     def setText(self, text: str) -> None:  # noqa: N802 (Qt API name)
         super().setText(text)
         self.setToolTip(text)
+        if self.parentWidget() is not None:  # in a panel an empty line takes no space (ADR-0036)
+            self.setVisible(bool(text))
 
 
 class PanelSession:
@@ -191,6 +193,7 @@ class PanelSession:
         self.unsaved = _wrapped(unsaved_text)
         self.unsaved.setToolTip(unsaved_tip)
         self.unsaved.setVisible(False)
+        self.task_row: QWidget | None = None  # a panel's row shown only while a task runs (ADR-0036)
 
     # -- the knowledge base and the policies --------------------------------------------------
 
@@ -340,6 +343,8 @@ class PanelSession:
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.cancel_button.setEnabled(True)
+        if self.task_row is not None:
+            self.task_row.setVisible(True)
         self.host.busy(True)
         if self.review is not None:
             self.review.set_busy(True)
@@ -356,6 +361,8 @@ class PanelSession:
         if not self.tasks:
             self.progress.setVisible(False)
             self.cancel_button.setEnabled(False)
+            if self.task_row is not None:
+                self.task_row.setVisible(False)
             self.host.busy(False)
             if self.review is not None:
                 self.review.set_busy(False)
@@ -425,9 +432,11 @@ class PanelSession:
         bar.pushWidget(message, Qgis.MessageLevel.Info, 15)
 
     def show_unsaved(self, on: bool) -> None:
-        """ "• tallentamattomia muutoksia" in the panel's title and under the status (T-28 H6)."""
+        """ "• tallentamattomia muutoksia" in the panel's title and, where the panel has the row,
+        under the status (T-28 H6)."""
         self.owner.setWindowTitle(f"{self.title} {UNSAVED}" if on else self.title)
-        self.unsaved.setVisible(on)
+        if self.unsaved.parentWidget() is not None:
+            self.unsaved.setVisible(on)
 
     def confirm_overwrite(self, paths: list[Path]) -> bool:
         names = "\n".join(f"• {p.name}" for p in paths)

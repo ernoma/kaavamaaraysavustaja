@@ -42,6 +42,7 @@ from kaavamaaraysavustaja.core.model import (
     StructureEdit,
     UserVersion,
     Value,
+    unit_name,
 )
 from kaavamaaraysavustaja.core.policy import IMPLEMENTED, PolicyLibrary, describe_choice
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -893,7 +894,7 @@ def apply_versions(
         if version is not None and not usable:
             stored.append(version)
             warnings.append(
-                f"{unit.id} {unit.heading or ''}: lähdeteksti on muuttunut käyttäjän version jälkeen, joten "
+                f"{unit_name(unit)}: lähdeteksti on muuttunut käyttäjän version jälkeen, joten "
                 "versiota ei käytetty (valitse Muokkaa-välilehdellä)."
             )
             unit.assistant_proposal = copy.deepcopy(assistant)
@@ -929,7 +930,7 @@ def apply_versions(
         if edits_here:
             current, notes, applied = apply_edit_list(ctx, unit, current, edits_here)
             warnings += [
-                f"{unit.id}: muokkausta {(a.edit.info or a.edit.regulation).value} ei voitu käsitellä "
+                f"{unit_name(unit)}: muokkausta {(a.edit.info or a.edit.regulation).value} ei voitu käsitellä "
                 "(ei kohdemääräystä)"
                 for a in applied
                 if a.result == edit_log.NO_TARGET

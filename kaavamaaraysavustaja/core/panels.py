@@ -377,6 +377,28 @@ def saved_after_handover(source: PlanSource | None, changed: bool) -> None:
         source.handover.changed_after = True
 
 
+def top_title(file: str, unsaved: bool, state: str, fits=None) -> str:
+    """The title of the top part of the panel Teemaprojekti (ADR-0036). ``fits(text)``: a long file
+    name loses its ending ``.kma.json`` and then its middle until the title fits; the unsaved mark
+    and the state of the handover are never left out."""
+    marks = (" ● tallentamaton" if unsaved else "") + f" · {state}"
+
+    def title(name: str) -> str:
+        return f"Teemaprojekti · {name}{marks}"
+
+    if fits is None or fits(title(file)):
+        return title(file)
+    file = short = file.removesuffix(".kma.json")
+    if fits(title(file)) or len(file) <= 10:
+        return title(file)
+    for keep in range(len(file) - 2, 7, -1):
+        head = (keep + 1) // 2
+        short = f"{file[:head]}…{file[len(file) - keep + head :]}"
+        if fits(title(short)):
+            break
+    return title(short)
+
+
 def handover_state(source: PlanSource | None) -> str:
     """The theme project's handover as text: *ei luovutettu*, *luovutettu …* or *muutettu
     luovutuksen jälkeen*."""

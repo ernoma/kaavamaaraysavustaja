@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import html
 
+from qgis.gui import QgsCollapsibleGroupBox
+from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor, QPalette
 from qgis.PyQt.QtWidgets import QApplication, QLabel, QTextBrowser, QWidget
 
@@ -51,6 +53,42 @@ class DimBrowser(QTextBrowser):
 
     def setHtml(self, text: str) -> None:  # noqa: N802 (Qt API name)
         super().setHtml(dim(text))
+
+
+TITLE_MARGIN = 40  # the arrow and the frame of the group box
+
+
+class TitledBox(QgsCollapsibleGroupBox):
+    """A collapsible part whose title is fitted to the width of the panel (ADR-0036): a long title
+    neither widens the narrow panel nor is cut. ``make_title(fits)`` gives the title."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setSaveCollapsedState(False)  # open when the panel opens
+        self.setSaveCheckedState(False)
+        self._make_title = None
+
+    def set_title(self, make_title) -> None:
+        self._make_title = make_title
+        self._fit()
+
+    def _fit(self) -> None:
+        if self._make_title is None:
+            return
+        room = self.width() - TITLE_MARGIN
+        title = self._make_title(lambda text: self.fontMetrics().horizontalAdvance(text) <= room)
+        if title != self.title():
+            self.setTitle(title)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt API name)
+        super().resizeEvent(event)
+        self._fit()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt API name)
+        hint = super().minimumSizeHint()
+        layout = self.layout()
+        width = layout.minimumSize().width() if layout is not None and not self.isCollapsed() else 0
+        return QSize(min(hint.width(), max(width, 120)), hint.height())
 
 
 def wrapped(text: str = "") -> DimLabel:

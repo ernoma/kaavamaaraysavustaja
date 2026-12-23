@@ -22,7 +22,7 @@ import hashlib
 import os
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +51,9 @@ from kaavamaaraysavustaja.core.model import (
     ThemeBoundary,
     ThemeSource,
     UserVersion,
+    group_name,
     themes_of,
+    unit_name,
 )
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import ADDITIONAL_INFO_TYPE, Code, CodelistIndex
@@ -1140,7 +1142,7 @@ def apply_feature_type(kb: KnowledgeBase, unit: SourceUnit, feature_type: str) -
             )
     for claim in claims:
         proposal.rationale.append(Rationale(claim, "saanto", "korkea"))
-    return [f"{unit.id} {unit.heading}: {claim}" for claim in claims]
+    return [f"{unit_name(unit)}: {claim}" for claim in claims]
 
 
 # --------------------------------------------------------------------------------------
@@ -1152,18 +1154,18 @@ def merge_question(a: SourceUnit, b: SourceUnit, count_a: int, count_b: int) -> 
     return InterpretationQuestion(
         id=f"{b.id}-{MERGE_QUESTION}",
         kind=MERGE_QUESTION,
-        question=f"Yhdistetäänkö lähes samat määräykset? – {b.heading} ({a.id} ja {b.id})",
+        question=f"Yhdistetäänkö lähes samat määräykset? – {b.heading}",
         options=[
             QuestionOption("erilliset", "Erilliset ryhmät", "Kumpikin teksti säilyy omassa ryhmässään."),
             QuestionOption(
                 "teksti_a",
-                f"Yksi ryhmä tekstillä A ({a.id}, {count_a} kohdetta)",
-                f"Ryhmän {b.id} kohteet ({count_b}) saavat ryhmän {a.id}.",
+                f"Yksi ryhmä tekstillä A ({count_a} kohdetta)",
+                f"Myös tekstin B kohteet ({count_b}) saavat tekstin A.",
             ),
             QuestionOption(
                 "teksti_b",
-                f"Yksi ryhmä tekstillä B ({b.id}, {count_b} kohdetta)",
-                f"Ryhmän {a.id} kohteet ({count_a}) saavat ryhmän {b.id}.",
+                f"Yksi ryhmä tekstillä B ({count_b} kohdetta)",
+                f"Myös tekstin A kohteet ({count_a}) saavat tekstin B.",
             ),
         ],
         recommendation="erilliset",
@@ -1688,8 +1690,8 @@ def build(
     for a_id, b_id in grouping.same_title_other_type:
         a, b = project.unit(a_id), project.unit(b_id)
         notes.append(
-            f"{a.heading}: sama määräys kohdetyypeillä {grouping.types[a_id]} ({a_id}) ja "
-            f"{grouping.types[b_id]} ({b_id}); ryhmät ovat erilliset, koska Arho päättelee ryhmän tyypin "
+            f"{a.heading}: sama määräys kohdetyypeillä {grouping.types[a_id]} ja "
+            f"{grouping.types[b_id]}; ryhmät ovat erilliset, koska Arho päättelee ryhmän tyypin "
             "sen kohteista."
         )
     engine = RuleEngine(kb)
@@ -3422,10 +3424,10 @@ def group_rows(
     notes: dict[str, list[str]] = {u.id: [] for u in units}
     for a, b in near:
         notes[a].append(f"lähes sama teksti kuin ryhmällä {b}: päätä yhdistämisestä")
-        notes[b].append(f"lähes sama teksti kuin ryhmällä {a}: päätä yhdistämisestä")
+        notes[b].append("lähes sama teksti kuin toisella samannimisellä ryhmällä: päätä yhdistämisestä")
     for a, b in other_type:
-        notes[a].append(f"sama määräys myös kohdetyypillä {types[b]} (ryhmä {b})")
-        notes[b].append(f"sama määräys myös kohdetyypillä {types[a]} (ryhmä {a})")
+        notes[a].append(f"sama määräys myös kohdetyypillä {types[b]}")
+        notes[b].append(f"sama määräys myös kohdetyypillä {types[a]}")
     titles: dict[tuple[str, str], list[str]] = {}
     for unit in units:
         if unit.id in types and not unit.duplicates_of:
@@ -3439,7 +3441,7 @@ def group_rows(
         if len(same) > 1 and not any("lähes sama" in p for p in parts):
             parts.append(f"samalla otsikolla {len(same)} ryhmää, tekstit eroavat")
         if unit.duplicates_of:
-            parts = [f"yhdistetty ryhmään {unit.duplicates_of} (valintasi)"]
+            parts = ["yhdistetty toisen samannimisen ryhmän tekstiin (valintasi)"]
         if not unit.normalized_text.strip():
             parts.append("ei määräystekstiä: muunnetaan otsikon perusteella")
         if unit.proposal is not None and not unit.duplicates_of:
@@ -3603,6 +3605,33 @@ class CheckLine:
     target: str
     message: str
     unit_id: str = ""  # the group of a group's own rule result ("" = a plan-level rule, see target)
+    label: str = ""  # what the user reads as the target: the name of the group, never its id
+    more: tuple[str, ...] = ()  # the other objects of the same finding (their targets)
+
+
+def line_unit_id(line: CheckLine) -> str:
+    """The group a rule result concerns ("" = an object, a theme or the plan)."""
+    if line.unit_id:
+        return line.unit_id
+    return line.target.split()[1] if line.target.startswith("ryhmä ") else ""
+
+
+def line_tip(project: ConversionProject, line: CheckLine) -> str:
+    """The objects of a finding by layer and fid (the tooltip)."""
+    places = [f"{layer}/{fid}" for _theme, layer, fid in line_sources(project, line).features]
+    return ", ".join(places[:MAX_TIP_OBJECTS]) + (" …" if len(places) > MAX_TIP_OBJECTS else "")
+
+
+MAX_TIP_OBJECTS = 20
+
+
+def _object_lines(lines: list[CheckLine]) -> list[CheckLine]:
+    """The same finding of several objects as one row (ADR-0036)."""
+    first = lines[0]
+    if len(lines) == 1:
+        return lines
+    targets = tuple(line.target for line in lines[1:])
+    return [replace(first, label=f"{len(lines)} kohdetta", more=targets)]
 
 
 def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine]:
@@ -3631,18 +3660,28 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
                     f"ryhmä {unit.id} {unit.heading or ''}".strip(),
                     workflow.plain_text(result.message, g),
                     unit.id,
+                    group_name(project, unit),
                 )
             )
+    by_id = {unit.id: unit for unit in project.units}
+    same: dict[tuple[str, str], list[CheckLine]] = {}  # the same finding of several objects
     for result in PlanRuleEngine(kb).check(project):
-        lines.append(
-            CheckLine(
-                result.severity,
-                result.rule_id,
-                titles.get(result.rule_id, ""),
-                result.target,
-                workflow.plain_text(result.message, g),
-            )
+        target = result.target
+        unit = by_id.get(target.split()[1]) if target.startswith("ryhmä ") else None
+        line = CheckLine(
+            result.severity,
+            result.rule_id,
+            titles.get(result.rule_id, ""),
+            target,
+            workflow.plain_text(result.message, g),
+            label=group_name(project, unit) if unit is not None else target,
         )
+        if target.startswith("kohde ") and result.case != "geometria":
+            same.setdefault((result.rule_id, line.message), []).append(line)
+        else:
+            lines.append(line)
+    for found in same.values():
+        lines += _object_lines(found)
     order = {s: n for n, s in enumerate(SEVERITY_ORDER)}
     return sorted(lines, key=lambda line: order.get(line.severity, len(order)))
 
@@ -3717,6 +3756,9 @@ def line_sources(project: ConversionProject, line: CheckLine) -> FindingSources:
     object's with its copies (``kohde taso/fid``), a theme (``teema …``) or the plan boundary
     (``aluerajaus``: the main theme's). The plan itself (``kaava``) has none."""
     target = line.target
+    if line.more:
+        parts = [line_sources(project, replace(line, target=t, more=())) for t in (target, *line.more)]
+        return FindingSources(tuple(dict.fromkeys(f for p in parts for f in p.features)))
     if line.unit_id:
         return unit_sources(project, line.unit_id)
     if target.startswith("ryhmä "):
@@ -3752,10 +3794,19 @@ def check_summary(lines: list[CheckLine]) -> str:
     return text + " Mikään ei estä vientiä."
 
 
-def checks_html(lines: list[CheckLine], owners: list[str] | None = None) -> str:
+def checks_html(
+    lines: list[CheckLine],
+    owners: list[str] | None = None,
+    *,
+    project: ConversionProject | None = None,
+    kb: KnowledgeBase | None = None,
+) -> str:
     """The rule results by severity. ``owners`` (the assembly, ADR-0029 part R4): for each line,
-    the theme projects whose objects or groups it concerns ("" = none)."""
+    the theme projects whose objects or groups it concerns ("" = none). With ``project`` and
+    ``kb`` an error of a group has the link *Korjaa →* and the tooltip tells the objects."""
     import html
+
+    from kaavamaaraysavustaja.core import workflow
 
     def e(text: Any) -> str:
         return html.escape(str(text if text is not None else ""))
@@ -3770,14 +3821,21 @@ def checks_html(lines: list[CheckLine], owners: list[str] | None = None) -> str:
         for line in found:
             rule = line.title or "tarkistussääntö"  # the id in the tooltip only (ADR-0030 K-1)
             owner = owner_of.get(id(line), "") if owners is not None else ""
-            project = (
+            source = (
                 f" · Teemaprojekti: {owner}"
                 if owner
                 else (" · Teemaprojekti: –" if owners is not None else "")
             )
+            objects = line_tip(project, line) if project is not None else ""
+            tip = f"tarkistussääntö {line.rule_id}" + (f"; kohteet {objects}" if objects else "")
+            link = ""
+            unit_id = line_unit_id(line)
+            if project is not None and kb is not None and severity == "virhe" and unit_id:
+                target = workflow.group_link(kb, project.unit(unit_id), line.rule_id, line.message)
+                link = f' <a href="{e(target.link())}">Korjaa →</a>'
             out.append(
-                f'<li title="tarkistussääntö {e(line.rule_id)}"><b>{e(line.target)}</b>: {e(line.message)}'
-                f"<br><small>{e(rule)}{e(project)}</small></li>"
+                f'<li title="{e(tip)}"><b>{e(line.label or line.target)}</b>: {e(line.message)}{link}'
+                f"<br><small>{e(rule)}{e(source)}</small></li>"
             )
         out.append("</ul>")
     out.append(

@@ -1,8 +1,6 @@
-"""The texts of the window Asetukset… and the tab Ehdotus (ADR-0034)."""
+"""The texts of the window Asetukset… (ADR-0034) and the panel Teemaprojekti (ADR-0036)."""
 
-from types import SimpleNamespace
-
-from kaavamaaraysavustaja.core import workflow
+from kaavamaaraysavustaja.core import panels, workflow
 
 
 def test_llm_note_only_with_a_model():
@@ -11,11 +9,17 @@ def test_llm_note_only_with_a_model():
     assert workflow.LLM_CHOICES[0][0] == workflow.NO_LLM
 
 
-def test_open_questions_in_the_tab_title():
-    def questions(*states):
-        return [SimpleNamespace(is_open=state) for state in states]
-
-    assert workflow.proposal_tab_text([]) == "Ehdotus"
-    assert workflow.proposal_tab_text(questions(False)) == "Ehdotus"
-    assert workflow.proposal_tab_text(questions(True, False)) == "Ehdotus (1 avoin)"
-    assert workflow.proposal_tab_text(questions(True, True)) == "Ehdotus (2 avointa)"
+def test_title_of_the_top_part_of_the_theme_project():
+    title = panels.top_title("luontokaava_teema.kma.json", True, "ei luovutettu")
+    assert title == "Teemaprojekti · luontokaava_teema.kma.json ● tallentamaton · ei luovutettu"
+    assert panels.top_title("ei tallennettu", False, "luovutettu 1.1.2027").endswith(
+        "tallennettu · luovutettu 1.1.2027"
+    )
+    assert "· luontokaava_teema ●" in panels.top_title(
+        "luontokaava_teema.kma.json", True, "ei luovutettu", lambda t: len(t) <= 66
+    )
+    for room in (60, 57):
+        short = panels.top_title(
+            "luontokaava_teema.kma.json", True, "ei luovutettu", lambda t, n=room: len(t) <= n
+        )
+        assert "…" in short and short.endswith("● tallentamaton · ei luovutettu") and len(short) <= room

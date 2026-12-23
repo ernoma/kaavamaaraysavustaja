@@ -212,6 +212,23 @@ class RuleResult:
     conflict: str = ""  # severity ristiriita: the known conflict (knowledge/ryhti/ristiriidat.yaml)
 
 
+def unit_name(unit: SourceUnit) -> str:
+    """The letter code and the title of a group: the user never sees the internal id (ADR-0036)."""
+    title = " ".join((unit.heading or "").split())
+    title = title or ("Yleismääräys" if unit.kind == "yleismaarays" else "nimetön merkintä")
+    code = (unit.proposal.letter_code if unit.proposal else None) or unit.letter_code
+    return f"{code} {title}" if code else title
+
+
+def group_name(project: ConversionProject, unit: SourceUnit) -> str:
+    """:func:`unit_name`; groups of the same name are told apart by the type of their objects."""
+    name = unit_name(unit)
+    if sum(1 for u in project.units if unit_name(u) == name) < 2:
+        return name
+    types = sorted({f.feature_type for f in project.features if unit.id in f.unit_ids()})
+    return f"{name} ({', '.join(types)})" if types else name
+
+
 @dataclass
 class GroupProposal:
     key: str

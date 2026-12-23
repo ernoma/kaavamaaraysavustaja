@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.22.0)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.22.1)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -236,7 +236,6 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
   ryhmittäin, ja välilehden otsikossa on silloin tähti: *Muokkaa \**.
 - **Ehdotus**-välilehti valitusta yksiköstä. **Tulkintakysymykset** (luku 7) ovat vain tällä välilehdellä, ryhmän
   tietojen alla (versiosta 0.21.0, kaikissa paneeleissa). Osien korkeutta voi säätää vetämällä niiden välistä.
-  Välilehden otsikko kertoo avoimien kysymysten määrän, esim. *Ehdotus (2 avointa)*, myös kun muokkaat ryhmää.
   - kaavan näkymässä tulkintakysymysten alla rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
     perusteineen ja **Muokkaa →**), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7,
     *Kirjaintunnukset kaavan näkymässä*)
@@ -245,7 +244,8 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
   - **Sääntötarkistus**, virheet ensin: tarkistussäännön nimi ja viesti (tunnus, esim. R-08, on vihjeessä).
     Virheen linkki **Korjaa →** avaa kohdan, jossa virhe korjataan (versiosta 0.22.0): kysymyskortin tai
-    *Muokkaa*-välilehden oikean kentän
+    *Muokkaa*-välilehden oikean kentän. Sama linkki on kaavan *Tulokset*-välilehden virheissä: se avaa ensin
+    ryhmän (versiosta 0.22.1)
   - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
   - **Perustelut**: menetelmä (esim. vakiomääräysluettelo (liite 4, ehdotusten lähde),
     sanasto, linjaus), varmuus, lähde ja lainaus lähdetekstistä
@@ -516,7 +516,8 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
 1. **Teemat**: *+ Uusi teema…*, teemojen tasot ja kansalliset kaavoitusteemat (alla, *Aineiston
    teemat*). Pääteemaa voit ehdottaa; kokoaja vahvistaa sen.
 2. **Määräykset**: ryhmät ja *Muunna ja tarkista →*.
-3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset ja puuttuvat kirjaintunnukset,
+3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset (sama virhe kerran ryhmää kohti, kohteet
+   ovat rivin vihjeessä) ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
    paneelissa. **Näytä kansallinen kaava kartalla** piirtää muunnetun kaavan Arhon tyyleillä
    (alla, *Kansallinen kaava kartalla*).
@@ -530,8 +531,14 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
 5. **Luovutus**: **Palaute kokoajalta** ja **Havainnot kokoajan työkalusta** (kun kokoaja on
    lähettänyt ne), valmiuslista, luovutuksen tila muistiinpanoineen ja **Tallenna ja luovuta…**.
 
-Paneelin yläreunassa on otsikkorivi (tiedosto, ● tallentamaton ja luovutuksen tila) ja
-**valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
+Paneelin yläosa on laatikko, jonka otsikossa ovat tiedosto, ● tallentamaton ja luovutuksen tila
+(versiosta 0.22.1). Laatikossa ovat *Uusi*, *Avaa…*, *Tallenna* ja valmiusrivi. Se on auki, kun paneeli
+avautuu, ja sulkeutuu, kun olet käyttänyt siinä olevaa toimintoa tai lisännyt teeman painikkeella
+*+ Uusi teema…*, jotta vaiheille jää enemmän tilaa. Peruttu toiminto ei sulje sitä. Avaa tai sulje
+laatikko napsauttamalla otsikkoa; koko tiedostopolku on otsikon vihjeessä. *Keskeytä* ja edistyminen
+näkyvät paneelin alareunassa vain työn aikana.
+
+**Valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
 kohtaa, niin pääset vaiheeseen, jossa asian voi korjata; kansallisten kaavoitusteemojen kohta
 avaa suoraan valinnan teemalle, jolta ne puuttuvat. *Validointivirheitä ei ole (avustajan
 tarkistus)* tarkoittaa avustajan omaa tarkistusta Ryhdin säännöillä; *Ryhdin validointi (Syke)*
@@ -1302,8 +1309,8 @@ Asetustiedosto toimii myös komentorivillä (`kma kaava`, luku 7).
   voi tallentaa vasta yhdistämisen jälkeen.
 - **Avaa…** avaa `.kma.json`-projektin tai palautustiedoston (`.palautus.json`).
   Jos kaavassa on tallentamattomia muutoksia, ensin kysytään, tallennetaanko ne.
-- **Tallentamattomat muutokset** näkyvät paneelin otsikossa ja alareunassa merkintänä
-  *• tallentamattomia muutoksia*. Muutos merkitsee myös QGIS-projektin muuttuneeksi, joten QGIS
+- **Tallentamattomat muutokset** näkyvät paneelin otsikossa merkintänä
+  *• tallentamattomia muutoksia* (Teemaprojektissa myös yläosan otsikossa: ● tallentamaton). Muutos merkitsee myös QGIS-projektin muuttuneeksi, joten QGIS
   kysyy suljettaessa omaa tallennuskysymystään.
 - **Palautustiedosto.** Jokainen muutos (tasot ja kentät, lähes samojen valinta, ratkaisut,
   kirjaintunnukset, käyttäjän versiot, linjaukset, kaavan tiedot ja muunnos) tallentuu noin

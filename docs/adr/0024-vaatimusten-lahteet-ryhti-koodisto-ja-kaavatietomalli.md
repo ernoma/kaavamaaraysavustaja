@@ -164,6 +164,9 @@ havainnot on suodatettu.
 | alue, sanallinen määräys + osa-alue (23.12.2026) | 200 | avustajan täydennys osa-alueelle kelpaa |
 | alue, sanallinen määräys + pääkäyttötarkoitus (23.12.2026) | 422 | sanallinen määräys ei voi olla pääkäyttötarkoitus |
 | alue, kaksi ryhmää: pääkäyttötarkoitus tai osa-alue ja vain sanallinen määräys (23.12.2026) | 200, 200 | Ryhti tarkistaa vaatimuksen kaavakohteesta, ei jokaisesta ryhmästä |
+| osa-alue aluevarauksen sisällä, sen kokoinen, kahden aluevarauksen päällä tai koko kaavan kokoinen (23.12.2026) | 200 | osa-alueen ei tarvitse olla aluevarauksen sisällä |
+| osa-alueen kohdistus yhteen tai useaan käyttötarkoitukseen, myös sellaiseen, jota kohdassa tai kaavassa ei ole (23.12.2026) | 200 | Ryhti ei vertaa kohdistusta aluevarauksiin |
+| osa-alue 10 m kaavan aluerajauksen yli (23.12.2026) | 422 `req-geom-spatialplan-spatialplanobject-prohibited-cutting` | geometriatarkistus |
 | sekoittunut alue: kaksi kaavamääräystä pääkäyttötarkoituksineen (K2:n oletus) | 200 | avustajan oletusmuoto kelpaa |
 
 Syke ei hylännyt yhtään muotoa, jota avustaja tuottaa oletuksena.

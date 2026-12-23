@@ -524,8 +524,8 @@ def run() -> None:
     )
     check(
         dock.review.detail_tabs.widget(0).isAncestorOf(dock.review.question)
-        and dock.review.detail_tabs.tabText(0) == "Ehdotus (1 avoin)",
-        "tulkintakysymykset vain Ehdotus-välilehdellä, avoimien määrä otsikossa",
+        and dock.review.detail_tabs.tabText(0) == "Ehdotus",
+        "tulkintakysymykset vain Ehdotus-välilehdellä, otsikko aina Ehdotus",
     )
     check("ientalovaltainen" in dock.json_unit.text(), "Tekniset tiedot: valitun ryhmän otsikko")
     saves = save_buttons(dock)

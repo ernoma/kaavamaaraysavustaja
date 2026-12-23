@@ -674,10 +674,7 @@ def unfinished_work(plugin, iface, out: Path):
     page.description.setText("Keskeneräinen")
     page.save_form()
     check(
-        qgis_project.isDirty()
-        and recovery.UNSAVED in dock.windowTitle()
-        and not dock.session.unsaved.isHidden()
-        and page._recovery_timer.isActive(),
+        qgis_project.isDirty() and recovery.UNSAVED in dock.windowTitle() and page._recovery_timer.isActive(),
         f"muutos merkitsee paneelin ja QGIS-projektin ({dock.windowTitle()})",
     )
     written = page.write_recovery_now()

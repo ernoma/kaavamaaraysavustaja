@@ -277,9 +277,9 @@ class PlanPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._import_notice: plan.ImportNotice | None = None  # waits for the re-run after importing
-        self._add_header(layout)
+        top = self._top_layout(layout)
         intro = _wrapped(f"<dim>{_e(self.intro_text)}</dim>")
-        layout.addWidget(intro)
+        top.addWidget(intro)
         # Unsaved changes and the recovery file (T-28 H6, logic in core/recovery.py).
         self.tracker = recovery.ChangeTracker()
         self.recovery_written: Path | None = None
@@ -333,15 +333,20 @@ class PlanPage(QWidget):
             tools.setColumnStretch(column, 1)
         for button in self.buttons[1:]:
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        layout.addLayout(tools)
+        top.addLayout(tools)
         self.tools_help = _wrapped(f"<dim>{TOOLS_HELP}</dim>")
-        layout.addWidget(self.tools_help)
+        top.addWidget(self.tools_help)
         self.steps = QTabWidget()
         self._add_steps(layout)
         self.refresh_layers()
 
+    def _top_layout(self, layout: QVBoxLayout) -> QVBoxLayout:
+        """Where the intro and the tools go (the panel Teemaprojekti: a part that collapses)."""
+        self._add_header(layout)
+        return layout
+
     def _add_header(self, layout: QVBoxLayout) -> None:
-        """Above the intro (the panel Teemaprojekti: its title row)."""
+        """Above the intro."""
 
     def _add_tools(self, tools: QGridLayout) -> None:
         """More tools on the rows of the project (the panel Teemaprojekti: *Uusi*)."""
@@ -1243,6 +1248,10 @@ class PlanPage(QWidget):
         features = self.project.features if self.project else self.grouping.features
         self.show_merges(units, features)
 
+    def _group_text(self, row: int) -> str:
+        """The title of a row of the table *Kaavamääräykset koottuna*."""
+        return " ".join(self.table.item(row, 0).text().split())
+
     def _group_selected(self) -> None:
         items = self.table.selectedItems()
         if not items:
@@ -1258,10 +1267,12 @@ class PlanPage(QWidget):
             if not any(names):
                 names = [t.name for t in self.themes if t.boundary is not None][:1]
             qlayers.select_features(self.boundary_layers(names), self.layer_map(), canvas)
-            self.session.status.setText(f"Yleismääräykset koskevat koko kaava-aluetta (ryhmä {unit_id}).")
+            self.session.status.setText("Yleismääräykset koskevat koko kaava-aluetta.")
         else:  # the features of the group and their copies on the other themes' layers
             count = qlayers.select_features(plan.features_of(features, unit_id), self.layer_map(), canvas)
-            self.session.status.setText(f"Kartalla valittu {count} kohdetta (ryhmä {unit_id}).")
+            self.session.status.setText(
+                f"Kartalla valittu {count} kohdetta ({self._group_text(items[0].row())})."
+            )
         if self.project is not None:  # the same group on the tab 2 Ehdotus
             self.session.select_unit(unit_id)
 
@@ -1406,6 +1417,8 @@ class PlanPage(QWidget):
         if self.theme_role:
             layout.addWidget(self._national_map_box())
         self.checks = DimBrowser()
+        self.checks.setOpenLinks(False)
+        self.checks.anchorClicked.connect(self._check_link)
         self.checks.setMinimumHeight(220)
         layout.addWidget(self.checks)
         codes = QGroupBox("Kirjaintunnukset ryhmille, joilla sitä ei ole")
@@ -1486,6 +1499,13 @@ class PlanPage(QWidget):
         except RuntimeError:  # the QGIS project is closing: its layers go with it
             pass
 
+    def _check_link(self, url: QUrl) -> None:
+        """*Korjaa →* of the results: the group in the question and edit part (ADR-0036)."""
+        link = workflow.GroupLink.parse(url.toString())
+        if link is not None and self.session.review is not None:
+            self.session.show_questions()
+            self.session.review.open_group(link.unit_id, link.target)
+
     def show_checks(self) -> None:
         project = self.project
         if project is None:
@@ -1495,7 +1515,7 @@ class PlanPage(QWidget):
         self.convert_summary.setText(
             f"<b>{len(project.features)} kaavakohdetta.</b> {_e(workflow.summary_text(project))}"
         )
-        self.checks.setHtml(plan.checks_html(lines, self.line_owners(lines)))
+        self.checks.setHtml(plan.checks_html(lines, self.line_owners(lines), project=project, kb=self.kb))
         self.show_check_summary()
         link = plan.missing_letter_codes_text(project)
         self.missing_codes.setText(f"{link} →" if link else "")

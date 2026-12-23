@@ -40,3 +40,4 @@ Lyhyet päätöskirjaukset: tausta, päätös, seuraukset. Tila: *ehdotettu*, *h
 | [0033](0033-kaavamaarayslajin-haku.md) | Kaavamääräyslajin haku: kirjaintunnukset, kohteen geometria koodistosta, kuvausalue | hyväksytty 22.12.2026, toteutettu (0.19.1 ja 0.20.0) |
 | [0034](0034-kokeiluhuomiot-0-20-2.md) | Kokeiluhuomiot 0.20.2: kohteen tyyppi kysytään, Asetukset-ikkuna, Tekstimuunnoksen välilehdet | hyväksytty 23.12.2026, toteutettu (0.20.3 ja 0.21.0) |
 | [0035](0035-kokeiluhuomiot-0-21-0.md) | Kokeiluhuomiot 0.21.0: virheet korjataan Ehdotus-välilehdellä, pelkkä sanallinen määräys ja tunnukset aineistosta | hyväksytty 23.12.2026, toteutettu (0.21.1 ja 0.22.0) |
+| [0036](0036-kokeiluhuomiot-0-22-0.md) | Kokeiluhuomiot 0.22.0: tilaa vaiheille, virhe kerran ryhmää kohti, osa-alueen laji itse ja nopeampi tallennus | hyväksytty 23.12.2026, osat A–B toteutettu (0.22.1) |

@@ -317,7 +317,7 @@ def test_area_reservations_have_main_use(result):
 def test_reservation_without_possible_main_use_gets_sub_area(result):
     unit = unit_of(result, "kaava_aluevaraukset", 14)  # SELVITYSALUE: not in the Aluevaraus hierarchy
     assert infos(unit) == {"osaAlue"}
-    assert any(n.startswith(f"{unit.id} SELVITYSALUE") and "osa-alue" in n for n in result.notes)
+    assert any("SELVITYSALUE: Kohdetyyppi" in n and "osa-alue" in n for n in result.notes)
 
 
 def test_letter_codes_from_settings(result):

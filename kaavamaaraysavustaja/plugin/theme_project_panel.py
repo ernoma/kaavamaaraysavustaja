@@ -43,7 +43,7 @@ from kaavamaaraysavustaja.linking import layers as qlayers
 from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _e, _scroll, _wrapped
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
-from kaavamaaraysavustaja.plugin.widgets import DimBrowser, help_label
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser, TitledBox, help_label
 
 TITLE = "Kaavamääräysavustaja: teemaprojekti"
 OBJECT_NAME = "KaavamaaraysavustajaTeemaprojekti"
@@ -144,13 +144,39 @@ class ThemeProjectPage(PlanPage):
 
     # -- the title row, the tools and the steps -----------------------------------------------
 
-    def _add_header(self, layout: QVBoxLayout) -> None:
-        self.title_row = _wrapped()
-        self.title_row.setToolTip(
-            "Tehtävä, tulos ja projektin tiedosto. ● tallentamaton: projektissa on muutoksia, joita ei ole "
-            "tallennettu."
-        )
-        layout.addWidget(self.title_row)
+    def _top_layout(self, layout: QVBoxLayout) -> QVBoxLayout:
+        """The intro, the tools and the readiness collapse after use, so the steps have the height
+        of the panel (ADR-0036)."""
+        self.top_box = TitledBox()
+        self.top_layout = QVBoxLayout(self.top_box)
+        layout.addWidget(self.top_box)
+        return self.top_layout
+
+    def collapse_top(self) -> None:
+        """An action of the top part is done; the user opens it again from its title."""
+        self.top_box.setCollapsed(True)
+
+    def _collapse_after(self, done: bool) -> bool:
+        if done:
+            self.collapse_top()
+        return done
+
+    def save(self) -> bool:
+        return self._collapse_after(super().save())
+
+    def save_as(self) -> bool:
+        return self._collapse_after(super().save_as())
+
+    def save_settings_as(self) -> bool:
+        return self._collapse_after(super().save_settings_as())
+
+    def open_file(self, what: str = panels.SAVE_PROJECT) -> bool:
+        return self._collapse_after(super().open_file(what))
+
+    def new_theme_dialog(self) -> None:
+        before = len(self.themes)
+        super().new_theme_dialog()
+        self._collapse_after(len(self.themes) > before)
 
     def _add_tools(self, tools: QGridLayout) -> None:
         self.new_button = self._button(
@@ -168,7 +194,7 @@ class ThemeProjectPage(PlanPage):
             "korjata."
         )
         self.readiness_row.linkActivated.connect(self._readiness_link)
-        layout.addWidget(self.readiness_row)
+        self.top_layout.addWidget(self.readiness_row)
         self.steps.addTab(_scroll(self._layers_step()), panels.THEME_STEPS[panels.STEP_THEMES])
         self.steps.addTab(self._groups_step(), panels.THEME_STEPS[panels.STEP_GROUPS])
         self.convert_scroll = _scroll(self._convert_step())
@@ -572,11 +598,14 @@ class ThemeProjectPage(PlanPage):
     def show_title(self) -> None:
         saved = self.tracker.saved_path
         file = saved.name if saved is not None else "ei tallennettu"
-        unsaved = " ● tallentamaton" if self.tracker.has_unsaved else ""
+        unsaved = self.tracker.has_unsaved
         state = panels.handover_state(self.settings.source)
-        self.title_row.setText(
-            f"<b>Teemaprojekti</b> · tulos: teemaprojekti kokoajalle (pääkäyttäjälle)<br><dim>{_e(file)}{_e(unsaved)} · "
-            f"{_e(state)}</dim>"
+        self.top_box.set_title(lambda fits: panels.top_title(file, unsaved, state, fits))
+        self.top_box.setToolTip(
+            f"{panels.top_title(str(saved) if saved is not None else file, unsaved, state)}\n\n"
+            "Tulos on teemaprojekti kokoajalle (pääkäyttäjälle). ● tallentamaton: projektissa on muutoksia, "
+            "joita ei ole tallennettu. Ne tallentuvat myös palautustiedostoon, joka tarjotaan, jos QGIS "
+            "suljetaan kesken.\n\nNapsauta otsikkoa, niin osa avautuu tai sulkeutuu."
         )
 
     def go_to(self, key: str) -> None:
@@ -596,6 +625,7 @@ class ThemeProjectPage(PlanPage):
 
     def _readiness_link(self, link: str) -> None:
         self.go_to(link.removeprefix("kma:"))
+        self.collapse_top()
 
     def _readiness_item_clicked(self, entry: QListWidgetItem) -> None:
         self.go_to(entry.data(Qt.ItemDataRole.UserRole))
@@ -664,6 +694,7 @@ class ThemeProjectPage(PlanPage):
         self.session.status.setText("Uusi teemaprojekti.")
         self.refresh_status()
         self.load_feedback()
+        self.collapse_top()
         return True
 
     def reset(self) -> None:
@@ -687,11 +718,6 @@ class ThemeProjectPanel(QDockWidget):
             iface,
             title=TITLE,
             host=_ThemeHost(self),
-            unsaved_text=f"<dim><b>{recovery.UNSAVED}</b> teemaprojektissa</dim>",
-            unsaved_tip=(
-                "Tallenna työkalurivillä tai luovuta projekti kokoajalle. Muutokset tallentuvat myös "
-                "palautustiedostoon, joka tarjotaan, jos QGIS suljetaan kesken."
-            ),
         )
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -706,12 +732,16 @@ class ThemeProjectPanel(QDockWidget):
             return
         self.page = ThemeProjectPage(self.session)
         layout.addWidget(self.page, 1)
-        row = QHBoxLayout()
+        task_row = QWidget()  # only while a task runs (ADR-0036 K-1 a)
+        row = QHBoxLayout(task_row)
+        row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.session.progress, 1)
         row.addWidget(self.session.cancel_button)
-        layout.addLayout(row)
+        task_row.setVisible(False)
+        self.session.task_row = task_row
+        layout.addWidget(task_row)
         layout.addWidget(self.session.status)
-        layout.addWidget(self.session.unsaved)
+        self.session.status.setVisible(bool(self.session.status.text()))
         self.page.connect_qgis()  # removed in shutdown
         self.visibilityChanged.connect(self._shown)
 

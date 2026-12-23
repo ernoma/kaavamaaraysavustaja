@@ -18,7 +18,9 @@ from kaavamaaraysavustaja.core.model import (
     PlanFeature,
     RuleResult,
     SourceUnit,
+    group_name,
     themes_of,
+    unit_name,
 )
 from kaavamaaraysavustaja.core.rules.checks import MAIN_USE, SUB_AREA, Finding, info_values
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
@@ -86,24 +88,64 @@ def _infos(proposal: GroupProposal) -> set[str]:
     return {value for r in proposal.regulations for value in info_values(r)}
 
 
+TYPE_COUNTS = {
+    "aluevaraus": ("aluevaraus", "aluevarausta"),
+    "osa-alue": ("osa-alue", "osa-aluetta"),
+    "viiva": ("viiva", "viivaa"),
+    "piste": ("piste", "pistettä"),
+}
+
+
+def object_counts(features: list[PlanFeature]) -> str:
+    """``2 pistettä, 1 viiva``."""
+    parts = []
+    for kind, (one, many) in TYPE_COUNTS.items():
+        count = sum(1 for f in features if f.feature_type == kind)
+        if count:
+            parts.append(f"{count} {one if count == 1 else many}")
+    return ", ".join(parts)
+
+
+def _why_left_out(unit: SourceUnit) -> tuple[str, str]:
+    """Why the group of plan objects does not go to the plan, and what the user can do."""
+    proposal = unit.proposal
+    if proposal is not None and proposal.status == "hylatty":
+        return "Ryhmä on hylätty", "Hyväksy ryhmä, jos kohteet kuuluvat kaavaan."
+    if proposal is not None and proposal.kind == "ei_maarays":
+        return (
+            "Merkintä on tulkittu muuksi kuin kaavamääräykseksi",
+            "Vaihda ratkaisu, jos kohteet kuuluvat kaavaan.",
+        )
+    if unit.normalized_text:
+        return "Ryhmä on tyhjä", "Valitse kaavamääräyslaji."
+    return "Ryhmä on tyhjä", "Valitse kaavamääräyslaji tai lisää lähdetasolle määräysteksti."
+
+
 @plan_check
 def objects_have_groups(ctx: PlanContext) -> Iterator[Finding]:
-    """R-23: every object has a group and every group an object."""
+    """R-23: every object has a group and every group an object. The cause is the group, so a group
+    that is left out is told once, not for each of its objects (ADR-0036)."""
     exported = ctx.exported()
     used = set()
+    left_out: dict[str, list[PlanFeature]] = {}
     for feature in ctx.project.features:
         used.update(u for u in feature.unit_ids() if u in exported)
         if feature.unit_id in exported:
             continue
         if feature.unit_id is None:
-            why = "kaavamääräyksen otsikko puuttuu"
-        else:
-            unit = ctx.project.unit(feature.unit_id)
-            why = (
-                f"ryhmää {unit.id} ({unit.heading}) ei viedä: siinä ei ole kaavamääräyksiä tai se on hylätty"
+            yield Finding(
+                "Kaavakohteella ei ole kaavamääräysryhmää: kaavamääräyksen otsikko puuttuu.",
+                ctx.label(feature),
+                "kohde_ilman_ryhmaa",
             )
+        else:
+            left_out.setdefault(feature.unit_id, []).append(feature)
+    for unit_id, features in left_out.items():
+        why, what = _why_left_out(ctx.project.unit(unit_id))
         yield Finding(
-            f"Kaavakohteella ei ole kaavamääräysryhmää: {why}.", ctx.label(feature), "kohde_ilman_ryhmaa"
+            f"{why}, joten sen kohteita ei viedä ({object_counts(features)}). {what}",
+            f"ryhmä {unit_id}",
+            "kohde_ilman_ryhmaa",
         )
     for unit_id, unit in exported.items():
         if unit_id not in used:
@@ -118,22 +160,25 @@ def objects_have_groups(ctx: PlanContext) -> Iterator[Finding]:
 def object_main_use_or_sub_area(ctx: PlanContext) -> Iterator[Finding]:
     """R-24: an area object has main use or sub-area in its groups; a line or a point neither."""
     exported = ctx.exported()
+    seen = set()  # a group is told once
     for feature in ctx.project.features:
         unit = exported.get(feature.unit_id or "")
-        if unit is None:
+        if unit is None or unit.id in seen:
             continue
         others = [exported[u] for u in feature.unit_ids() if u in exported]  # copies' groups (K-4)
         kinds = {MAIN_USE, SUB_AREA} & set().union(*(_infos(u.proposal) for u in others))
         if feature.feature_type in ("aluevaraus", "osa-alue") and not kinds:
+            seen.add(unit.id)
             yield Finding(
                 f"Aluemaisen kohteen ryhmässä ({unit.heading}) ei ole pääkäyttötarkoitusta eikä osa-aluetta.",
-                ctx.label(feature),
+                f"ryhmä {unit.id}",
                 "alue_ilman",
             )
         if feature.feature_type in ("viiva", "piste") and kinds:
+            seen.add(unit.id)
             yield Finding(
                 f"Kohdetyypin {feature.feature_type} ryhmässä ({unit.heading}) on pääkäyttötarkoitus tai osa-alue.",
-                ctx.label(feature),
+                f"ryhmä {unit.id}",
                 "viiva_tai_piste",
             )
 
@@ -291,7 +336,7 @@ def single_main_use_group_of_object(ctx: PlanContext) -> Iterator[Finding]:
         groups = [exported[u] for u in feature.unit_ids() if u in exported]
         main = [u for u in groups if MAIN_USE in _infos(u.proposal)]
         if len(main) > 1:
-            names = ", ".join(f"{u.id} {u.heading}" for u in main)
+            names = ", ".join(group_name(ctx.project, u) for u in main)
             sources = ", ".join(f"{layer}/{fid}" for layer, fid in feature.sources())
             yield Finding(
                 f"Kaavakohteella on {len(main)} pääkäyttötarkoituksen ryhmää ({names}), koska sen kopioiden "
@@ -335,7 +380,7 @@ def general_groups_exported(ctx: PlanContext) -> Iterator[Finding]:
             else "siinä ei ole kaavamääräyksiä eikä suosituksia"
         )
         if unit.duplicates_of is not None:
-            why = f"se on yhdistetty ryhmään {unit.duplicates_of}"
+            why = f"se on yhdistetty ryhmään {unit_name(ctx.project.unit(unit.duplicates_of))}"
         yield Finding(
             f"Yleismääräysryhmää {unit.heading or ''} ei viedä kaavaan: {why}.".replace("  ", " "),
             f"ryhmä {unit.id}",

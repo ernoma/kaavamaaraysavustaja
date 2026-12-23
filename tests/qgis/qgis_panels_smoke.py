@@ -108,6 +108,83 @@ def verbal_question_checks(panel, out) -> None:
     panel.session.rerun()  # the types back from the vocabulary
 
 
+def top_box_checks(panel, out) -> None:
+    """ADR-0036 part A: the top part collapses after a finished action, not after a cancelled one,
+    its title has the file and the state, and the bottom has rows only when there is something."""
+    page, box = panel.page, panel.page.top_box
+    qgis_smoke.show_offscreen(panel)
+    try:
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        check(
+            all(box.isAncestorOf(w) for w in (page.open_button, page.save_button, page.readiness_row))
+            and not box.isAncestorOf(page.steps),
+            "työkalut ja valmius ovat yläosan laatikossa, vaiheet sen ulkopuolella",
+        )
+        check(not panel.session.task_row.isVisible(), "Keskeytä näkyy vain työn aikana")
+        check(panel.session.unsaved.parentWidget() is None, "ei erillistä tallentamattomien riviä")
+        box.setCollapsed(False)
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        width, before = panel.width(), page.steps.height()
+        panel.grab().save(str(out / "ylaosa_auki.png"))
+        page.ask_save = lambda **_: None  # cancelled
+        page.save_as()
+        check(not box.isCollapsed(), "peruttu tallennus ei sulje yläosaa")
+        del page.ask_save
+        page._readiness_link("kma:virheet")
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        after = page.steps.height()
+        check(box.isCollapsed() and after > before + 60, f"valmiuslinkki sulkee yläosan ({before} → {after})")
+        check(panel.width() == width, "paneeli ei levene")
+        room = box.fontMetrics().horizontalAdvance(box.title())
+        check(room <= box.width() and "tallentamaton" in box.title(), f"otsikko mahtuu ({box.title()})")
+        panel.grab().save(str(out / "ylaosa_kiinni.png"))
+        panel.session.status.setText("")
+        check(not panel.session.status.isVisible(), "tyhjä tilarivi ei vie tilaa")
+        panel.session.status.setText("Valmis.")
+        check(panel.session.status.isVisible(), "viimeisin viesti näkyy")
+    finally:
+        qgis_smoke.hide_offscreen(panel)
+
+
+def result_link_checks(panel, out) -> None:
+    """ADR-0036 part B: an empty group is one row without its internal id, and *Korjaa →* opens
+    the group from the results, also when the list's filter hides it."""
+    import copy
+
+    from qgis.PyQt.QtCore import QUrl
+
+    from kaavamaaraysavustaja.core import workflow
+
+    page, review, project = panel.page, panel.review, panel.project
+    unit = next(u for u in project.units if sum(f.unit_id == u.id for f in project.features))
+    kept = copy.deepcopy(unit.proposal)
+    unit.proposal.regulations, unit.proposal.recommendations = [], []
+    try:
+        page._check_lines = None
+        page.show_checks()
+        text = page.checks.toPlainText()
+        check(text.count("Ryhmä on tyhjä") == 1 and unit.id not in text, "tyhjä ryhmä kerran, ei u-tunnusta")
+        page.checks.grab().save(str(out / "tulokset_virhe.png"))
+        review.filter.setCurrentIndex(review.filter.findData("kysymys"))
+        page.conversion_tabs.setCurrentIndex(0)
+        page._check_link(QUrl(workflow.GroupLink(unit.id, workflow.FixTarget("ryhma")).link()))
+        check(
+            page.conversion_tabs.currentWidget() is review
+            and review.selected_unit() is unit
+            and review.detail_tabs.currentIndex() == review.edit_tab,
+            "Tulosten Korjaa → avaa ryhmän",
+        )
+    finally:
+        unit.proposal = kept
+        page._check_lines = None
+        page.show_checks()
+        review.filter.setCurrentIndex(0)
+        review.detail_tabs.setCurrentIndex(0)
+
+
 def selection_checks(panel, out) -> None:
     """ADR-0035 part A: the user's choice of a group opens the tab Ehdotus from the top, the tool's
     own choice does not; the heading of the questions stays; an unsaved type marks Muokkaa."""
@@ -479,7 +556,7 @@ def run(out: Path) -> None:
         not hasattr(page, "merge_area") and page.settings.source.theme_project,
         "ei yhdistämistä eikä rastia Teemaprojekti: projekti on aina teemaprojekti",
     )
-    check("ei tallennettu" in page.title_row.text(), f"otsikkorivi ({page.title_row.text()})")
+    check("ei tallennettu" in page.top_box.title(), f"otsikkorivi ({page.top_box.title()})")
     check(
         page.readiness_row.text().count("kma:") == 2, f"valmius ennen muunnosta ({page.readiness_row.text()})"
     )
@@ -524,7 +601,7 @@ def run(out: Path) -> None:
         and ready["tasot"].mark == panels.OK,
         f"A: valmius ({[i.line for i in ready.values()]})",
     )
-    check("● tallentamaton" in page.title_row.text(), "otsikkorivi: tallentamaton")
+    check("● tallentamaton" in page.top_box.title(), "otsikkorivi: tallentamaton")
     page._readiness_link("kma:virheet")
     check(page.steps.currentIndex() == panels.STEP_CHECKS, "valmiusrivin validointi vie tarkistukseen")
     check("geometria" not in ready, "geometria ei ole valmiuslistassa (kokoajan asia)")
@@ -552,6 +629,8 @@ def run(out: Path) -> None:
             f"{name} avaa Ehdotus-välilehden kysymykset",
         )
     panel.review.filter.setCurrentIndex(0)
+    top_box_checks(panel, out)
+    result_link_checks(panel, out)
     selection_checks(panel, out)
     verbal_question_checks(panel, out)
 
@@ -678,11 +757,11 @@ def run(out: Path) -> None:
         f"luovutus tiedostossa ({handover})",
     )
     check(
-        "luovutettu" in page.title_row.text()
-        and "projekti_a.kma.json" in page.title_row.text()
-        and "tallentamaton" not in page.title_row.text()
+        "luovutettu" in page.top_box.title()
+        and "projekti_a" in page.top_box.title()
+        and "tallentamaton" not in page.top_box.title()
         and "Muistiinpano: Viherverkon" in page.handover_info.text(),
-        f"otsikkorivi ja vaihe 5 luovutuksen jälkeen ({page.title_row.text()})",
+        f"otsikkorivi ja vaihe 5 luovutuksen jälkeen ({page.top_box.title()})",
     )
     check(
         page.readiness_list.count() == 7
@@ -695,9 +774,7 @@ def run(out: Path) -> None:
         ConversionProject.load(path_a).plan_source.handover.changed_after,
         "tallennus muutoksen jälkeen: muutettu",
     )
-    check(
-        "muutettu luovutuksen jälkeen" in page.title_row.text(), "otsikkorivi: muutettu luovutuksen jälkeen"
-    )
+    check("muutettu luovutuksen jälkeen" in page.top_box.title(), "otsikkorivi: muutettu luovutuksen jälkeen")
     page.hand_over()
     check(not ConversionProject.load(path_a).plan_source.handover.changed_after, "uusi luovutus")
     check(page.handover_note.toPlainText() == NOTE, "uusi luovutus: aiempi muistiinpano valmiina")
@@ -724,7 +801,7 @@ def run(out: Path) -> None:
     check(page.new_project(), "Uusi")
     del page.save_changes_answer
     check(
-        panel.project is None and not page.themes and "ei tallennettu" in page.title_row.text(),
+        panel.project is None and not page.themes and "ei tallennettu" in page.top_box.title(),
         "Uusi tyhjentää paneelin",
     )
     make_themes(page, layers, ["Liikennejärjestelmä"], PROJECTS / "projekti_b_asetukset.yaml", srid)
@@ -921,7 +998,7 @@ def run(out: Path) -> None:
 
     # Open: A with its handover; an assembled plan is offered to its own panel
     check(
-        NOTE in page.handover_info.text() and "luovutettu" in page.title_row.text(),
+        NOTE in page.handover_info.text() and "luovutettu" in page.top_box.title(),
         "avattu A: muistiinpano ja luovutus",
     )
     check(page.geometry_check is None, "avattu A: ei B:n geometrian tarkistusta")

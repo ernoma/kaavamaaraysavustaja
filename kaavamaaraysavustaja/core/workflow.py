@@ -1176,6 +1176,42 @@ class FixTarget:
         return cls(kind, index=int(detail) if detail.isdigit() else 0)
 
 
+GROUP_LINK = "kma:korjaa-ryhma/"
+
+
+@dataclass(frozen=True)
+class GroupLink:
+    """*Korjaa →* in the results of the whole plan (ADR-0036): the group and the place in it."""
+
+    unit_id: str
+    target: FixTarget
+
+    def link(self) -> str:
+        return f"{GROUP_LINK}{self.unit_id}/{self.target.link().removeprefix(FIX_LINK)}"
+
+    @classmethod
+    def parse(cls, link: str) -> GroupLink | None:
+        if not link.startswith(GROUP_LINK):
+            return None
+        unit_id, _, rest = link.removeprefix(GROUP_LINK).partition("/")
+        target = FixTarget.parse(FIX_LINK + rest)
+        return cls(unit_id, target) if unit_id and target is not None else None
+
+
+def group_link(kb: KnowledgeBase, unit: SourceUnit, rule_id: str, message: str = "") -> GroupLink:
+    """Where an error of the results is corrected: as in the group's own view, and an empty group
+    at the question of its regulation type."""
+    p = unit.proposal
+    g = glossary(kb)
+    own = next((r for r in p.checks() if r.rule_id == rule_id and plain_text(r.message, g) == message), None)
+    target = fix_target(kb, unit, own) if own is not None else None
+    if target is None:
+        asked = next((q.kind for q in p.questions if q.kind in main_use.CODE_QUESTIONS), "")
+        asked = asked or next((q.kind for q in p.questions if q.is_open), "")
+        target = FixTarget("kysymys", question=asked) if asked else FixTarget("ryhma")
+    return GroupLink(unit.id, target)
+
+
 def _regulation_index(proposal: GroupProposal, target: str) -> int | None:
     """``määräys 2, lisätieto 1`` → 1; ``sanallinen määräys 1`` → the first one with a text."""
     m = re.match(r"(sanallinen )?määräys (\d+)", target)
@@ -1512,12 +1548,6 @@ TYPE_BASIS = (
 )
 
 
-def proposal_tab_text(questions: Iterable[InterpretationQuestion]) -> str:
-    """The title of the tab Ehdotus: the open questions are seen on the tab Muokkaa too."""
-    count = sum(1 for q in questions if q.is_open)
-    return f"Ehdotus ({count} {'avoin' if count == 1 else 'avointa'})" if count else "Ehdotus"
-
-
 def ordered_questions(questions: Iterable[InterpretationQuestion]) -> list[InterpretationQuestion]:
     """The order of the cards: the open ones first, and of them the object type first (ADR-0034)."""
     return sorted(
@@ -1559,8 +1589,16 @@ def card_choices(
         chosen = OWN_CODE  # the only choice
     if q.kind == decision_log.TYPE_QUESTION and chosen == "alue" and unit.proposal is not None:
         chosen = versions_log.group_type_of(unit.proposal)  # an older answer or the user's version
+    options = [
+        o
+        for o in decision_log.options_of(q)
+        # Without a text the group would stay empty, and Ryhti rejects it (ADR-0036).
+        if o.description != ONLY_VERBAL or not view.code_choice or unit.normalized_text
+    ]
+    if view.code_choice and chosen not in {o.id for o in options} and chosen != decision_log.ZONE_OPTION:
+        chosen = OWN_CODE
     choices = []
-    for option in decision_log.options_of(q):
+    for option in options:
         if decision_log.zone_target(option.id) or (view.code_choice and decision_log.chosen_code(option.id)):
             continue  # the user's answer: shown by the choice it was made with
         label = option.description + (" (suositus)" if option.id == q.recommendation else "")
@@ -1917,7 +1955,7 @@ def _not_exported(unit: SourceUnit) -> str:
             "määräys, ratkaise tulkintakysymys ja aja muunnos uudelleen."
         )
     if unit.duplicates_of:
-        return f"Sama merkintä on jo toisella kartalla ({unit.duplicates_of}), joten se viedään vain kerran."
+        return "Sama merkintä on jo toisella kartalla, joten se viedään vain kerran."
     if p.status == "hylatty":
         return "Ehdotus on hylätty, joten sitä ei viedä."
     return "Ryhmässä ei ole määräyksiä eikä suosituksia, joten sitä ei viedä."

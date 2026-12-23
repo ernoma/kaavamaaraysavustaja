@@ -378,7 +378,7 @@ def templates_from_project(
                 if is_empty(proposal)
                 else "ryhmässä on sääntövirheitä"
             )
-            notes.append(f"{label}: ei pohjaa, koska {why} ({unit.id}).")
+            notes.append(f"{label}: ei pohjaa, koska {why}.")
             continue
         kinds = _types_of(project, unit)
         if not kinds:

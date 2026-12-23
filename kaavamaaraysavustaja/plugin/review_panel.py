@@ -1600,8 +1600,21 @@ class ReviewPanel(QWidget):
     def _fix_link(self, url) -> None:
         """*Korjaa →* of an error: the question, or the place on the tab Muokkaa (ADR-0035)."""
         target = workflow.FixTarget.parse(url.toString())
+        if target is not None:
+            self._go_to(target)
+
+    def open_group(self, unit_id: str, target: workflow.FixTarget) -> None:
+        """A group from the results of the whole plan: also when the list's filter hides it."""
+        self.select_unit(unit_id)
         unit = self.selected_unit()
-        if target is None or unit is None:
+        if unit is None or unit.id != unit_id:
+            self.filter.setCurrentIndex(0)
+            self.select_unit(unit_id)
+        self._go_to(target)
+
+    def _go_to(self, target: workflow.FixTarget) -> None:
+        unit = self.selected_unit()
+        if unit is None:
             return
         if target.kind == "kysymys":
             index = next(
@@ -1659,7 +1672,6 @@ class ReviewPanel(QWidget):
         questions = [] if unit is None or unit.proposal is None else unit.proposal.questions
         ordered = workflow.ordered_questions(questions)
         self.detail_heading.setText(f"<b>{_e(workflow.selected_heading(unit))}</b>")
-        self.detail_tabs.setTabText(PROPOSAL_TAB, workflow.proposal_tab_text(questions))
         for q in ordered:
             view = self._question_view(unit, q)
             self.question.addItem(f"{view.title} – {view.status}", q.id)
