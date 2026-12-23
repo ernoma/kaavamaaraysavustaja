@@ -158,7 +158,7 @@ def screenshot(dock, out: Path, name: str) -> Path:
         time.sleep(0.02)
     path = out / f"{name}.png"
     dock.grab().save(str(path))
-    scroll = dock.review.detail_tabs.widget(dock.review.edit_tab)
+    scroll = dock.review.edit_area
     page = scroll.widget()
     page.grab().save(str(out / f"{name}_sivu.png"))
     wide = [w for w in page.findChildren(QWidget) if w.isVisible() and w.width() > page.width() + 1]

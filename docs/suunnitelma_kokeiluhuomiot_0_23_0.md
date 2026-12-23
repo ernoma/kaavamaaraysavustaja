@@ -1,6 +1,7 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.23.0 (Teemaprojekti)
 
-- Tila: odottaa päätöksiä K-1–K-4 (T-77).
+- Tila: hyväksytty 23.12.2026, K-1–K-4 suositusten mukaan (T-77). Osat A–C toteutettu versiossa 0.23.1.
+  Toteutuksen tarkennukset: ADR-0037.
 - Lähde: käyttäjän huomiot kokeilusta 23.12.2026.
 - Liittyy: ADR-0033 (kaavamääräyslajin haku), ADR-0035 (Ehdotus-välilehti), ADR-0036 (virherivit, tallennus).
 - Rajaus: kielimallin kehotteisiin, tallenteisiin ja kielimallille lähtevään pyyntöön ei kosketa. Muunnoksen tulos

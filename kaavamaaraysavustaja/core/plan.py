@@ -22,6 +22,7 @@ import hashlib
 import os
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -3607,6 +3608,7 @@ class CheckLine:
     unit_id: str = ""  # the group of a group's own rule result ("" = a plan-level rule, see target)
     label: str = ""  # what the user reads as the target: the name of the group, never its id
     more: tuple[str, ...] = ()  # the other objects of the same finding (their targets)
+    hint: str = ""  # the rule's advice (``vinkki``) when its title only states the fact
 
 
 def line_unit_id(line: CheckLine) -> str:
@@ -3647,6 +3649,12 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
     titles.update(
         {str(r["tunnus"]): str(r.get("otsikko", "")) for r in (kb.rules or {}).get("kaavan_saannot", [])}
     )
+    hints = {
+        str(r["tunnus"]): str(r["vinkki"])
+        for part in ("saannot", "kaavan_saannot")
+        for r in (kb.rules or {}).get(part, [])
+        if r.get("vinkki")
+    }
     lines = []
     for unit in project.units:
         if not (is_exported(unit) or is_exported_general(unit)):
@@ -3661,6 +3669,7 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
                     workflow.plain_text(result.message, g),
                     unit.id,
                     group_name(project, unit),
+                    hint=hints.get(result.rule_id, ""),
                 )
             )
     by_id = {unit.id: unit for unit in project.units}
@@ -3675,6 +3684,7 @@ def check_lines(kb: KnowledgeBase, project: ConversionProject) -> list[CheckLine
             target,
             workflow.plain_text(result.message, g),
             label=group_name(project, unit) if unit is not None else target,
+            hint=hints.get(result.rule_id, ""),
         )
         if target.startswith("kohde ") and result.case != "geometria":
             same.setdefault((result.rule_id, line.message), []).append(line)
@@ -3794,16 +3804,59 @@ def check_summary(lines: list[CheckLine]) -> str:
     return text + " Mikään ei estä vientiä."
 
 
+def open_questions_html(
+    kb: KnowledgeBase, project: ConversionProject, decisions: Iterable[Decision] = ()
+) -> str:
+    """*Avoimet tulkintakysymykset* of the results (ADR-0037): a row for each group with the link
+    *Ratkaise →* to its first open question. They are no errors and do not prevent the export."""
+    import html
+
+    from kaavamaaraysavustaja.core import workflow
+
+    count = workflow.open_question_count(project)
+    if not count:
+        return ""
+    g = workflow.glossary(kb)
+    out = [
+        f"<h4>Avoimet tulkintakysymykset ({count})</h4><p><small>Eivät estä vientiä, mutta avustajan "
+        "ehdotus voi olla väärä, kunnes vastaat.</small></p><ul>"
+    ]
+    for unit in project.units:
+        if unit.proposal is None or not unit.proposal.open_questions():
+            continue
+        asked = [q for q in workflow.ordered_questions(unit.proposal.questions) if q.is_open]
+        view = workflow.question_view(kb, project, unit, asked[0], decisions=decisions, g=g)
+        link = workflow.GroupLink(unit.id, workflow.FixTarget("kysymys", question=asked[0].kind)).link()
+        more = f" ({len(asked)} kysymystä)" if len(asked) > 1 else ""
+        out.append(
+            f"<li><b>{html.escape(group_name(project, unit))}</b>{more}: {html.escape(view.title.partition(' – ')[0])} "
+            f'<a href="{html.escape(link)}">Ratkaise →</a></li>'
+        )
+    return "".join(out) + "</ul>"
+
+
+def review_button_text(project: ConversionProject | None) -> str:
+    """The button of the results to the questions and the editing."""
+    from kaavamaaraysavustaja.core import workflow
+
+    count = workflow.open_question_count(project) if project is not None else 0
+    if not count:
+        return "Siirry kysymyksiin ja muokkaukseen →"
+    return f"Ratkaise {count} {'avoin kysymys' if count == 1 else 'avointa kysymystä'} →"
+
+
 def checks_html(
     lines: list[CheckLine],
     owners: list[str] | None = None,
     *,
     project: ConversionProject | None = None,
     kb: KnowledgeBase | None = None,
+    questions: str = "",
 ) -> str:
     """The rule results by severity. ``owners`` (the assembly, ADR-0029 part R4): for each line,
     the theme projects whose objects or groups it concerns ("" = none). With ``project`` and
-    ``kb`` an error of a group has the link *Korjaa →* and the tooltip tells the objects."""
+    ``kb`` an error of a group has the link *Korjaa →* and the tooltip tells the objects.
+    ``questions`` (:func:`open_questions_html`) comes after the errors."""
     import html
 
     from kaavamaaraysavustaja.core import workflow
@@ -3816,11 +3869,14 @@ def checks_html(
     out = [f"<p><b>{e(check_summary(lines))}</b></p>"]
     for severity in SEVERITY_ORDER:
         found = [line for line in lines if line.severity == severity]
+        after = questions if severity == "virhe" else ""
         if not found:
+            out.append(after)
             continue
         out.append(f"<h4>{e(SEVERITY_HEADINGS[severity])} ({len(found)})</h4><ul>")
         for line in found:
-            rule = line.title or "tarkistussääntö"  # the id in the tooltip only (ADR-0030 K-1)
+            rule = line.hint or line.title  # the id in the tooltip only (ADR-0030 K-1)
+            rule = f"Vinkki: {rule}" if rule else "tarkistussääntö"
             owner = owner_of.get(id(line), "") if owners is not None else ""
             source = (
                 f" · Teemaprojekti: {owner}"
@@ -3838,7 +3894,7 @@ def checks_html(
                 f'<li title="{e(tip)}"><b>{e(line.label or line.target)}</b>: {e(line.message)}{link}'
                 f"<br><small>{e(rule)}{e(source)}</small></li>"
             )
-        out.append("</ul>")
+        out.append("</ul>" + after)
     out.append(
         "<p><small>Aluevarausten peittävyys ja päällekkäisyys, kohteiden sijainti aluerajauksen sisällä ja "
         "geometrioiden kelvollisuus eivät kuulu näihin sääntöihin: ne tarkistaa geometriatarkistus ja Syken validointi viennin yhteydessä.</small></p>"

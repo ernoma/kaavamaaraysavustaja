@@ -274,6 +274,145 @@ def sub_area_checks(panel, out) -> None:
     check(all(u.heading != heading for u in panel.project.units), "Muunna lukee tasot uudelleen")
 
 
+def next_step_checks(panel, out) -> None:
+    """ADR-0037 parts A–C: the open questions among the results, the buttons to the next step, the
+    parts that collapse and unsaved changes that are asked about and never vanish."""
+    from qgis.PyQt.QtCore import QUrl
+
+    from kaavamaaraysavustaja.core import editor, panels, plan, workflow
+
+    page, review, tabs = panel.page, panel.review, panel.review.detail_tabs
+    session = panel.session
+
+    def settle() -> None:
+        for _ in range(6):
+            QCoreApplication.processEvents()
+
+    qgis_smoke.show_offscreen(panel)
+    try:
+        # A: the results
+        count = workflow.open_question_count(panel.project)
+        text = page.checks.toPlainText()
+        check(count and f"Avoimet tulkintakysymykset ({count})" in text, "tuloksissa avoimet kysymykset")
+        check(f"Ratkaise {count} " in page.review_button.text(), f"painike ({page.review_button.text()})")
+        page.show_conversion_step()
+        settle()
+        page.checks.grab().save(str(out / "tulokset_kysymykset.png"))
+        unit = next(u for u in panel.project.units if u.proposal.open_questions())
+        asked = workflow.ordered_questions(unit.proposal.questions)[0]
+        link = workflow.GroupLink(unit.id, workflow.FixTarget("kysymys", question=asked.kind)).link()
+        page._check_link(QUrl(link))
+        settle()
+        check(
+            review.selected_unit() is unit and review.current_question()[1].id == asked.id,
+            "Ratkaise → avaa ryhmän kysymyksen",
+        )
+        # C: the parts that collapse
+        review.filter.setCurrentIndex(0)
+        settle()
+        total = len(panel.project.units)
+        check(review.units_box.title() == f"Kaavamääräysryhmät ({total})", review.units_box.title())
+        check(review.detail_box.title().startswith("Valittu "), review.detail_box.title())
+        width, before = panel.width(), review.questions_area.height()
+        opened = (review.units_box.height(), review.detail_box.height())
+        panel.grab().save(str(out / "laatikot_auki.png"))
+        review.units_box.setCollapsed(True)
+        review.detail_box.setCollapsed(True)
+        settle()
+        after = review.questions_area.height()
+        check(after > before + 80, f"suljetut laatikot antavat tilan kysymykselle ({before} → {after})")
+        k5 = next((u for u in panel.project.units for q in u.proposal.questions if q.kind == "K5"), None)
+        if k5 is not None:
+            session.select_unit(k5.id)
+            qgis_smoke.select_question(panel, "K5")
+            for button in review.option_group.buttons():
+                if button.property("option_id") == workflow.OWN_CODE:
+                    button.setChecked(True)
+            review.code_search.field.setText("puisto")
+            review.code_search.refresh()
+            settle()
+            results = review.code_search.results
+            check(results.height() >= 170 and results.isVisible(), f"tuloslista {results.height()} px")
+            panel.grab().save(str(out / "haku_laatikot_kiinni.png"))
+            room = review.questions_area.viewport().height()
+            check(results.height() <= max(170, room), "tuloslista mahtuu näkymään")
+        check(review.units_box.isCollapsed(), "ryhmän vaihto ei avaa laatikkoa")
+        review.units_box.setCollapsed(False)
+        review.detail_box.setCollapsed(False)
+        settle()
+        again = (review.units_box.height(), review.detail_box.height())
+        check(
+            all(abs(a - b) < 40 for a, b in zip(opened, again, strict=True)),
+            f"korkeus palaa ({opened} → {again})",
+        )
+        check(panel.width() == width, "paneeli ei levene")
+        # B: the next steps
+        page.show_review_tab()
+        tabs.setCurrentIndex(0)
+        review.to_edit.button.click()
+        settle()
+        check(tabs.currentIndex() == review.edit_tab, "Siirry Muokkaa-välilehdelle")
+        check(
+            review.next_step.isVisible() and str(count) in review.next_step.note.text(),
+            f"Muokkaa: painike ja avoimet kysymykset ({review.next_step.note.text()})",
+        )
+        panel.grab().save(str(out / "muokkaa_seuraava.png"))
+        groups = [u for u in panel.project.units if u.proposal.kind == "kaavakohde"]
+        first, second = groups[0], groups[1]
+        kept_versions, kept_codes = list(panel.project.versions), dict(page.settings.letter_codes)
+
+        def edit(unit, name):
+            draft = editor.start(panel.project, unit)
+            editor.set_title(draft, name)
+            session.drafts[unit.id] = draft
+
+        edit(first, "KOKEILU YKSI")
+        page.convert(reread=False)
+        check(
+            [u.id for u in editor.unsaved(panel.project, session.drafts)] == [first.id],
+            "uusi muunnos ei hävitä tallentamattomia muokkauksia",
+        )
+        asked_texts, answers = [], ["peruuta", "hylkaa"]
+        review.unsaved_edits_answer = lambda text: asked_texts.append(text) or answers.pop(0)
+        page.show_review_tab()
+        review.next_step.button.click()
+        check(page.steps.currentIndex() == panels.STEP_CONVERSION and session.drafts, "Peruuta: ei siirrytä")
+        check("tallentamattomia" in asked_texts[0], "kysymys kertoo ryhmät")
+        review.next_step.button.click()
+        check(
+            page.steps.currentIndex() == panels.STEP_CHECKS
+            and not editor.unsaved(panel.project, session.drafts),
+            "Hylkää: vaihe 4",
+        )
+        edit(panel.project.unit(first.id), "KOKEILU YKSI")
+        edit(panel.project.unit(second.id), "KOKEILU KAKSI")
+        answers.append("tallenna")
+        page.show_review_tab()
+        review.next_step.button.click()
+        titles = [plan.html_text.one_line(u.proposal.title.get("fin", "")) for u in panel.project.units]
+        check(
+            page.steps.currentIndex() == panels.STEP_CHECKS
+            and {"KOKEILU YKSI", "KOKEILU KAKSI"} <= set(titles)
+            and not editor.unsaved(panel.project, session.drafts),
+            "Tallenna: molemmat ryhmät tallennettu ja vaihe 4 auki",
+        )
+        settle()
+        check(page.to_handover.isVisible(), "4 Tarkistus: painike näkyy")
+        panel.grab().save(str(out / "tarkistus_seuraava.png"))
+        page.to_handover.button.click()
+        check(page.steps.currentIndex() == panels.STEP_HANDOVER, "Siirry vaiheeseen 5 Luovutus")
+        panel.project.versions = kept_versions
+        page.settings.letter_codes.clear()
+        page.settings.letter_codes.update(kept_codes)
+    finally:
+        review.__dict__.pop("unsaved_edits_answer", None)
+        qgis_smoke.hide_offscreen(panel)
+        session.drafts = {}
+        page.convert()
+        review.filter.setCurrentIndex(0)
+        tabs.setCurrentIndex(0)
+
+
 def selection_checks(panel, out) -> None:
     """ADR-0035 part A: the user's choice of a group opens the tab Ehdotus from the top, the tool's
     own choice does not; the heading of the questions stays; an unsaved type marks Muokkaa."""
@@ -723,6 +862,7 @@ def run(out: Path) -> None:
     selection_checks(panel, out)
     verbal_question_checks(panel, out)
     sub_area_checks(panel, out)
+    next_step_checks(panel, out)
 
     # 4 Tarkistus: the plan information of the checks (K-8), Tarkista, the theme extract
     hidden = [

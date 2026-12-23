@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import copy
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from kaavamaaraysavustaja.core import decisions as decision_log
@@ -38,6 +38,7 @@ from kaavamaaraysavustaja.core.model import (
     RuleResult,
     SourceUnit,
     Value,
+    group_name,
 )
 from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 from kaavamaaraysavustaja.knowledge.codelists import (
@@ -963,6 +964,66 @@ def saved_type(project: ConversionProject, unit: SourceUnit) -> str:
     if version is not None and unit.proposal is not None and unit.proposal.status == "muokattu":
         return version.group_type or base_type(project, unit)
     return base_type(project, unit)
+
+
+def unsaved(project: ConversionProject | None, drafts: dict[str, Draft]) -> list[SourceUnit]:
+    """The groups whose changes on the tab Muokkaa are not saved."""
+    if project is None:
+        return []
+    return [u for u in project.units if dirty(project, u, drafts.get(u.id))]
+
+
+def unsaved_question(project: ConversionProject, units: list[SourceUnit]) -> str:
+    """Asked before the changes would be left out (4 Tarkistus, the handover; ADR-0037)."""
+    names = "\n".join(f"• {group_name(project, u)}" for u in units)
+    return (
+        f"Muokkaa-välilehdellä on tallentamattomia muutoksia:\n{names}\n\n"
+        "Ne eivät ole mukana tarkistuksessa eivätkä luovutuksessa, ellet tallenna niitä."
+    )
+
+
+@dataclass
+class Carried:
+    """The unsaved changes after a new conversion."""
+
+    drafts: dict[str, Draft]
+    changed: list[str]  # the conversion's own result changed: the user should look at them
+    lost: list[str]  # the source of the group is not the same any more
+
+    @property
+    def notice(self) -> str:
+        out = []
+        if self.changed:
+            out.append(
+                "Muunnos muutti ryhmiä, joilla on tallentamattomia muokkauksia: "
+                f"{', '.join(self.changed)}. Muokkauksesi ovat tallella Muokkaa-välilehdellä: tarkista ne."
+            )
+        if self.lost:
+            out.append(
+                "Tallentamattomat muokkaukset hylättiin, koska ryhmän lähdeteksti muuttui tai ryhmää ei "
+                f"enää ole: {', '.join(self.lost)}."
+            )
+        return " ".join(out)
+
+
+def carry_drafts(old: ConversionProject | None, new: ConversionProject, drafts: dict[str, Draft]) -> Carried:
+    """The unsaved changes to the groups of a new conversion with the same source text; the ids of
+    the groups may have changed (ADR-0037)."""
+    carried = Carried({}, [], [])
+    same: dict[str, list[SourceUnit]] = {}
+    for unit in new.units:
+        if unit.proposal is not None:
+            same.setdefault(versions_log.source_hash(unit), []).append(unit)
+    for unit in unsaved(old, drafts):
+        found = same.get(versions_log.source_hash(unit), [])
+        target = next((u for u in found if u.id == unit.id), found[0] if len(found) == 1 else None)
+        if target is None:
+            carried.lost.append(group_name(old, unit))
+            continue
+        carried.drafts[target.id] = replace(drafts[unit.id], unit_id=target.id)
+        if versions_log.structure_sig(unit.proposal) != versions_log.structure_sig(target.proposal):
+            carried.changed.append(group_name(new, target))
+    return carried
 
 
 def dirty(project: ConversionProject, unit: SourceUnit, draft: Draft | None) -> bool:

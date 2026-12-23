@@ -50,7 +50,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from kaavamaaraysavustaja.core import editor, panels, workflow
+from kaavamaaraysavustaja.core import panels, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _CheckRow, _e, _narrow, _wrapped
@@ -899,17 +899,10 @@ class AvustajaDock(QDockWidget):
             self.notify(f"Muunnos epäonnistui: {task.error}", warning=True, details=task.error_text)
             return
         project = task.result
-        unsaved = (
-            [u for u in project.units if editor.dirty(self.project, u, self.drafts.get(u.id))]
-            if self.project
-            else []
-        )
-        self.drafts = {}
+        unsaved = self.session.carry_drafts(project)
         self.set_project(project)
         if unsaved:
-            self.notify(
-                "Muokkaa-välilehden tallentamattomat muutokset hylättiin, kun muunnos ajettiin uudelleen."
-            )
+            self.notify(unsaved, warning=True)
         skipped = workflow.input_warnings(project)
         note = ""
         if skipped:

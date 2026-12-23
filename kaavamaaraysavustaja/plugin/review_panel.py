@@ -47,7 +47,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja.core import editor, html_text, plan, search, workflow
-from kaavamaaraysavustaja.plugin.widgets import DimBrowser
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser, NextStep, SplitterBox, with_next
 from kaavamaaraysavustaja.plugin.widgets import wrapped as _wrapped
 
 FILTERS = [
@@ -63,6 +63,7 @@ SCOPE_TIP = (
     "teksti ja joilla on sama kysymys. Ryhmän oma ratkaisu säilyy."
 )
 TOGGLE_ROLE = Qt.ItemDataRole.UserRole + 1  # the key of a header that opens (code search)
+RESULTS_MIN, RESULTS_MAX = 170, 600  # the height of the result list of the code search
 ALL_GROUPS, THIS_GROUP = "otsikko", "ryhma"  # the scope of a letter code in a plan (ADR-0030 K-6 a)
 
 
@@ -143,8 +144,8 @@ class _CodeSearch(QWidget):
         self.results = QListWidget()
         self.results.setWordWrap(True)
         self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.results.setMinimumHeight(170)
-        self.results.setMaximumHeight(280)
+        self.results.setFixedHeight(RESULTS_MIN)  # grows with the page (_use_room)
+        self._viewport: QWidget | None = None
         layout.addWidget(self.results)
         self.details = DimBrowser()  # scrolls by itself: the list stays in its place
         self.details.setOpenLinks(False)
@@ -172,6 +173,28 @@ class _CodeSearch(QWidget):
         self._source = (kb, plan_level, list(choices), heading, group_type)
         self.select(None)
 
+    def _area(self) -> QScrollArea | None:
+        area = self.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        return area
+
+    def showEvent(self, event) -> None:  # noqa: N802 (Qt API name)
+        super().showEvent(event)
+        area = self._area()
+        if area is not None and self._viewport is None:
+            self._viewport = area.viewport()
+            self._viewport.installEventFilter(self)
+        self._use_room()
+
+    def _use_room(self) -> None:
+        """The field, the list and the description fill the page together, so the list and the page
+        need less scrolling (ADR-0037 part C)."""
+        if self._viewport is None:
+            return
+        room = self._viewport.height() - self.field.height() - self.details.height() - 24
+        self.results.setFixedHeight(max(RESULTS_MIN, min(room, RESULTS_MAX)))
+
     def _typed(self, _text: str) -> None:
         self._timer.start()
         self.bring_into_view()
@@ -181,9 +204,7 @@ class _CodeSearch(QWidget):
         13.12.2026): the field may be at the bottom of the card or the tab. The list first, then
         the field, so that on a low dock the field stays in view and the list below it as far
         as it fits."""
-        area = self.parentWidget()
-        while area is not None and not isinstance(area, QScrollArea):
-            area = area.parentWidget()
+        area = self._area()
         if area is not None:
             area.ensureWidgetVisible(self.results, 0, 8)
             area.ensureWidgetVisible(self.field, 0, 8)
@@ -261,6 +282,10 @@ class _CodeSearch(QWidget):
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt API name)
         """Down moves from the field to the results; Enter in the field chooses the first code and
         on a header opens it. Enter never saves the answer (ADR-0033)."""
+        if watched is self._viewport:
+            if event.type() == QEvent.Type.Resize:
+                self._use_room()
+            return False
         if event.type() == QEvent.Type.KeyPress:
             enter = event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
             if watched is self.field and (enter or event.key() == Qt.Key.Key_Down):
@@ -630,6 +655,7 @@ class ReviewPanel(QWidget):
         )
         self._saved_code = None  # (title, letter code) of a saved letter code until its re-run ends (H3)
         self.lc_view = None  # the row Kirjaintunnus of a plan (H3)
+        self._then = None  # what goes on after the re-run of saved changes (ADR-0037)
         self._review_tab()
 
     # -- what the session and the panel ask -------------------------------------------------
@@ -683,13 +709,17 @@ class ReviewPanel(QWidget):
             self.after_rerun(task)
         if self._saved_code is not None:
             self.after_letter_code(task)
+        then, self._then = self._then, None
+        if then is not None and task.error is None:
+            then()
 
     # ==================================================================================
     # The part (earlier the tab 2 Ehdotus)
 
     def _review_tab(self) -> None:
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("<b>Kaavamääräysryhmät</b>"))
+        self.units_box = SplitterBox()  # collapsible: more room for the card (ADR-0037 part C)
+        units_layout = QVBoxLayout(self.units_box)
         top = QHBoxLayout()
         top.addWidget(QLabel("Suodata:"))
         self.filter = QComboBox()
@@ -697,26 +727,34 @@ class ReviewPanel(QWidget):
             self.filter.addItem(text, value)
         self.filter.currentIndexChanged.connect(self._fill_units)
         top.addWidget(self.filter, 1)
-        layout.addLayout(top)
+        units_layout.addLayout(top)
         splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setChildrenCollapsible(False)
         self.units = _UnitList()
         self.units.currentItemChanged.connect(self._unit_selected)
         self.units.picked.connect(self.show_questions)  # the user's choice only (ADR-0035)
-        splitter.addWidget(self.units)
+        units_layout.addWidget(self.units, 1)
+        splitter.addWidget(self.units_box)
         self.detail_tabs = QTabWidget()
         proposal_page = QSplitter(Qt.Orientation.Vertical)  # the group above, its questions below
+        proposal_page.setChildrenCollapsible(False)
         self.detail = DimBrowser()
         self.detail.setOpenLinks(False)  # only the errors' links Korjaa → (ADR-0035)
         self.detail.anchorClicked.connect(self._fix_link)
-        above = QWidget()
-        above_layout = QVBoxLayout(above)
-        above_layout.setContentsMargins(0, 4, 0, 0)
-        self.detail_heading = QLabel()
-        above_layout.addWidget(self.detail_heading)
+        self.detail_box = SplitterBox()
+        above_layout = QVBoxLayout(self.detail_box)
         above_layout.addWidget(self.detail, 1)
-        proposal_page.addWidget(above)
-        self.detail_tabs.addTab(proposal_page, "Ehdotus")
-        self.edit_tab = self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
+        proposal_page.addWidget(self.detail_box)
+        to_edit = NextStep(
+            "Siirry Muokkaa-välilehdelle →",
+            lambda: self.detail_tabs.setCurrentIndex(self.edit_tab),
+            "Seuraavaksi voit tarkistaa ja muokata valitun ryhmän rakennetta.",
+        )
+        self.detail_tabs.addTab(with_next(proposal_page, to_edit), "Ehdotus")
+        self.to_edit = to_edit
+        self.next_step = NextStep()  # the panel tells where Muokkaa leads (set_next_step)
+        self.next_step.note.linkActivated.connect(lambda _link: self.show_open_questions())
+        self.edit_tab = self.detail_tabs.addTab(with_next(self._edits_page(), self.next_step), "Muokkaa")
         self.detail_tabs.setTabToolTip(
             self.edit_tab,
             "Muokkaa valitun yksikön kaavamääräysryhmää kuten Arhon kaavamääräysryhmälomakkeella.",
@@ -728,6 +766,88 @@ class ReviewPanel(QWidget):
         layout.addWidget(splitter, 1)
         self._show_questions(None)
         self._show_edits(None)
+
+    def set_next_step(self, text: str, slot, tip: str = "") -> None:
+        """The button under the tab Muokkaa: the next step of the panel (ADR-0037 part B)."""
+        self.next_step.lead(text, slot, tip)
+        self._show_open_count()
+
+    def _show_open_count(self) -> None:
+        """Beside the button: one group done is not all of them."""
+        project = self.session.project
+        count = workflow.open_question_count(project) if project is not None else 0
+        text = f"{count} {'avoin kysymys' if count == 1 else 'avointa kysymystä'}"
+        self.next_step.note.setText(f'<a href="kma:avoimet">{text}</a>' if count else "")
+
+    def show_open_questions(self) -> None:
+        """The groups with open questions, the first one's card in sight."""
+        self.filter.setCurrentIndex(self.filter.findData("kysymys"))
+        self.show_questions()
+
+    # -- changes of the tab Muokkaa that are not saved (ADR-0037 part B)
+
+    def settle_edits(self, then) -> None:
+        """``then()`` once the unsaved changes are saved or dropped; *Peruuta* leaves all as it is."""
+        units = editor.unsaved(self.session.project, self.session.drafts)
+        if not units:
+            then()
+            return
+        answer = self.unsaved_edits_answer(editor.unsaved_question(self.session.project, units))
+        if answer == "tallenna":
+            self._save_all(units, then)
+        elif answer == "hylkaa":
+            for unit in units:
+                self.session.drafts.pop(unit.id, None)
+            self._show_edits(self.selected_unit())
+            then()
+
+    def unsaved_edits_answer(self, text: str) -> str:
+        """The dialog (a wrapper: offscreen tests cannot run exec())."""
+        box = QMessageBox(QMessageBox.Icon.Warning, "Kaavamääräysavustaja", text, parent=self)
+        buttons = {
+            box.addButton("Tallenna", QMessageBox.ButtonRole.AcceptRole): "tallenna",
+            box.addButton("Hylkää muutokset", QMessageBox.ButtonRole.DestructiveRole): "hylkaa",
+            box.addButton("Peruuta", QMessageBox.ButtonRole.RejectRole): "peruuta",
+        }
+        box.exec()
+        return buttons.get(box.clickedButton(), "peruuta")
+
+    def _save_all(self, units, then) -> None:
+        """The changes of ``units`` as the user's versions; a letter code of a title runs the
+        conversion again, and ``then`` waits for it."""
+        project, selected, rerun, failed = self.session.project, self.selected_unit(), False, None
+        for unit in units:
+            draft = self.session.drafts[unit.id]
+            only = plan.own_letter_code(project, unit)
+            if unit is selected:  # as the form shows
+                draft.basis = self.edit_basis.text().strip()
+                only = self.group_code_scope.currentData() == THIS_GROUP
+            try:
+                editor.save(self.session.kb, project, unit, draft)
+            except editor.EditError as error:
+                failed = failed or (unit, error)
+                continue
+            self.session.drafts.pop(unit.id, None)
+            if self.session.is_plan():
+                rerun |= plan.record_group_letter_code(project, self.session.plan_settings(), unit, only)
+        self.edit_basis.clear()
+        self.session.changed()
+        self._after_version(selected, "Muokkaukset tallennettu.")
+        if failed is not None:
+            unit, error = failed
+            self.filter.setCurrentIndex(0)
+            self.select_unit(unit.id)
+            self.detail_tabs.setCurrentIndex(self.edit_tab)
+            self.session.notify(f"{unit.heading or 'Ryhmä'}: {error}", warning=True)
+            then = None
+        if not rerun:
+            if then is not None:
+                then()
+            return
+        self._then = then
+        self.session.rerun()
+        if self._then is not None and not self.session.tasks:  # the re-run could not start
+            self._then = None
 
     def _letter_code_row(self) -> QWidget:
         """*Kirjaintunnus* of a plan below the questions (H3): the code, its suggestion and Tallenna.
@@ -934,6 +1054,7 @@ class ReviewPanel(QWidget):
         if versions:
             text += f" · käyttäjän versioita: {versions}"
         self.decision_count.setText(text + (f". {note}" if note else ""))
+        self._show_open_count()
 
     # -- Muokkaa: the group like Arho's regulation group form, in the dock (ADR-0022) -------------
     # All logic is in core/editor.py; here only the widgets. The parts are one below the other
@@ -1619,6 +1740,7 @@ class ReviewPanel(QWidget):
         )
         self.units.clear()
         if self.session.project is None:
+            self._show_unit_count()
             return
         wanted = self.filter.currentData()
         select = None
@@ -1639,6 +1761,7 @@ class ReviewPanel(QWidget):
             self.units.addItem(item)
             if select is None or unit.id == current:
                 select = item
+        self._show_unit_count()
         if select is not None:
             self.units.setCurrentItem(select)
         else:
@@ -1647,6 +1770,11 @@ class ReviewPanel(QWidget):
             self._show_questions(None)
             self._show_edits(None)
             self.shown.emit()
+
+    def _show_unit_count(self) -> None:
+        project = self.session.project
+        title = workflow.list_heading(self.units.count(), len(project.units) if project is not None else 0)
+        self.units_box.set_title(lambda _fits: title)
 
     def selected_unit(self):
         item = self.units.currentItem()
@@ -1719,6 +1847,8 @@ class ReviewPanel(QWidget):
 
     def _show_field(self, box) -> None:
         """The search box, and on a low panel at least its field, is in view on the card."""
+        if not box.isVisible():  # a question without a search
+            return
         self.questions_area.ensureWidgetVisible(box, 0, 8)
         self.questions_area.ensureWidgetVisible(box.field, 0, 8)
 
@@ -1746,7 +1876,8 @@ class ReviewPanel(QWidget):
         self.question.clear()
         questions = [] if unit is None or unit.proposal is None else unit.proposal.questions
         ordered = workflow.ordered_questions(questions)
-        self.detail_heading.setText(f"<b>{_e(workflow.selected_heading(unit))}</b>")
+        self.detail_box.set_title(lambda fits: workflow.fitted_heading(unit, fits))
+        self.detail_box.setToolTip(workflow.fitted_heading(unit))
         for q in ordered:
             view = self._question_view(unit, q)
             self.question.addItem(f"{view.title} – {view.status}", q.id)

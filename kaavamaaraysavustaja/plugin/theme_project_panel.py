@@ -37,13 +37,13 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from kaavamaaraysavustaja import __version__
-from kaavamaaraysavustaja.core import geometry, panels, plan, recovery
+from kaavamaaraysavustaja.core import editor, geometry, panels, plan, recovery
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.linking import layers as qlayers
 from kaavamaaraysavustaja.plugin.plan_page import SEVERITY_COLORS, PlanPage, _e, _scroll, _wrapped
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel
 from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
-from kaavamaaraysavustaja.plugin.widgets import DimBrowser, TitledBox, help_label
+from kaavamaaraysavustaja.plugin.widgets import DimBrowser, NextStep, TitledBox, help_label, with_next
 
 TITLE = "Kaavamääräysavustaja: teemaprojekti"
 OBJECT_NAME = "KaavamaaraysavustajaTeemaprojekti"
@@ -207,7 +207,19 @@ class ThemeProjectPage(PlanPage):
         self.review = ReviewPanel(self.session)
         self.conversion_tabs.addTab(self.review, "Kysymykset ja muokkaus")
         self.steps.addTab(self.conversion_tabs, panels.THEME_STEPS[panels.STEP_CONVERSION])
-        self.steps.addTab(_scroll(self._checks_step()), panels.THEME_STEPS[panels.STEP_CHECKS])
+        self.review.set_next_step(
+            f"Siirry vaiheeseen {panels.THEME_STEPS[panels.STEP_CHECKS]} →",
+            self.go_to_checks,
+            "Kun ryhmät ovat valmiit, tarkista teemaprojekti ennen luovutusta.",
+        )
+        self.to_handover = NextStep(
+            f"Siirry vaiheeseen {panels.THEME_STEPS[panels.STEP_HANDOVER]} →",
+            self.show_handover_step,
+            "Kun tarkistus on kunnossa, luovuta teemaprojekti kokoajalle.",
+        )
+        self.steps.addTab(
+            with_next(_scroll(self._checks_step()), self.to_handover), panels.THEME_STEPS[panels.STEP_CHECKS]
+        )
         self.steps.addTab(_scroll(self._handover_step()), panels.THEME_STEPS[panels.STEP_HANDOVER])
         layout.addWidget(self.steps, 1)
 
@@ -268,6 +280,10 @@ class ThemeProjectPage(PlanPage):
         layout.addWidget(self.result, 1)
         self.fill_export()  # the note of the national themes
         return page
+
+    def go_to_checks(self) -> None:
+        """From the tab Muokkaa to 4 Tarkistus; unsaved changes ask first (ADR-0037)."""
+        self.review.settle_edits(lambda: self.steps.setCurrentIndex(panels.STEP_CHECKS))
 
     def show_conversion_step(self) -> None:
         self.steps.setCurrentIndex(panels.STEP_CONVERSION)
@@ -471,6 +487,9 @@ class ThemeProjectPage(PlanPage):
         if self.session.tasks:
             self.session.notify("Työ on käynnissä. Odota se ensin.", warning=True)
             return None
+        if editor.unsaved(self.project, self.session.drafts):  # they would be left out (ADR-0037)
+            self.review.settle_edits(self._hand_over_again)
+            return None
         question = panels.handover_question(self.project)
         if question:
             answer = self.open_questions_answer(question)
@@ -480,6 +499,11 @@ class ThemeProjectPage(PlanPage):
                 return None
         choice = self.ask_save(start=self._handover_start(), title="Tallenna ja luovuta")
         return self.hand_over_to(choice) if choice is not None else None
+
+    def _hand_over_again(self) -> None:
+        """After the unsaved changes were settled: a re-run may have opened 3 Muunnos."""
+        self.show_handover_step()
+        self.hand_over()
 
     def open_questions_answer(self, text: str) -> str:
         """The dialog (a wrapper: offscreen tests cannot run exec())."""

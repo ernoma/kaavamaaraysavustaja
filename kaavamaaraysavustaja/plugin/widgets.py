@@ -9,7 +9,17 @@ import html
 from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor, QPalette
-from qgis.PyQt.QtWidgets import QApplication, QLabel, QTextBrowser, QWidget
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QSplitter,
+    QTextBrowser,
+    QVBoxLayout,
+    QWidget,
+)
 
 DIM_SHARE = 0.65  # of the text colour; the rest is the background
 
@@ -89,6 +99,74 @@ class TitledBox(QgsCollapsibleGroupBox):
         layout = self.layout()
         width = layout.minimumSize().width() if layout is not None and not self.isCollapsed() else 0
         return QSize(min(hint.width(), max(width, 120)), hint.height())
+
+
+WIDGET_MAX = 16777215  # Qt's QWIDGETSIZE_MAX: no limit
+
+
+class SplitterBox(TitledBox):
+    """A collapsible part of a vertical splitter (ADR-0037): closed it takes only its title, and the
+    parts below get the room; opened it gets its earlier height back."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._open_height = 0
+        self.collapsedStateChanged.connect(self._share_room)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt API name)
+        super().resizeEvent(event)
+        if not self.isCollapsed() and self.maximumHeight() == WIDGET_MAX:
+            self._open_height = self.height()
+
+    def _share_room(self, collapsed: bool) -> None:
+        splitter = self.parentWidget()
+        self.setMaximumHeight(self.fontMetrics().height() + 12 if collapsed else WIDGET_MAX)
+        if collapsed or not isinstance(splitter, QSplitter) or not self._open_height:
+            return
+        sizes, place = splitter.sizes(), splitter.indexOf(self)
+        total = sum(sizes)
+        others = total - sizes[place]
+        height = min(self._open_height, total - 60)
+        if others > 0 and height > sizes[place]:
+            left = total - height
+            splitter.setSizes(
+                [height if n == place else size * left // others for n, size in enumerate(sizes)]
+            )
+
+
+class NextStep(QWidget):
+    """The row under a tab that leads to the next step (ADR-0037 K-1 a): always in view, below the
+    part that scrolls. ``note`` is a short text with a link on its left."""
+
+    def __init__(self, text: str = "", slot=None, tip: str = ""):
+        super().__init__()
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(4, 0, 4, 2)
+        self.note = DimLabel()
+        self.note.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        layout.addWidget(self.note, 1)
+        self.button = QPushButton()
+        layout.addWidget(self.button)
+        self.setVisible(False)
+        if slot is not None:
+            self.lead(text, slot, tip)
+
+    def lead(self, text: str, slot, tip: str = "") -> None:
+        self.button.setText(text)
+        self.button.setToolTip(tip)
+        self.button.clicked.connect(lambda: slot())
+        self.setVisible(True)
+
+
+def with_next(content: QWidget, row: NextStep) -> QWidget:
+    """``content`` (it scrolls by itself) and the row of the next step under it."""
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(2)
+    layout.addWidget(content, 1)
+    layout.addWidget(row)
+    return page
 
 
 def wrapped(text: str = "") -> DimLabel:

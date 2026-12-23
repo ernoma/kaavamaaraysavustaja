@@ -7,6 +7,7 @@
 # Kentät:
 #   tunnus      R-01 … (poistetun säännön tunnusta ei käytetä uudelleen)
 #   otsikko     lyhyt kuvaus
+#   vinkki      neuvo tulosten Vinkki-riville, kun otsikko on pelkkä toteamus (valinnainen)
 #   lahde       Ryhdin sääntö, koodisto (koodin kuvaus, voimassaolo, määrityshierarkia),
 #               kaavatietomalli tai avustajan periaate, ja Syken testi päivineen
 #   vakavuus    virhe | varoitus | huomio | ristiriita (oletus)
@@ -48,9 +49,10 @@
 #   (kaava.tasoroolit) ja kaavan sääntö R-37 (kaavakohteella enintään yksi pääkäyttötarkoituksen
 #   ryhmä, kun kopioiden määräykset eroavat, K-4) ja R-38 (kansallinen kaavoitusteema on koodiston
 #   voimassa oleva koodi; Syke tarkistaa planThemes-koodit, testiympäristö 15.12.2026).
+# Versio 11 (23.12.2026, ADR-0037): valinnainen kenttä vinkki, säännöt ennallaan.
 
-versio: 10
-paivitetty: 2026-12-15
+versio: 11
+paivitetty: 2026-12-23
 
 # Arhon kaavakohdepohjat (ADR-0026). GispoCoding/arho-qgis-plugin c7371a6 (8.12.2026, luettu
 # 13.12.2026): kohdetasojen nimet project/layers/plan_layers.py (PointLayer, LineLayer,
@@ -221,6 +223,7 @@ kaavan_saannot:
 
   - tunnus: R-28
     otsikko: Viennin koordinaattijärjestelmä on Arhon (oletus 3067)
+    vinkki: Vaihda koordinaattijärjestelmäksi Arhon oletus (3067), jos kaava viedään Arhoon
     lahde: "Arho (cd05b8c, deserializer.py): tuonti keskeytyy, jos SRID ei ole PROJECT_SRID (kaava.arho_srid)"
     vakavuus: arho
     ryhti: []
@@ -230,6 +233,7 @@ kaavan_saannot:
 
   - tunnus: R-29
     otsikko: Värikoodi ja aikaväliarvot eivät siirry Arhoon
+    vinkki: Anna värikoodi ja aikaväli Arhossa, jos kaava viedään sinne
     lahde: "Arho (cd05b8c, deserializer.py): colorNumber ei tuonnissa; TimePeriodDateOnly ja tunnistearvot ohitetaan"
     vakavuus: arho
     ryhti: []
@@ -639,6 +643,7 @@ saannot:
 
   - tunnus: R-02
     otsikko: Ei otsikkotason koodia
+    vinkki: Valitse otsikkotason koodin tilalle tarkempi kaavamääräyslaji
     lahde: "Ryhti req-codelist-codevalue-headerlevel; koodin kuvaus (otsikkotason koodi)"
     vakavuus: virhe
     ryhti: [quality/req-codelist-codevalue-headerlevel]
@@ -778,6 +783,7 @@ saannot:
 
   - tunnus: R-16
     otsikko: Yleismääräys viittaa tiettyihin merkintöihin
+    vinkki: Tarkista, koskeeko määräys koko kaava-aluetta vai vain mainittuja merkintöjä
     lahde: >
       Kansallinen kaavatietomalli: yleismääräysryhmä kokoaa koko kaava-alueeseen liittyvät
       kaavamääräykset (rytj-kaava 1.0.5, Yleismaaraysryhma; käsite rakymp c785)
@@ -789,6 +795,7 @@ saannot:
 
   - tunnus: R-17
     otsikko: Kaavasuosituksessa velvoittavia ilmauksia
+    vinkki: Muotoile suositus ilman velvoittavia ilmauksia (esim. tulee, täytyy) tai anna se kaavamääräyksenä
     lahde: >
       Kansallinen kaavatietomalli: kaavasuositus on kaavaan sisältyvä ei-velvoittava ohje
       (rytj-kaava 1.0.5, Kaavasuositus)
@@ -800,6 +807,7 @@ saannot:
 
   - tunnus: R-19
     otsikko: "VOOKA-tila: sanallinen teksti merkki merkiltä lähteen mukainen"
+    vinkki: Palauta sanallinen teksti lähteen mukaiseksi
     lahde: "Periaate P2; ADR-0007; ADR-0009"
     vakavuus: virhe
     ryhti: []
@@ -841,6 +849,7 @@ saannot:
 
   - tunnus: R-22
     otsikko: Väliaikainen määräys tekee kaavamääräyksestä väliaikaisen
+    vinkki: Tarkista, onko koko kaavamääräys tarkoitettu väliaikaiseksi
     lahde: "Koodin kuvaus: valiaikainenMaarays; Syken testiympäristö 29.–30.11.2026"
     vakavuus: huomio
     kuvaus: >

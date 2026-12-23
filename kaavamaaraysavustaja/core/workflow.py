@@ -1312,6 +1312,28 @@ def selected_heading(unit: SourceUnit | None) -> str:
     }.get(kind, "Valittu kaavamääräysryhmä")
 
 
+def fitted_heading(unit: SourceUnit | None, fits=None) -> str:
+    """The title of the group's box (ADR-0037): the kind and the name, which is cut from its end
+    until ``fits(text)``."""
+    kind = selected_heading(unit)
+    name = _one_line(unit.heading) if unit is not None and unit.heading else ""
+    if not name:
+        return kind
+    if fits is None or fits(f"{kind}: {name}"):
+        return f"{kind}: {name}"
+    for keep in range(len(name) - 1, 5, -1):
+        if fits(f"{kind}: {name[:keep].rstrip()}…"):
+            return f"{kind}: {name[:keep].rstrip()}…"
+    return kind
+
+
+def list_heading(shown: int, total: int) -> str:
+    """The title of the list of the groups; a filter shows a part of them."""
+    if not total:
+        return "Kaavamääräysryhmät"
+    return f"Kaavamääräysryhmät ({shown if shown == total else f'{shown} / {total}'})"
+
+
 def edit_tab_text(dirty: bool) -> str:
     """The title of the tab Muokkaa: a star while the group has unsaved changes."""
     return "Muokkaa *" if dirty else "Muokkaa"

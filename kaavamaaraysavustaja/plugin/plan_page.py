@@ -916,8 +916,12 @@ class PlanPage(QWidget):
             self.grouping = result.result.grouping
             self.geometry_check = check
             session.decisions = list(project.decisions)
-            session.drafts = {}
+            unsaved = session.carry_drafts(project) if update else ""
+            if not update:
+                session.drafts = {}
             session.restore_policies(project)
+            if unsaved:
+                session.notify(unsaved, warning=True)
             if not update:
                 session.previous = None
             session.set_project(project)
@@ -1378,9 +1382,11 @@ class PlanPage(QWidget):
         self.data, result, (self.geometry_check, geometry_error), self.boundary_diffs, *read = task.result
         self.data_notes, self._read_themes, self._read_as = read
         self.grouping = result.grouping
-        self.session.drafts = {}
+        unsaved = self.session.carry_drafts(result.project)
         self.session.set_project(result.project)
         self.after_project()
+        if unsaved:
+            self.session.notify(unsaved, warning=True)
         if geometry_error:
             self._geometry_failed(geometry_error)
         self.changed()  # a new conversion result is not saved yet
@@ -1429,8 +1435,8 @@ class PlanPage(QWidget):
         self.missing_codes.setVisible(False)
         layout.addWidget(self.missing_codes)
         self.review_button = self._button(
-            "Siirry ratkaisemaan kysymyksiä ja muokkaamaan ryhmiä →",
-            lambda: self.session.show_questions(),
+            plan.review_button_text(None),
+            self.go_to_questions,
             "Avaa kysymykset ja muokkauksen: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
             "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
         )
@@ -1527,6 +1533,12 @@ class PlanPage(QWidget):
             self.session.show_questions()
             self.session.review.open_group(link.unit_id, link.target)
 
+    def go_to_questions(self) -> None:
+        """The button of the results: the open questions, or the questions and the editing."""
+        self.session.show_questions()
+        if self.project is not None and workflow.open_question_count(self.project):
+            self.session.review.show_open_questions()
+
     def show_checks(self) -> None:
         project = self.project
         if project is None:
@@ -1536,7 +1548,14 @@ class PlanPage(QWidget):
         self.convert_summary.setText(
             f"<b>{len(project.features)} kaavakohdetta.</b> {_e(workflow.summary_text(project))}"
         )
-        self.checks.setHtml(plan.checks_html(lines, self.line_owners(lines), project=project, kb=self.kb))
+        # The questions are the planner's: the assembler sees only their number (ADR-0037).
+        questions = (
+            plan.open_questions_html(self.kb, project, self.session.decisions) if self.theme_role else ""
+        )
+        self.checks.setHtml(
+            plan.checks_html(lines, self.line_owners(lines), project=project, kb=self.kb, questions=questions)
+        )
+        self.review_button.setText(plan.review_button_text(project))
         self.show_check_summary()
         link = plan.missing_letter_codes_text(project)
         self.missing_codes.setText(f"{link} →" if link else "")

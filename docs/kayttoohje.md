@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.23.0)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.23.1)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -233,7 +233,12 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 - **Kaavamääräysryhmät**-lista: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
   Kun valitset ryhmän, *Ehdotus*-välilehti avautuu (versiosta 0.21.1). Tallentamattomat muutokset säilyvät
-  ryhmittäin, ja välilehden otsikossa on silloin tähti: *Muokkaa \**.
+  ryhmittäin, ja välilehden otsikossa on silloin tähti: *Muokkaa \**. Ne säilyvät myös, kun muunnos ajetaan
+  uudelleen (versiosta 0.23.1), mutta tulevat mukaan vasta painikkeella *Tallenna muutokset*.
+- **Lisää tilaa kysymykselle** (versiosta 0.23.1): *Kaavamääräysryhmät* ja *Valittu kaavamääräysryhmä* ovat
+  laatikoita, jotka suljet ja avaat napsauttamalla otsikkoa. Vapautuva tila siirtyy kysymykselle ja
+  kaavamääräyslajin haun tuloksille. Avustaja ei sulje laatikoita itse.
+- **Siirry Muokkaa-välilehdelle →** on *Ehdotus*-välilehden alareunassa.
 - **Ehdotus**-välilehti valitusta yksiköstä. **Tulkintakysymykset** (luku 7) ovat vain tällä välilehdellä, ryhmän
   tietojen alla (versiosta 0.21.0, kaikissa paneeleissa). Osien korkeutta voi säätää vetämällä niiden välistä.
   - kaavan näkymässä tulkintakysymysten alla rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
@@ -526,7 +531,8 @@ teemaprojekti, joten erillistä rastia ei ole. Paneelissa on vain teemaprojektin
    teemat*). Pääteemaa voit ehdottaa; kokoaja vahvistaa sen.
 2. **Määräykset**: ryhmät ja *Muunna ja tarkista →*.
 3. **Muunnos**: välilehdellä *Tulokset* sääntöjen tulokset (sama virhe kerran ryhmää kohti, kohteet
-   ovat rivin vihjeessä) ja puuttuvat kirjaintunnukset,
+   ovat rivin vihjeessä, ja toinen rivi on **Vinkki**), **avoimet tulkintakysymykset** (*Ratkaise →* avaa
+   ryhmän kysymyksen; ne eivät estä vientiä) ja puuttuvat kirjaintunnukset,
    välilehdellä *Kysymykset ja muokkaus* tulkintakysymykset ja ryhmän muokkaus samassa
    paneelissa. **Näytä kansallinen kaava kartalla** piirtää muunnetun kaavan Arhon tyyleillä
    (alla, *Kansallinen kaava kartalla*).
@@ -546,6 +552,11 @@ avautuu, ja sulkeutuu, kun olet käyttänyt siinä olevaa toimintoa tai lisänny
 *+ Uusi teema…*, jotta vaiheille jää enemmän tilaa. Peruttu toiminto ei sulje sitä. Avaa tai sulje
 laatikko napsauttamalla otsikkoa; koko tiedostopolku on otsikon vihjeessä. *Keskeytä* ja edistyminen
 näkyvät paneelin alareunassa vain työn aikana.
+
+**Seuraavaan vaiheeseen** (versiosta 0.23.1): *Muokkaa*-välilehden alareunassa on **Siirry vaiheeseen 4
+Tarkistus →** ja vaiheessa 4 **Siirry vaiheeseen 5 Luovutus →**. *Muokkaa*-välilehden painikkeen vieressä on
+avoimien kysymysten määrä; linkki näyttää niiden ryhmät. Jos *Muokkaa*-välilehdellä on tallentamattomia
+muutoksia, siirtyminen vaiheeseen 4 ja luovutus kysyvät, tallennetaanko vai hylätäänkö ne.
 
 **Valmiusrivi**: ✔ kunnossa, ⚠ tarkista, ✖ korjattava, – ei tehty (valinnainen). Napsauta
 kohtaa, niin pääset vaiheeseen, jossa asian voi korjata; kansallisten kaavoitusteemojen kohta

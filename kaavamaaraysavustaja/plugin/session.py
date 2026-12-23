@@ -21,7 +21,7 @@ from pathlib import Path
 from qgis.core import Qgis, QgsApplication
 from qgis.PyQt.QtWidgets import QLabel, QMessageBox, QProgressBar, QPushButton, QSizePolicy, QWidget
 
-from kaavamaaraysavustaja.core import workflow
+from kaavamaaraysavustaja.core import editor, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
@@ -285,6 +285,13 @@ class PanelSession:
             self.review.project_changed()
         self.host.project_shown(project)
         self.show_review()
+
+    def carry_drafts(self, project: ConversionProject) -> str:
+        """Before :meth:`set_project` of a new conversion: the unsaved changes of the tab Muokkaa
+        follow their groups (ADR-0037). The notice to show after it ("" = nothing to tell)."""
+        carried = editor.carry_drafts(self.project, project, self.drafts)
+        self.drafts = carried.drafts
+        return carried.notice
 
     def refresh_units(self) -> None:
         """The list of the question and edit part again (e.g. after the project was removed)."""
