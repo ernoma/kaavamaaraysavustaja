@@ -24,7 +24,7 @@ import math
 import re
 import uuid
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from kaavamaaraysavustaja.core import html_text
@@ -696,14 +696,19 @@ def run_check(
     kb: KnowledgeBase,
     project: ConversionProject,
     compute: Callable[[CheckInput], list[RawIssue]],
+    previous: GeometryCheck | None = None,
 ) -> GeometryCheck:
-    """The whole check: ``compute`` is ``linking.geometry.run_checks`` (QGIS) or a test double."""
+    """The whole check: ``compute`` is ``linking.geometry.run_checks`` (QGIS) or a test double.
+    ``previous``: an earlier result, used when nothing in it changed; without Syke's findings."""
+    digest = check_digest(kb, project)
+    if previous is not None and previous.digest == digest:
+        return replace(previous, syke=[], boundaries=[])
     data = check_input(kb, project)
     _, notes = export_objects(kb, project)
     note = cover_note(kb, project)
     return GeometryCheck(
         issues=issues_from_raw(kb, project, compute(data)),
-        digest=check_digest(kb, project),
+        digest=digest,
         srid=project.plan.srid if project.plan else "",
         plan_type=plan_type_value(project),
         cover_checked="aukot" in data.checks,

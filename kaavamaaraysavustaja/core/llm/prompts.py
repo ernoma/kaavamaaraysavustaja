@@ -18,8 +18,6 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-import yaml
-
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import match
 from kaavamaaraysavustaja.core.llm.schema import code_enums
@@ -31,6 +29,7 @@ from kaavamaaraysavustaja.knowledge.codelists import (
     REGULATION_TYPE,
     VERBAL_REGULATION_TYPE,
 )
+from kaavamaaraysavustaja.knowledge.files import read_yaml
 
 DESCRIPTION_CHARS = 160
 
@@ -71,9 +70,9 @@ class PromptSet:
             raise ValueError("Tietopohjassa ei ole kehotteita (manifest: kehotteet).")
         directory = directory or info["hakemisto"]
         base = kb.directory / directory
-        meta = yaml.safe_load((base / "kehote.yaml").read_text(encoding="utf-8"))
-        types = yaml.safe_load((base / meta["kysymystyypit"]).read_text(encoding="utf-8"))
-        examples = yaml.safe_load((base / meta["esimerkit"]).read_text(encoding="utf-8"))
+        meta = read_yaml(base / "kehote.yaml")
+        types = read_yaml(base / meta["kysymystyypit"])
+        examples = read_yaml(base / meta["esimerkit"])
 
         def optional(key: str) -> str:
             name = meta.get(key)
@@ -311,7 +310,7 @@ class PromptSet:
 
 
 def _policy_descriptions(kb: KnowledgeBase) -> dict[str, dict[str, str]]:
-    data = yaml.safe_load((kb.directory / kb.manifest["linjaukset"]).read_text(encoding="utf-8"))
+    data = read_yaml(kb.directory / kb.manifest["linjaukset"])
     return {
         p["tunnus"]: {o["arvo"]: " ".join(str(o.get("kuvaus", "")).split()) for o in p["vaihtoehdot"]}
         for p in data["linjaukset"]

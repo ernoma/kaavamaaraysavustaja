@@ -99,7 +99,7 @@ class _ThemeHost(SessionHost):
 
     def rerun(self) -> None:
         if self.page is not None:
-            self.page.convert()
+            self.page.convert(reread=False)
 
     def plan_settings(self):
         return self.page.settings if self.page is not None else None

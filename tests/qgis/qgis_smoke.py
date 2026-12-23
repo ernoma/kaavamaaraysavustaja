@@ -127,6 +127,13 @@ def choose_info(dock, info: str) -> None:
     dock.review._info_selected()
 
 
+def status_text(dock) -> str:
+    """The status line without the duration of a save, which varies: (0,3 s)."""
+    import re
+
+    return re.sub(r"^Ratkaisu tallennettu \(\d+,\d s\)", "Ratkaisu tallennettu", dock.status.text())
+
+
 def show_offscreen(dock, width: int = 360, height: int = 1000) -> None:
     """A narrow floating dock that Qt lays out and draws, but not on the screen."""
     from qgis.PyQt.QtCore import Qt
@@ -537,7 +544,7 @@ def run() -> None:
     check(len(dock.decisions) == 1 and dock.decisions[0].kind == "K13", "ratkaisu päätöslokiin")
     check(
         dock.project is before
-        and dock.status.text().startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
+        and status_text(dock).startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
         and "Paina Aja uudelleen ratkaisuin, kun olet valmis (kielimalli on maksullinen)"
         in dock.status.text()
         and dock.review.rerun.property("korostettu"),
@@ -555,7 +562,7 @@ def run() -> None:
         dock.project is not before
         and not dock.review.rerun.property("korostettu")
         and dock.tabs.currentIndex() == 1
-        and dock.status.text().startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
+        and status_text(dock).startswith("Ratkaisu tallennettu: Pientalovaltainen asuntoalue → ")
         and "Muunnos ajettu, avoimia kysymyksiä" in dock.status.text(),
         f"sääntöpohjainen: tallennus ajaa muunnoksen heti (H2: {dock.status.text()})",
     )
@@ -796,10 +803,10 @@ def run() -> None:
     own_code(dock, "tyopaikkojenAlue")
     check(
         dock.project is not before
-        and dock.status.text().startswith(
+        and status_text(dock).startswith(
             f"Ratkaisu tallennettu: {NO_CODE_HEADING} → Työpaikkojen alue. Muunnos ajettu"
         ),
-        f"oma koodi tallennettu ja muunnos ajettu (H2: {dock.status.text()})",
+        f"oma koodi tallennettu ja muunnos ajettu (H2: {status_text(dock)})",
     )
     p = dock.project.units[0].proposal
     check(

@@ -180,7 +180,7 @@ def test_the_development_zone_makes_the_structure(kb, source, target):
     assert not k5.is_open and not unit.proposal.results("virhe")
     view = workflow.question_view(kb, again, unit, k5, decisions=[decision])
     checked = [c.id for c in workflow.card_choices(unit, k5, view, [decision]) if c.checked]
-    assert checked == ["kehittamisvyohyke"] and view.chosen_code == target
+    assert checked == ["kehittamisvyohyke"] and view.chosen_targets == ((target,) if target else ())
 
 
 def test_the_first_option_tells_what_results(kb, source):

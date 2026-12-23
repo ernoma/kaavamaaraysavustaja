@@ -32,24 +32,50 @@ SCOPES = ("merkinta", "projekti")
 CODE_OPTION = "koodi:"
 
 
+# The uses a sub-area is targeted at, after its code: ``koodi:x|kohdistus:a,b`` (ADR-0036).
+TARGETS_MARK = "|kohdistus:"
+
+
 def chosen_code(option: str | None) -> str | None:
     """``koodi:tyopaikkojenAlue`` → ``tyopaikkojenAlue``; None for other answers."""
     if option and option.startswith(CODE_OPTION):
-        return option[len(CODE_OPTION) :].strip() or None
+        return option[len(CODE_OPTION) :].partition(TARGETS_MARK)[0].strip() or None
     return None
 
 
-ZONE_OPTION = "kehittamisvyohyke"  # K5: a development zone, with ":code" its target use
+ZONE_OPTION = "kehittamisvyohyke"  # a development zone, with ":a,b" the uses it is targeted at
 
 
-def zone_target(option: str | None) -> str | None:
-    """``kehittamisvyohyke:asumisenAlue`` → ``asumisenAlue``, ``kehittamisvyohyke`` → ``""``;
-    None for other answers."""
-    if option == ZONE_OPTION:
-        return ""
-    if option and option.startswith(f"{ZONE_OPTION}:"):
-        return option.split(":", 1)[1].strip()
-    return None
+def is_zone(option: str | None) -> bool:
+    return bool(option) and (option == ZONE_OPTION or option.startswith(f"{ZONE_OPTION}:"))
+
+
+def zone_option(targets: Iterable[str] = ()) -> str:
+    codes = ",".join(targets)
+    return f"{ZONE_OPTION}:{codes}" if codes else ZONE_OPTION
+
+
+def targets_of(option: str | None) -> tuple[str, ...]:
+    """The uses of ``kehittamisvyohyke:a,b`` or ``koodi:x|kohdistus:a,b``."""
+    text = ""
+    if is_zone(option):
+        text = option[len(ZONE_OPTION) + 1 :]
+    elif chosen_code(option):
+        text = option.partition(TARGETS_MARK)[2]
+    return tuple(dict.fromkeys(c.strip() for c in text.split(",") if c.strip()))
+
+
+SUB_AREA_QUESTION = "K1"  # aluevaraus vai osa-alue; on a sub-area layer its regulation type
+AS_SUB_AREA = "laji_osa_alueena"
+
+
+def current_option(question: InterpretationQuestion, option: str | None) -> str | None:
+    """An answer of an earlier version as the option it means now: *aluevaraus* on a sub-area
+    layer gave the same code with the additional information *osa-alue*."""
+    ids = {o.id for o in question.options}
+    if option == "aluevaraus" and option not in ids and AS_SUB_AREA in ids:
+        return AS_SUB_AREA
+    return option
 
 
 # K8: the type of the plan object, when the source does not tell it (ADR-0034). The question goes to
@@ -299,13 +325,14 @@ def apply_answers(kb, project: ConversionProject, decisions: list[Decision]) -> 
                 )
             continue
         ids = {o.id for o in question.options} | {o.id for o in options_of(question)}
-        if ids and item.decision.option not in ids:
+        option = current_option(question, item.decision.option)
+        if ids and option not in ids:
             if item.via == "merkinta":  # a similar group without the option stays open
                 warnings.append(
                     f"{question.id}: valinta {item.decision.option!r} ei ole vaihtoehto ({', '.join(sorted(ids))})"
                 )
             continue
-        question.answer = item.decision.option
+        question.answer = option
         question.resolved_by = "kayttaja" if item.via == "merkinta" else f"kayttaja, {item.via}"
         if item.decision.basis:
             question.basis = (

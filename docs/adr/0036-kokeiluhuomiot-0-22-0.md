@@ -1,6 +1,6 @@
 # ADR-0036 Kokeiluhuomiot 0.22.0: tilaa vaiheille, virhe kerran ryhmää kohti, osa-alueen laji itse ja nopeampi tallennus
 
-- Tila: hyväksytty 23.12.2026 (K-1–K-5 suositusten mukaan, tehtävä T-74). Toteutettu: osat A ja B 0.22.1.
+- Tila: hyväksytty 23.12.2026 (K-1–K-5 suositusten mukaan, tehtävä T-74). Toteutettu: osat A ja B 0.22.1, osat C ja D 0.23.0.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_22_0.md](../suunnitelma_kokeiluhuomiot_0_22_0.md)
 - Tarkentaa: ADR-0029 (paneelit), ADR-0032 (kehittämisvyöhyke), ADR-0034 (avoimien määrä välilehden otsikossa
   poistuu) ja ADR-0035 (*Korjaa →*).
@@ -38,12 +38,33 @@ kaavamääräyslajia itse, ja *Tallenna ratkaisu* oli hidas.
 5. ***Vain sanallinen määräys* poistuu kortilta, kun määräystekstiä ei ole**, koska ryhmä jäisi tyhjäksi ja Ryhti
    hylkäisi kaavan.
 
-### Osat C ja D (0.23.0)
+### Osa C: osa-alueen laji ja kohdistukset (0.23.0)
 
-1. **Osa-alueen kaavamääräyslajin voi valita itse** kysymyksessä *Aluevaraus vai osa-alue* (K-3 a), ja kohdistuksia voi
-   antaa useita (K-4 a).
-2. **Ratkaisun tallennus käyttää jo luettuja kohteita** (K-2 a). Tasot luetaan uudelleen, kun kaava muunnetaan tai
-   teemat muuttuvat.
+1. **Osa-alueen kaavamääräyslajin voi valita itse** (K-3 a). Kun kohde on osa-aluetasolla ja sen tunnus on
+   pienaakkosin, kysymys on *Valitse osa-alueen kaavamääräyslaji*. Vaihtoehdot ovat tunnusta vastaava laji
+   osa-alueena (suositus), kehittämisvyöhyke ja *Valitsen kaavamääräyslajin itse*.
+2. **Kohdistuksia voi antaa useita** (K-4 a), kehittämisvyöhykkeelle ja itse valitulle lajille. Kohdistus on
+   valinnainen. Itse valitulle lajille ei ehdoteta kohdistusta.
+3. **Aiemmat ratkaisut toimivat.** Osa-alueelle aiemmin tallennettu *Aluevaraus* tarkoittaa nyt vastaavaa lajia
+   osa-alueena, koska osa-aluetason kohde ei voi olla aluevaraus.
+4. **Tekstimuunnoksessa kysymys *Aluevaraus vai osa-alue* ja sen oletus ovat ennallaan.** Siellä kohteen tyyppi ei
+   ole tiedossa, ja kysymys on osa kielimallille lähtevää pyyntöä, johon ei kosketa.
+
+Syken testiympäristö hyväksyi muodot 23.12.2026 (ADR-0024).
+
+### Osa D: nopeampi tallennus (0.23.0)
+
+1. **Ratkaisun tallennus käyttää jo luettuja kohteita** (K-2 a). Tasot luetaan uudelleen, kun kaava muunnetaan tai
+   kun teemat, kentät, pääteema tai koordinaattijärjestelmä ovat muuttuneet. Tasolla tehty muutos ei siis näy
+   ennen uutta muunnosta.
+2. **Tietopohjan tiedosto jäsennetään uudelleen vain, kun se on muuttunut**, ja sääntöjen tulokset lasketaan kerran.
+3. **Geometriatarkistusta ei toisteta**, jos vietävät geometriat ja kohteiden tyypit ovat ennallaan. Syken havaintoja
+   ei säilytetä.
+4. **Tilarivi kertoo keston**, esim. *Ratkaisu tallennettu (0,3 s)*.
+
+Mittaus synteettisellä kolmen teeman aineistolla (38 kaavakohdetta, GeoPackage, kehityskone): 0.22.0 noin 0,5 s,
+0.22.1 noin 1,1 s ja 0.23.0 noin 0,3 s. Versio 0.22.1 oli hitaampi, koska tulosten *Korjaa →* -linkit lukivat
+tietopohjan tiedostoja uudelleen jokaista riviä kohti. Tietokantatasoilla kestoa ei ole mitattu (T-76).
 
 ## Osa-alue ja aluevaraus
 

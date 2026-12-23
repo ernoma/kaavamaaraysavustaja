@@ -22,7 +22,7 @@ from kaavamaaraysavustaja.knowledge.base import KnowledgeBase
 
 QUESTION = "K17"  # Valitse pääkäyttötarkoitus
 NO_CODE = "K5"  # Koodistosta puuttuu sopiva koodi
-CODE_QUESTIONS = (NO_CODE, QUESTION)  # answered with a code from the code list
+CODE_QUESTIONS = (NO_CODE, QUESTION, "K1")  # may be answered with a code from the code list
 MAIN_USE, SUB_AREA = "paakayttotarkoitus", "osaAlue"
 REGULATION_TYPE, INFO_TYPE = "RY_Kaavamaarayslaji", "RY_Kaavamaarayksen_Lisatiedonlaji"
 RESERVATION = "aluevaraus"

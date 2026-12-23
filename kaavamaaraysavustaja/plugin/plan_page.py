@@ -266,6 +266,7 @@ class PlanPage(QWidget):
         self.infos: list[plan.LayerInfo] = []
         self._qgis_layers: dict = {}
         self._read_themes: list | None = None  # the themes when the features were read
+        self._read_as: tuple | None = None  # (main theme choice, srid, themes compared) of the reading
         self.data_notes: list[str] | None = None  # aineiston huomiot of the latest reading
         self.boundary_diffs: tuple[list, str] | None = None  # (differences, main) of the latest reading
         self.merge_groups: list[tuple[plan.MergeView, QButtonGroup]] = []
@@ -699,6 +700,18 @@ class PlanPage(QWidget):
     def _fresh(self) -> bool:
         """Whether the features as read are of the themes shown."""
         return self._read_themes is not None and self._read_themes == self.themes
+
+    def _may_reuse(self) -> bool:
+        """A saved answer converts the features already read (ADR-0036 K-2 a): not after the themes,
+        the fields, the main theme or the coordinate system changed, nor for a merged plan, which is
+        always made of its saved objects."""
+        return (
+            self.data is not None
+            and self._fresh()
+            and self._read_as is not None
+            and self._read_as[:2] == (self.main_choice, self._srid_setting())
+            and self._merged_project() is None
+        )
 
     def show_themes(self) -> None:
         """The theme table, the common fields, the main theme and the hint."""
@@ -1303,6 +1316,7 @@ class PlanPage(QWidget):
             )
             return
         self.data, found, self.boundary_diffs, self.data_notes, self._read_themes = task.result
+        self._read_as = None  # the first conversion reads the layers again
         self.grouping, self.gathered_main = found.grouping, found.main
         if self.project is not None:  # a new reading: the earlier conversion no longer shows it
             self.session.project = None
@@ -1317,10 +1331,16 @@ class PlanPage(QWidget):
         )
         self.steps.setCurrentIndex(1)
 
-    def convert(self) -> None:
-        """Read the layers and convert the plan (also *Aja uudelleen ratkaisuin* of a plan)."""
+    def convert(self, *_args, reread: bool = True) -> None:
+        """Read the layers and convert the plan. ``reread=False`` (a saved answer or group): the
+        features already read, if they are of the themes shown."""
+        reuse = not reread and self._may_reuse()
         try:
-            prepared, stored = self._prepared_or_stored()
+            if reuse:
+                self.read_sources()
+                prepared, stored = None, self.data
+            else:
+                prepared, stored = self._prepared_or_stored()
             self.store_form()
         except plan.PlanError as error:
             self.session.notify(str(error), warning=True)
@@ -1331,17 +1351,20 @@ class PlanPage(QWidget):
         settings.overrides = self.session.overrides()
         decisions, versions = list(self.session.decisions), list(self.session.versions())
         read_themes = copy.deepcopy(self.themes)
+        read_as = (self.main_choice, self._srid_setting())
+        kept = (self.boundary_diffs[0], self._read_as[2]) if reuse and self.boundary_diffs else ([], [])
+        previous = self.geometry_check if reuse else None
 
         def work(task):
             data = qlayers.read(prepared, task.stopped) if prepared is not None else stored
             result = plan.build(kb, settings, data, decisions=decisions, versions=versions)
             main = result.project.plan_source.main_theme_used if result.project.plan_source else ""
-            differences, compared = _boundary_differences(kb, data, prepared, main)
+            differences, compared = kept if reuse else _boundary_differences(kb, data, prepared, main)
             notes = plan.apply_boundary_differences(
                 result.project, result.data_notes, differences, compared, main
             )
-            check = _geometry_check(kb, result.project, task.stopped, (differences, main))
-            return data, result, check, (differences, main), notes, read_themes
+            check = _geometry_check(kb, result.project, task.stopped, (differences, main), previous)
+            return data, result, check, (differences, main), notes, read_themes, (*read_as, compared)
 
         self.session.start_task("Kaavamääräysavustaja: kaavan muunnos", work, self._converted)
 
@@ -1352,10 +1375,8 @@ class PlanPage(QWidget):
                 f"Kaavan muunnos epäonnistui: {task.error}", warning=True, details=task.error_text
             )
             return
-        self.data, result, (self.geometry_check, geometry_error), self.boundary_diffs, notes, read = (
-            task.result
-        )
-        self.data_notes, self._read_themes = notes, read
+        self.data, result, (self.geometry_check, geometry_error), self.boundary_diffs, *read = task.result
+        self.data_notes, self._read_themes, self._read_as = read
         self.grouping = result.grouping
         self.session.drafts = {}
         self.session.set_project(result.project)
@@ -2147,7 +2168,7 @@ class PlanPage(QWidget):
             or project is getattr(self, "_result_project", None)
         ):
             return
-        lines = plan.check_lines(self.kb, project)
+        lines = self.current_check_lines()
         check = self.geometry_check
         self.result.setHtml(
             plan.local_checks_html(lines, self.geometry_html(check) if check is not None else "")
@@ -3088,11 +3109,14 @@ class PlanPage(QWidget):
         self.steps.setCurrentIndex(0)
 
 
-def _geometry_check(kb, project, should_stop=None, boundaries=None):
+def _geometry_check(kb, project, should_stop=None, boundaries=None, previous=None):
     """(check, error text): the geometry check in a task; an error does not stop the work.
-    ``boundaries``: (the boundary differences of the themes, the main theme) to list as notes."""
+    ``boundaries``: (the boundary differences of the themes, the main theme) to list as notes;
+    ``previous``: the check before, used again when the geometries have not changed."""
     try:
-        check = geometry.run_check(kb, project, lambda data: qgeometry.run_checks(data, should_stop))
+        check = geometry.run_check(
+            kb, project, lambda data: qgeometry.run_checks(data, should_stop), previous
+        )
         if boundaries is not None and boundaries[0]:
             check = geometry.with_boundaries(check, geometry.boundary_issues(*boundaries))
         return check, None

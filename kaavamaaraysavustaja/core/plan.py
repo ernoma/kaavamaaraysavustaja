@@ -3812,6 +3812,7 @@ def checks_html(
         return html.escape(str(text if text is not None else ""))
 
     owner_of = {id(line): owner for line, owner in zip(lines, owners or [], strict=False)}
+    g = workflow.glossary(kb) if kb is not None else None
     out = [f"<p><b>{e(check_summary(lines))}</b></p>"]
     for severity in SEVERITY_ORDER:
         found = [line for line in lines if line.severity == severity]
@@ -3831,7 +3832,7 @@ def checks_html(
             link = ""
             unit_id = line_unit_id(line)
             if project is not None and kb is not None and severity == "virhe" and unit_id:
-                target = workflow.group_link(kb, project.unit(unit_id), line.rule_id, line.message)
+                target = workflow.group_link(kb, project.unit(unit_id), line.rule_id, line.message, g)
                 link = f' <a href="{e(target.link())}">Korjaa →</a>'
             out.append(
                 f'<li title="{e(tip)}"><b>{e(line.label or line.target)}</b>: {e(line.message)}{link}'

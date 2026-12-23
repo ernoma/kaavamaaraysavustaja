@@ -185,6 +185,95 @@ def result_link_checks(panel, out) -> None:
         review.detail_tabs.setCurrentIndex(0)
 
 
+def sub_area_checks(panel, out) -> None:
+    """ADR-0036 parts C and D: the type of a sub-area is chosen freely and targeted at several uses;
+    saving the answer does not read the layers again and tells how long it took."""
+    import copy
+
+    from qgis.PyQt.QtCore import Qt
+
+    from kaavamaaraysavustaja.core import workflow
+    from kaavamaaraysavustaja.linking import layers as qlayers
+
+    page, review, heading = panel.page, panel.review, "KAUPAN KOKEILUALUE"
+    kept, decisions = page.data, list(panel.session.decisions)
+    reads, read = [], qlayers.read
+    qlayers.read = lambda *a, **k: reads.append(1) or read(*a, **k)
+    try:
+        page.data = copy.deepcopy(kept)  # as if read from the layer
+        feature = next(f for f in page.data.features if f.feature_type == "osa-alue")
+        feature.title, feature.text, feature.letter_code = heading, "Alueelle saa sijoittaa kauppaa.", "km"
+        page.convert(reread=False)
+        check(not reads, "ratkaisun uudelleenajo käyttää luettuja kohteita")
+        unit = next(u for u in panel.project.units if u.heading == heading)
+        review.filter.setCurrentIndex(0)
+        panel.session.show_questions()
+        panel.session.select_unit(unit.id)
+        qgis_smoke.select_question(panel, "K1")
+        buttons = {b.property("option_id"): b for b in review.option_group.buttons()}
+        check(
+            list(buttons) == ["laji_osa_alueena", "osa_alue", workflow.OWN_CODE]
+            and buttons["laji_osa_alueena"].isChecked(),
+            f"osa-alueen lajin vaihtoehdot ({list(buttons)})",
+        )
+        qgis_smoke.show_offscreen(panel)
+        width, picker = panel.width(), review.target_picker
+        card = review.question.parentWidget()
+        check(not picker.isVisible(), "suosituksessa ei ole kohdistusta")
+        buttons["osa_alue"].setChecked(True)
+        check(
+            picker.isVisible()
+            and not picker.box.isCollapsed()
+            and picker.values() == ["vahittaiskaupanSuuryksikko"],
+            f"kehittämisvyöhykkeen kohdistus on auki ja vastaava laji valittu ({picker.values()})",
+        )
+        buttons[workflow.OWN_CODE].setChecked(True)
+        check(
+            picker.box.isCollapsed() and not picker.values() and review.code_row.isVisible(),
+            "oma laji: haku näkyy, kohdistus on suljettu ja tyhjä",
+        )
+        review.code_search.select("tyopaikkojenAlue")
+        picker.box.setCollapsed(False)
+        picker.field.setText("asumi")
+        shown = [i for i in picker._all() if not i.isHidden()]
+        check(0 < len(shown) < picker.items.count(), f"kohdistuksen haku rajaa ({len(shown)})")
+        picker.field.clear()
+        for item in picker._all():
+            if item.data(Qt.ItemDataRole.UserRole) in ("asumisenAlue", "keskustatoimintojenAlue"):
+                item.setCheckState(Qt.CheckState.Checked)
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        review.target_picker.grab().save(str(out / "osa_alue_kortti.png"))
+        panel.grab().save(str(out / "osa_alue_paneeli.png"))
+        check(panel.width() == width and picker.width() <= card.width(), "kortti ei levennä paneelia")
+        review.save_decision()
+        unit = next(u for u in panel.project.units if u.heading == heading)
+        regulation = unit.proposal.regulations[0]
+        infos = sorted(i.type.value for i in regulation.additional_infos)
+        check(
+            regulation.type.value == "tyopaikkojenAlue"
+            and infos == ["kayttotarkoituskohdistus", "kayttotarkoituskohdistus", "osaAlue"],
+            f"oma laji osa-alueena, kaksi kohdistusta ({regulation.type.value}, {infos})",
+        )
+        text = panel.status.text()
+        check(text.startswith("Ratkaisu tallennettu (") and " s)" in text, f"tilarivi kertoo keston ({text})")
+        check(not reads, "Tallenna ratkaisu ei lue tasoja uudelleen")
+        review.filter.setCurrentIndex(0)
+        panel.session.select_unit(unit.id)
+        qgis_smoke.select_question(panel, "K1")
+        check(
+            set(picker.values()) == {"asumisenAlue", "keskustatoimintojenAlue"}
+            and not picker.box.isCollapsed(),
+            "tallennetut kohdistukset näkyvät kortilla",
+        )
+    finally:
+        qlayers.read = read
+        qgis_smoke.hide_offscreen(panel)
+        panel.session.decisions = decisions
+        page.convert()
+    check(all(u.heading != heading for u in panel.project.units), "Muunna lukee tasot uudelleen")
+
+
 def selection_checks(panel, out) -> None:
     """ADR-0035 part A: the user's choice of a group opens the tab Ehdotus from the top, the tool's
     own choice does not; the heading of the questions stays; an unsaved type marks Muokkaa."""
@@ -633,6 +722,7 @@ def run(out: Path) -> None:
     result_link_checks(panel, out)
     selection_checks(panel, out)
     verbal_question_checks(panel, out)
+    sub_area_checks(panel, out)
 
     # 4 Tarkistus: the plan information of the checks (K-8), Tarkista, the theme extract
     hidden = [

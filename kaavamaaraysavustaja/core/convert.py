@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -53,6 +54,7 @@ from kaavamaaraysavustaja.knowledge.codelists import (
     VERBAL_REGULATION_TYPE,
     Code,
 )
+from kaavamaaraysavustaja.knowledge.files import read_yaml
 
 KEY_NAMESPACE = uuid.UUID("7d0d6a2e-5a55-4a5e-9d6e-6b6d61000001")
 VERBAL_TYPES = {"sanallinenMaarays", "suunnittelumaarays", "rakentamismaarays", "suojelumaarays"}
@@ -479,83 +481,150 @@ def structure_from_keyword(ctx: Context, unit: SourceUnit, entry: dict[str, Any]
     return Structure([regulation], rationale, geometry, None, None, "matala", "sanasto")
 
 
+def lowercase_use(kb: KnowledgeBase, plan_level: str, letter_code: str | None) -> tuple[dict, str] | None:
+    """(annex 4 row, code) of the area reservation whose letter code ``c-1`` or ``km`` is in lower case."""
+    base = match.base_letter_code(letter_code or "")
+    if not base or not base.islower():
+        return None
+    rows = [r for r in kb.annex.get(plan_level, []) if r.get("kirjaintunnus") == base.upper()]
+    rows = [r for r in rows if any(i.get("laji") == "paakayttotarkoitus" for i in r.get("lisatiedot", []))]
+    target = code_from_annex(rows[0]["kaavamaarayslajit"][0], REGULATION_TYPE) if rows else None
+    return (rows[0], target[1]) if target else None
+
+
+def _targeting(targets: Iterable[str]) -> list[tuple[str, str, tuple[str, str] | None]]:
+    return [(ADDITIONAL_INFO_TYPE, "kayttotarkoituskohdistus", (REGULATION_TYPE, t)) for t in targets]
+
+
+def _names(codes: Iterable[Code]) -> str:
+    return ", ".join(f"{c.name.get('fi', c.value)} ({c.value})" for c in codes)
+
+
+def answer_targets(ctx: Context, option: str | None) -> list[Code]:
+    """The uses the user targeted a sub-area at, those choosable on this plan level."""
+    codes = {c.value: c for c in choosable_codes(ctx.kb, ctx.plan_level)}
+    return [codes[t] for t in decision_log.targets_of(option) if t in codes]
+
+
+def structure_of_sub_area(
+    ctx: Context, unit: SourceUnit, code: Code, targets: list[Code], rationale: Rationale
+) -> Structure:
+    """A sub-area with the code and the uses it is targeted at (ADR-0036)."""
+    _, modifiers = match.split_modifiers(ctx.kb, unit.heading or "")
+    infos = [(ADDITIONAL_INFO_TYPE, "osaAlue", None), *_targeting(t.value for t in targets)]
+    infos += [(ADDITIONAL_INFO_TYPE, m.info_code, None) for m in modifiers]
+    regulation = regulation_from_codes(ctx, unit, 0, code.value, infos)
+    confidence = "korkea" if rationale.method == "kayttaja" else "matala"
+    return Structure([regulation], [rationale], ["alue"], None, None, confidence, rationale.method)
+
+
 def lowercase_index_structure(
     ctx: Context, unit: SourceUnit
 ) -> tuple[Structure, InterpretationQuestion] | None:
-    """K1: ``c-1`` next to an annex ``C`` → sub-area (development zone targeting C) or reservation."""
+    """K1: ``c-1`` next to an annex ``C`` → sub-area (development zone targeting C) or reservation.
+    When the source tells that the object is a sub-area, its regulation type is asked."""
+    found = lowercase_use(ctx.kb, ctx.plan_level, unit.letter_code)
+    if found is None:
+        return None
+    row, target = found
     code = unit.letter_code or ""
     base = match.base_letter_code(code)
-    if not base or not base.islower():
-        return None
-    rows = [r for r in ctx.kb.annex.get(ctx.plan_level, []) if r.get("kirjaintunnus") == base.upper()]
-    rows = [r for r in rows if any(i.get("laji") == "paakayttotarkoitus" for i in r.get("lisatiedot", []))]
-    if not rows:
-        return None
-    row = rows[0]
-    target = code_from_annex(row["kaavamaarayslajit"][0], REGULATION_TYPE)
-    if not target:
-        return None
-    k1_options = [
-        (
-            "osa_alue",
-            f"Osa-alue: kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen {target[1]}",
-            "Kartalla osa-alueen rajaus aluevarauksen päällä.",
-        ),
-        (
-            "aluevaraus",
-            f"Aluevaraus: {target[1]} + pääkäyttötarkoitus, tunnus {base.upper()}{code[len(base) :]}",
-            "Kohde on kaavan pohja-aluevaraus; ei sovi, jos samalla alueella on erillinen aluevaraus.",
-        ),
-    ]
-    k1_basis = "Pienaakkosin kirjoitettu tunnus on liitteessä 4 osa-alueille tyypillinen. Varmistus vektoriaineistosta (vaihe 4)."
-    if ctx.answer(unit, "K1") == "aluevaraus":
+    known = ctx.feature_types.get(unit.id) == "osa-alue"
+    use = ctx.kb.index.get(REGULATION_TYPE, target)
+    use_name = use.name.get("fi", target) if use else target
+    answer = ctx.answer(unit, "K1")
+    if known:
+        text = f"Valitse osa-alueen kaavamääräyslaji – {code} {unit.heading}"
+        options = [
+            (
+                decision_log.AS_SUB_AREA,
+                f"{use_name} osa-alueena",
+                "Tunnusta vastaava kaavamääräyslaji ja lisätieto osa-alue.",
+            ),
+            (
+                "osa_alue",
+                f"Kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen {use_name}",
+                "Sopii, jos määräys koskee alueen kehittämistä. Kohdistuksen voi vaihtaa.",
+            ),
+        ]
+        recommendation = decision_log.AS_SUB_AREA
+        basis = (
+            f"Kohde on osa-alue, ja sen tunnus {code} on pienaakkosin. Tunnus {row['kirjaintunnus']} on "
+            f"vakiomääräysluettelossa (liite 4) {use_name}."
+        )
+    else:
+        text = f"Aluevaraus vai osa-alue? – {code} {unit.heading}"
+        options = [
+            (
+                "osa_alue",
+                f"Osa-alue: kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen {target}",
+                "Kartalla osa-alueen rajaus aluevarauksen päällä.",
+            ),
+            (
+                "aluevaraus",
+                f"Aluevaraus: {target} + pääkäyttötarkoitus, tunnus {base.upper()}{code[len(base) :]}",
+                "Kohde on kaavan pohja-aluevaraus; ei sovi, jos samalla alueella on erillinen aluevaraus.",
+            ),
+        ]
+        recommendation = "osa_alue"
+        basis = "Pienaakkosin kirjoitettu tunnus on liitteessä 4 osa-alueille tyypillinen. Varmistus vektoriaineistosta (vaihe 4)."
+
+    def asked() -> InterpretationQuestion:
+        return question(ctx, unit, "K1", text, options, recommendation, basis)
+
+    reference = f"Katja liite 4 / rivi {row['rivi']}"
+    own = user_code_choice(ctx, unit, "K1")
+    targets = answer_targets(ctx, answer)
+    if own is not None:
+        options.append(
+            (answer, own_code_option(own, targets)[1], "Ryhmän rakenne tehdään tästä kaavamääräyslajista.")
+        )
+        claim = f"Käyttäjä valitsi osa-alueen kaavamääräyslajiksi {_names([own])}"
+        claim += f", kohdistus: {_names(targets)}." if targets else "."
+        return structure_of_sub_area(ctx, unit, own, targets, Rationale(claim, "kayttaja", "korkea")), asked()
+    if decision_log.is_zone(answer):
+        options.append((answer, zone_text(targets), ""))
+        return structure_from_zone(ctx, unit, targets), asked()
+    if answer == "aluevaraus" and not known:
         regulation = regulation_from_codes(
-            ctx, unit, 0, target[1], [(ADDITIONAL_INFO_TYPE, "paakayttotarkoitus", None)]
+            ctx, unit, 0, target, [(ADDITIONAL_INFO_TYPE, "paakayttotarkoitus", None)]
         )
         rationale = [
             Rationale(
-                f"Käyttäjän ratkaisu K1: aluevaraus {target[1]} + pääkäyttötarkoitus "
+                f"Käyttäjän ratkaisu K1: aluevaraus {target} + pääkäyttötarkoitus "
                 f"(liitteen 4 rivi {row['rivi']} {row['kirjaintunnus']} {row['otsikko']}).",
                 "kayttaja",
                 "korkea",
-                reference=f"Katja liite 4 / rivi {row['rivi']}",
+                reference=reference,
             )
         ]
-        q = question(
-            ctx,
-            unit,
-            "K1",
-            f"Aluevaraus vai osa-alue? – {code} {unit.heading}",
-            k1_options,
-            "osa_alue",
-            k1_basis,
+        return Structure([regulation], rationale, ["alue"], None, None, "keskitaso", "kayttaja"), asked()
+    if known and answer != "osa_alue" and use is not None:
+        settled = answer in (decision_log.AS_SUB_AREA, "aluevaraus")
+        rationale = Rationale(
+            f"Kohde on osa-alue, ja tunnus {code} vastaa vakiomääräysluettelon (liite 4) riviä "
+            f"{row['kirjaintunnus']} {row['otsikko']}: kaavamääräyslaji {target} osa-alueena.",
+            "kayttaja" if settled else "saanto",
+            "korkea" if settled else "matala",
+            quote=f"{code} {unit.heading}",
+            reference=reference,
         )
-        return Structure([regulation], rationale, ["alue"], None, None, "keskitaso", "kayttaja"), q
+        return structure_of_sub_area(ctx, unit, use, [], rationale), asked()
     regulation = regulation_from_codes(
-        ctx,
-        unit,
-        0,
-        "kehittamisvyohyke",
-        [
-            (ADDITIONAL_INFO_TYPE, "osaAlue", None),
-            (ADDITIONAL_INFO_TYPE, "kayttotarkoituskohdistus", (REGULATION_TYPE, target[1])),
-        ],
+        ctx, unit, 0, "kehittamisvyohyke", [(ADDITIONAL_INFO_TYPE, "osaAlue", None), *_targeting([target])]
     )
     rationale = [
         Rationale(
             f"Pienaakkosin kirjoitettu indeksoitu tunnus {code} on liitteessä 4 osa-alueille tyypillinen; "
             f"liitteen 4 aluevaraus {row['kirjaintunnus']} {row['otsikko']} on oma merkintänsä. Ehdotus: "
-            f"kehittämisvyöhyke (osa-alue), joka kohdistuu käyttötarkoitukseen {target[1]}.",
+            f"kehittämisvyöhyke (osa-alue), joka kohdistuu käyttötarkoitukseen {target}.",
             "saanto",
             "matala",
             quote=f"{code} {unit.heading}",
             reference=f"Katja liite 4 / rivi {row['rivi']}; suunnitelma 6.10 K1",
         )
     ]
-    q = question(
-        ctx, unit, "K1", f"Aluevaraus vai osa-alue? – {code} {unit.heading}", k1_options, "osa_alue", k1_basis
-    )
-    return Structure([regulation], rationale, ["alue"], None, None, "matala", "saanto"), q
+    return Structure([regulation], rationale, ["alue"], None, None, "matala", "saanto"), asked()
 
 
 # --------------------------------------------------------------------------------------
@@ -716,10 +785,18 @@ def main_use_choice(ctx: Context, unit: SourceUnit) -> Code | None:
     return code if code and code.in_extension(match.AREA_RESERVATION, ctx.kb.valid_on) else None
 
 
-def own_code_option(code: Code) -> tuple[str, str]:
-    return (
-        f"{decision_log.CODE_OPTION}{code.value}",
-        f"Oma valinta koodistosta: {code.name.get('fi', code.value)} ({code.value})",
+def own_code_option(code: Code, targets: Iterable[Code] = ()) -> tuple[str, str]:
+    option, text = f"{decision_log.CODE_OPTION}{code.value}", f"Oma valinta koodistosta: {_names([code])}"
+    targets = list(targets)
+    if targets:
+        option += decision_log.TARGETS_MARK + ",".join(t.value for t in targets)
+        text += f", kohdistus: {_names(targets)}"
+    return option, text
+
+
+def zone_text(targets: list[Code]) -> str:
+    return "Kehittämisvyöhyke" + (
+        f", joka kohdistuu käyttötarkoitukseen {_names(targets)}" if targets else ""
     )
 
 
@@ -732,29 +809,24 @@ def zone_possible(ctx: Context, unit: SourceUnit) -> bool:
     return unit.geometry_hint in (None, "alue")
 
 
-def structure_from_zone(ctx: Context, unit: SourceUnit, target: Code | None) -> Structure:
-    """K5 answered *kehittämisvyöhyke*: a sub-area, with the use it is targeted at if chosen."""
-    infos: list[tuple[str, str, tuple[str, str] | None]] = [(ADDITIONAL_INFO_TYPE, "osaAlue", None)]
+def structure_from_zone(ctx: Context, unit: SourceUnit, targets: list[Code]) -> Structure:
+    """Answered *kehittämisvyöhyke*: a sub-area, with the uses it is targeted at if chosen."""
+    infos = [(ADDITIONAL_INFO_TYPE, "osaAlue", None), *_targeting(t.value for t in targets)]
     claim = "Käyttäjän ratkaisu: kehittämisvyöhyke (osa-alue)"
-    if target is not None:
-        infos.append((ADDITIONAL_INFO_TYPE, "kayttotarkoituskohdistus", (REGULATION_TYPE, target.value)))
-        claim += (
-            f", joka kohdistuu käyttötarkoitukseen {target.name.get('fi', target.value)} ({target.value})"
-        )
+    if targets:
+        claim += f", joka kohdistuu käyttötarkoitukseen {_names(targets)}"
     regulation = regulation_from_codes(ctx, unit, 0, decision_log.ZONE_OPTION, infos)
     rationale = [Rationale(f"{claim}.", "kayttaja", "korkea")]
     return Structure([regulation], rationale, ["alue"], None, None, "korkea", "kayttaja")
 
 
-def zone_choice(ctx: Context, unit: SourceUnit) -> tuple[bool, Code | None]:
-    """(chosen, target code) of the K5 answer *kehittämisvyöhyke*."""
-    target = decision_log.zone_target(ctx.answer(unit, "K5"))
-    if target is None or not zone_possible(ctx, unit):
-        return False, None
-    if not target:
-        return True, None
-    code = next((c for c in choosable_codes(ctx.kb, ctx.plan_level) if c.value == target), None)
-    return code is not None, code
+def zone_choice(ctx: Context, unit: SourceUnit) -> list[Code] | None:
+    """The target uses of the K5 answer *kehittämisvyöhyke*; None when it was not chosen."""
+    answer = ctx.answer(unit, "K5")
+    if not decision_log.is_zone(answer) or not zone_possible(ctx, unit):
+        return None
+    targets = answer_targets(ctx, answer)
+    return None if decision_log.targets_of(answer) and not targets else targets
 
 
 def structure_from_user_code(
@@ -794,7 +866,7 @@ def k5_question(
     heading: str,
     chosen: Code | None = None,
     structure: Structure | None = None,
-    zone_target: Code | None = None,
+    targets: Iterable[Code] = (),
 ) -> InterpretationQuestion:
     """No suitable code: the options tell what each gives. ``structure`` is the assistant's
     proposal (None: the user has already chosen something else)."""
@@ -803,6 +875,7 @@ def k5_question(
     else:
         names = [edit_log.code_name(ctx.kb, r.type) for r in structure.regulations]
         nearest = f"{' ja '.join(names)}: lähin koodi" if names else "Vain sanallinen määräys"
+    targets = list(targets)
     options = [("lahin_koodi", nearest, "Tapaus kirjataan koodiston puutteeksi.")]
     if zone_possible(ctx, unit):
         options.append(
@@ -812,17 +885,13 @@ def k5_question(
                 "Osa-alue aluevarauksen päällä. Voit rajata sen tiettyyn käyttötarkoitukseen.",
             )
         )
-        if zone_target is not None:
-            options.append(
-                (
-                    f"{decision_log.ZONE_OPTION}:{zone_target.value}",
-                    f"Kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen "
-                    f"{zone_target.name.get('fi', zone_target.value)} ({zone_target.value})",
-                    "",
-                )
-            )
+        if chosen is None and targets:
+            option = decision_log.zone_option(t.value for t in targets)
+            options.append((option, zone_text(targets), ""))
     if chosen is not None:
-        options.append((*own_code_option(chosen), "Ryhmän rakenne tehdään tästä kaavamääräyslajista."))
+        options.append(
+            (*own_code_option(chosen, targets), "Ryhmän rakenne tehdään tästä kaavamääräyslajista.")
+        )
     return question(
         ctx,
         unit,
@@ -1031,13 +1100,19 @@ def propose_marking(ctx: Context, unit: SourceUnit) -> GroupProposal:
     structure: Structure | None = None
     user_code = user_code_choice(ctx, unit)
     chosen_main_use = main_use_choice(ctx, unit)
-    zone, zone_target = zone_choice(ctx, unit)
+    zone_targets = zone_choice(ctx, unit)
     if user_code is not None:  # K5 answered with a code from the code list: the user's structure
         structure = structure_from_user_code(ctx, unit, user_code)
-        questions.append(k5_question(ctx, unit, heading, user_code))
-    elif zone:
-        structure = structure_from_zone(ctx, unit, zone_target)
-        questions.append(k5_question(ctx, unit, heading, zone_target=zone_target))
+        targets = answer_targets(ctx, ctx.answer(unit, "K5"))
+        if targets and ctx.feature_types.get(unit.id) == "osa-alue":
+            main = structure.regulations[0]
+            infos = [i for i in main.additional_infos if i.type.value != "kayttotarkoituskohdistus"]
+            extra = regulation_from_codes(ctx, unit, 0, user_code.value, _targeting(t.value for t in targets))
+            main.additional_infos = [*infos, *extra.additional_infos]
+        questions.append(k5_question(ctx, unit, heading, user_code, targets=targets))
+    elif zone_targets is not None:
+        structure = structure_from_zone(ctx, unit, zone_targets)
+        questions.append(k5_question(ctx, unit, heading, targets=zone_targets))
     if chosen_main_use is not None:  # asked when the earlier choice gave no main use
         structure = structure_from_user_code(ctx, unit, chosen_main_use, as_main_use=True)
         questions.append(main_use.question(unit, own_code_option(chosen_main_use)))
@@ -1890,10 +1965,7 @@ def convert_units(
 
 
 def _policy_file_version(kb: KnowledgeBase) -> Any:
-    import yaml
-
-    data = yaml.safe_load((kb.directory / kb.manifest["linjaukset"]).read_text(encoding="utf-8"))
-    return data.get("versio")
+    return read_yaml(kb.directory / kb.manifest["linjaukset"]).get("versio")
 
 
 RANK = {"korkea": 2, "keskitaso": 1, "matala": 0}

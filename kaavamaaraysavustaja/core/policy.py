@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 from kaavamaaraysavustaja.core.model import PolicyChoice
+from kaavamaaraysavustaja.knowledge.files import read_yaml
 from kaavamaaraysavustaja.knowledge.manifest import knowledge_dir
 
 POLICY_FILE = "org/tampere/linjaukset.yaml"
@@ -66,7 +67,7 @@ class PolicyLibrary:
     @classmethod
     def load(cls, path: Path | None = None) -> PolicyLibrary:
         path = path or knowledge_dir() / POLICY_FILE
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = read_yaml(path)
         return cls.from_dict(data)
 
     @classmethod

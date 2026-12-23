@@ -718,14 +718,14 @@ class AssemblyPage(PlanPage):
             raise plan.PlanError("Yhdistä ensin teemaprojektit (1 Teemaprojektit).")
         return None, merge.stored_data(merged, self.settings)
 
-    def convert(self) -> None:
+    def convert(self, *_args, reread: bool = True) -> None:
         """Again from the saved objects (letter codes, plan level, *Korjaa kokoajana*); after
         importing card answers, the projects are merged again."""
         if self._merge_on_convert:
             self._merge_on_convert = False
             self.update_merge(self.entry_paths())
             return
-        super().convert()
+        super().convert(reread=reread)
 
     # -- 2 Erot -------------------------------------------------------------------------------------
 

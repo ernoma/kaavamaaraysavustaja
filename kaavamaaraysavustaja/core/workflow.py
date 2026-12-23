@@ -37,13 +37,14 @@ from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core import html_text, main_use, verbal_question
 from kaavamaaraysavustaja.core import versions as versions_log
-from kaavamaaraysavustaja.core.convert import convert_units
+from kaavamaaraysavustaja.core.convert import convert_units, lowercase_use
 from kaavamaaraysavustaja.core.editor import (  # noqa: F401 – also the K5 card of the dock
     INPUT_TEXT,
     CodeChoice,
     InfoChoice,
     code_choices,
     info_choices,
+    saved_type,
     value_choices,
 )
 from kaavamaaraysavustaja.core.ingest import parse, select_map, single_unit
@@ -1198,11 +1199,13 @@ class GroupLink:
         return cls(unit_id, target) if unit_id and target is not None else None
 
 
-def group_link(kb: KnowledgeBase, unit: SourceUnit, rule_id: str, message: str = "") -> GroupLink:
+def group_link(
+    kb: KnowledgeBase, unit: SourceUnit, rule_id: str, message: str = "", g: Glossary | None = None
+) -> GroupLink:
     """Where an error of the results is corrected: as in the group's own view, and an empty group
     at the question of its regulation type."""
     p = unit.proposal
-    g = glossary(kb)
+    g = g or glossary(kb)
     own = next((r for r in p.checks() if r.rule_id == rule_id and plain_text(r.message, g) == message), None)
     target = fix_target(kb, unit, own) if own is not None else None
     if target is None:
@@ -1432,6 +1435,9 @@ class QuestionView:
     pending: str = ""  # a saved answer that a re-run has not applied yet
     code_choice: bool = False  # the answer can be a regulation type from the code list (K5)
     chosen_code: str | None = None  # the code chosen by the user, if any
+    target_choices: tuple[str, ...] = ()  # the choices that can be targeted at uses (ADR-0036)
+    chosen_targets: tuple[str, ...] = ()
+    default_targets: tuple[str, ...] = ()  # of the K1 option osa_alue: the corresponding use
     main_use_only: bool = False  # the code search shows only the codes that can be a main use
     verbal_choice: bool = False  # the answer is one or more verbal regulation types (K18)
     chosen_verbal: tuple[str, ...] = ()
@@ -1440,9 +1446,16 @@ class QuestionView:
 # -- regulation type from the code list (K5, feedback P3-01) ------------------------------
 
 
-def code_option(value: str) -> str:
-    """The K5 answer for a chosen code, e.g. ``koodi:tyopaikkojenAlue``."""
-    return f"{decision_log.CODE_OPTION}{value}"
+def code_option(value: str, targets: Iterable[str] = ()) -> str:
+    """The answer for a chosen code, e.g. ``koodi:tyopaikkojenAlue``, with the uses a sub-area is
+    targeted at ``koodi:tyopaikkojenAlue|kohdistus:asumisenAlue``."""
+    uses = ",".join(targets)
+    return f"{decision_log.CODE_OPTION}{value}" + (f"{decision_log.TARGETS_MARK}{uses}" if uses else "")
+
+
+def _code_name(kb: KnowledgeBase, value: str) -> str:
+    code = kb.index.get("RY_Kaavamaarayslaji", value)
+    return code.name.get("fi", value) if code else value
 
 
 def _option_text(kb: KnowledgeBase, described: dict[str, str], option: str | None) -> str:
@@ -1453,14 +1466,12 @@ def _option_text(kb: KnowledgeBase, described: dict[str, str], option: str | Non
         codes = [(c, kb.index.get(verbal_question.CODELIST, c)) for c in verbal]
         return ", ".join(code.name.get("fi", value) if code else value for value, code in codes)
     value = decision_log.chosen_code(option)
-    target = decision_log.zone_target(option)
-    if target and option not in described:
-        code = kb.index.get("RY_Kaavamaarayslaji", target)
-        name = code.name.get("fi", target) if code else target
-        return f"Kehittämisvyöhyke, joka kohdistuu käyttötarkoitukseen {name} ({target})"
+    targets = ", ".join(f"{_code_name(kb, t)} ({t})" for t in decision_log.targets_of(option))
+    if decision_log.is_zone(option) and option not in described:
+        return "Kehittämisvyöhyke" + (f", joka kohdistuu käyttötarkoitukseen {targets}" if targets else "")
     if value and option not in described:
-        code = kb.index.get("RY_Kaavamaarayslaji", value)
-        return f"Oma valinta koodistosta: {code.name.get('fi', value) if code else value} ({value})"
+        text = f"Oma valinta koodistosta: {_code_name(kb, value)} ({value})"
+        return text + (f", kohdistus: {targets}" if targets else "")
     return described.get(option, option)
 
 
@@ -1479,9 +1490,25 @@ def question_view(
     if q.kind in main_use.CODE_QUESTIONS and view.editable:
         own = find_decision(decisions, unit, q.kind)
         option = own.option if own else q.answer
-        current = decision_log.chosen_code(option) or decision_log.zone_target(option) or None
         only = main_use.takes_only_reservations(q)
-        view = replace(view, code_choice=True, chosen_code=current, main_use_only=only)
+        sub_area = q.kind == decision_log.SUB_AREA_QUESTION
+        use = lowercase_use(kb, project.meta.plan_level, unit.letter_code) if sub_area else None
+        default = (use[1],) if use else ()
+        targets = decision_log.targets_of(option)
+        if sub_area and not decision_log.is_zone(option) and not decision_log.chosen_code(option):
+            targets = default  # shown when the option osa_alue is chosen
+        takes = [z for z in ZONE_CHOICES if any(o.id == z for o in q.options)]
+        if sub_area or saved_type(project, unit) == "osa-alue":
+            takes.append(OWN_CODE)
+        view = replace(
+            view,
+            code_choice=True,
+            chosen_code=decision_log.chosen_code(option),
+            main_use_only=only,
+            target_choices=tuple(takes),
+            chosen_targets=targets,
+            default_targets=default,
+        )
         if only and q.is_open:
             view = replace(view, basis=f"{view.basis} {main_use_reason(unit)}")
     if decision_log.is_verbal_question(q.kind):
@@ -1559,8 +1586,18 @@ def ordered_questions(questions: Iterable[InterpretationQuestion]) -> list[Inter
 
 OWN_CODE = "oma_koodi"  # the card's last choice: the user chooses the regulation type (K5)
 OWN_CODE_TEXT = "Valitsen kaavamääräyslajin itse"
-# The choices of a card that show the code search: the own code, and the target of a zone.
-SEARCH_CHOICES = (OWN_CODE, decision_log.ZONE_OPTION)
+# The choices of a card that are a development zone: K5's and K1's.
+ZONE_CHOICES = ("osa_alue", decision_log.ZONE_OPTION)
+
+
+def first_targets(view: QuestionView, choice: str | None) -> tuple[str, ...]:
+    """The uses ticked when ``choice`` is chosen: those of the saved answer, for K1's zone the
+    corresponding use, and nothing for an own code that has not been saved."""
+    if choice == OWN_CODE:
+        return view.chosen_targets if view.chosen_code else ()
+    return view.default_targets if view.chosen_code else view.chosen_targets
+
+
 PAID_RERUN_TEXT = "Paina Aja uudelleen ratkaisuin, kun olet valmis (kielimalli on maksullinen)."
 
 
@@ -1583,8 +1620,10 @@ def card_choices(
     chosen = own.option if own else (q.answer or q.recommendation)
     if decision_log.chosen_code(chosen):
         chosen = OWN_CODE if view.code_choice else None
-    elif decision_log.zone_target(chosen):
-        chosen = decision_log.ZONE_OPTION  # the target is in the search
+    elif decision_log.is_zone(chosen):  # its uses are in the list of the targets
+        zones = {o.id for o in q.options}
+        chosen = next((z for z in ZONE_CHOICES if z in zones), decision_log.ZONE_OPTION)
+    chosen = decision_log.current_option(q, chosen)
     if not q.options and view.code_choice:
         chosen = OWN_CODE  # the only choice
     if q.kind == decision_log.TYPE_QUESTION and chosen == "alue" and unit.proposal is not None:
@@ -1597,9 +1636,11 @@ def card_choices(
     ]
     if view.code_choice and chosen not in {o.id for o in options} and chosen != decision_log.ZONE_OPTION:
         chosen = OWN_CODE
+    zone = next((z for z in ZONE_CHOICES if any(o.id == z for o in options)), None)
     choices = []
     for option in options:
-        if decision_log.zone_target(option.id) or (view.code_choice and decision_log.chosen_code(option.id)):
+        answered = decision_log.is_zone(option.id) and option.id != zone
+        if answered or (view.code_choice and decision_log.chosen_code(option.id)):
             continue  # the user's answer: shown by the choice it was made with
         label = option.description + (" (suositus)" if option.id == q.recommendation else "")
         if option.description == ONLY_VERBAL:
@@ -1618,13 +1659,15 @@ def choice_decision(
     choice: str | None,
     *,
     code: str | None = None,
+    targets: Iterable[str] | None = None,
+    default_targets: Iterable[str] = (),
     verbal_types: Iterable[str] = (),
     scope: str = "merkinta",
     basis: str = "",
 ) -> Decision:
     """The decision of *Tallenna ratkaisu*: the chosen option, or with OWN_CODE the code chosen
     from the list (``koodi:…``, the same decision log form as before), or the verbal regulation
-    types (``lajit:…``)."""
+    types (``lajit:…``). ``targets``: the uses a sub-area is targeted at (None: not asked)."""
     if q is not None and decision_log.is_verbal_question(q.kind):
         codes = list(verbal_types)
         if not codes:
@@ -1635,9 +1678,11 @@ def choice_decision(
     if choice == OWN_CODE:
         if not code:
             raise InputError("Valitse kaavamääräyslaji listasta.")
-        option = code_option(code)
-    elif choice == decision_log.ZONE_OPTION and code:
-        option = f"{choice}:{code}"
+        option = code_option(code, targets or ())
+    elif choice in ZONE_CHOICES and targets is not None and tuple(targets) != tuple(default_targets):
+        option = decision_log.zone_option(targets)
+    elif choice == decision_log.ZONE_OPTION and (targets or code):
+        option = decision_log.zone_option(targets or [code])
     elif choice in {o.id for o in decision_log.options_of(q)}:
         option = choice
     else:
@@ -1680,9 +1725,11 @@ def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion
     """``LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue``: the marking and the answer, plainly."""
     marking = unit_title(unit)
     value = decision_log.chosen_code(decision.option)
+    names = ", ".join(_code_name(kb, t) for t in decision_log.targets_of(decision.option))
     if value:
-        code = kb.index.get("RY_Kaavamaarayslaji", value)
-        answer = code.name.get("fi", value) if code else value
+        answer = _code_name(kb, value) + (f" (kohdistus: {names})" if names else "")
+    elif decision_log.is_zone(decision.option):
+        answer = "Kehittämisvyöhyke" + (f" (kohdistus: {names})" if names else "")
     elif decision_log.chosen_verbal_types(decision.option):
         answer = _option_text(kb, {}, decision.option)
     else:
@@ -1704,9 +1751,12 @@ def saved_status(
     *,
     rerun: bool,
     project: ConversionProject | None = None,
+    seconds: float | None = None,
 ) -> str:
-    """The status line after *Tallenna ratkaisu*; with ``rerun`` ``project`` is the re-run one."""
-    head = f"Ratkaisu tallennettu: {decision_text(kb, unit, q, decision)}."
+    """The status line after *Tallenna ratkaisu*; with ``rerun`` ``project`` is the re-run one and
+    ``seconds`` how long the saving took."""
+    took = f" ({max(seconds, 0.1):.1f} s)".replace(".", ",") if seconds is not None else ""
+    head = f"Ratkaisu tallennettu{took}: {decision_text(kb, unit, q, decision)}."
     if not rerun or project is None:
         return f"{head} {PAID_RERUN_TEXT}"
     count = open_question_count(project)

@@ -14,7 +14,9 @@ panel, so the dock and the panels of parts R2–R3 can each show one. All logic 
 from __future__ import annotations
 
 import html
+import time
 
+from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import QDate, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QButtonGroup,
@@ -358,6 +360,74 @@ class _VerbalPicker(QWidget):
             item.setHidden(text.strip().casefold() not in item.text().casefold())
 
 
+class _TargetPicker(QWidget):
+    """The uses a sub-area is targeted at, to tick on the question card (ADR-0036): optional. The
+    field searches like the code search (letter codes, synonyms), and the ticked ones are first."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.box = QgsCollapsibleGroupBox("Kohdistus käyttötarkoituksiin (valinnainen)")
+        self.box.setSaveCollapsedState(False)
+        inner = QVBoxLayout(self.box)
+        inner.addWidget(
+            _wrapped(
+                "<dim>Määräys koskee vain valittuja käyttötarkoituksia. Osa-alueen ei tarvitse olla "
+                "aluevarauksen sisällä.</dim>"
+            )
+        )
+        self.field = QLineEdit()
+        self.field.setPlaceholderText("hae käyttötarkoitusta, esim. asuminen tai C")
+        self.field.setClearButtonEnabled(True)
+        self.field.textChanged.connect(self._filter)
+        inner.addWidget(self.field)
+        self.items = QListWidget()
+        self.items.setMinimumHeight(110)
+        self.items.setMaximumHeight(180)
+        self.items.itemChanged.connect(lambda _item: self._show_chosen())
+        inner.addWidget(self.items)
+        self.chosen = _wrapped()
+        layout.addWidget(self.box)
+        layout.addWidget(self.chosen)  # seen also when the box is closed
+        self._source: tuple | None = None
+
+    def set_choices(self, kb, plan_level: str, choices, chosen) -> None:
+        self._source = (kb, plan_level, list(choices))
+        self.items.blockSignals(True)
+        self.items.clear()
+        for choice in sorted(choices, key=lambda c: (c.value not in chosen, c.name.casefold())):
+            item = QListWidgetItem(choice.name)
+            item.setData(Qt.ItemDataRole.UserRole, choice.value)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if choice.value in chosen else Qt.CheckState.Unchecked)
+            self.items.addItem(item)
+        self.items.blockSignals(False)
+        self.field.clear()
+        self._show_chosen()
+
+    def _all(self) -> list[QListWidgetItem]:
+        return [self.items.item(n) for n in range(self.items.count())]
+
+    def _ticked(self) -> list[QListWidgetItem]:
+        return [i for i in self._all() if i.checkState() == Qt.CheckState.Checked]
+
+    def values(self) -> list[str]:
+        return [i.data(Qt.ItemDataRole.UserRole) for i in self._ticked()]
+
+    def _show_chosen(self) -> None:
+        names = ", ".join(i.text() for i in self._ticked())
+        self.chosen.setText(f"Kohdistus: <b>{_e(names)}</b>" if names else "<dim>Ei kohdistusta.</dim>")
+
+    def _filter(self, text: str) -> None:
+        found = None
+        if text.strip() and self._source is not None:
+            rows = search.result_rows(self._source[0], self._source[1], text, self._source[2])
+            found = {row.value for row in rows if row.value}
+        for item in self._all():
+            item.setHidden(found is not None and item.data(Qt.ItemDataRole.UserRole) not in found)
+
+
 def _short(text: str, limit: int = 300) -> str:
     """A long code description shortened at a word; the whole text goes to the tooltip."""
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
@@ -555,7 +625,9 @@ class ReviewPanel(QWidget):
         self.form = editor.FormView(False, "")  # the Muokkaa tab shown
         self.option_group: QButtonGroup | None = None
         self.view: workflow.QuestionView | None = None  # the question card shown
-        self._saved = None  # (unit, question, decision) of Tallenna ratkaisu until its re-run ends
+        self._saved = (
+            None  # (unit, question, decision, start time) of Tallenna ratkaisu until its re-run ends
+        )
         self._saved_code = None  # (title, letter code) of a saved letter code until its re-run ends (H3)
         self.lc_view = None  # the row Kirjaintunnus of a plan (H3)
         self._review_tab()
@@ -809,6 +881,9 @@ class ReviewPanel(QWidget):
         self._code_choices: dict = {}
         self.code_row.setVisible(False)
         qlayout.addWidget(self.code_row)
+        self.target_picker = _TargetPicker()  # the uses a sub-area is targeted at
+        self.target_picker.setVisible(False)
+        qlayout.addWidget(self.target_picker)
         self.verbal_picker = _VerbalPicker()  # K18: the types of a verbal regulation
         self.verbal_picker.setVisible(False)
         qlayout.addWidget(self.verbal_picker)
@@ -1744,25 +1819,30 @@ class ReviewPanel(QWidget):
         self._codes_key = key
 
     def _show_code_search(self, option: str | None) -> None:
-        """The search of the chosen option: a regulation type, or the use a development zone is
+        """The search of *Valitsen kaavamääräyslajin itse*, and for a sub-area the uses it is
         targeted at (optional)."""
-        searched = option in workflow.SEARCH_CHOICES and self.view is not None
+        targeted = self.view is not None and option in self.view.target_choices
+        self.target_picker.setVisible(targeted)
+        if targeted:
+            plan_level = self.session.project.meta.plan_level
+            uses = [c for c in workflow.code_choices(self.session.kb, plan_level) if c.reservation]
+            ticked = workflow.first_targets(self.view, option)
+            self.target_picker.set_choices(self.session.kb, plan_level, uses, ticked)
+            self.target_picker.box.setCollapsed(option == workflow.OWN_CODE and not ticked)
+        searched = option == workflow.OWN_CODE and self.view is not None
         self.code_row.setVisible(searched)
         if not searched:
             return
         unit, _q = self.current_question()
-        zone = option != workflow.OWN_CODE
         self.code_help.setText(
-            "<i>Käyttötarkoitus, johon kehittämisvyöhyke kohdistuu (valinnainen käyttötarkoituskohdistus).</i>"
-            if zone
-            else "<i>Kaavamääräyslaji kansallisesta koodistosta (RY_Kaavamaarayslaji). Ehdotukset otsikon "
+            "<i>Kaavamääräyslaji kansallisesta koodistosta (RY_Kaavamaarayslaji). Ehdotukset otsikon "
             "perusteella ovat ylimpänä; hae nimellä, synonyymillä tai kirjaintunnuksella.</i>"
         )
         self._fill_codes(
             self.session.project.meta.plan_level,
             html_text.one_line(unit.heading_raw) or unit.heading,
-            zone or self.view.main_use_only,
-            "" if zone else editor.saved_type(self.session.project, unit),
+            self.view.main_use_only,
+            editor.saved_type(self.session.project, unit),
         )
         chosen = self.view.chosen_code
         self.code_search.select(chosen if chosen in self._code_choices else None)
@@ -1784,9 +1864,11 @@ class ReviewPanel(QWidget):
             widget.setEnabled(enabled)
         self.code_row.setVisible(False)
         self.verbal_picker.setVisible(False)
+        self.target_picker.setVisible(False)
         self._select_scope(unit, q)
         if q is None or self.view is None:
             return
+        self.target_picker.setEnabled(editable)
         if self.view.verbal_choice:
             self.verbal_picker.set_choices(
                 editor.verbal_class_choices(self.session.kb), self.view.chosen_verbal
@@ -1831,7 +1913,12 @@ class ReviewPanel(QWidget):
         return button.property("option_id") if button is not None else None
 
     def chosen_code(self) -> str | None:
-        return self.code_search.value() if self.chosen_option() in workflow.SEARCH_CHOICES else None
+        return self.code_search.value() if self.chosen_option() == workflow.OWN_CODE else None
+
+    def chosen_targets(self) -> list[str] | None:
+        """The ticked uses; None when the chosen option cannot be targeted."""
+        asked = self.view is not None and self.chosen_option() in self.view.target_choices
+        return self.target_picker.values() if asked else None
 
     def save_decision(self) -> None:
         """*Tallenna ratkaisu*: the chosen option or own code to the decision log; then the
@@ -1843,6 +1930,8 @@ class ReviewPanel(QWidget):
                 q,
                 self.chosen_option(),
                 code=self.chosen_code(),
+                targets=self.chosen_targets(),
+                default_targets=self.view.default_targets if self.view is not None else (),
                 verbal_types=self.verbal_picker.values(),
                 scope=self.scope.currentData(),
                 basis=self.basis.text().strip(),
@@ -1855,7 +1944,7 @@ class ReviewPanel(QWidget):
         self.basis.clear()
         self.shown.emit()
         if workflow.rerun_after_decision(self.session.run_settings()):
-            self._saved = (unit, q, decision)
+            self._saved = (unit, q, decision, time.perf_counter())
             self.session.rerun()
             if self._saved is not None and not self.session.tasks:  # the re-run could not start
                 self._saved = None
@@ -1874,14 +1963,20 @@ class ReviewPanel(QWidget):
         saved, self._saved = self._saved, None
         if saved is None or task.error is not None or self.session.project is None:
             return
-        unit, q, decision = saved
-        self.session.status.setText(
-            workflow.saved_status(
-                self.session.kb, unit, q, decision, rerun=True, project=self.session.project
-            )
-        )
+        unit, q, decision, started = saved
         self.session.show_review()
         self.select_next_question(decision)
+        self.session.status.setText(
+            workflow.saved_status(
+                self.session.kb,
+                unit,
+                q,
+                decision,
+                rerun=True,
+                project=self.session.project,
+                seconds=time.perf_counter() - started,
+            )
+        )
 
     def select_next_question(self, decision) -> None:
         target = workflow.next_open_question(self.session.project, self.session.decisions, decision)

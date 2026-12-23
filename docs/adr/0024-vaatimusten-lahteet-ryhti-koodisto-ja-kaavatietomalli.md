@@ -166,6 +166,7 @@ havainnot on suodatettu.
 | alue, kaksi ryhmää: pääkäyttötarkoitus tai osa-alue ja vain sanallinen määräys (23.12.2026) | 200, 200 | Ryhti tarkistaa vaatimuksen kaavakohteesta, ei jokaisesta ryhmästä |
 | osa-alue aluevarauksen sisällä, sen kokoinen, kahden aluevarauksen päällä tai koko kaavan kokoinen (23.12.2026) | 200 | osa-alueen ei tarvitse olla aluevarauksen sisällä |
 | osa-alueen kohdistus yhteen tai useaan käyttötarkoitukseen, myös sellaiseen, jota kohdassa tai kaavassa ei ole (23.12.2026) | 200 | Ryhti ei vertaa kohdistusta aluevarauksiin |
+| osa-alue, jonka laji on `vahittaiskaupanSuuryksikko`, `tyopaikkojenAlue`, `virkistysalue` tai `kehittamisvyohyke`, ilman kohdistusta sekä kahdella ja kolmella kohdistuksella; kaavalajit 21 ja 22 (23.12.2026) | 200 | osa-alueen lajin voi valita itse (ADR-0036 C) |
 | osa-alue 10 m kaavan aluerajauksen yli (23.12.2026) | 422 `req-geom-spatialplan-spatialplanobject-prohibited-cutting` | geometriatarkistus |
 | sekoittunut alue: kaksi kaavamääräystä pääkäyttötarkoituksineen (K2:n oletus) | 200 | avustajan oletusmuoto kelpaa |
 

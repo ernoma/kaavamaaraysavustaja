@@ -147,7 +147,7 @@ def answer_in_card(dock, held, out: Path) -> None:
     check(
         dock.project is not before
         and dock.project.plan is not None
-        and dock.status.text()
+        and qgis_smoke.status_text(dock)
         == f"Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue. Muunnos ajettu, avoimia kysymyksiä {count}."
         and dock.page.conversion_tabs.currentWidget() is dock.review,
         f"kaavan näkymä: tallennus muuntaa kaavan heti ({dock.status.text()})",
@@ -160,7 +160,8 @@ def answer_in_card(dock, held, out: Path) -> None:
     code = decision_log.chosen_code(next(d for d in held if d.heading == unit.heading).option)
     qgis_smoke.own_code(dock, code)
     check(
-        "Ratkaisu tallennettu: YHTEISÖJEN LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue" in dock.status.text(),
+        "Ratkaisu tallennettu: YHTEISÖJEN LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue"
+        in qgis_smoke.status_text(dock),
         "toinen ratkaisu tallennettu",
     )
 

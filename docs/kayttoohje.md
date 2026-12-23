@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.22.1)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.23.0)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -390,8 +390,15 @@ esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
 
    Kortin ensimmäinen vaihtoehto kertoo, mitä siitä syntyy: lähimmän koodin nimen tai *Vain
    sanallinen määräys*. **Kehittämisvyöhyke** tarjotaan vain osa-alueille, koska koodiston mukaan se
-   on alue. Valinta tekee kehittämisvyöhykkeen osa-alueena, ja voit samalla hakea käyttötarkoituksen,
-   johon se kohdistuu (valinnainen).
+   on alue.
+
+   **Valitse osa-alueen kaavamääräyslaji** (kaavan muunnos, versiosta 0.23.0): kun osa-alueen tunnus on
+   pienaakkosin (esim. *km*), kortti tarjoaa tunnusta vastaavan kaavamääräyslajin osa-alueena (suositus),
+   kehittämisvyöhykkeen ja vaihtoehdon *Valitsen kaavamääräyslajin itse*.
+
+   **Kohdistus käyttötarkoituksiin (valinnainen)**: osa-alueelle voi rastittaa yhden tai useita
+   käyttötarkoituksia, joita määräys koskee. Laatikko on kortilla kehittämisvyöhykkeen ja itse valitun lajin
+   alla. Osa-alueen ei tarvitse olla aluevarauksen sisällä: se voi olla myös usean aluevarauksen päällä.
 
    **Valitse pääkäyttötarkoitus**: aluevaraus tarvitsee kaavamääräyksen, joka voi olla alueen
    pääkäyttötarkoitus. Haku näyttää vain sellaiset koodit. Kysymys on avoinna, kunnes koodi on
@@ -409,8 +416,10 @@ esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
    tallennuspainike). Ratkaisu menee päätöslokiin.
 4. **Uudelleenajo**: sääntöpohjaisessa muunnoksessa ja paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen*
    *Tallenna ratkaisu* ajaa muunnoksen heti uudelleen. Tilarivi kertoo selkokielisesti, mitä
-   tallennettiin, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue.
+   tallennettiin, esim. "Ratkaisu tallennettu (0,3 s): LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue.
    Muunnos ajettu, avoimia kysymyksiä 3.", ja kortti siirtyy seuraavaan avoimeen kysymykseen.
+   Kaavan tasoja ei silloin lueta uudelleen (versiosta 0.23.0). Jos olet muokannut kohteita tasolla,
+   paina *Aja muunnos uudelleen* (vaihe 3 Muunnos, *Tulokset*), jotta muutokset tulevat mukaan.
    Jos ikkunassa *Asetukset…* on valittu kielimalli (maksullinen rajapinta), Tekstimuunnosta ei ajeta
    automaattisesti: tilarivillä lukee "Paina Aja uudelleen ratkaisuin, kun olet valmis
    (kielimalli on maksullinen)", painike **Aja uudelleen ratkaisuin** on korostettu ja kortti
