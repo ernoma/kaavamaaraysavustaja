@@ -76,11 +76,11 @@ class SessionHost:
         return True
 
 
-POLICY_SETTINGS = "kaavamaaraysavustaja/linjaukset/"  # the Linjaukset window (ADR-0031)
+POLICY_SETTINGS = "kaavamaaraysavustaja/linjaukset/"  # the Asetukset window (ADR-0031)
 
 
 def stored_policy_defaults() -> dict[str, str]:
-    """The user's choices in the Linjaukset window (QGIS settings; ids and values only)."""
+    """The user's choices in the Asetukset window (QGIS settings; ids and values only)."""
     from qgis.core import QgsSettings
 
     settings = QgsSettings()
@@ -103,6 +103,34 @@ def store_policy_defaults(options: list[workflow.PolicyOption], defaults: dict[s
             settings.setValue(POLICY_SETTINGS + option.id, value)
         else:
             settings.remove(POLICY_SETTINGS + option.id)
+
+
+LLM_SETTINGS = "kaavamaaraysavustaja/telakka/"  # the same keys as before 0.21.0
+
+
+class LlmSettings:
+    """The language model of Tekstimuunnos, chosen in the window Asetukset… (ADR-0034). The
+    plugin owns one and gives it to the dock. The provider is never stored: it is *Ei kielimallia*
+    after every start and *Resetoi lomake*, so a paid run does not surprise (T-28 feedback)."""
+
+    def __init__(self):
+        self.load()
+
+    def load(self) -> None:
+        from qgis.core import QgsSettings
+
+        s = QgsSettings()
+        s.remove(LLM_SETTINGS + "kielimalli")  # saved by 0.7.2 and earlier
+        self.provider = workflow.NO_LLM
+        self.budget = float(s.value(LLM_SETTINGS + "budjetti", 2.0))
+        self.show_content = s.value(LLM_SETTINGS + "nayta_sisalto", "false") in (True, "true")
+
+    def store(self) -> None:
+        from qgis.core import QgsSettings
+
+        s = QgsSettings()
+        s.setValue(LLM_SETTINGS + "budjetti", self.budget)
+        s.setValue(LLM_SETTINGS + "nayta_sisalto", "true" if self.show_content else "false")
 
 
 class _StatusLabel(QLabel):
@@ -144,7 +172,7 @@ class PanelSession:
         self.glossary = None
         self.policy_opts: list[workflow.PolicyOption] = []
         self._policies: dict[str, str | None] = {}  # policy id -> the chosen option
-        self.default_policies: dict[str, str] = {}  # the Linjaukset window's choices (ADR-0031)
+        self.default_policies: dict[str, str] = {}  # the Asetukset window's choices (ADR-0031)
         self.project: ConversionProject | None = None
         self.previous: ConversionProject | None = None  # model answers reused on re-runs
         self.decisions: list = []
@@ -171,7 +199,7 @@ class PanelSession:
         self.kb = kb
         self.policy_opts = workflow.policy_options(kb)
         self.glossary = workflow.glossary(kb)
-        # The defaults of the Linjaukset window, shared by every panel (ADR-0031).
+        # The defaults of the Asetukset window, shared by every panel (ADR-0031).
         self.default_policies = workflow.policy_defaults(self.policy_opts, stored_policy_defaults())
         self._policies = dict(self.default_policies)
 
@@ -182,12 +210,12 @@ class PanelSession:
         return dict(self._policies)
 
     def reset_policies(self) -> None:
-        """A new conversion: the defaults of the Linjaukset window (ADR-0031)."""
+        """A new conversion: the defaults of the Asetukset window (ADR-0031)."""
         for policy_id, value in self.default_policies.items():
             self.set_policy(policy_id, value)
 
     def apply_policy_defaults(self, defaults: dict[str, str], changed: list[str], to_open: bool) -> bool:
-        """New defaults from the Linjaukset window. A session without a conversion takes them;
+        """New defaults from the Asetukset window. A session without a conversion takes them;
         an open conversion only when ``to_open`` (K-3 b). Returns whether the open conversion's
         choices changed (the caller runs it again)."""
         self.default_policies = dict(defaults)
@@ -271,6 +299,12 @@ class PanelSession:
 
     def show_review(self) -> None:
         self.host.show_review()
+
+    def show_questions(self) -> None:
+        """The question and edit part with the questions in sight (its tab Ehdotus)."""
+        self.host.show_review()
+        if self.review is not None:
+            self.review.show_questions()
 
     def show_page(self, page: QWidget) -> None:
         self.host.show_page(page)

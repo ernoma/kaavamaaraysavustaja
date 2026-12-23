@@ -308,7 +308,7 @@ class PolicyOption:
     labels: dict[str, str] = field(default_factory=dict)  # value -> short plain name
     effects: dict[str, str] = field(default_factory=dict)  # value -> what choosing it does
     decision: dict[str, Any] | None = None  # locked: who decided and when
-    visibility: str = "perus"  # the Linjaukset window (ADR-0031): perus, lisa or piilo
+    visibility: str = "perus"  # the Asetukset window (ADR-0031): perus, lisa or piilo
 
     def label(self, value: str) -> str:
         return self.labels.get(value) or value.replace("_", " ")
@@ -352,14 +352,14 @@ def policy_options(kb: KnowledgeBase) -> list[PolicyOption]:
 
 
 def shown_policies(options: list[PolicyOption], level: str) -> list[PolicyOption]:
-    """The policies of the Linjaukset window at ``level`` (``perus`` or ``lisa``; ADR-0031).
+    """The policies of the Asetukset window at ``level`` (``perus`` or ``lisa``; ADR-0031).
     A hidden policy, or one with a single usable option that is not locked, is not shown."""
     return [o for o in options if o.visibility == level and (o.changeable or o.locked)]
 
 
 def policy_defaults(options: list[PolicyOption], stored: dict[str, str] | None = None) -> dict[str, str]:
     """The default choice of each policy for new conversions in every panel (ADR-0031): the
-    user's choice in the Linjaukset window where it is still valid, otherwise the recommended
+    user's choice in the Asetukset window where it is still valid, otherwise the recommended
     one. A locked policy is always its decision."""
     stored = stored or {}
     out = {}
@@ -371,7 +371,7 @@ def policy_defaults(options: list[PolicyOption], stored: dict[str, str] | None =
 
 
 def changed_policies(old: dict[str, str], new: dict[str, str]) -> list[str]:
-    """The policies whose default changed in the Linjaukset window."""
+    """The policies whose default changed in the Asetukset window."""
     return [k for k, v in new.items() if old.get(k) != v]
 
 
@@ -697,6 +697,18 @@ def pending_decisions(project: ConversionProject, decisions: Iterable[Decision])
 # Language model (ADR-0013): estimate, preview, run
 
 
+NO_LLM = "ei"  # always at start; the choice is not stored
+LLM_CHOICES = ((NO_LLM, "Ei kielimallia (sääntöpohjainen)"), ("claude", "Claude"), ("mistral", "Mistral"))
+
+
+def llm_note(provider: str, budget: float) -> str:
+    """Above *Muunna*: the chosen paid model and its limit; "" without a model (ADR-0034)."""
+    if provider == NO_LLM:
+        return ""
+    amount = f"{budget:.2f}".replace(".", ",")
+    return f"Kielimalli: {dict(LLM_CHOICES).get(provider, provider)}, budjettiraja {amount} $"
+
+
 def llm_unavailable_reason(provider: str, key: str | None) -> str | None:
     """Why the model cannot be used (None = it can). Without it the conversion is rule-based."""
     if provider not in SDK:
@@ -708,7 +720,7 @@ def llm_unavailable_reason(provider: str, key: str | None) -> str | None:
         )
     if not key:
         return (
-            f"API-avain puuttuu ({provider}): tallenna se kohdassa Avaimet… "
+            f"API-avain puuttuu ({provider}): tallenna se kohdassa API-avaimet… "
             "(QGISin tunnistetietovarasto). Muunnos tehdään sääntöpohjaisesti."
         )
     return None
@@ -1333,6 +1345,12 @@ TYPE_BASIS = (
 )
 
 
+def proposal_tab_text(questions: Iterable[InterpretationQuestion]) -> str:
+    """The title of the tab Ehdotus: the open questions are seen on the tab Muokkaa too."""
+    count = sum(1 for q in questions if q.is_open)
+    return f"Ehdotus ({count} {'avoin' if count == 1 else 'avointa'})" if count else "Ehdotus"
+
+
 def ordered_questions(questions: Iterable[InterpretationQuestion]) -> list[InterpretationQuestion]:
     """The order of the cards: the open ones first, and of them the object type first (ADR-0034)."""
     return sorted(
@@ -1437,11 +1455,16 @@ def _one_line(text: str | None) -> str:
     return " ".join((text or "").split())
 
 
-def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion, decision: Decision) -> str:
-    """``LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue``: the marking and the answer, plainly."""
+def unit_title(unit: SourceUnit) -> str:
+    """The letter code and the title of a marking, as in the source."""
     title = html_text.one_line(unit.heading_raw) or _one_line(unit.heading)
     title = title or ("Yleismääräys" if unit.kind == "yleismaarays" else unit.id)
-    marking = f"{unit.letter_code} {title}" if unit.letter_code else title
+    return f"{unit.letter_code} {title}" if unit.letter_code else title
+
+
+def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion, decision: Decision) -> str:
+    """``LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue``: the marking and the answer, plainly."""
+    marking = unit_title(unit)
     value = decision_log.chosen_code(decision.option)
     if value:
         code = kb.index.get("RY_Kaavamaarayslaji", value)
@@ -1634,7 +1657,7 @@ def _question_view(
                 explanation=f"{what}{source}: oletus kaikille ryhmille.",
                 how_to_change=(
                     "Voit valita tälle ryhmälle toisen vaihtoehdon: valitse se ja paina Tallenna ratkaisu. Teksti "
-                    "säilyy merkki merkiltä kummassakin. Kaikkien ryhmien oletus valitaan ikkunassa Linjaukset…. "
+                    "säilyy merkki merkiltä kummassakin. Kaikkien ryhmien oletus valitaan ikkunassa Asetukset…. "
                     f"{rerun}"
                 ),
                 editable=True,
@@ -1645,7 +1668,7 @@ def _question_view(
         how = (
             "Linjaus koskee koko muunnosta, ei vain tätä merkintää. Voit vaihtaa sen tästä: valinta tallentuu tämän "
             "muunnoksen linjausvalinnaksi, ja muunnos ajetaan uudelleen. Kaikkien paneelien oletukset valitaan "
-            "ikkunassa Linjaukset…."
+            "ikkunassa Asetukset…."
             if switchable
             else "Linjaus koskee koko muunnosta. Siitä on tässä versiossa käytettävissä vain yksi vaihtoehto."
         )

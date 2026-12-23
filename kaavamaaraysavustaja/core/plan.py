@@ -258,7 +258,7 @@ def settings_from_yaml(path: Path) -> PlanSettings:
 
 
 def settings_from_file(path: Path | str) -> PlanSettings:
-    """*Avaa… → vain asetukset* (ADR-0030 3.12): a settings file, or the settings of a saved
+    """*Avaa… → vain kaavan asetukset* (ADR-0030 3.12): a settings file, or the settings of a saved
     project (``.kma.json`` or a recovery file) read as if they were exported to a file beside it,
     so that the same parts can be chosen."""
     path = Path(path)
@@ -2883,12 +2883,12 @@ def settings_to_yaml(
         )
     header = [
         "# Kaavamääräysavustajan kaavan asetukset: kma kaava -komennon asetustiedosto (ADR-0025).",
-        f"# Tallennettu paneelista (Tallenna nimellä… → vain asetukset) Kaavamääräysavustajan versiolla {__version__}, "
+        f"# Tallennettu paneelista (Tallenna nimellä… → vain kaavan asetukset) Kaavamääräysavustajan versiolla {__version__}, "
         f"{date.today():%d.%m.%Y}.",
         "# Polut ovat suhteessa tähän tiedostoon. Tiedostossa ei ole API-avaimia eikä muuta salaista.",
         "# Viennin koordinaattijärjestelmää (srid) ja tuloskansiota (ulos) ei viedä: kma kaava käyttää",
         "# lähdetasojen järjestelmää ja QGIS vaiheen 6 Vienti valintaa.",
-        "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai paneelissa Avaa… → vain asetukset",
+        "# Käyttö: kma kaava <tämä tiedosto> --ulos <kansio> tai paneelissa Avaa… → vain kaavan asetukset",
     ]
     body = [
         yaml.safe_dump(

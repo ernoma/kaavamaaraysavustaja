@@ -1,11 +1,12 @@
 """The dock of the testable version (vaihe 3a, ADR-0016, ADR-0017; feedback round 1 in 0.3.1).
 
-Tabs: 1 Syöte (input, mode, plan level, policy choices explained, language model), 2 Ehdotus
+Tabs: 1 Syöte (input, mode, plan level, summary of the policy choices), 2 Ehdotus
 (the question and edit part, ``plugin/review_panel.py``: units with status icons, the proposal,
-its Ryhti JSON, the group edited like Arho's regulation group form and saved as the user's
+the group edited like Arho's regulation group form and saved as the user's
 version, the interpretation questions) and 3 Vienti (project, report, Ryhti JSON, optional Arho
 YAML, optional proposal for the approved conversions, optional Syke validation; existing files
-are kept unless overwriting is chosen), and the view *Kaavakohdepohjat*. A plan from spatial data
+are kept unless overwriting is chosen), and the views *Arhon
+kaavakohdepohjat* and *Tekniset tiedot* (the Ryhti JSON). A plan from spatial data
 is made in the panels Teemaprojekti and Kaavan kokoaminen (ADR-0029; until 0.13.1 the dock's
 view *Kaava aineistosta*): a plan project opened here goes to its own panel.
 
@@ -22,14 +23,14 @@ import copy
 from pathlib import Path
 
 from qgis.core import QgsSettings
-from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
     QDockWidget,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QGroupBox,
@@ -53,7 +54,7 @@ from kaavamaaraysavustaja.core import editor, panels, workflow
 from kaavamaaraysavustaja.core.model import ConversionProject
 from kaavamaaraysavustaja.core.recovery import UNSAVED
 from kaavamaaraysavustaja.plugin.review_panel import ReviewPanel, _CheckRow, _e, _narrow, _wrapped
-from kaavamaaraysavustaja.plugin.session import PanelSession, SessionHost
+from kaavamaaraysavustaja.plugin.session import LlmSettings, PanelSession, SessionHost
 from kaavamaaraysavustaja.plugin.tasks import FunctionTask
 from kaavamaaraysavustaja.plugin.widgets import DimBrowser
 
@@ -62,8 +63,6 @@ WORK_FOLDER = "telakka"  # the folder of Avaa… and Tallenna nimellä… (plugi
 TITLE = "Kaavamääräysavustaja: tekstimuunnos"  # the panel Tekstimuunnos (ADR-0031)
 MODES = [(value, text) for value, text in workflow.MODE_TEXT.items()]
 LEVELS = [("yleiskaava", "Yleiskaava"), ("asemakaava", "Asemakaava"), ("maakuntakaava", "Maakuntakaava")]
-LLMS = [("ei", "Ei kielimallia (sääntöpohjainen)"), ("claude", "Claude"), ("mistral", "Mistral")]
-DEFAULT_LLM = "ei"  # always at start; the choice is not saved in QgsSettings
 INPUT_KINDS = [
     ("yksi", "Yksi määräys: otsikko ja teksti erikseen"),
     ("selite", "Liitetty teksti: otsikko ja kirjaintunnus tekstissä (yksi tai useampi merkintä)"),
@@ -91,16 +90,21 @@ SINGLE_PLACEHOLDER = (
     "uuden määräyksen tekstiä ei muuteta."
 )
 POLICY_TIP = (
-    "Linjaukset ovat tulkintaperiaatteita, esimerkiksi säilytetäänkö lähteen kirjaintunnus. Ne valitaan "
-    "lisäosan ikkunassa Linjaukset…, ja valinnat ovat oletuksia kaikille paneeleille. Avatun muunnoksen omat "
+    "Linjaukset ovat tulkintaperiaatteita, esimerkiksi säilytetäänkö lähteen kirjaintunnus. Ne ja kielimalli "
+    "valitaan lisäosan ikkunassa Asetukset…. Linjausten valinnat ovat oletuksia kaikille paneeleille. Avatun muunnoksen omat "
     "valinnat säilyvät; kysymyskortista voi vaihtaa linjauksen tälle muunnokselle."
 )
 PLAN_OBJECTS_TEXT = (
-    "Tekstimuunnos tekee kaavamääräysryhmät. Kaavakohteet tehdään paikkatietoaineistosta paneelissa "
+    "Tekstimuunnos tekee kaavamääräysryhmät. Kaavamerkinnät muunnetaan paikkatietoaineistosta paneelissa "
     "Teemaprojekti."
 )
 REVIEW_TAB = 1  # the tab 2 Ehdotus
-TEMPLATES_TAB = 3  # the tab Kaavakohdepohjat
+TEMPLATES_TAB = 3  # the tab Arhon kaavakohdepohjat
+JSON_TAB = 4  # the tab Tekniset tiedot (Ryhti JSON, ADR-0034)
+JSON_INTRO = (
+    "Ryhti-JSON on tekninen tiedostomuoto. Et tarvitse sitä muunnoksessa, mutta siitä voi olla apua "
+    "esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa."
+)
 
 
 class _DockHost(SessionHost):
@@ -119,7 +123,7 @@ class _DockHost(SessionHost):
         self.dock.rerun_current()
 
     def provider(self) -> str:
-        return self.dock.llm.currentData()
+        return self.dock.llm.provider
 
     def run_model(self, project: ConversionProject, provider: str, only: list[str] | None) -> None:
         self.dock.run_model(project, provider, only=only)
@@ -157,14 +161,15 @@ class AvustajaDock(QDockWidget):
             host=_DockHost(self),
             unsaved_text=f"<dim><b>{UNSAVED}</b> kaavakohdepohjissa</dim>",  # T-28 H6
             unsaved_tip=(
-                "Tallenna kirjasto Kaavakohdepohjat-välilehdellä. Muutokset tallentuvat myös palautustiedostoon, "
+                "Tallenna kirjasto välilehdellä Arhon kaavakohdepohjat. Muutokset tallentuvat myös palautustiedostoon, "
                 "joka tarjotaan, jos QGIS suljetaan kesken."
             ),
         )
         self.request: workflow.ConversionRequest | None = None
-        # The plugin sets these (ADR-0031): the window Linjaukset… and the panel Teemaprojekti.
-        self.open_policies = None
+        # The plugin sets these (ADR-0031): the window Asetukset… and the panel Teemaprojekti.
+        self.open_settings = None
         self.open_theme_panel = None
+        self.llm = LlmSettings()  # until the plugin gives its own (use_llm)
         self.last_report = None
         self.last_export: workflow.ExportResult | None = None
         self.project_path: Path | None = None  # Tallenna (ADR-0030 3.12)
@@ -211,12 +216,16 @@ class AvustajaDock(QDockWidget):
         self.templates_page = TemplatesPage(self)
         # The checks depend on the plan level (code memberships): check again when it changes.
         self.level.currentIndexChanged.connect(lambda _=0: self.templates_page.refresh())
-        self.tabs.addTab(self.templates_page, "Kaavakohdepohjat")
+        self.tabs.addTab(self.templates_page, "Arhon kaavakohdepohjat")
         self.tabs.setTabToolTip(
             TEMPLATES_TAB,
             "Kaavakohdepohjat Arhon kirjastomuodossa: kohdetyyppi, maanalaisuus ja kaavamääräysryhmät; avaa, kokoa, "
             "tarkista ja tallenna kirjasto, jonka lisäät Arhossa.",
         )
+        self.tabs.addTab(self._json_tab(), "Tekniset tiedot")
+        self.tabs.setTabToolTip(JSON_TAB, "Muunnoksen Ryhti-JSON, esimerkiksi keskusteluun kokoajan kanssa.")
+        self.review.shown.connect(self.show_json)
+        self.show_json()
         self._restore_settings()
         self._update_header()
         self._install_close_guard()
@@ -429,29 +438,9 @@ class AvustajaDock(QDockWidget):
         layout.addLayout(files)
         layout.addWidget(self._policy_section())
 
-        llm = QgsCollapsibleGroupBox()  # closed at first; the title tells the chosen model (ADR-0032)
-        llm.setSaveCollapsedState(False)
-        self.llm_box = llm
-        lform = QFormLayout(llm)
-        self.llm = QComboBox()
-        for value, text in LLMS:
-            self.llm.addItem(text, value)
-        lform.addRow("Kielimalli", self.llm)
-        self.budget = QDoubleSpinBox()
-        self.budget.setRange(0.01, 100.0)
-        self.budget.setDecimals(2)
-        self.budget.setSuffix(" $")
-        self.budget.setValue(2.0)
-        lform.addRow("Budjettiraja ajoa kohden kielimallia käyttäessä", self.budget)
-        self.show_content = QCheckBox("Näytä lähetettävä sisältö ennen lähetystä")
-        lform.addRow(self.show_content)
-        keys = QPushButton("Avaimet…")
-        keys.clicked.connect(self.open_keys)
-        lform.addRow(keys)
-        self.llm.currentIndexChanged.connect(self._show_llm)
-        self._show_llm()
-        llm.setCollapsed(True)
-        layout.addWidget(llm)
+        self.llm_note = _wrapped()  # the chosen paid model; hidden without one (ADR-0034)
+        outer.addWidget(self.llm_note)
+        self.show_llm()
 
         buttons = QHBoxLayout()
         self.convert_button = QPushButton("Muunna")
@@ -462,11 +451,20 @@ class AvustajaDock(QDockWidget):
         self._update_input_fields()
         return page
 
-    def _show_llm(self, *_args) -> None:
-        chosen = self.llm.currentData() != DEFAULT_LLM
-        self.llm_box.setTitle(
-            f"Kielimalli: {self.llm.currentText()}" if chosen else "Kielimalli (valinnainen)"
-        )
+    def use_llm(self, llm: LlmSettings) -> None:
+        """The plugin's language model choice (the window Asetukset…)."""
+        self.llm = llm
+        if self.kb is not None:
+            self.show_llm()
+
+    def set_provider(self, provider: str) -> None:
+        self.llm.provider = provider
+        self.show_llm()
+
+    def show_llm(self) -> None:
+        note = workflow.llm_note(self.llm.provider, self.llm.budget)
+        self.llm_note.setText(f"<b>{_e(note)}</b>" if note else "")
+        self.llm_note.setVisible(bool(note))
 
     def _set_row_visible(self, field: QWidget, visible: bool) -> None:
         """Qt 5 has no QFormLayout.setRowVisible: hide the label and the field."""
@@ -514,27 +512,81 @@ class AvustajaDock(QDockWidget):
         self.map_help.setText(hint)
         self.map_help.setVisible(bool(hint))
 
-    # -- policy choices: a summary and the Linjaukset window (P1-04, ADR-0031) -------------------
+    # -- Tekniset tiedot: the Ryhti JSON (P1-07; its own tab since 0.21.0, ADR-0034) --------------
+
+    def _json_tab(self) -> QWidget:
+        """Ryhti JSON of the group selected in 2 Ehdotus or of the whole conversion, as exported."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(_wrapped(f"<dim>{_e(JSON_INTRO)}</dim>"))
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Näytä:"))
+        self.json_scope = QComboBox()
+        self.json_scope.addItem("Valittu yksikkö", "yksikko")
+        self.json_scope.addItem("Koko muunnos", "kaikki")
+        self.json_scope.currentIndexChanged.connect(self.show_json)
+        row.addWidget(self.json_scope, 1)
+        copy_button = QPushButton("Kopioi")
+        copy_button.setToolTip("Kopioi näkyvä Ryhti-JSON leikepöydälle.")
+        copy_button.clicked.connect(self.copy_json)
+        row.addWidget(copy_button)
+        layout.addLayout(row)
+        self.json_unit = _wrapped()  # the group is selected on another tab
+        layout.addWidget(self.json_unit)
+        self.json_notes = _wrapped()
+        layout.addWidget(self.json_notes)
+        self.json_view = QPlainTextEdit()
+        self.json_view.setReadOnly(True)
+        self.json_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.json_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        layout.addWidget(self.json_view, 1)
+        return page
+
+    def show_json(self, *_args) -> None:
+        one = self.json_scope.currentData() == "yksikko"
+        unit = self.review.selected_unit() if one and self.project is not None else None
+        self.json_unit.setText(f"<b>{_e(workflow.unit_title(unit))}</b>" if unit is not None else "")
+        self.json_unit.setVisible(unit is not None)
+        if self.project is None or (one and unit is None):
+            self.json_notes.setText(
+                "Muunna ensin määräys."
+                if self.project is None
+                else "Valitse yksikkö välilehden 2 Ehdotus listalta."
+            )
+            self.json_view.clear()
+            return
+        view = workflow.ryhti_view(self.project, unit.id if unit else None, decisions=self.decisions)
+        icon = "⚠ " if view.open_questions or not view.included else "✔ "
+        self.json_notes.setText(icon + "<br>".join(_e(note) for note in view.notes))
+        self.json_view.setPlainText(view.text or "(Tätä yksikköä ei viedä Ryhti-JSONiin; syy yllä.)")
+
+    def copy_json(self) -> None:
+        if self.json_view.toPlainText():
+            QApplication.clipboard().setText(self.json_view.toPlainText())
+            self.status.setText("Ryhti-JSON kopioitu leikepöydälle.")
+
+    # -- policy choices: a summary and the Asetukset window (P1-04, ADR-0031) -------------------
 
     def _policy_section(self) -> QWidget:
         """The choices of this conversion in one line; they are chosen in the plugin's window
-        *Linjaukset…* (defaults of every panel). Plan objects: the panel Teemaprojekti (P-b)."""
+        *Asetukset…* (defaults of every panel). Plan objects: the panel Teemaprojekti (P-b)."""
         box = QGroupBox()
         layout = QVBoxLayout(box)
         row = QHBoxLayout()
         self.policy_summary = _wrapped()
         self.policy_summary.setToolTip(POLICY_TIP)
         row.addWidget(self.policy_summary, 1)
-        self.policy_button = QPushButton("Linjaukset…")
-        self.policy_button.setToolTip(POLICY_TIP)
-        self.policy_button.clicked.connect(self._open_policies)
-        row.addWidget(self.policy_button)
+        self.settings_button = QPushButton("Asetukset…")
+        self.settings_button.setToolTip(POLICY_TIP)
+        self.settings_button.clicked.connect(self._open_settings)
+        row.addWidget(self.settings_button)
         layout.addLayout(row)
         row = QHBoxLayout()
         row.addWidget(_wrapped(PLAN_OBJECTS_TEXT), 1)
         self.theme_panel_button = QPushButton("Siirry Teemaprojektiin")
         self.theme_panel_button.setToolTip(
-            "Paneeli Teemaprojekti: kaavakohteet ja niiden kaavamääräysryhmät paikkatietoaineistosta."
+            "Paneeli Teemaprojekti: kaavamerkinnät muunnetaan paikkatietoaineistosta kaavakohteiksi ja "
+            "kaavamääräysryhmiksi."
         )
         self.theme_panel_button.clicked.connect(self._open_theme_panel)
         row.addWidget(self.theme_panel_button)
@@ -542,9 +594,9 @@ class AvustajaDock(QDockWidget):
         self._update_policy_summary()
         return box
 
-    def _open_policies(self) -> None:
-        if self.open_policies is not None:
-            self.open_policies()
+    def _open_settings(self) -> None:
+        if self.open_settings is not None:
+            self.open_settings()
 
     def _open_theme_panel(self) -> None:
         if self.open_theme_panel is not None:
@@ -752,7 +804,7 @@ class AvustajaDock(QDockWidget):
 
     def new_conversion(self) -> None:
         self.project = self.previous = None
-        self.session.reset_policies()  # the defaults of the Linjaukset window (ADR-0031)
+        self.session.reset_policies()  # the defaults of the Asetukset window (ADR-0031)
         self.project_path = None  # Tallenna asks the name again
         self.decisions = []
         self.drafts = {}
@@ -813,6 +865,7 @@ class AvustajaDock(QDockWidget):
         self.export_result.clear()
         self.last_export = None
         self.review.reset_choices()
+        self.json_scope.setCurrentIndex(0)
         self.tabs.setCurrentIndex(0)
         self._update_input_fields()
         self._update_header()
@@ -867,7 +920,7 @@ class AvustajaDock(QDockWidget):
                 warning=True,
             )
             note = f" Tekstistä ohitettiin {len(skipped)} riviä (otsikkoa ei tunnistettu)."
-        provider = self.llm.currentData()
+        provider = self.llm.provider
         if provider == "ei":
             self.status.setText(workflow.summary_text(project) + " Sääntöpohjainen muunnos." + note)
             return
@@ -890,7 +943,7 @@ class AvustajaDock(QDockWidget):
             self.status.setText(summary + " Sääntöpohjainen muunnos (kielimalli ei käytössä).")
             return
         plan = workflow.llm_plan(self.kb, project, provider, previous=self.previous, only=only)
-        budget = self.budget.value()
+        budget = self.llm.budget
         if plan.estimate.units:
             if not self.confirm_estimate(plan, project):
                 self.status.setText(summary + " Kielimallia ei kutsuttu.")
@@ -933,9 +986,9 @@ class AvustajaDock(QDockWidget):
 
         dialog = EstimateDialog(
             plan,
-            self.budget.value(),
+            self.llm.budget,
             lambda: workflow.request_preview(self.kb, project, reuse=plan.reuse, only=plan.only),
-            self.show_content.isChecked(),
+            self.llm.show_content,
             self,
         )
         accepted = dialog.exec() == QDialog.DialogCode.Accepted
@@ -1021,7 +1074,7 @@ class AvustajaDock(QDockWidget):
         export.clicked.connect(self.export)
         layout.addWidget(export)
         syke = QGroupBox("Syken validointirajapinta (valinnainen)")
-        syke.setToolTip("Syken testi- tai tuotantoympäristö ja sen avain valitaan kohdassa Avaimet….")
+        syke.setToolTip("Syken testi- tai tuotantoympäristö ja sen avain valitaan kohdassa API-avaimet….")
         sform = QFormLayout(syke)
         self.syke_limit = QSpinBox()
         self.syke_limit.setRange(1, 50)
@@ -1132,7 +1185,7 @@ class AvustajaDock(QDockWidget):
             return
         if not key:
             self.notify(
-                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa Avaimet…",
+                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa API-avaimet…",
                 warning=True,
             )
             return
@@ -1154,30 +1207,19 @@ class AvustajaDock(QDockWidget):
     # ==================================================================================
     # Helpers
 
-    def open_keys(self) -> None:
-        from kaavamaaraysavustaja.plugin.dialogs import KeysDialog
-
-        KeysDialog(self).exec()
-
     def _restore_settings(self) -> None:
         s = self.settings
         self.mode.setCurrentIndex(max(0, self.mode.findData(s.value(SETTINGS + "tila", "laadinta"))))
         self.level.setCurrentIndex(max(0, self.level.findData(s.value(SETTINGS + "kaavataso", "yleiskaava"))))
-        # The language model is not remembered: the dock always opens with Ei kielimallia, also
-        # after QGIS or the plugin is reinstalled (T-28 feedback, 13.12.2026). Older versions
-        # saved the choice; it is removed.
-        s.remove(SETTINGS + "kielimalli")
-        self.llm.setCurrentIndex(max(0, self.llm.findData(DEFAULT_LLM)))
-        self.budget.setValue(float(s.value(SETTINGS + "budjetti", 2.0)))
-        self.show_content.setChecked(s.value(SETTINGS + "nayta_sisalto", "false") in (True, "true"))
+        # The language model is not remembered (T-28 feedback, 13.12.2026): Ei kielimallia.
+        self.llm.load()
+        self.show_llm()
         self.export_dir.setText(s.value(SETTINGS + "vientikansio", ""))
 
     def _save_settings(self) -> None:
         s = self.settings
         s.setValue(SETTINGS + "tila", self.mode.currentData())
         s.setValue(SETTINGS + "kaavataso", self.level.currentData())
-        s.setValue(SETTINGS + "budjetti", self.budget.value())
-        s.setValue(SETTINGS + "nayta_sisalto", "true" if self.show_content.isChecked() else "false")
         s.setValue(SETTINGS + "vientikansio", self.export_dir.text())
 
     def shutdown(self) -> None:

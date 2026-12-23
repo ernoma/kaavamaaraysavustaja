@@ -331,21 +331,21 @@ def run(out: Path) -> None:
         "Teemaprojekti avautuu omaksi paneelikseen ilman telakkaa",
     )
     panel.session.run_synchronously = True
-    # ADR-0031: the defaults of the window Linjaukset… reach the panel Teemaprojekti too.
+    # ADR-0031: the defaults of the window Asetukset… reach the panel Teemaprojekti too.
     from kaavamaaraysavustaja.plugin import session as session_module
 
     def _pick(dialog, value):
         dialog.boxes["L-06"].setCurrentIndex(dialog.boxes["L-06"].findData(value))
         return True
 
-    plugin.exec_policy_dialog = lambda dialog: _pick(dialog, "katja")
-    plugin.show_policies()
+    plugin.exec_settings_dialog = lambda dialog: _pick(dialog, "katja")
+    plugin.show_settings()
     check(
         panel.session.policy_value("L-06") == "katja" and panel.session.overrides() == {"L-06": "katja"},
-        "Linjaukset-ikkunan oletus tulee Teemaprojektiin (ADR-0031)",
+        "Asetukset-ikkunan oletus tulee Teemaprojektiin (ADR-0031)",
     )
-    plugin.exec_policy_dialog = lambda dialog: _pick(dialog, "alkuperaiset")
-    plugin.show_policies()
+    plugin.exec_settings_dialog = lambda dialog: _pick(dialog, "alkuperaiset")
+    plugin.show_settings()
     check(
         panel.session.overrides() == {} and "L-06" not in session_module.stored_policy_defaults(),
         "oletus takaisin suositukseen",
@@ -409,11 +409,28 @@ def run(out: Path) -> None:
     check("geometria" not in ready, "geometria ei ole valmiuslistassa (kokoajan asia)")
     tabs = panel.review.detail_tabs
     check(
-        [tabs.tabText(n) for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
+        [tabs.tabText(n).split(" (")[0] for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
         "Teemaprojektissa ei ole Ryhti-JSON-välilehteä",
     )
-    page._readiness_link("kma:kysymykset")
-    check(page.conversion_tabs.currentWidget() is panel.review, "valmiusrivin kysymykset vie kysymyksiin")
+    check(
+        tabs.widget(0).isAncestorOf(panel.review.question)
+        and tabs.widget(0).isAncestorOf(panel.review.lc_edit)
+        and not tabs.widget(1).isAncestorOf(panel.review.question),
+        "tulkintakysymykset ja Kirjaintunnus-rivi vain Ehdotus-välilehdellä (ADR-0034)",
+    )
+    for name, go in (
+        ("valmiusrivin kysymykset", lambda: page._readiness_link("kma:kysymykset")),
+        ("Näytä kysymykset", page.show_open_questions),
+        ("Ratkaise kysymykset ja muokkaa ryhmiä", page.review_button.click),
+    ):
+        tabs.setCurrentIndex(panel.review.edit_tab)
+        page.conversion_tabs.setCurrentIndex(0)
+        go()
+        check(
+            page.conversion_tabs.currentWidget() is panel.review and tabs.currentIndex() == 0,
+            f"{name} avaa Ehdotus-välilehden kysymykset",
+        )
+    panel.review.filter.setCurrentIndex(0)
 
     # 4 Tarkistus: the plan information of the checks (K-8), Tarkista, the theme extract
     hidden = [
@@ -510,10 +527,12 @@ def run(out: Path) -> None:
             choice == panels.SaveChoice(path_a, asked=True),
             f"järjestelmän ikkuna kysyy korvaamisen ({choice})",
         )
-        file_dialog.ask_save(page, "Tallenna vain asetukset", str(out / "x.kma.json"), panels.SAVE_SETTINGS)
+        file_dialog.ask_save(
+            page, "Tallenna vain kaavan asetukset", str(out / "x.kma.json"), panels.SAVE_SETTINGS
+        )
         check(
             Path(calls[-1][1]).name == "x.yaml" and calls[-1][2] == file_dialog.SETTINGS_FILTER,
-            f"Tallenna vain asetukset…: .yaml ({calls[-1]})",
+            f"Tallenna vain kaavan asetukset…: .yaml ({calls[-1]})",
         )
         file_dialog.remember_folder(page.recovery_subfolder, path_a)
         opened = page.ask_open()

@@ -1,7 +1,7 @@
 # ADR-0034 Kokeiluhuomiot 0.20.2: kohteen tyyppi kysytään, Asetukset-ikkuna ja Tekstimuunnoksen välilehdet
 
-- Tila: hyväksytty 23.12.2026 (K-1–K-4 suositusten mukaan, tehtävä T-69). Toteutettu: osa A 0.20.3.
-  Osat B–D tulevat versioon 0.21.0.
+- Tila: hyväksytty 23.12.2026 (K-1–K-4 suositusten mukaan, tehtävä T-69). Toteutettu: osa A 0.20.3
+  ja osat B–D 0.21.0.
 - Lähde: [suunnitelma_kokeiluhuomiot_0_20_2.md](../suunnitelma_kokeiluhuomiot_0_20_2.md)
 - Tarkentaa: ADR-0031 (Linjaukset-ikkuna), ADR-0032 (pääkäyttötarkoitus, kysymyskortit), ADR-0033 (haku).
 
@@ -35,9 +35,11 @@ alue, viiva tai piste. Muut huomiot koskivat Tekstimuunnoksen näkymiä.
 
 ### Osat B–D: näkymät
 
-1. **Tulkintakysymykset vain Ehdotus-välilehdellä** kaikissa kolmessa paneelissa (K-2 a).
+1. **Tulkintakysymykset vain Ehdotus-välilehdellä** kaikissa kolmessa paneelissa (K-2 a). Välilehden otsikko
+   kertoo avoimien määrän, ja kysymyksiin vievät toiminnot avaavat välilehden.
 2. **Ikkuna *Asetukset…*** korvaa ikkunan *Linjaukset…*: välilehdet *Linjaukset* ja *Kielimalli*. Kielimalli
-   koskee vain Tekstimuunnosta, eikä sen valintaa muisteta.
+   koskee vain Tekstimuunnosta, eikä sen valintaa muisteta. Valittu malli ja budjettiraja näkyvät
+   *Muunna*-painikkeen yllä. Koodissa `SettingsDialog` ja `LlmSettings`.
 3. **Ryhti-JSON on Tekstimuunnoksen viimeinen välilehti *Tekniset tiedot*** (K-3 b). Nimeä *Lisätieto* ei käytetä,
    koska lisätieto on kaavamääräyksen osa.
 4. **Teemaprojektin *vain asetukset* → *vain kaavan asetukset*** (K-4 a), jotta se ei sekoitu
@@ -49,4 +51,6 @@ alue, viiva tai piste. Muut huomiot koskivat Tekstimuunnoksen näkymiä.
 - Aiemmin tallennettu muunnos, jossa laji on valittu itse mutta tyyppiä ei ole kysytty, saa uudelleenajossa avoimen
   kysymyksen, ja oletettu pääkäyttötarkoitus poistuu, kunnes siihen vastataan. Käyttäjän versio ei muutu.
 - Vanha vastaus *alue* toimii kuten ennen.
+- Muokkaa-välilehden *Tyyppi* on *ei valittu*, kun tyyppiä ei tiedetä. Ilman tyyppiä tallennettu versio jättää
+  kysymyksen avoimeksi.
 - Otsikko, joka on suoraan aluevarauksen nimi (esim. LIIKENNEALUE), tulkitaan yhä aluevaraukseksi.

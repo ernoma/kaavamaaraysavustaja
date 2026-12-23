@@ -178,7 +178,7 @@ class ThemeProjectPage(PlanPage):
         )
         self.conversion_tabs = QTabWidget()
         self.conversion_tabs.addTab(self.convert_scroll, "Tulokset")
-        self.review = ReviewPanel(self.session, json_tab=False)
+        self.review = ReviewPanel(self.session)
         self.conversion_tabs.addTab(self.review, "Kysymykset ja muokkaus")
         self.steps.addTab(self.conversion_tabs, panels.THEME_STEPS[panels.STEP_CONVERSION])
         self.steps.addTab(_scroll(self._checks_step()), panels.THEME_STEPS[panels.STEP_CHECKS])
@@ -469,7 +469,7 @@ class ThemeProjectPage(PlanPage):
 
     def show_open_questions(self) -> None:
         """3 Muunnos: the groups with open questions."""
-        self.show_review_tab()
+        self.session.show_questions()
         self.review.filter.setCurrentIndex(self.review.filter.findData("kysymys"))
 
     def hand_over_to(self, choice: panels.SaveChoice) -> Path | None:
@@ -583,7 +583,7 @@ class ThemeProjectPage(PlanPage):
         """A readiness item: the step where it is fixed."""
         item = getattr(self, "_readiness", {}).get(key)
         if key == "kysymykset":
-            self.show_review_tab()
+            self.session.show_questions()
         elif key == "kirjaintunnukset":
             self.go_to_letter_codes()
         elif key == "kansalliset":  # the choice opens at the first theme without one (ADR-0030)

@@ -773,7 +773,7 @@ class AssemblyPage(PlanPage):
         fix_layout = QVBoxLayout(fix)
         fix_layout.setContentsMargins(0, 0, 0, 0)
         fix_layout.addWidget(_wrapped(f"<dim>⚠ {_e(FIX_HELP)}</dim>"))
-        self.review = ReviewPanel(self.session, json_tab=False)
+        self.review = ReviewPanel(self.session)
         fix_layout.addWidget(self.review, 1)
         self.plan_tabs.addTab(fix, "Korjaa kokoajana")
         return self.plan_tabs

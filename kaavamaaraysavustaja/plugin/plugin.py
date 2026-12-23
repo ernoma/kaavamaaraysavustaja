@@ -44,6 +44,7 @@ class KaavamaaraysavustajaPlugin:
         self.assembly_panel = None  # ADR-0029 part R3
         self.assembly_action: QAction | None = None
         self.toolbar = None
+        self.llm = None  # the language model of Tekstimuunnos (llm_settings)
         self.own_actions = 0
         add_dependency_path()
 
@@ -82,12 +83,12 @@ class KaavamaaraysavustajaPlugin:
             "valinnat). Kysyy ensin, jos jotain menetetään."
         )
         reset.triggered.connect(self.reset_form)
-        policies = QAction(QgsApplication.getThemeIcon("/mActionOptions.svg"), "Linjaukset…", main)
+        policies = QAction(QgsApplication.getThemeIcon("/mActionOptions.svg"), "Asetukset…", main)
         policies.setToolTip(
-            "Linjaukset: tulkintaperiaatteiden oletukset kaikille paneeleille (esim. kirjaintunnukset ja "
-            "tekstin jako)."
+            "Asetukset: linjausten eli tulkintaperiaatteiden oletukset kaikille paneeleille (esim. "
+            "kirjaintunnukset ja tekstin jako) sekä Tekstimuunnoksen kielimalli."
         )
-        policies.triggered.connect(self.show_policies)
+        policies.triggered.connect(self.show_settings)
         keys = QAction(QgsApplication.getThemeIcon("/locked.svg"), "API-avaimet…", main)
         keys.triggered.connect(self.show_keys)
         about = QAction(
@@ -135,6 +136,7 @@ class KaavamaaraysavustajaPlugin:
             from kaavamaaraysavustaja.plugin.dock import AvustajaDock
 
             self.dock = AvustajaDock(self.iface, self.iface.mainWindow())
+            self.dock.use_llm(self.llm_settings())
             self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
             self.dock.visibilityChanged.connect(lambda on: self._checked(self.dock_action, on))
             self._connect()
@@ -195,7 +197,7 @@ class KaavamaaraysavustajaPlugin:
 
         if self.dock is not None and self.dock.kb is not None:
             self.dock.open_plan_project = self.open_in_panel
-            self.dock.open_policies = self.show_policies
+            self.dock.open_settings = self.show_settings
             self.dock.open_theme_panel = lambda: self.panel(panels.THEME_ROLE)
             self.dock.templates_page.panel_project = self.panel_project
         for panel in (self.theme_panel, self.assembly_panel):
@@ -272,7 +274,7 @@ class KaavamaaraysavustajaPlugin:
         if self.dock_action is not None:
             self.dock_action.setChecked(True)
 
-    # -- Linjaukset… (ADR-0031) ---------------------------------------------------------------
+    # -- Asetukset… (ADR-0031) ---------------------------------------------------------------
 
     def open_sessions(self) -> list[tuple[str, object]]:
         """(the panel's name, its session) of the panels made so far."""
@@ -285,8 +287,16 @@ class KaavamaaraysavustajaPlugin:
             (name, w.session) for name, w in named if w is not None and getattr(w, "kb", None) is not None
         ]
 
-    def exec_policy_dialog(self, dialog) -> bool:
-        """The window *Linjaukset…* (the smoke tests replace it)."""
+    def llm_settings(self):
+        """The language model choice, shared by the window Asetukset… and Tekstimuunnos."""
+        if self.llm is None:
+            from kaavamaaraysavustaja.plugin.session import LlmSettings
+
+            self.llm = LlmSettings()
+        return self.llm
+
+    def exec_settings_dialog(self, dialog) -> bool:
+        """The window *Asetukset…* (the smoke tests replace it)."""
         return bool(dialog.exec())
 
     def ask_policies_to_open(self, names: list[str]) -> bool:
@@ -299,11 +309,11 @@ class KaavamaaraysavustajaPlugin:
         )
         return answer == QMessageBox.StandardButton.Yes
 
-    def show_policies(self) -> None:
-        """*Linjaukset…*: the default policy choices of every panel, stored in QGIS's settings."""
+    def show_settings(self) -> None:
+        """*Asetukset…*: the default policy choices of every panel and the language model."""
         from kaavamaaraysavustaja.core import workflow
         from kaavamaaraysavustaja.plugin import session as session_module
-        from kaavamaaraysavustaja.plugin.dialogs import PolicyDialog
+        from kaavamaaraysavustaja.plugin.dialogs import SettingsDialog
 
         sessions = self.open_sessions()
         if sessions:
@@ -315,13 +325,17 @@ class KaavamaaraysavustajaPlugin:
                 options = workflow.policy_options(KnowledgeBase.load())
             except Exception as error:  # noqa: BLE001 - shown to the user
                 QMessageBox.warning(
-                    self.iface.mainWindow(), "Linjaukset", f"Tietopohjaa ei voitu ladata: {error}"
+                    self.iface.mainWindow(), "Asetukset", f"Tietopohjaa ei voitu ladata: {error}"
                 )
                 return
         old = workflow.policy_defaults(options, session_module.stored_policy_defaults())
-        dialog = PolicyDialog(options, old, self.iface.mainWindow())
-        if not self.exec_policy_dialog(dialog):
+        llm = self.llm_settings()
+        dialog = SettingsDialog(options, old, llm, self.iface.mainWindow())
+        if not self.exec_settings_dialog(dialog):
             return
+        dialog.store_llm(llm)
+        if self.dock is not None and self.dock.kb is not None:
+            self.dock.show_llm()
         new = dialog.chosen(old)
         session_module.store_policy_defaults(options, new)
         changed = workflow.changed_policies(old, new)

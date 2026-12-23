@@ -1,5 +1,5 @@
 """Dialogs of the dock: cost estimate before a model call, content preview, API keys and the
-default policy choices of every panel (Linjaukset…, ADR-0031)."""
+default policy choices of every panel (Asetukset…, ADR-0031)."""
 
 from __future__ import annotations
 
@@ -15,12 +15,14 @@ from qgis.PyQt.QtWidgets import (
     QDoubleSpinBox,
     QFormLayout,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QTabWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -349,21 +351,35 @@ POLICY_INTRO = (
 )
 
 
-class PolicyDialog(QDialog):
-    """*Linjaukset…* (ADR-0031): the default policy choices of every panel. Policies marked
-    ``perus`` are shown, ``lisa`` behind *Lisää*, ``piilo`` not at all."""
+LLM_INTRO = (
+    "Kielimalli on valinnainen ja maksullinen, ja sitä käytetään vain paneelissa Tekstimuunnos. "
+    "Kustannusarvio vahvistetaan ennen jokaista lähetystä. Valintaa ei muisteta: QGISin käynnistyksen ja "
+    "Resetoi lomake -toiminnon jälkeen on aina Ei kielimallia."
+)
 
-    def __init__(self, options: list, defaults: dict[str, str], parent=None):
+
+class SettingsDialog(QDialog):
+    """*Asetukset…* (ADR-0034, earlier Linjaukset): the tab *Linjaukset* has the default policy
+    choices of every panel (``perus`` shown, ``lisa`` behind *Lisää*, ``piilo`` not at all), the tab
+    *Kielimalli* the language model of Tekstimuunnos (``llm``: ``session.LlmSettings``)."""
+
+    def __init__(self, options: list, defaults: dict[str, str], llm, parent=None):
         super().__init__(parent)
         from kaavamaaraysavustaja.core import workflow
         from kaavamaaraysavustaja.plugin.review_panel import _capital, _e, _narrow, _wrapped
 
         self._capital, self._e, self._narrow, self._wrapped = _capital, _e, _narrow, _wrapped
-        self.setWindowTitle("Kaavamääräysavustaja – Linjaukset")
+        self.setWindowTitle("Kaavamääräysavustaja – Asetukset")
         self.options = options
         self.boxes: dict[str, QComboBox] = {}
         self.effects: dict[str, QLabel] = {}
-        outer = QVBoxLayout(self)
+        window = QVBoxLayout(self)
+        self.tabs = QTabWidget()
+        window.addWidget(self.tabs, 1)
+        policies = QWidget()
+        outer = QVBoxLayout(policies)
+        self.tabs.addTab(policies, "Linjaukset")
+        self.tabs.addTab(self._llm_tab(llm), "Kielimalli")
         outer.addWidget(_wrapped(_e(POLICY_INTRO)))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -395,12 +411,58 @@ class PolicyDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        self.reset_button = buttons.addButton("Palauta suositukset", QDialogButtonBox.ButtonRole.ResetRole)
+        self.reset_button = QPushButton("Palauta suositukset")
         self.reset_button.clicked.connect(self.recommend)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(self.reset_button)
+        outer.addLayout(row)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        outer.addWidget(buttons)
+        window.addWidget(buttons)
         self.resize(560, 640)
+
+    def _llm_tab(self, llm) -> QWidget:
+        from kaavamaaraysavustaja.core import workflow
+
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(self._wrapped(self._e(LLM_INTRO)))
+        form = QFormLayout()
+        self.llm = QComboBox()
+        for value, text in workflow.LLM_CHOICES:
+            self.llm.addItem(text, value)
+        self.llm.setCurrentIndex(max(0, self.llm.findData(llm.provider)))
+        form.addRow("Kielimalli", self.llm)
+        self.budget = QDoubleSpinBox()
+        self.budget.setRange(0.01, 100.0)
+        self.budget.setDecimals(2)
+        self.budget.setSuffix(" $")
+        self.budget.setValue(llm.budget)
+        form.addRow("Budjettiraja ajoa kohden", self.budget)
+        layout.addLayout(form)
+        self.show_content = QCheckBox("Näytä lähetettävä sisältö ennen lähetystä")
+        self.show_content.setChecked(llm.show_content)
+        layout.addWidget(self.show_content)
+        row = QHBoxLayout()
+        self.keys_button = QPushButton("API-avaimet…")
+        self.keys_button.setToolTip("Kielimallien ja Syken avaimet. Ne tallennetaan heti omassa ikkunassaan.")
+        self.keys_button.clicked.connect(self.open_keys)
+        row.addWidget(self.keys_button)
+        row.addStretch(1)
+        layout.addLayout(row)
+        layout.addStretch(1)
+        return page
+
+    def open_keys(self) -> None:
+        KeysDialog(self).exec()
+
+    def store_llm(self, llm) -> None:
+        """The choices of the tab *Kielimalli* to ``llm`` (*OK*)."""
+        llm.provider = self.llm.currentData()
+        llm.budget = self.budget.value()
+        llm.show_content = self.show_content.isChecked()
+        llm.store()
 
     def _row(self, option, defaults: dict[str, str]) -> QWidget:
         _e, _wrapped = self._e, self._wrapped

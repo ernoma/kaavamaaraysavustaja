@@ -1,6 +1,6 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.20.2 (Tekstimuunnos)
 
-- Tila: **hyväksytty 23.12.2026** (K-1–K-4 suositusten mukaan, tehtävä T-69). Osa A toteutettu (0.20.3).
+- Tila: **hyväksytty 23.12.2026** (K-1–K-4 suositusten mukaan, tehtävä T-69). Toteutettu: osa A 0.20.3, osat B–D 0.21.0.
 - Lähde: käyttäjän huomiot kokeilusta 23.12.2026.
 - Liittyy: ADR-0031 (Tekstimuunnos ja Linjaukset-ikkuna), ADR-0032 (pääkäyttötarkoitus), ADR-0033 (haku).
   Päätökset: ADR-0034.

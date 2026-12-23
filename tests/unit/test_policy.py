@@ -113,7 +113,7 @@ def test_settings_file(tmp_path):
         load_settings(path)
 
 
-# -- ADR-0031: visibility and the defaults of the Linjaukset window ---------------------------
+# -- ADR-0031: visibility and the defaults of the Asetukset window ---------------------------
 
 
 def test_adr0031_visibility(library):

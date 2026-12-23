@@ -1266,7 +1266,7 @@ def feedback_notice(item: Feedback | None, handover: Handover | None) -> str:
 # Uusi, Avaa… and Tallenna (ADR-0030 3.12, ADR-0032 part C): what is saved or opened
 
 SAVE_PROJECT = "projekti"
-SAVE_SETTINGS = "asetukset"  # Tallenna vain asetukset / Avaa vain asetukset
+SAVE_SETTINGS = "asetukset"  # Tallenna vain kaavan asetukset / Avaa vain kaavan asetukset
 SETTINGS_FILE_SUFFIXES = (".yaml", ".yml")
 
 

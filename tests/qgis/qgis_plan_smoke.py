@@ -635,8 +635,8 @@ def unfinished_work(plugin, iface, out: Path):
         isinstance(page.save_button, QToolButton)
         and not step1.isAncestorOf(page.save_button)
         and [a.text() for a in page.save_button.menu().actions()]
-        == ["Tallenna nimellä…", "Tallenna vain asetukset…"]
-        and [a.text() for a in page.open_button.menu().actions()] == ["Avaa vain asetukset…"]
+        == ["Tallenna nimellä…", "Tallenna vain kaavan asetukset…"]
+        and [a.text() for a in page.open_button.menu().actions()] == ["Avaa vain kaavan asetukset…"]
         and not any(b.text().startswith("Tallenna projekti") for b in page.buttons),
         "Tallenna ja Avaa työkalurivillä, Tallenna nimellä… valikossa",
     )
@@ -656,7 +656,7 @@ def unfinished_work(plugin, iface, out: Path):
     )
     page.save_as_action.trigger()
     check(len(asked) == 2, "Tallenna nimellä… kysyy nimen")
-    # Tallenna vain asetukset…: a settings file, the project stays
+    # Tallenna vain kaavan asetukset…: a settings file, the project stays
     recipe = out / "tallennus" / "resepti.kma.json"
     page.ask_save = lambda **_: panels.SaveChoice(recipe, panels.SAVE_SETTINGS)
     written = recipe.with_name("resepti.yaml")
@@ -665,7 +665,7 @@ def unfinished_work(plugin, iface, out: Path):
         and written.is_file()
         and not recipe.exists()
         and page.tracker.saved_path == target,
-        "Tallenna vain asetukset… kirjoittaa asetustiedoston (.yaml)",
+        "Tallenna vain kaavan asetukset… kirjoittaa asetustiedoston (.yaml)",
     )
     del page.ask_save
 
@@ -1043,14 +1043,14 @@ def run(out: Path) -> None:
         and not any("kma kaava" in t for t in texts),
         "selitysrivi: projekti ja asetukset (resepti), ei komentorivin mainintaa",
     )
-    # Avaa… → vain asetukset from a saved project: the same summary as from a settings file
+    # Avaa… → vain kaavan asetukset from a saved project: the same summary as from a settings file
     from kaavamaaraysavustaja.core import recovery
 
     source_file = recovery.save_project(page.current_state(), out / "asetuslahde.kma.json")
     from_project = page.read_settings_file(source_file)
     check(
         from_project is not None and "tasot" in from_project.parts and page.import_summary(from_project).text,
-        "Avaa… → vain asetukset lukee asetukset myös projektista",
+        "Avaa… → vain kaavan asetukset lukee asetukset myös projektista",
     )
     settings_file(dock, page, out)
     check(dock.project.plan.description == "Savutestin kaava", "tuodut kaavan tiedot muunnoksessa")

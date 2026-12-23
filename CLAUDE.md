@@ -109,8 +109,8 @@ Uuden kaavan laatiminen; avustaja saa ehdottaa muotoiluja erillisinä ja valinna
 
 **Linjaus (policy decision)**:
 Versioitu tulkintakohta (esim. L-03), jolla on vaihtoehdot ja suositeltu oletus. Käyttäjä
-valitsee oletukset kaikille paneeleille lisäosan ikkunassa *Linjaukset…* (QGISin asetukset,
-näkyvyys `nakyvyys`, ADR-0031) ja voi vaihtaa vaihtoehdon muunnoskohtaisesti kysymyskortista. Kun Tampere päättää linjauksesta, se **lukitaan**
+valitsee oletukset kaikille paneeleille lisäosan ikkunassa *Asetukset…*, välilehti *Linjaukset* (QGISin
+asetukset, näkyvyys `nakyvyys`, ADR-0031, ADR-0034) ja voi vaihtaa vaihtoehdon muunnoskohtaisesti kysymyskortista. Kun Tampere päättää linjauksesta, se **lukitaan**
 (`lukittu: true`), jolloin valintaa ei voi muuttaa ja sitä sovelletaan automaattisesti
 (ADR-0008). Koodissa `Decision` / `policy`.
 _Vältä_: sääntö (sääntö on sääntömoottorin tarkistus)

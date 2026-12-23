@@ -615,7 +615,7 @@ def test_handover_note_and_question(kb, shared, tmp_path):
 
 
 def test_settings_of_a_project(kb, root, shared):
-    """*Avaa… → vain asetukset* from a saved project: the same parts as its exported settings."""
+    """*Avaa… → vain kaavan asetukset* from a saved project: the same parts as its exported settings."""
     _, paths = shared
     project = ConversionProject.load(paths["a"])
     from_project = plan.settings_from_file(paths["a"])

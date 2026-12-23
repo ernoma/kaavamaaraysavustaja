@@ -1,5 +1,5 @@
 """The save and open dialogs of the panels: the system's own file dialogs (ADR-0032 part C) and
-the folder each panel remembers. *Vain asetukset* is a choice of the buttons' menus, not of the
+the folder each panel remembers. *Vain kaavan asetukset* is a choice of the buttons' menus, not of the
 dialog; the system's dialog asks about replacing a file."""
 
 from __future__ import annotations

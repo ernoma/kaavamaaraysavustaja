@@ -1,4 +1,4 @@
-"""The dock tab *Kaavakohdepohjat* (ADR-0026, part 5B; plan chapters 5.1–5.3).
+"""The dock tab *Arhon kaavakohdepohjat* (ADR-0026, part 5B; plan chapters 5.1–5.3).
 
 Only widgets and the Syke task: the logic is in ``core/template_dock.py`` (list, marks, sources
 of groups, new/copy/remove, the feature type advice, saving and the recovery file) and in
@@ -309,7 +309,7 @@ class TemplatesPage(QWidget):
         self.syke_button = self._button(
             "Tarkista Sykellä",
             self.validate_syke,
-            "Lähetä pohjat yhtenä synteettisenä kaavana Syken validointiin (API-avain ja ympäristö: Avaimet…).",
+            "Lähetä pohjat yhtenä synteettisenä kaavana Syken validointiin (API-avain ja ympäristö: API-avaimet…).",
         )
         layout.addWidget(self.syke_button)
         self.result = DimBrowser()
@@ -908,7 +908,7 @@ class TemplatesPage(QWidget):
             return
         if not key:
             self._say(
-                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa Avaimet…",
+                f"Syken {environment_name(env)}n API-avain puuttuu: tallenna se kohdassa API-avaimet…",
                 warning=True,
             )
             return

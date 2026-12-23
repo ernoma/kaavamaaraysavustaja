@@ -29,7 +29,7 @@ IMPLEMENTED: dict[str, set[str]] = {
 }
 
 
-# Where a policy is shown in the Linjaukset window (ADR-0031): always, behind Lisää, or not at all
+# Where a policy is shown in the Asetukset window (ADR-0031): always, behind Lisää, or not at all
 # (only one usable option; the default is used).
 VISIBILITY = ("perus", "lisa", "piilo")
 
@@ -54,7 +54,7 @@ class Policy:
     explanation: str = ""  # what the policy decides
     labels: dict[str, str] = field(default_factory=dict)  # value -> short plain name
     effects: dict[str, str] = field(default_factory=dict)  # value -> what choosing it does
-    visibility: str = "perus"  # Linjaukset window (ADR-0031): perus, lisa or piilo
+    visibility: str = "perus"  # Asetukset window (ADR-0031): perus, lisa or piilo
 
 
 @dataclass(frozen=True)

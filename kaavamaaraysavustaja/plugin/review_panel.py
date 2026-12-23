@@ -15,10 +15,8 @@ from __future__ import annotations
 
 import html
 
-from qgis.PyQt.QtCore import QDate, QEvent, Qt, QTimer
-from qgis.PyQt.QtGui import QFontDatabase
+from qgis.PyQt.QtCore import QDate, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QApplication,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -35,7 +33,6 @@ from qgis.PyQt.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -57,6 +54,7 @@ FILTERS = [
     ("ongelma", "Virheet ja varoitukset"),
     ("valmis", "Valmiit"),
 ]
+PROPOSAL_TAB = 0  # the tab Ehdotus: the group and its questions
 SCOPES = [("projekti", "Kaikki samankaltaiset tässä muunnoksessa"), ("merkinta", "Vain tämä merkintä")]
 SCOPE_TIP = (
     "Samankaltaisia ovat ryhmät, joilla on sama otsikko, sama kirjaintunnuksen alku (esim. c-1 ja c-2) tai sama "
@@ -447,15 +445,16 @@ class _RegulationCard(QFrame):
 
 
 class ReviewPanel(QWidget):
-    """The question and edit part of one session (the former tab 2 Ehdotus of the dock)."""
+    """The question and edit part of one session (the former tab 2 Ehdotus of the dock). The
+    questions are in the tab Ehdotus only (ADR-0034); ``shown`` tells that the selected group or
+    its state changed (the dock's Ryhti JSON follows it)."""
 
-    def __init__(self, session, *, json_tab: bool = True):
-        """``json_tab``: the tab Ryhti-JSON is in Tekstimuunnos; a plan's JSON is in 4 Tarkistus of
-        Kaavan kokoaminen (ADR-0032 part E)."""
+    shown = pyqtSignal()
+
+    def __init__(self, session):
         super().__init__()
         self.session = session
         session.review = self
-        self.json_tab = json_tab
         self.form = editor.FormView(False, "")  # the Muokkaa tab shown
         self.option_group: QButtonGroup | None = None
         self.view: workflow.QuestionView | None = None  # the question card shown
@@ -470,7 +469,7 @@ class ReviewPanel(QWidget):
         """A new project in the session (``PanelSession.set_project``)."""
         self._fill_units()
         self._update_counts()
-        self._show_json()
+        self.shown.emit()
 
     def refresh_units(self) -> None:
         self._fill_units()
@@ -491,14 +490,16 @@ class ReviewPanel(QWidget):
         self.detail.clear()
         self._show_questions(None)
         self._show_edits(None)
-        self._show_json()
+        self.shown.emit()
         self._update_counts()
 
+    def show_questions(self) -> None:
+        """The tab Ehdotus, where the questions are."""
+        self.detail_tabs.setCurrentIndex(PROPOSAL_TAB)
+
     def reset_choices(self) -> None:
-        """The list filter, the JSON scope and the detail tab back to their defaults."""
+        """The list filter and the detail tab back to their defaults."""
         self.filter.setCurrentIndex(0)
-        if self.json_tab:
-            self.json_scope.setCurrentIndex(0)
         self.detail_tabs.setCurrentIndex(0)
 
     def set_busy(self, busy: bool) -> None:
@@ -532,15 +533,11 @@ class ReviewPanel(QWidget):
         self.units.currentItemChanged.connect(self._unit_selected)
         splitter.addWidget(self.units)
         self.detail_tabs = QTabWidget()
-        proposal_page = QWidget()
-        proposal_layout = QVBoxLayout(proposal_page)
-        proposal_layout.setContentsMargins(0, 0, 0, 0)
+        proposal_page = QSplitter(Qt.Orientation.Vertical)  # the group above, its questions below
         self.detail = DimBrowser()
         self.detail.setOpenExternalLinks(False)
-        proposal_layout.addWidget(self.detail, 1)
+        proposal_page.addWidget(self.detail)
         self.detail_tabs.addTab(proposal_page, "Ehdotus")
-        if self.json_tab:
-            self.detail_tabs.addTab(self._json_page(), "Ryhti-JSON")
         self.edit_tab = self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
             self.edit_tab,
@@ -557,8 +554,9 @@ class ReviewPanel(QWidget):
         below_layout.addWidget(self._letter_code_row())  # below the questions (ADR-0032 part D)
         below_layout.addStretch(1)
         questions.setWidget(below)
-        splitter.addWidget(questions)
-        splitter.setSizes([140, 340, 300])
+        proposal_page.addWidget(questions)
+        proposal_page.setSizes([320, 320])
+        splitter.setSizes([140, 640])
         layout.addWidget(splitter, 1)
         self._show_questions(None)
         self._show_edits(None)
@@ -669,31 +667,6 @@ class ReviewPanel(QWidget):
         )
         self.session.show_review()
 
-    def _json_page(self) -> QWidget:
-        """Ryhti JSON of the selected unit or the whole conversion, as exported (P1-07)."""
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Näytä:"))
-        self.json_scope = QComboBox()
-        self.json_scope.addItem("Valittu yksikkö", "yksikko")
-        self.json_scope.addItem("Koko muunnos", "kaikki")
-        self.json_scope.currentIndexChanged.connect(self._show_json)
-        row.addWidget(self.json_scope, 1)
-        copy_button = QPushButton("Kopioi")
-        copy_button.setToolTip("Kopioi näkyvä Ryhti-JSON leikepöydälle.")
-        copy_button.clicked.connect(self.copy_json)
-        row.addWidget(copy_button)
-        layout.addLayout(row)
-        self.json_notes = _wrapped()
-        layout.addWidget(self.json_notes)
-        self.json_view = QPlainTextEdit()
-        self.json_view.setReadOnly(True)
-        self.json_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.json_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
-        layout.addWidget(self.json_view, 1)
-        return page
-
     def _questions_box(self) -> QWidget:
         questions = QGroupBox("Tulkintakysymykset")
         qlayout = QVBoxLayout(questions)
@@ -713,8 +686,8 @@ class ReviewPanel(QWidget):
         switch.addWidget(self.policy_switch)
         self.policy_switch_button = QPushButton("Vaihda linjaus ja aja uudelleen")
         self.policy_switch_button.setToolTip(
-            "Vaihtaa linjausvalinnan tälle muunnokselle (sama kuin Syöte-välilehden linjausvalinnoissa) ja "
-            "ajaa muunnoksen uudelleen."
+            "Vaihtaa linjausvalinnan tälle muunnokselle ja ajaa muunnoksen uudelleen. Oletukset valitaan "
+            "ikkunassa Asetukset…."
         )
         self.policy_switch_button.clicked.connect(self.switch_policy)
         switch.addWidget(self.policy_switch_button)
@@ -886,7 +859,7 @@ class ReviewPanel(QWidget):
         suggest.addWidget(self.suggest_rows)
         self.ask_model_button = QPushButton("Pyydä kielimallin ehdotus")
         self.ask_model_button.setToolTip(
-            "Lähettää tämän ryhmän kielimallille (Syöte-välilehden kielimalli) kustannusarvion jälkeen."
+            "Lähettää tämän ryhmän kielimallille (valitaan ikkunassa Asetukset…) kustannusarvion jälkeen."
         )
         self.ask_model_button.clicked.connect(self.ask_model)
         suggest.addWidget(self.ask_model_button)
@@ -1430,13 +1403,18 @@ class ReviewPanel(QWidget):
         self.session.status.setText(note)
 
     def ask_model(self) -> None:
-        """*Pyydä kielimallin ehdotus* for the selected group (the model of the Syöte tab)."""
+        """*Pyydä kielimallin ehdotus* for the selected group (the model of the Asetukset window)."""
         unit = self.selected_unit()
         provider = self.session.provider()
         if unit is None or self.session.project is None:
             return
         if provider == "ei":
-            self.session.notify("Valitse kielimalli Syöte-välilehdellä (Claude tai Mistral).", warning=True)
+            self.session.notify(
+                "Kielimalli on käytössä vain paneelissa Tekstimuunnos."
+                if self.session.is_plan()
+                else "Valitse kielimalli (Claude tai Mistral) ikkunassa Asetukset…, välilehti Kielimalli.",
+                warning=True,
+            )
             return
         if editor.dirty(self.session.project, unit, self.session.drafts.get(unit.id)):
             self.session.notify(
@@ -1477,7 +1455,7 @@ class ReviewPanel(QWidget):
             self._show_letter_code(None)
             self._show_questions(None)
             self._show_edits(None)
-            self._show_json()
+            self.shown.emit()
 
     def selected_unit(self):
         item = self.units.currentItem()
@@ -1501,7 +1479,7 @@ class ReviewPanel(QWidget):
         self._show_letter_code(unit)
         self._show_questions(unit)
         self._show_edits(unit)
-        self._show_json()
+        self.shown.emit()
 
     def _question_view(self, unit, q) -> workflow.QuestionView:
         return workflow.question_view(
@@ -1519,6 +1497,7 @@ class ReviewPanel(QWidget):
         self.question.clear()
         questions = [] if unit is None or unit.proposal is None else unit.proposal.questions
         ordered = workflow.ordered_questions(questions)
+        self.detail_tabs.setTabText(PROPOSAL_TAB, workflow.proposal_tab_text(questions))
         for q in ordered:
             view = self._question_view(unit, q)
             self.question.addItem(f"{view.title} – {view.status}", q.id)
@@ -1690,7 +1669,7 @@ class ReviewPanel(QWidget):
         self.session.decisions = workflow.add_decision(self.session.decisions, decision)
         self.session.changed()
         self.basis.clear()
-        self._show_json()
+        self.shown.emit()
         if workflow.rerun_after_decision(self.session.run_settings()):
             self._saved = (unit, q, decision)
             self.session.rerun()
@@ -1756,7 +1735,7 @@ class ReviewPanel(QWidget):
         self.session.changed()
         self._update_counts("Aja uudelleen, jotta kysymys palaa avoimeksi.")
         self._question_selected()
-        self._show_json()
+        self.shown.emit()
 
     def switch_policy(self) -> None:
         """Change the policy of the shown question for this conversion and re-run (ADR-0008)."""
@@ -1771,27 +1750,3 @@ class ReviewPanel(QWidget):
             return
         self.session.set_policy(view.policy_id, value)
         self.session.rerun()
-
-    def _show_json(self, *_args) -> None:
-        if not self.json_tab:
-            return
-        if self.session.project is None:
-            self.json_notes.setText("Muunna ensin määräys.")
-            self.json_view.clear()
-            return
-        unit = self.selected_unit() if self.json_scope.currentData() == "yksikko" else None
-        if self.json_scope.currentData() == "yksikko" and unit is None:
-            self.json_notes.setText("Valitse yksikkö listalta.")
-            self.json_view.clear()
-            return
-        view = workflow.ryhti_view(
-            self.session.project, unit.id if unit else None, decisions=self.session.decisions
-        )
-        icon = "⚠ " if view.open_questions or not view.included else "✔ "
-        self.json_notes.setText(icon + "<br>".join(_e(note) for note in view.notes))
-        self.json_view.setPlainText(view.text or "(Tätä yksikköä ei viedä Ryhti-JSONiin; syy yllä.)")
-
-    def copy_json(self) -> None:
-        if self.json_view.toPlainText():
-            QApplication.clipboard().setText(self.json_view.toPlainText())
-            self.session.status.setText("Ryhti-JSON kopioitu leikepöydälle.")

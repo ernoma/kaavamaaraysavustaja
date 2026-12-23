@@ -151,7 +151,7 @@ def screenshot(dock, out: Path, name: str) -> Path:
         time.sleep(0.02)
     path = out / f"{name}.png"
     dock.grab().save(str(path))
-    scroll = dock.review.detail_tabs.widget(2)
+    scroll = dock.review.detail_tabs.widget(dock.review.edit_tab)
     page = scroll.widget()
     page.grab().save(str(out / f"{name}_sivu.png"))
     wide = [w for w in page.findChildren(QWidget) if w.isVisible() and w.width() > page.width() + 1]
@@ -324,7 +324,7 @@ def run() -> None:
             "Teemaprojekti",
             "Kaavan kokoaminen",
             "Resetoi lomake",
-            "Linjaukset…",
+            "Asetukset…",
             "API-avaimet…",
             "Tietoja Kaavamääräysavustajasta",
             "Näytä työkalupalkki",
@@ -366,11 +366,11 @@ def run() -> None:
         "linjaukset: yhteenveto ilman tunnisteita, oletukset ei ohituksia (P1-04)",
     )
     check(
-        dock.policy_button.text() == "Linjaukset…"
+        dock.settings_button.text() == "Asetukset…"
         and dock.theme_panel_button.text() == "Siirry Teemaprojektiin",
-        "telakassa Linjaukset… ja ohjaus Teemaprojektiin (ADR-0031)",
+        "telakassa Asetukset… ja ohjaus Teemaprojektiin (ADR-0031)",
     )
-    # ADR-0031: the window Linjaukset… gives the defaults of every panel.
+    # ADR-0031: the window Asetukset… gives the defaults of every panel.
     seen_dialogs = []
 
     def choose_in_window(choices):
@@ -383,14 +383,25 @@ def run() -> None:
 
         return run
 
-    plugin.exec_policy_dialog = choose_in_window({"L-06": "katja"})
-    dock.policy_button.click()
+    plugin.exec_settings_dialog = choose_in_window({"L-06": "katja"})
+    dock.settings_button.click()
     window = seen_dialogs[-1]
+    check(
+        [window.tabs.tabText(n) for n in range(window.tabs.count())] == ["Linjaukset", "Kielimalli"],
+        "Asetukset-ikkunan välilehdet",
+    )
+    check(
+        [dock.tabs.tabText(n) for n in range(dock.tabs.count())]
+        == ["1 Syöte", "2 Ehdotus", "3 Vienti", "Arhon kaavakohdepohjat", "Tekniset tiedot"]
+        and [dock.review.detail_tabs.tabText(n) for n in range(dock.review.detail_tabs.count())]
+        == ["Ehdotus", "Muokkaa"],
+        "Tekstimuunnoksen välilehdet (ADR-0034)",
+    )
     check(
         set(window.boxes) == {"L-01", "L-03", "L-04", "L-05", "L-06", "L-15"}
         and window.more_body.isHidden()
         and window.effects["L-06"].text().startswith("<i>Vaikutus:</i>"),
-        "Linjaukset-ikkuna: perus näkyvissä, Lisää kiinni, L-02 ja L-07 piilossa, vaikutus näkyy",
+        "Asetukset-ikkuna: perus näkyvissä, Lisää kiinni, L-02 ja L-07 piilossa, vaikutus näkyy",
     )
     from kaavamaaraysavustaja.plugin import session as session_module
 
@@ -398,10 +409,10 @@ def run() -> None:
         session_module.stored_policy_defaults().get("L-06") == "katja"
         and dock.session.policy_value("L-06") == "katja"
         and "muutettu 1" in dock.policy_summary.text(),
-        "Linjaukset-ikkuna: oletus tallentuu ja tulee telakan muunnokseen",
+        "Asetukset-ikkuna: oletus tallentuu ja tulee telakan muunnokseen",
     )
-    plugin.exec_policy_dialog = lambda dialog: (dialog.recommend(), True)[1]
-    dock.policy_button.click()
+    plugin.exec_settings_dialog = lambda dialog: (dialog.recommend(), True)[1]
+    dock.settings_button.click()
     check(
         "L-06" not in session_module.stored_policy_defaults()
         and dock.session.policy_value("L-06") == "alkuperaiset",
@@ -409,19 +420,38 @@ def run() -> None:
     )
     # T-28 feedback: the language model is not remembered; Ei kielimallia at every start.
     key = dock_module.SETTINGS + "kielimalli"
-    check(dock.llm.currentData() == "ei", "kielimalli oletuksena Ei kielimallia")
+    check(dock.llm.provider == "ei", "kielimalli oletuksena Ei kielimallia")
+    check(dock.llm_note.isHidden(), "1 Syöte: ei kielimalliriviä ilman kielimallia (ADR-0034)")
+
+    def choose_claude(dialog):
+        dialog.llm.setCurrentIndex(dialog.llm.findData("claude"))
+        dialog.budget.setValue(3.5)
+        return True
+
+    plugin.exec_settings_dialog = lambda dialog: (choose_claude(dialog), False)[1]
+    dock.settings_button.click()
+    check(dock.llm.provider == "ei" and dock.llm_note.isHidden(), "Asetukset: Peruuta ei valitse kielimallia")
+    asked_llm = []
+    plugin.ask_policies_to_open = lambda names: asked_llm.append(names) and False
+    plugin.exec_settings_dialog = choose_claude
+    dock.settings_button.click()
     check(
-        dock.llm_box.isCollapsed() and dock.llm_box.title() == "Kielimalli (valinnainen)",
-        "Kielimalli-kohta on oletuksena suljettu",
+        dock.llm.provider == "claude" and dock.llm.budget == 3.5 and not asked_llm and dock.project is None,
+        "Asetukset: kielimalli ja budjettiraja Tekstimuunnokseen ilman uudelleenajoa",
     )
-    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
-    check(dock.llm_box.title() == "Kielimalli: Claude", "otsikko kertoo valitun kielimallin")
+    dock.settings.remove(dock_module.SETTINGS + "budjetti")
+    dock._restore_settings()
+    dock.set_provider("claude")
+    check(
+        not dock.llm_note.isHidden() and "Kielimalli: Claude, budjettiraja 2,00 $" in dock.llm_note.text(),
+        "Muunna-painikkeen yllä valittu kielimalli ja budjettiraja",
+    )
     dock._save_settings()
     check(dock.settings.value(key) is None, "kielimallin valintaa ei tallenneta asetuksiin")
     dock.settings.setValue(key, "claude")  # as saved by 0.7.2 and earlier
     dock._restore_settings()
     check(
-        dock.llm.currentData() == "ei" and dock.settings.value(key) is None,
+        dock.llm.provider == "ei" and dock.settings.value(key) is None,
         "aiemmin tallennettu kielimalli ohitetaan ja poistetaan: Ei kielimallia",
     )
     dock.run_synchronously = True
@@ -429,7 +459,7 @@ def run() -> None:
 
     # -- 1. New regulation (drafting mode), rule-based ------------------------------------
     dock.mode.setCurrentIndex(dock.mode.findData("laadinta"))
-    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
+    dock.set_provider("ei")
     dock.input_kind.setCurrentIndex(dock.input_kind.findData("yksi"))
     check(
         dock.map_choice.isHidden() and not dock.heading.isHidden(), "yksi määräys: ei karttavalintaa (P1-03)"
@@ -476,15 +506,21 @@ def run() -> None:
         "avoin kysymys: oma ratkaisu mahdollinen",
     )
     check(
-        "Ryhti-JSONiin" not in dock.review.json_notes.text()
-        and "Avoimia tulkintakysymyksiä 1" in dock.review.json_notes.text(),
+        "Ryhti-JSONiin" not in dock.json_notes.text()
+        and "Avoimia tulkintakysymyksiä 1" in dock.json_notes.text(),
         "Ryhti-JSON: avoin kysymys kerrotaan (P1-07)",
     )
+    check(
+        dock.review.detail_tabs.widget(0).isAncestorOf(dock.review.question)
+        and dock.review.detail_tabs.tabText(0) == "Ehdotus (1 avoin)",
+        "tulkintakysymykset vain Ehdotus-välilehdellä, avoimien määrä otsikossa",
+    )
+    check("ientalovaltainen" in dock.json_unit.text(), "Tekniset tiedot: valitun ryhmän otsikko")
     saves = save_buttons(dock)
     check(saves == ["Tallenna ratkaisu"], f"kortissa yksi tallennuspainike (H2: {saves})")
     # H2, a paid language model: the answer is saved, the conversion waits for the user.
     before = dock.project
-    dock.llm.setCurrentIndex(dock.llm.findData("claude"))
+    dock.set_provider("claude")
     choose(dock, "K13", "suositus")
     check(len(dock.decisions) == 1 and dock.decisions[0].kind == "K13", "ratkaisu päätöslokiin")
     check(
@@ -497,11 +533,11 @@ def run() -> None:
     )
     select_question(dock, "K13")
     check(
-        "⏳" in dock.review.resolution.text() and "Aja uudelleen ratkaisuin" in dock.review.json_notes.text(),
+        "⏳" in dock.review.resolution.text() and "Aja uudelleen ratkaisuin" in dock.json_notes.text(),
         "tallennettu ratkaisu odottaa uudelleenajoa",
     )
     # H2, rule-based: Tallenna ratkaisu runs the conversion at once.
-    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
+    dock.set_provider("ei")
     choose(dock, "K13", "suositus")
     check(
         dock.project is not before
@@ -530,10 +566,8 @@ def run() -> None:
         and not dock.review.policy_switch_row.isHidden(),
         "linjauksella ratkaistu: vaihto kortista",
     )
-    check(
-        "Ei avoimia tulkintakysymyksiä" in dock.review.json_notes.text(), "Ryhti-JSON: ei avoimia kysymyksiä"
-    )
-    unit_json = json.loads(dock.review.json_view.toPlainText())
+    check("Ei avoimia tulkintakysymyksiä" in dock.json_notes.text(), "Ryhti-JSON: ei avoimia kysymyksiä")
+    unit_json = json.loads(dock.json_view.toPlainText())
     check(
         unit_json["planRegulationGroupKey"] == p.key and unit_json.get("planRecommendations"),
         "Ryhti-JSON valitusta yksiköstä",
@@ -589,18 +623,18 @@ def run() -> None:
         "Ryhti-skeema",
     )
     check(
-        "Avustajan tarkistussäännöt: ei virheitä" in dock.review.json_notes.text(),
+        "Avustajan tarkistussäännöt: ei virheitä" in dock.json_notes.text(),
         "Ryhti-JSON: ei estäviä virheitä (P2-02)",
     )
     check(
         not json.loads((out / "uusi.ryhti.json").read_text(encoding="utf-8")).get("plan"), "Ryhti-fragmentit"
     )
-    dock.review.json_scope.setCurrentIndex(dock.review.json_scope.findData("kaikki"))
+    dock.json_scope.setCurrentIndex(dock.json_scope.findData("kaikki"))
     check(
-        dock.review.json_view.toPlainText() == (out / "uusi.ryhti.json").read_text(encoding="utf-8"),
+        dock.json_view.toPlainText() == (out / "uusi.ryhti.json").read_text(encoding="utf-8"),
         "Ryhti-JSON-näkymä = viety tiedosto",
     )
-    dock.review.json_scope.setCurrentIndex(dock.review.json_scope.findData("yksikko"))
+    dock.json_scope.setCurrentIndex(dock.json_scope.findData("yksikko"))
     # -- export does not overwrite without asking (P1-09) ------------------------------------
     (out / "uusi_raportti.md").write_text("oma muokkaus", encoding="utf-8")
     dock.export()
@@ -700,8 +734,8 @@ def run() -> None:
     # K-3 b: a changed default asks before it changes the open conversion.
     asked_open = []
     plugin.ask_policies_to_open = lambda names: asked_open.append(names) and False
-    plugin.exec_policy_dialog = choose_in_window({"L-15": "katja"})
-    dock.policy_button.click()
+    plugin.exec_settings_dialog = choose_in_window({"L-15": "katja"})
+    dock.settings_button.click()
     check(
         asked_open == [["Tekstimuunnos"]]
         and dock.session.policy_value("L-15") == "lahde"
@@ -709,8 +743,8 @@ def run() -> None:
         "oletuksen muutos: kysyy avoimesta muunnoksesta; Ei säilyttää sen valinnat",
     )
     plugin.ask_policies_to_open = lambda names: True
-    plugin.exec_policy_dialog = lambda dialog: (dialog.recommend(), True)[1]
-    dock.policy_button.click()
+    plugin.exec_settings_dialog = lambda dialog: (dialog.recommend(), True)[1]
+    dock.settings_button.click()
     check(
         dock.session.policy_value("L-15") == "lahde"
         and "L-15" not in session_module.stored_policy_defaults(),
@@ -788,9 +822,10 @@ def run() -> None:
     # Asumisen alue, removal, a temporary regulation for a temporary building restriction.
     show_offscreen(dock)
     dock.tabs.setCurrentIndex(1)
-    dock.review.detail_tabs.setCurrentIndex(2)
+    dock.review.detail_tabs.setCurrentIndex(dock.review.edit_tab)
     check(
-        dock.review.detail_tabs.tabText(2) == "Muokkaa" and not dock.review.group_box.isHidden(),
+        dock.review.detail_tabs.tabText(dock.review.edit_tab) == "Muokkaa"
+        and not dock.review.group_box.isHidden(),
         "Muokkaa: ryhmän tiedot",
     )
     check(
@@ -869,8 +904,8 @@ def run() -> None:
     p = dock.project.units[0].proposal
     check(p.status == "muokattu" and len(dock.project.versions) == 1, "käyttäjän versio tallennettu")
     check(
-        "asumisenAlue" in dock.review.json_view.toPlainText()
-        and "kayttotarkoituksenOsuusKerrosalastaPros" in dock.review.json_view.toPlainText(),
+        "asumisenAlue" in dock.json_view.toPlainText()
+        and "kayttotarkoituksenOsuusKerrosalastaPros" in dock.json_view.toPlainText(),
         "Ryhti-JSON heti, ilman uudelleenajoa",
     )
     check("käyttäjän versio" in dock.review.detail.toHtml(), "ehdotus kertoo käyttäjän versiosta")
@@ -938,7 +973,7 @@ def run() -> None:
         "Alueella on voimassa maankäyttö- ja rakennuslain 43 §:n mukainen rakentamisrajoitus."
     )
     dock.convert()
-    dock.review.detail_tabs.setCurrentIndex(2)
+    dock.review.detail_tabs.setCurrentIndex(dock.review.edit_tab)
     (restriction,) = dock.review.card_widgets
     check(
         restriction.card.role == "päämääräys"
@@ -981,7 +1016,7 @@ def run() -> None:
     dock.export_stem.setText("rajoitus")
     dock.export()
     check("ei siirry Arho-kirjastoon" in dock.export_result.toPlainText(), "vienti kertoo aikavälistä")
-    check('"TimePeriodDateOnly"' in dock.review.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
+    check('"TimePeriodDateOnly"' in dock.json_view.toPlainText(), "Ryhti-JSON: aikaväli")
     dock.export_checks["arho"].setChecked(False)
     dock.review.detail_tabs.setCurrentIndex(0)
     hide_offscreen(dock)
@@ -1044,7 +1079,7 @@ def run() -> None:
         dock.input_kind.setCurrentIndex(dock.input_kind.findData("yksi"))
         dock.heading.setText("Pientalovaltainen asuntoalue")
         dock.text.setPlainText("Alueen rakennukset tulee sovittaa maisemaan.")
-        dock.llm.setCurrentIndex(dock.llm.findData("claude"))
+        dock.set_provider("claude")
         dock.convert()
         check(shown and shown[0] > 0, "kustannusarvio näytetään ennen kutsua")
         check(len(fake.requests) == 1 and dock.last_report.totals()["kutsuja"] == 1, "kielimallikutsu")
@@ -1055,7 +1090,7 @@ def run() -> None:
         check("Järjestelmäohje" in preview and "PDF" in preview, "lähetettävän sisällön esikatselu")
         # Pyydä kielimallin ehdotus for a group the user edited (ADR-0022)
         show_offscreen(dock)
-        dock.review.detail_tabs.setCurrentIndex(2)
+        dock.review.detail_tabs.setCurrentIndex(dock.review.edit_tab)
         verbal = next(c for c in dock.review.card_widgets if c.card.verbal and c.card.text)
         for button in list(verbal.verbal_remove_buttons)[:1]:
             button.click()
@@ -1091,7 +1126,7 @@ def run() -> None:
     keys_dialog_checks(KeysDialog)
 
     # -- 4. One real QgsTask through the task manager ----------------------------------------
-    dock.llm.setCurrentIndex(dock.llm.findData("ei"))
+    dock.set_provider("ei")
     dock.run_synchronously = False
     dock.convert()
     deadline = time.monotonic() + 60

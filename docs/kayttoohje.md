@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.15.5)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.21.0)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -79,10 +79,10 @@ Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
    *telakka*): *Lisäosat → Kaavamääräysavustaja → Tekstimuunnos* tai lisäosan oman
    työkalupalkin *Tekstimuunnos*-painike. Työkalupalkissa ovat valikon seitsemän toimintoa:
    *Tekstimuunnos* (määräystekstin muunnos ja kaavakohdepohjat), paneelit *Teemaprojekti* ja *Kaavan kokoaminen*,
-   *Resetoi lomake*, *Linjaukset…* (luku 7), *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
+   *Resetoi lomake*, *Asetukset…* (luku 7), *API-avaimet…* ja *Tietoja*. *Resetoi lomake* palauttaa telakan
    alkutilaan: syöte, ratkaisut, muokkaukset ja tulos tyhjennetään, ja syötteen tyyppi,
-   linjausvalinnat palaavat *Linjaukset…*-ikkunan oletuksiin ja vientivalinnat oletuksiin. Määräyksen lähde, kaavataso, kielimalli, budjetti
-   ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
+   linjausvalinnat palaavat *Asetukset…*-ikkunan oletuksiin, vientivalinnat oletuksiin ja kielimalli valintaan *Ei kielimallia*. Määräyksen lähde,
+   kaavataso, budjettiraja ja vientikansio pysyvät viimeksi käytetyissä, kuten telakkaa avattaessa. Jos telakassa on
    tekstiä tai muunnos, avustaja kysyy ensin; vie muunnos ensin, jos haluat säilyttää sen.
    Erona *1 Syöte* -välilehden *Uusi*-painikkeeseen se tyhjentää syötteen ja tuloksen mutta jättää valinnat
    ennalleen. Palkin saa piiloon ja takaisin valikosta
@@ -98,8 +98,8 @@ Kaavasuunnittelija tarvitsee kohdat 2 ja 4.
 
 Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
 
-- *Lisäosat → Kaavamääräysavustaja → API-avaimet…* (tai työkalupalkin lukkopainike tai telakan
-  *Avaimet…*). Kirjoita avain
+- *Lisäosat → Kaavamääräysavustaja → API-avaimet…* (tai työkalupalkin lukkopainike tai ikkunan
+  *Asetukset…* välilehti *Kielimalli*). Kirjoita avain
   ja paina *Tallenna*. QGIS kysyy pääsalasanan kerran istunnossa.
 - Avain tallentuu QGISin salattuun tunnistetietovarastoon. Sitä ei kirjoiteta projektiin,
   muunnokseen, raporttiin eikä lokiin, eikä dialogi näytä sitä.
@@ -133,10 +133,9 @@ Avaimia tarvitaan vain kielimalliin (Claude tai Mistral) ja Syken validointiin.
    tiedostosta (*Avaa tekstitiedosto…*): .txt tai .md, merkistö UTF-8. Word- ja PDF-tiedostoista
    teksti kopioidaan. Koosteen muoto on painikkeen vihjeessä. Jos otsikko ja tunnus ovat valmiiksi tekstissä, voit
    käyttää myös syötettä *Liitetty teksti* (luku 4).
-3. **Kielimalli** (kohta on aluksi suljettu; otsikko kertoo valitun mallin): *Ei kielimallia* riittää kokeiluun. Claude tarkentaa epävarmat kohdat
-   (sanallisen määräyksen lajit, lähimmän koodin, kysymykset); ks. luku 5. Valinta ei säily:
-   telakka avautuu aina valinnalla *Ei kielimallia*, myös QGISin tai lisäosan uudelleen
-   asennuksen jälkeen, joten maksullinen kielimalli on valittava joka kerta erikseen.
+3. **Kielimalli** on valinnainen, eikä sitä tarvita kokeiluun. Se valitaan ikkunan *Asetukset…* välilehdellä
+   *Kielimalli* (luku 5). Kun malli on valittu, *Muunna*-painikkeen yllä lukee esim. *Kielimalli: Claude,
+   budjettiraja 2,00 $*.
 4. Paina **Muunna**. Muunnos ajetaan taustalla (QGIS pysyy käytettävänä), ja tulos avautuu
    *2 Ehdotus* -välilehdelle.
 
@@ -204,7 +203,13 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 
 ## 5 Kielimalli, kustannusarvio ja budjetti
 
-- Valitse *Kielimalli: Claude* ja aseta **Budjettiraja ajoa kohden kielimallia käyttäessä** (oletus 2 $).
+- Kielimalli koskee vain Tekstimuunnosta. Avaa **Asetukset…** (*Lisäosat → Kaavamääräysavustaja → Asetukset…*,
+  työkalupalkki tai *1 Syöte* -välilehden painike) ja sen välilehti **Kielimalli** (versiosta 0.21.0). Valitse malli,
+  esim. *Claude*, ja **Budjettiraja ajoa kohden** (oletus 2 $). Claude tarkentaa epävarmat kohdat: sanallisen
+  määräyksen lajit, lähimmän koodin ja kysymykset.
+- Mallin valintaa ei muisteta: QGISin käynnistyksen ja *Resetoi lomake* -toiminnon jälkeen on aina *Ei
+  kielimallia*, joten maksullinen malli valitaan joka kerta erikseen. Budjettiraja säilyy. Mallin vaihto ei aja
+  avointa muunnosta uudelleen.
 - Sääntöpohjainen muunnos tehdään aina ensin. Kielimallille lähetetään vain yksiköt, joita se
   ei ratkaissut varmasti. Myös muokkaamasi ryhmä (käyttäjän versio) lähetetään, jos siinä on
   virheitä, varoituksia tai avoimia kysymyksiä; vastaus näytetään silloin ehdotuksina
@@ -227,7 +232,9 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 
 - **Lista**: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
-- **Ehdotus**-välilehti valitusta yksiköstä:
+- **Ehdotus**-välilehti valitusta yksiköstä. **Tulkintakysymykset** (luku 7) ovat vain tällä välilehdellä, ryhmän
+  tietojen alla (versiosta 0.21.0, kaikissa paneeleissa). Osien korkeutta voi säätää vetämällä niiden välistä.
+  Välilehden otsikko kertoo avoimien kysymysten määrän, esim. *Ehdotus (2 avointa)*, myös kun muokkaat ryhmää.
   - kaavan näkymässä tulkintakysymysten alla rivi **Kirjaintunnus** (tunnus vain luettavana, ehdotus
     perusteineen ja **Muokkaa →**), korostettuna, kun Ryhdin vaatima tunnus puuttuu (luku 7,
     *Kirjaintunnukset kaavan näkymässä*)
@@ -240,18 +247,13 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
   - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
   - **Sääntötarkistus**: tarkistussäännön nimi ja tunnus (esim. R-08) sekä viesti
   - lähdeteksti
-- **Ryhti-JSON**-välilehti näyttää valitun yksikön tai koko muunnoksen (*Näytä*) Ryhti-JSONin
-  täsmälleen sellaisena kuin vienti kirjoittaa sen; *Kopioi* vie sen leikepöydälle. Yläpuolella
-  kerrotaan, onko tulkintakysymyksiä avoinna (JSON perustuu silloin avustajan suosituksiin), onko
-  sääntövirheitä, onko tallennettuja ratkaisuja, jotka näkyvät vasta uudelleenajon jälkeen, ja
-  onko ryhmä käyttäjän versio. Jos yksikköä ei viedä (esim. ei kaavamääräys), syy kerrotaan.
 - **Muokkaa**-välilehdellä muokkaat valitun yksikön kaavamääräysryhmää Arhon lomakkeen tapaan:
   ryhmän tiedot, kaavamääräykset, lisätiedot arvoineen ja sanallisen määräyksen lajit (luku 7,
   *Kaavamääräysryhmän muokkaus*). Tallennettu muutos näkyy heti.
 - **Onko tulos Ryhti-kelpoinen?** Vain sääntö*virhe* estää Ryhdin hyväksynnän. *Varoitus*
   kannattaa tarkistaa, ja *huomio* on tiedoksi: sitä ei tarvitse eikä yleensä voi korjata
   telakassa (esim. huomio siitä, että geometria puuttuu). *Ryhdin ja koodiston ristiriita* ei
-  ole virhe eikä estä vientiä (alla). Kun virheitä ei ole, Ryhti-JSON-välilehti sanoo
+  ole virhe eikä estä vientiä (alla). Kun virheitä ei ole, välilehti *Tekniset tiedot* sanoo
   *Avustajan tarkistussäännöt: ei virheitä*. Ryhdin oman tarkistuksen saat kohdassa *3 Vienti →
   Validoi Sykellä* (luku 8).
 - Säännöt perustuvat Ryhdin validointisääntöihin, kansallisiin koodistoihin ja kansalliseen
@@ -273,7 +275,7 @@ selvästi:
   ristiriidasta näkyvät tunnus (RK-01 …), mitä ryhmässä on, selkokielinen selitys, mitä Ryhti
   hyväksyy (Syken testipäivät), mitä koodisto sanoo (koodin URI) ja mitä avustaja tekee.
 - *Muokkaa*: kortin tai ryhmän rivi *⇄ Ryhdin ja koodiston ristiriita (RK-nn)* ja tarkistuksen
-  yhteenveto. Ryhti-JSON-välilehti ja tilarivi kertovat ristiriitojen määrän.
+  yhteenveto. Välilehti *Tekniset tiedot* ja tilarivi kertovat ristiriitojen määrän.
 - Muunnosraportissa on luku *Ryhdin ja koodiston ristiriidat*, ja CSV:ssä sarake `ristiriidat`.
 
 Mitä ristiriita tarkoittaa:
@@ -295,6 +297,19 @@ Mitä sinun pitää tehdä:
    ennalleen. Ryhti hyväksyy sen.
 4. Jos Syken validointi on eri mieltä kuin ilmoitus (luku 8), kirjaa se palautteeseen.
 
+### Tekniset tiedot: Ryhti-JSON
+
+Tekstimuunnoksen viimeinen välilehti **Tekniset tiedot** (versiosta 0.21.0; ennen *2 Ehdotus* → *Ryhti-JSON*)
+näyttää Ryhti-JSONin. Se on tekninen tiedostomuoto: et tarvitse sitä muunnoksessa, mutta siitä voi olla apua
+esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
+
+- *Näytä* valitsee *2 Ehdotus* -listalta valitun yksikön (otsikko näkyy välilehdellä) tai koko muunnoksen.
+  Sisältö on täsmälleen sellainen kuin vienti kirjoittaa sen, ja *Kopioi* vie sen leikepöydälle.
+- Yläpuolella kerrotaan, onko tulkintakysymyksiä avoinna (JSON perustuu silloin avustajan suosituksiin), onko
+  sääntövirheitä, onko tallennettuja ratkaisuja, jotka näkyvät vasta uudelleenajon jälkeen, ja onko ryhmä
+  käyttäjän versio. Jos yksikköä ei viedä (esim. ei kaavamääräys), syy kerrotaan.
+- Kaavan Ryhti-JSON on paneelin *Kaavan kokoaminen* vaiheessa *4 Tarkistus*.
+
 ## 7 Tulkintakysymysten ratkaiseminen
 
 1. Valitse yksikkö ja kysymys (avoimet ensin). Listarivi kertoo kysymyksen ja tilan (avoin,
@@ -307,13 +322,13 @@ Mitä sinun pitää tehdä:
    | Avoin kysymys | Avustajan suositus on valittuna. Valitse vaihtoehto ja laajuus ja paina *Tallenna ratkaisu*. |
    | Sinä | Omat ratkaisut ovat aina muutettavissa: valitse toinen vaihtoehto ja tallenna, tai *Poista oma ratkaisu* (kysymys palaa avoimeksi). Jos ratkaisit kysymyksen samankaltaiselle merkinnälle laajuudella *kaikki samankaltaiset*, kortti kertoo merkinnän; voit tallentaa tälle merkinnälle oman ratkaisun. |
    | Kielimalli | Voit korvata ratkaisun omallasi. |
-   | Linjaus | Linjaus koskee koko muunnosta. Valitse kortissa toinen vaihtoehto ja *Vaihda linjaus ja aja uudelleen*. Valinta kirjataan tämän muunnoksen linjausvalinnaksi; kaikkien paneelien oletukset valitaan ikkunassa *Linjaukset…* (luku 7). |
+   | Linjaus | Linjaus koskee koko muunnosta. Valitse kortissa toinen vaihtoehto ja *Vaihda linjaus ja aja uudelleen*. Valinta kirjataan tämän muunnoksen linjausvalinnaksi; kaikkien paneelien oletukset valitaan ikkunassa *Asetukset…* (luku 7). |
    | Lukittu linjaus 🔒 | Ei muutettavissa: Tampere on päättänyt linjauksesta, ja kortti kertoo, kuka päätti ja milloin. |
    | Muunnostila | Voimassa olevan määräyksen tekstiä ei muuteta (esim. vanhentunut lakiviittaus jää ennalleen). Jos teksti laaditaan uudelleen, valitse määräyksen lähteeksi *Uusi kaava*. |
 
    **Tekstin jako** (versiosta 0.16.1): kun ryhmän sanallisessa tekstissä on vähintään kaksi
    kappaletta (tyhjä rivi erottaa kappaleet), ryhmällä on kortti *Tekstin jako*. Se on ratkaistu
-   linjauksen *Sanallisen tekstin pilkkominen* oletuksella (ikkuna *Linjaukset…*), joten se ei
+   linjauksen *Sanallisen tekstin pilkkominen* oletuksella (ikkuna *Asetukset…*), joten se ei
    jää avoimeksi. Voit valita tälle ryhmälle toisen vaihtoehdon (*Koko teksti yhtenä
    määräyksenä* tai *Kappaleittain*) ja painaa *Tallenna ratkaisu*; laajuus *kaikki
    samankaltaiset* koskee myös samankaltaisia ryhmiä. Teksti säilyy merkki merkiltä kummassakin
@@ -383,7 +398,7 @@ Mitä sinun pitää tehdä:
    *Tallenna ratkaisu* ajaa muunnoksen heti uudelleen. Tilarivi kertoo selkokielisesti, mitä
    tallennettiin, esim. "Ratkaisu tallennettu: LOMA-ASUNTOALUE → Vapaa-ajan asumisen alue.
    Muunnos ajettu, avoimia kysymyksiä 3.", ja kortti siirtyy seuraavaan avoimeen kysymykseen.
-   Jos *1 Syöte* -välilehdellä on valittu kielimalli (maksullinen rajapinta), muunnosta ei ajeta
+   Jos ikkunassa *Asetukset…* on valittu kielimalli (maksullinen rajapinta), Tekstimuunnosta ei ajeta
    automaattisesti: tilarivillä lukee "Paina Aja uudelleen ratkaisuin, kun olet valmis
    (kielimalli on maksullinen)", painike **Aja uudelleen ratkaisuin** on korostettu ja kortti
    näyttää ⏳-merkin. Tallenna haluamasi ratkaisut ja paina sitten painiketta. Ratkaisu vaikuttaa
@@ -455,10 +470,10 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
 - **Kopiot**: saman kohteen eri teemojen tasoilla olevat kopiot (sama kohdetyyppi, kärkipisteet
   1 cm:n päässä) yhdistetään yhdeksi kaavakohteeksi. Kun kohteet on koottu, solu kertoo kopioiden
   määrän (esim. *3 kopiota*).
-- **Avaa vain asetukset…** (painikkeen *Avaa…* nuolesta) toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
+- **Avaa vain kaavan asetukset…** (painikkeen *Avaa…* nuolesta) toimii myös teemoittain: samanniminen teema pitää tasosi ja saa tiedoston
   kansalliset teemat, jos sillä ei vielä ole niitä (ristiriita luetellaan), ja uusi teema lisätään
   tasoineen. Näin voit ottaa esim. kansalliset koodit toisen projektin asetuksista. *Tallenna
-  vain asetukset…* kirjoittaa teemat (asetustiedoston versio 2).
+  vain kaavan asetukset…* kirjoittaa teemat (asetustiedoston versio 2).
 
 Vaiheessa *2 Määräykset* taulukossa on sarake **Teemat**, yhteenvedossa rivi kopioista (esim.
 "Kopiot: 5 aluevarausta ja 2 muuta kohdetta on useammalla teemalla, ja ne yhdistettiin.
@@ -471,7 +486,7 @@ kohteet ja kopiot valitaan kartalla. Rajausten ero näkyy myös kokoamisen vaihe
 välilehdellä *Geometria* huomiona. Kokoamisen vaihe *3 Kaava* kertoo pääteeman ja
 yleismääräysryhmät teemoittain.
 
-Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Avaa vain asetukset…* tiedostosta
+Kokeile rikkinäisellä aineistolla `tests/data/teemat/rikottu/` (*Avaa vain kaavan asetukset…* tiedostosta
 `teemat_rikottu_asetukset.yaml` lisää tasot kartalle): Aineiston huomioissa on kopio eri
 tekstillä ja Liikennejärjestelmän rajaus, joka on 5 cm sivussa.
 
@@ -684,7 +699,7 @@ voi siirtää toiseen paikkaan tai koneelle. QGIS-projektin mukana kokoaminen ta
 `<qgis-projekti>.kokoaminen.kma.json` (teemaprojekti nimellä `<qgis-projekti>.kma.json`), ja sen
 palautustiedostot ovat kansiossa `…/palautus/kokoaminen`. Jos avaat kootun kaavan
 teemaprojekti-paneelissa (tai teemaprojektin kokoamisessa), avustaja tarjoaa sen avattavaksi
-oikeassa paneelissa. *Avaa vain asetukset…* ottaa asetustiedostosta kaavan tiedot, ratkaisut,
+oikeassa paneelissa. *Avaa vain kaavan asetukset…* ottaa asetustiedostosta kaavan tiedot, ratkaisut,
 linjaukset ja kirjaintunnukset kuten komennon `--asetukset` (tasoja ei).
 
 **Avaimet.** Koottu kaava saa samat kaavan, kohteiden ja ryhmien avaimet kuin sama kaava
@@ -743,7 +758,7 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
   (Vapaa-ajan asumisen alue)"). **Muokkaa →** avaa Muokkaa-välilehden; puuttuvan tunnuksen
   kohdalla kenttään tulee ehdotus, joka tallentuu vasta, kun painat *Tallenna muutokset*.
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
-  annettu tunnus, (2) tuodut asetukset (*Avaa vain asetukset…*, peruste esim. "tuodut asetukset
+  annettu tunnus, (2) tuodut asetukset (*Avaa vain kaavan asetukset…*, peruste esim. "tuodut asetukset
   (kaava_asetukset.yaml)"; alla), (3) hyväksytyt muunnokset ja
   (4) vakiomääräysluettelon (liite 4) rivi, jolla on sama kaavamääräyslaji ja kaavataso (esim.
   vapaa-ajan asumisen alue → RA). Sekoittuneen alueen ehdotus on sen pääkäyttötarkoitusten
@@ -765,7 +780,7 @@ kirjaintunnusta, eikä riviä muokata.
 Tekstimuunnoksessa (*1 Syöte*) kirjaintunnusriviä ei ole, ja tunnus annetaan
 syötteessä tai Muokkaa-välilehdellä kuten ennenkin.
 
-### Asetukset tiedostosta (Tallenna vain asetukset… ja Avaa vain asetukset…)
+### Asetukset tiedostosta (Tallenna vain kaavan asetukset… ja Avaa vain kaavan asetukset…)
 
 Paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen* toiminnot ovat painikkeiden *Tallenna* ja
 *Avaa…* nuolivalikoissa (versio 0.17.1; ennen valinta tallennus- ja avausikkunassa). Asetukset ovat uudelleen käytettävä
@@ -773,7 +788,7 @@ Paneeleissa *Teemaprojekti* ja *Kaavan kokoaminen* toiminnot ovat painikkeiden *
 taulukossa luvussa 9 (*Kaavan tallennus, palautustiedosto ja QGIS-projekti*). Asetustiedosto on
 sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yaml`).
 
-- **Tallenna vain asetukset…** kirjoittaa nykyiset valinnat tiedostoon (`.yaml`):
+- **Tallenna vain kaavan asetukset…** kirjoittaa nykyiset valinnat tiedostoon (`.yaml`):
   tasot ja kentät, kaavan tiedot, linjausvalinnat, ratkaisut (myös lähes samojen valinnat) ja
   kirjaintunnukset alkuperäisillä otsikoilla. Tasojen polut ovat suhteessa tiedostoon. Jos
   tiedosto on jo olemassa, tallennusikkuna kysyy ennen kuin korvaa sen. Tallennettu projekti pysyy
@@ -782,7 +797,7 @@ sama YAML, jota komento `kma kaava` lukee (esim. `tests/data/kaava_asetukset.yam
   koordinaattijärjestelmää ja vientikansiota ei viedä: `kma kaava` käyttää lähdetasojen
   järjestelmää, ja QGISissa järjestelmä valitaan kokoamisen vaiheessa *5 Vienti*. Tiedostossa ei ole
   API-avaimia.
-- **Avaa vain asetukset…** lukee asetustiedoston (`.yaml`, avautuu aina asetuksina) tai
+- **Avaa vain kaavan asetukset…** lukee asetustiedoston (`.yaml`, avautuu aina asetuksina) tai
   tallennetun projektin asetukset (`.kma.json`) ja näyttää yhteenvedon, jossa on rasti
   jokaiselle osalle (tasot, kaavan tiedot, linjaukset, ratkaisut, kirjaintunnukset). Tiedostossa
   voi olla myös vain osa, esim. pelkät kirjaintunnukset toisesta kaavasta. Poista rasti osista,
@@ -904,7 +919,7 @@ muutokset**. Uudelleenajoa ei tarvita.
    ”Asumisen alue”*, *”Sanallinen määräys”: + laji ”Kehittämisperiaate”*).
 10. **Perustelu** (valinnainen) tallentuu versioon ja näkyy perusteluissa ja raportissa.
 11. **Tallenna muutokset** (tähti * kertoo tallentamattomista muutoksista) tallentaa
-    **käyttäjän version**. Tulos näkyy heti Ehdotus- ja Ryhti-JSON-välilehdillä ja yksikkölistan
+    **käyttäjän version**. Tulos näkyy heti välilehdillä *Ehdotus* ja *Tekniset tiedot* ja yksikkölistan
     tilakuvakkeessa. **Peru** hylkää tallentamattomat muutokset. **Palauta ehdotus** poistaa
     käyttäjän version, ja avustajan ehdotus on taas tulos (kysytään ensin).
 
@@ -938,7 +953,7 @@ rajoituksen kortissa on lähdeteksti, *Laji* ja *+ Lisätieto*, esimerkiksi *Mä
 rakentamisrajoitus (päämääräys)* + *Osa-alue* + *Väliaikainen määräys* + laji
 *Rakentamismääräys*. Syke hyväksyi tämän rakenteen 30.11.2026.
 
-**Kielimallin ehdotukset** (kun kielimalli on valittu *1 Syöte* -välilehdellä):
+**Kielimallin ehdotukset** (Tekstimuunnoksessa, kun kielimalli on valittu ikkunassa *Asetukset…*):
 
 - **Pyydä kielimallin ehdotus** lähettää valitun ryhmän kielimallille tallennettuna käyttäjän
   versiona. Kustannusarvio näytetään ensin (luku 5). Tallenna tai peru muutokset ennen
@@ -953,12 +968,12 @@ rakentamisrajoitus (päämääräys)* + *Osa-alue* + *Väliaikainen määräys* 
 Arho-kirjastoon viedään luvut ja arvovälit. Aikaväli ei siirry Arho-kirjastoon, koska
 kirjastomuodossa ei ole aikavälikenttää; Ryhti-JSONissa se on mukana (luku 8).
 
-### Linjaukset (versiosta 0.16.0 yhteinen ikkuna)
+### Linjaukset (ikkuna Asetukset…, ennen 0.21.0 Linjaukset…)
 
 Linjaukset ovat tulkintaperiaatteita, joita avustaja noudattaa muunnoksessa, esimerkiksi
-säilytetäänkö lähteen kirjaintunnus. Ne valitaan ikkunassa **Linjaukset…** (*Lisäosat →
-Kaavamääräysavustaja → Linjaukset…*, työkalupalkki tai Tekstimuunnoksen *1 Syöte* -välilehden
-painike *Linjaukset…*). Valinnat ovat **oletuksia kaikille paneeleille** (Tekstimuunnos,
+säilytetäänkö lähteen kirjaintunnus. Ne valitaan ikkunan **Asetukset…** välilehdellä *Linjaukset* (*Lisäosat →
+Kaavamääräysavustaja → Asetukset…*, työkalupalkki tai Tekstimuunnoksen *1 Syöte* -välilehden
+painike *Asetukset…*). Valinnat ovat **oletuksia kaikille paneeleille** (Tekstimuunnos,
 Teemaprojekti, Kaavan kokoaminen), ja ne säilyvät QGISin asetuksissa. Jokaisesta linjauksesta
 näet selitteen, valinnan ja sen **vaikutuksen**.
 
@@ -980,8 +995,8 @@ näet selitteen, valinnan ja sen **vaikutuksen**.
 - **Lukittu** 🔒 linjaus on Tampereen päätös: valintaa ei voi muuttaa, ja ikkuna kertoo, kuka
   päätti ja milloin. Tällä hetkellä yksikään linjaus ei ole lukittu.
 - Linjauksen kysymys näkyy työkaluvihjeessä, kun viet hiiren linjauksen nimen päälle.
-- Kaavakohteita ei tehdä tekstistä: Tekstimuunnos tekee kaavamääräysryhmät, ja kaavakohteet
-  tehdään paikkatietoaineistosta paneelissa *Teemaprojekti* (painike *Siirry Teemaprojektiin*).
+- Kaavakohteita ei tehdä tekstistä: Tekstimuunnos tekee kaavamääräysryhmät, ja kaavamerkinnät
+  muunnetaan paikkatietoaineistosta paneelissa *Teemaprojekti* (painike *Siirry Teemaprojektiin*).
 - *Ryhmän otsikko* (L-15) koskee versiosta 0.5.0 alkaen kaikkia ryhmiä: oletuksena lähteen
   otsikko säilyy myös ryhmässä, jossa ei ole sanallista määräystä (esim. *Hautausmaa*), ja
   vakiomääräysluettelon otsikko (*Hautausmaa-alue*) näkyy perusteluissa. Valinta *liitteen 4
@@ -1010,7 +1025,7 @@ näet selitteen, valinnan ja sen **vaikutuksen**.
 |---|---|
 | `<nimi>.kma.json` | muunnosprojekti: syöte, ehdotukset, perustelut, ratkaisut ja kielimallin vastaukset; avaa myöhemmin *1 Syöte → Avaa…* -painikkeella |
 | `<nimi>_raportti.md` / `.html` | muunnosraportti kaavoittajan kielellä |
-| `<nimi>.ryhti.json` | Ryhti-JSON: kaavamääräysryhmät ja yleismääräysryhmät (sama kuin *Ryhti-JSON*-välilehti) |
+| `<nimi>.ryhti.json` | Ryhti-JSON: kaavamääräysryhmät ja yleismääräysryhmät (sama kuin välilehdellä *Tekniset tiedot*) |
 | `<nimi>.arho.yaml` | valinnainen Arhon kaavamääräysryhmäkirjasto (ryhmät, joissa on sääntövirheitä, jätetään pois, ellei toisin valita); luvut ja arvovälit yksiköineen, ei aikavälejä |
 | `<nimi>_hyvaksyttavat.yaml` | valinnainen ehdotus hyväksytyiksi muunnoksiksi: käyttäjän versiot linjauksista vastaavan hyväksyttäviksi (alla) |
 
@@ -1134,11 +1149,11 @@ usealta muunnokselta ja kirjoittaa ehdotuksen hyväksytyiksi muunnoksiksi.
 
 Arhon **kaavakohdepohja** on kaavakohde ilman geometriaa: kohdetaso (Aluevaraus, Osa-alue,
 Viivat, Pisteet), maanalaisuus, nimi, kuvaus ja yksi tai useampi kaavamääräysryhmä. Avustaja
-tekee, tarkistaa ja tallentaa pohjat Arhon kirjastomuodossa (ADR-0026) telakan välilehdellä
-*Kaavakohdepohjat* (versio 0.8.6) tai komentorivillä (versio 0.8.0). Kirjastotiedosto on
+tekee, tarkistaa ja tallentaa pohjat Arhon kirjastomuodossa (ADR-0026) Tekstimuunnoksen välilehdellä
+*Arhon kaavakohdepohjat* (versio 0.8.6; ennen 0.21.0 *Kaavakohdepohjat*) tai komentorivillä (versio 0.8.0). Kirjastotiedosto on
 pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
 
-#### Telakan välilehti *Kaavakohdepohjat* (versio 0.8.6)
+#### Välilehti *Arhon kaavakohdepohjat*
 
 - **Avaa kirjasto…** avaa Arhon kaavakohdepohjakirjaston (muodot 1 ja 2). Jos tiedosto on
   kaavamääräysryhmäkirjasto (esim. *3 Vienti* → *Arho-kirjasto*), avustaja kertoo sen eikä avaa
@@ -1184,7 +1199,7 @@ pohjien ainoa tallennusmuoto; muunnosprojekti ei muutu.
   koodi tai kohdetaso estää pohjan tallennuksen aina. Pohja, jossa on Ryhdin sääntövirheitä, jää
   pois tiedostosta, ellei rastia **Myös keskeneräiset**; pois jätetty pohja jää telakkaan.
 - **Tarkista Sykellä** lähettää pohjat yhtenä synteettisenä kaavana Syken validointiin (avain ja
-  ympäristö: *Avaimet…*, luku 2). Versiota 0.8.8 vanhemmissa Syke hylkäsi kirjastosta luettujen
+  ympäristö: *API-avaimet…*, luku 2). Versiota 0.8.8 vanhemmissa Syke hylkäsi kirjastosta luettujen
   pohjien kaavan JSON-virheenä (määräysten tunnisteet eivät olleet UUID-muotoisia), ja yli 35
   pohjan kaavassa osa kohteista meni kaava-alueen ulkopuolelle; molemmat on korjattu.
 - Keskeneräinen kirjasto säilyy kuten kaavan muunnos (luku 9): muutokset tallentuvat
@@ -1234,8 +1249,8 @@ joten tallenna ennen kuin ajat uudelleen.
 ### Kaavan tallennus, palautustiedosto ja QGIS-projekti (paneelit, versio 0.7.7)
 
 Paneelien työkalurivillä vaiheiden yläpuolella on kolme painiketta (versio 0.15.0, ADR-0030):
-**Uusi**, **Avaa…** (nuolesta *Avaa vain asetukset…*) ja **Tallenna** (nuolesta *Tallenna
-nimellä…* ja *Tallenna vain asetukset…*). Tallennus- ja avausikkunat ovat järjestelmän omat
+**Uusi**, **Avaa…** (nuolesta *Avaa vain kaavan asetukset…*) ja **Tallenna** (nuolesta *Tallenna
+nimellä…* ja *Tallenna vain kaavan asetukset…*). Tallennus- ja avausikkunat ovat järjestelmän omat
 (versio 0.17.1). Kukin paneeli, myös *Tekstimuunnos*, ehdottaa kansiota, jota käytit siinä viimeksi
 tallennus- tai avausikkunassa. Luovutuskansio ja kokoajan teemaprojektien kansio muistetaan
 erikseen, joten luovutus ei vaihda omaa työkansiotasi.
@@ -1250,7 +1265,7 @@ toisen kaavan pohjaksi. Painikerivin alla oleva selitys ja painikkeiden vihjeet 
 | Muunnoksen tulos (ryhmät, kaavakohteet geometrioineen) | kyllä | ei: muunnos ajetaan uudelleen |
 | Muokkaa-välilehden muutokset (käyttäjän versiot), kielimallin vastaukset | kyllä | **ei** |
 | Tasojen polut | absoluuttiset | suhteessa tiedostoon, siirrettävä aineiston mukana |
-| Luettaessa | *Avaa…* korvaa näkymän sisällön | *Avaa vain asetukset…* yhdistää rasteilla valitut osat eikä korvaa omia valintoja |
+| Luettaessa | *Avaa…* korvaa näkymän sisällön | *Avaa vain kaavan asetukset…* yhdistää rasteilla valitut osat eikä korvaa omia valintoja |
 | Tiedosto | koneluettava JSON | luettava ja muokattava teksti |
 
 Asetustiedosto toimii myös komentorivillä (`kma kaava`, luku 7).

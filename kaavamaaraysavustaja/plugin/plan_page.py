@@ -99,7 +99,7 @@ SETTINGS_HELP = (
 )
 TOOLS_HELP = (
     "Tallenna tallentaa projektin: koko työ tuloksineen saman kaavan jatkamiseen. Painikkeiden nuolista "
-    "voit tallentaa tai avata vain asetukset: uudelleen käytettävä ”resepti” (valinnat ilman tulosta) toisen "
+    "voit tallentaa tai avata vain kaavan asetukset: uudelleen käytettävä ”resepti” (valinnat ilman tulosta) toisen "
     "kaavan pohjaksi; Muokkaa-välilehden muutokset eivät siirry."
 )
 NATIONAL_MAP_HELP = (
@@ -297,7 +297,7 @@ class PlanPage(QWidget):
         self.save_button.setToolTip(
             f"{PROJECT_HELP}<br><br>Tallenna kirjoittaa projektin (*.kma.json). Ensimmäisellä kerralla "
             "kysytään nimi, sen jälkeen tallennetaan samaan tiedostoon. Nuolesta Tallenna nimellä… ja "
-            f"Tallenna vain asetukset….<br><br>{SETTINGS_HELP}"
+            f"Tallenna vain kaavan asetukset….<br><br>{SETTINGS_HELP}"
         )
         self.save_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.save_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -305,7 +305,7 @@ class PlanPage(QWidget):
         menu = QMenu(self.save_button)
         self.save_as_action = menu.addAction("Tallenna nimellä…")
         self.save_as_action.triggered.connect(self.save_as)
-        self.save_settings_action = menu.addAction("Tallenna vain asetukset…")
+        self.save_settings_action = menu.addAction("Tallenna vain kaavan asetukset…")
         self.save_settings_action.triggered.connect(self.save_settings_as)
         self.save_button.setMenu(menu)
         self.buttons.append(self.save_button)
@@ -314,7 +314,7 @@ class PlanPage(QWidget):
         self.open_button.setToolTip(
             f"{PROJECT_HELP}<br><br>Avaa projektin (*.kma.json) tai palautustiedoston (*.palautus.json). Avaus "
             "korvaa näkymän sisällön; tallentamattomista muutoksista kysytään ensin.<br><br>"
-            f"{SETTINGS_HELP}<br><br>Nuolesta Avaa vain asetukset… (asetustiedostosta *.yaml tai projektista): "
+            f"{SETTINGS_HELP}<br><br>Nuolesta Avaa vain kaavan asetukset… (asetustiedostosta *.yaml tai projektista): "
             "ensin yhteenveto, ja valitset rasteilla, mitkä osat otetaan käyttöön (esim. pelkät "
             "kirjaintunnukset toisesta kaavasta). Omia valintojasi ei korvata. Asetustiedosto avautuu aina "
             "asetuksina."
@@ -322,7 +322,7 @@ class PlanPage(QWidget):
         self.open_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.open_button.clicked.connect(lambda *_: self.open_file())
         open_menu = QMenu(self.open_button)
-        self.open_settings_action = open_menu.addAction("Avaa vain asetukset…")
+        self.open_settings_action = open_menu.addAction("Avaa vain kaavan asetukset…")
         self.open_settings_action.triggered.connect(lambda *_: self.open_file(panels.SAVE_SETTINGS))
         self.open_button.setMenu(open_menu)
         self.buttons.append(self.open_button)
@@ -1398,8 +1398,8 @@ class PlanPage(QWidget):
         layout.addWidget(self.missing_codes)
         self.review_button = self._button(
             "Ratkaise kysymykset ja muokkaa ryhmiä →",
-            lambda: self.session.show_review(),
-            "Avaa välilehden 2 Ehdotus: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
+            lambda: self.session.show_questions(),
+            "Avaa kysymykset ja muokkauksen: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
             "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",
         )
         layout.addWidget(self.review_button)
@@ -2452,8 +2452,8 @@ class PlanPage(QWidget):
         return choice is not None and self.save_choice(choice) is not None
 
     def save_settings_as(self) -> bool:
-        """*Tallenna vain asetukset…* in the menu of *Tallenna*."""
-        choice = self.ask_save(what=panels.SAVE_SETTINGS, title="Tallenna vain asetukset")
+        """*Tallenna vain kaavan asetukset…* in the menu of *Tallenna*."""
+        choice = self.ask_save(what=panels.SAVE_SETTINGS, title="Tallenna vain kaavan asetukset")
         return choice is not None and self.save_choice(choice) is not None
 
     def ask_save(
@@ -2517,7 +2517,7 @@ class PlanPage(QWidget):
 
         saved = self.tracker.saved_path
         start = self.work_folder() or (str(saved.parent) if saved is not None else self._settings_folder())
-        title = "Avaa vain asetukset" if what == panels.SAVE_SETTINGS else "Avaa"
+        title = "Avaa vain kaavan asetukset" if what == panels.SAVE_SETTINGS else "Avaa"
         return file_dialog.ask_open(self, title, start, what)
 
     def open_file(self, what: str = panels.SAVE_PROJECT) -> bool:
@@ -2893,7 +2893,7 @@ class PlanPage(QWidget):
         return self.folder.text().strip() if self.can_export else ""
 
     def save_settings_file(self, path: Path, *, asked: bool = False) -> Path | None:
-        """*Tallenna vain asetukset…*: an existing file is replaced only when the user agrees
+        """*Tallenna vain kaavan asetukset…*: an existing file is replaced only when the user agrees
         (``asked``: already did in the system's dialog)."""
         overwrite = False
         existing = plan.existing_settings_file(path)
@@ -2926,7 +2926,7 @@ class PlanPage(QWidget):
         return written
 
     def open_settings_file(self, path: Path) -> bool:
-        """*Avaa vain asetukset…*: the summary and the parts to take (a settings file or a
+        """*Avaa vain kaavan asetukset…*: the summary and the parts to take (a settings file or a
         project's settings)."""
         from kaavamaaraysavustaja.plugin.dialogs import ImportDialog
 
@@ -3031,7 +3031,7 @@ class PlanPage(QWidget):
         self.recovery_written = None
         self.session.show_unsaved(False)
         with self.tracker.quiet():
-            self.session.reset_policies()  # the defaults of the Linjaukset window (ADR-0031)
+            self.session.reset_policies()  # the defaults of the Asetukset window (ADR-0031)
             self._reset_views()
 
     def _reset_views(self) -> None:

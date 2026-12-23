@@ -238,7 +238,7 @@ def run(out: Path) -> None:
     )
     tabs = apage.review.detail_tabs
     check(
-        [tabs.tabText(n) for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
+        [tabs.tabText(n).split(" (")[0] for n in range(tabs.count())] == ["Ehdotus", "Muokkaa"],
         "Korjaa kokoajana: ei Ryhti-JSON-välilehteä",
     )
     if os.environ.get("KMA_SYKE") == "1":
