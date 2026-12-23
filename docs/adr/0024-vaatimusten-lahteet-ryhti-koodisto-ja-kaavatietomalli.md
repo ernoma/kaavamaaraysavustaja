@@ -160,6 +160,10 @@ havainnot on suodatettu.
 | pääkäyttötarkoitus ja osa-alue samassa ryhmässä; toinen kaavamääräys ilman lisätietoa | 200, 200 | R-08 rajattu |
 | piste, vain sanallinen määräys | 200 | R-09 rajattu |
 | alue, vain sanallinen määräys | 422 `req-geom-areaobject-additionalinfo-mainuseclass-section-area-mandatory` | R-08 virhe |
+| viiva, vain sanallinen määräys (23.12.2026) | 200 | R-09 rajattu |
+| alue, sanallinen määräys + osa-alue (23.12.2026) | 200 | avustajan täydennys osa-alueelle kelpaa |
+| alue, sanallinen määräys + pääkäyttötarkoitus (23.12.2026) | 422 | sanallinen määräys ei voi olla pääkäyttötarkoitus |
+| alue, kaksi ryhmää: pääkäyttötarkoitus tai osa-alue ja vain sanallinen määräys (23.12.2026) | 200, 200 | Ryhti tarkistaa vaatimuksen kaavakohteesta, ei jokaisesta ryhmästä |
 | sekoittunut alue: kaksi kaavamääräystä pääkäyttötarkoituksineen (K2:n oletus) | 200 | avustajan oletusmuoto kelpaa |
 
 Syke ei hylännyt yhtään muotoa, jota avustaja tuottaa oletuksena.

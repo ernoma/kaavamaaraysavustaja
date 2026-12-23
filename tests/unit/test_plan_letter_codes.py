@@ -178,7 +178,7 @@ def test_suggestion_is_not_saved(kb, without):
     assert view.missing and view.message == plan.LETTER_CODE_MISSING
     assert view.message == "Kirjaintunnus puuttuu (Ryhti vaatii sen). Anna se tähän."
     assert view.value == view.suggestion.code and view.code == ""
-    assert view.suggestion.basis in view.basis and "Tallenna" in view.basis
+    assert view.suggestion.basis in view.basis and "Muokkaa" in view.basis
 
 
 def test_view_of_a_group_with_a_code(kb, without):

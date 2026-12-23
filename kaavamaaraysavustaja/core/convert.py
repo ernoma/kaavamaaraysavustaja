@@ -20,7 +20,7 @@ from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import approved as approved_log
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import main_use, match
+from kaavamaaraysavustaja.core import main_use, match, verbal_question
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.ingest import is_upper_heading
 from kaavamaaraysavustaja.core.model import (
@@ -1853,11 +1853,13 @@ def convert_units(
     )
     warnings = decision_log.apply_answers(kb, project, decisions)
     decision_log.record(project, decisions)
+    verbal_answers = verbal_question.answers_of(kb, decisions, units)
     for unit in units:
         apply_recommendations(ctx, unit)
         if unit.id in chosen_types and unit.proposal.kind == "kaavakohde":
             main_use.fit(kb, unit.proposal.regulations, chosen_types[unit.id])
             main_use.settle(unit, chosen_types[unit.id])
+        verbal_question.settle(kb, unit, verbal_answers)
         engine.apply(unit, plan_level=plan_level, mode=mode)
         unit.proposal.confidence, unit.proposal.confidence_basis = overall_confidence(unit.proposal)
     version_warnings = apply_versions(ctx, project, list(versions or []), edits, engine)

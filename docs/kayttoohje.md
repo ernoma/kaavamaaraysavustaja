@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.21.1)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.22.0)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -243,7 +243,9 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
   - otsikko, kirjaintunnus, geometria, **varmuus** ja sen peruste
   - **Rakenne** kaavoittajan kielellä (esim. "Asuinpientaloalue (Pääkäyttötarkoitus)",
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
-  - **Sääntötarkistus**, virheet ensin: tarkistussäännön nimi ja viesti (tunnus, esim. R-08, on vihjeessä)
+  - **Sääntötarkistus**, virheet ensin: tarkistussäännön nimi ja viesti (tunnus, esim. R-08, on vihjeessä).
+    Virheen linkki **Korjaa →** avaa kohdan, jossa virhe korjataan (versiosta 0.22.0): kysymyskortin tai
+    *Muokkaa*-välilehden oikean kentän
   - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
   - **Perustelut**: menetelmä (esim. vakiomääräysluettelo (liite 4, ehdotusten lähde),
     sanasto, linjaus), varmuus, lähde ja lainaus lähdetekstistä
@@ -345,8 +347,13 @@ esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
    tasosta, joten sitä ei kysytä.
 
    **Koodistosta puuttuu sopiva koodi**: jos avustaja ei löydä merkinnälle koodia, ryhmään tulee
-   vain sanallinen määräys. Ryhti hyväksyy sen piste- ja viivakohteelle, mutta aluemaiselle
-   kohteelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08). Valitse kortin viimeinen vaihtoehto
+   vain sanallinen määräys. Kortti kertoo, hyväksyykö Ryhti sen (versiosta 0.22.0):
+   - *viiva ja piste*: hyväksyy sellaisenaan
+   - *osa-alue*: hyväksyy, koska avustaja lisää määräykselle lisätiedon osa-alue
+   - *aluevaraus*: ei hyväksy. Alueelle tarvitaan pääkäyttötarkoitus tai osa-alue (R-08), eikä sanallinen
+     määräys voi olla pääkäyttötarkoitus. Jos et valitse kaavamääräyslajia, kohde viedään osa-alueena.
+
+   Etsi ensin sopiva koodi: valitse kortin viimeinen vaihtoehto
    **Valitsen kaavamääräyslajin itse**, jolloin kansallisen koodiston haku tulee näkyviin (muuten
    se on piilossa). Listan ylimpänä ovat enintään viisi ehdotusta ryhmän otsikon perusteella ja
    niiden alla koodiston ryhmät suljettuina (esim. *▸ Aluevaraukset (70)*). Ryhmä avautuu
@@ -389,6 +396,10 @@ esimerkiksi keskustelussa kokoajan (pääkäyttäjän) kanssa.
    **Valitse pääkäyttötarkoitus**: aluevaraus tarvitsee kaavamääräyksen, joka voi olla alueen
    pääkäyttötarkoitus. Haku näyttää vain sellaiset koodit. Kysymys on avoinna, kunnes koodi on
    valittu, vaikka olisit tallentanut ryhmän Muokkaa-välilehdellä.
+   **Valitse sanallisen määräyksen laji** (versiosta 0.22.0): Ryhti vaatii sanalliselta määräykseltä lajin.
+   Jos avustaja ei päätellyt sitä, rastita kortin luettelosta yksi tai useampi laji ja paina **Tallenna
+   ratkaisu**. Laji on luokittelua, eikä määräyksen teksti muutu. Jos olet tallentanut ryhmän
+   *Muokkaa*-välilehdellä, laji valitaan siellä.
 3. **Laajuus**: oletuksena *Kaikki samankaltaiset tässä muunnoksessa* (sama
    tunnuksen perusosa, esim. c-1…c-4, sama otsikko ilman määreitä tai sama teksti), tai *Vain tämä
    merkintä*. Valinnan alla lukee, montaako ryhmää ratkaisu koskee; vihje luettelee ne. Ryhmän oma
@@ -446,6 +457,9 @@ Liikennejärjestelmä ✓ yleism. 2 kopiota  2            5       8        1 tee
   valittua kenttää, se pitää oman kenttänsä, ja tilarivi kertoo sen. Tason oma kenttä annetaan
   solun valikosta *Kentät…*. Kentät tunnistetaan nimestä:
   - *Otsikko*, *Teksti* ja *Kirjaintunnus*: kaavamääräyksen kentät.
+    Kirjaintunnukseksi valitaan uudella tasolla kenttä, jonka nimessä on *kirjaintunnus*, tai
+    `karttamerkinta_teksti` tai `lahtoaineisto_teksti` (versiosta 0.22.0, luku 7, *Kirjaintunnukset
+    aineistosta*).
   - *Kohteen nimi*: `paikan_nimi_julkinen`. Viedään kaavakohteen nimeksi.
   - *Kuvaus (ei viedä)*: `kuvaus_teksti`. Ei ole oikeudellisesti sitova: teksti näkyy vaiheessa
     *3 Muunnos* ryhmän lähdetekstin alla muunnoksen taustatietona. Sitä ei viedä Ryhtiin eikä
@@ -759,6 +773,13 @@ Valinta säilyy tallennetussa projektissa (`.kma.json`, muotoversio 14).
   (Ryhti vaatii sen)". Ehdotus ja sen peruste näkyvät rivillä (esim. "liite 4, rivi 25
   (Vapaa-ajan asumisen alue)"). **Muokkaa →** avaa Muokkaa-välilehden; puuttuvan tunnuksen
   kohdalla kenttään tulee ehdotus, joka tallentuu vasta, kun painat *Tallenna muutokset*.
+- **Kirjaintunnukset aineistosta** (versiosta 0.22.0): kentässä `karttamerkinta_teksti` tai
+  `lahtoaineisto_teksti` voi olla tunnuksia, muuta tekstiä ja tyhjiä arvoja. Avustaja arvioi jokaisen arvon
+  erikseen: *AP*, *A/V* ja *c-1* ovat tunnuksia, *VOIMALINJAN YHTEYSTARVE* ei ole. Aineiston huomiot kertovat,
+  monelleko kohteelle tunnus luettiin ja montako arvoa ohitettiin. Jos arvo on tyhjä, kohde saa tunnuksen
+  toiselta kohteelta, jolla on sama määräys. Saman määräyksen eri tunnukset tekevät omat ryhmänsä. Itse
+  antamasi tunnus on aina etusijalla. Aiemmin tallennettuun teemaprojektiin kenttä valitaan itse (*1 Teemat*
+  → *Kentät*), ja jo annetut vastaukset säilyvät.
 - **Ehdotuksen lähteet** järjestyksessä: (1) tässä projektissa samalle otsikolle aiemmin
   annettu tunnus, (2) tuodut asetukset (*Avaa vain kaavan asetukset…*, peruste esim. "tuodut asetukset
   (kaava_asetukset.yaml)"; alla), (3) hyväksytyt muunnokset ja

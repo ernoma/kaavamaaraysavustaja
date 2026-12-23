@@ -12,6 +12,7 @@ and are passed to the language model as resolved items.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -79,6 +80,31 @@ def answered_type(question: InterpretationQuestion) -> str:
     """aluevaraus | osa-alue | viiva | piste of an answered K8, "" when it does not tell the type."""
     known = question.kind == TYPE_QUESTION and question.answer in {o.id for o in TYPE_OPTIONS}
     return question.answer or "" if known else ""
+
+
+# K18: the verbal regulation type of a verbal regulation without one (ADR-0035). The first such
+# regulation of a group is K18, the second K18.2 …; the answer is e.g. ``lajit:liikenne,melu``.
+VERBAL_QUESTION = "K18"
+VERBAL_OPTION = "lajit:"
+
+
+def verbal_kind(number: int) -> str:
+    return VERBAL_QUESTION if number == 1 else f"{VERBAL_QUESTION}.{number}"
+
+
+def is_verbal_question(kind: str) -> bool:
+    return kind.split(".")[0] == VERBAL_QUESTION
+
+
+def verbal_option(codes: Iterable[str]) -> str:
+    return VERBAL_OPTION + ",".join(codes)
+
+
+def chosen_verbal_types(option: str | None) -> list[str]:
+    if not option or not option.startswith(VERBAL_OPTION):
+        return []
+    codes = (c.strip() for c in option[len(VERBAL_OPTION) :].split(","))
+    return list(dict.fromkeys(c for c in codes if c))
 
 
 FIELDS = {
@@ -263,7 +289,7 @@ def apply_answers(kb, project: ConversionProject, decisions: list[Decision]) -> 
     warnings = []
     for item in applicable(kb, decisions, project.units):
         proposal = item.unit.proposal
-        if proposal is None:
+        if proposal is None or is_verbal_question(item.decision.kind):  # verbal_question.settle
             continue
         question = next((q for q in proposal.questions if q.kind == item.decision.kind), None)
         if question is None:
@@ -333,7 +359,9 @@ def template(project: ConversionProject) -> str:
             continue
         for q in unit.proposal.open_questions():
             count += 1
-            options = ", ".join(f"{o.id} = {o.description}" for o in options_of(q)) or "vapaa valinta"
+            options = ", ".join(f"{o.id} = {o.description}" for o in options_of(q)) or (
+                f"{VERBAL_OPTION}<koodi>[,<koodi>]" if is_verbal_question(q.kind) else "vapaa valinta"
+            )
             lines += [
                 "",
                 f"## {q.question}",

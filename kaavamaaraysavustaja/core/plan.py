@@ -181,6 +181,10 @@ class SourceFeature:
     had_z: bool = False
     theme: str = ""  # the source theme (ADR-0028); "" = one-theme data
     copies: list[SourceFeature] = field(default_factory=list)  # set by build (canonical source)
+    # A letter code field that may have other texts too (ADR-0035 part D): the field and its value;
+    # ``letter_codes_of_text`` sets ``letter_code`` from it.
+    code_field: str = ""
+    code_text: str | None = None
 
 
 @dataclass
@@ -574,11 +578,16 @@ def description_as_text(theme_list: list[ThemeSource]) -> list[str]:
 
 def guess_fields(columns: list[str]) -> dict[str, str]:
     """Default fields: the title has *otsikko* in its name, the text *teksti* or *maarays*, the
-    letter code *kirjaintunnus*. The name of the object and the background description are
+    letter code *kirjaintunnus* or a field whose texts have letter codes among others
+    (``karttamerkinta_teksti``), which is never the text (ADR-0035). The name of the object and the background description are
     recognized only from the whole field name (``kaava.kenttien_nimet`` of the rules), and a
     description (``kuvaus_teksti``) is never the regulation text (ADR-0032)."""
     found: dict[str, str] = {}
-    folded = [(c, match.fold(c)) for c in columns if not is_description_field(c)]
+    names = _field_names()
+    mixed = names.get("kirjaintunnus", [])
+    folded = [
+        (c, match.fold(c)) for c in columns if not is_description_field(c) and match.fold(c) not in mixed
+    ]
     title = next((c for c, f in folded if "otsikko" in f), None)
     if title:
         found["title"] = title
@@ -587,9 +596,9 @@ def guess_fields(columns: list[str]) -> dict[str, str]:
     if text:
         found["text"] = text
     code = next((c for c, f in folded if "kirjaintunnus" in f and c not in (title, text)), None)
+    code = code or next((c for wanted in mixed for c in columns if match.fold(c) == wanted), None)
     if code:
         found["letter_code"] = code
-    names = _field_names()
     for key, wanted in (("name", "kohteen_nimi"), ("background", "taustakuvaus")):
         field_name = next((c for c in columns if match.fold(c) in names.get(wanted, [])), None)
         if field_name and field_name not in found.values():
@@ -758,6 +767,8 @@ def source_feature(
     def value(field_name: str | None) -> str | None:
         return _text(attributes.get(field_name)) if field_name else None
 
+    code_field, letter_code = layer_source.letter_code_field, value(layer_source.letter_code_field)
+    mixed = bool(code_field) and not is_letter_code_field(code_field)
     return SourceFeature(
         layer=name,
         fid=fid,
@@ -766,12 +777,96 @@ def source_feature(
         srid=srid,
         title=value(layer_source.title_field),
         text=value(layer_source.text_field),
-        letter_code=value(layer_source.letter_code_field),
+        letter_code=None if mixed else letter_code,
+        code_field=code_field if mixed else "",
+        code_text=letter_code if mixed else None,
         name=value(layer_source.name_field),
         description=value(layer_source.description_field),
         background=value(layer_source.background_field),
         had_z=had_z,
     )
+
+
+def is_letter_code_field(name: str) -> bool:
+    """A field of letter codes only (*kirjaintunnus*): its values are used as they are."""
+    return "tunnus" in match.fold(name)
+
+
+_LETTERS = "A-Za-zÅÄÖåäö"
+_CODE_SHAPE = re.compile(
+    rf"/?[{_LETTERS}]+\d{{0,3}}(?:[/+-](?:[{_LETTERS}]+\d{{0,3}}|\d{{1,3}}))*(?:\([{_LETTERS}\d]{{1,6}}\))?"
+)
+
+
+def known_letter_codes(kb: KnowledgeBase) -> set[str]:
+    """The letter codes of the code list and of the standard regulation list (annex 4)."""
+    known = {c.short_name for c in kb.index.usable_codes("RY_Kaavamaarayslaji") if c.short_name}
+    known |= {row["kirjaintunnus"] for rows in kb.annex.values() for row in rows if row.get("kirjaintunnus")}
+    return known
+
+
+def letter_code_from_text(kb: KnowledgeBase, value: str | None, known: set[str] | None = None) -> str | None:
+    """The value of a text field when it is a letter code (``AP``, ``A/V``, ``c-1``), else None: a
+    word (*Länsi*) and a name (*VOIMALINJAN YHTEYSTARVE*) are not (ADR-0035 K-1). Letters are
+    those of a known code, or at most two, or three capitals."""
+    text = " ".join((value or "").split())
+    known = known_letter_codes(kb) if known is None else known
+    if text in known:
+        return text
+    if not text or not _CODE_SHAPE.fullmatch(text):
+        return None
+    parts = re.findall(rf"[{_LETTERS}]+", text.split("(")[0])
+    fits = all(p in known or len(p) <= 2 or (len(p) == 3 and p.isupper()) for p in parts)
+    return text if fits else None
+
+
+def letter_codes_of_text(kb: KnowledgeBase, features: list[SourceFeature]) -> list[str]:
+    """Set the letter codes from the fields that may have other texts too; returns the data notes.
+
+    Most values are empty: an object without a code gets the one of the same regulation (type,
+    title and text), so that the regulation stays one group. Two codes are not guessed between."""
+    mixed = [f for f in features if f.code_field]
+    if not mixed:
+        return []
+    known = known_letter_codes(kb)
+
+    def same(f: SourceFeature) -> tuple[str, str, str]:
+        return (f.feature_type, fold_key(f.title), fold_key(f.text))
+
+    codes: dict[tuple[str, str, str], list[str]] = {}
+    read: dict[tuple[str, str], int] = {}
+    others: dict[tuple[str, str], list[str]] = {}
+    for f in mixed:
+        f.letter_code = letter_code_from_text(kb, f.code_text, known)
+        where = (f.layer, f.code_field)
+        if f.letter_code:
+            read[where] = read.get(where, 0) + 1
+        elif f.code_text:
+            others.setdefault(where, []).append(" ".join(f.code_text.split()))
+    for f in features:
+        if f.letter_code and f.letter_code not in codes.setdefault(same(f), []):
+            codes[same(f)].append(f.letter_code)
+    for f in mixed:
+        found = codes.get(same(f), [])
+        if f.letter_code is None and len(found) == 1:
+            f.letter_code = found[0]
+    notes = []
+    for layer, name in dict.fromkeys([*read, *others]):
+        note = f"Tason {layer} kentästä {name} luettiin kirjaintunnus {read.get((layer, name), 0)} kohteelle."
+        texts = others.get((layer, name), [])
+        if texts:
+            example = texts[0] if len(texts[0]) <= 60 else texts[0][:59] + "…"
+            what = "1 arvo ei ole tunnus" if len(texts) == 1 else f"{len(texts)} arvoa ei ole tunnuksia"
+            note += f" {what} (esim. ”{example}”), eikä {'sitä' if len(texts) == 1 else 'niitä'} käytetä."
+        notes.append(note)
+    titles = {same(f): " ".join((f.title or "").split()) for f in reversed(mixed)}
+    for key, title in reversed(titles.items()):
+        if len(codes.get(key, [])) > 1:
+            notes.append(
+                f"{title}: saman määräyksen kohteilla on eri kirjaintunnuksia ({', '.join(codes[key])}), joten "
+                "kullekin tunnukselle tulee oma kaavamääräysryhmä."
+            )
+    return notes
 
 
 def read_sources(settings: PlanSettings) -> SourceData:
@@ -1366,7 +1461,7 @@ def combine_copies(
         feature.copies = []
     clusters = themes.find_copies(features, tolerance)
     notes: list[str] = []
-    data_notes: list[str] = []
+    data_notes: list[str] = letter_codes_of_text(kb, features)
     main = source.main_theme
     if main and main not in names:
         raise PlanError(f"Pääteemaa {main} ei ole (teemat: {', '.join(names)}).")
@@ -1444,6 +1539,34 @@ def theme_boundaries_of(theme_list: list[ThemeSource], data: SourceData) -> dict
     }
 
 
+def follow_letter_codes(
+    units: list[SourceUnit], decisions: list[Decision], versions: list[UserVersion]
+) -> None:
+    """The answers and the user's versions follow their group when the source data begins to give
+    its letter code, or no longer does (ADR-0035 part D): the title is the same, and one of the
+    two codes is empty. Changed in place, so that the panel has them as the project does."""
+    from kaavamaaraysavustaja.core.versions import source_hash
+
+    def moved(saved: Decision | UserVersion) -> list[SourceUnit]:
+        if saved.heading is None:
+            return []
+        same = [u for u in units if match.fold(u.heading or "") == match.fold(saved.heading)]
+        codes = {u.letter_code or None for u in same}
+        if (saved.letter_code or None) in codes or len(codes) != 1:
+            return []  # as before, or several codes: not guessed
+        return same if not saved.letter_code or codes == {None} else []
+
+    for decision in decisions:
+        for unit in moved(decision)[:1]:
+            decision.letter_code = unit.letter_code
+    for version in versions:
+        for unit in moved(version):
+            before = dataclasses.replace(unit, letter_code=version.letter_code)
+            if version.source_hash == source_hash(before):  # the text is the same
+                version.letter_code, version.source_hash = unit.letter_code, source_hash(unit)
+                break
+
+
 def build(
     kb: KnowledgeBase,
     settings: PlanSettings,
@@ -1474,6 +1597,7 @@ def build(
     grouping = group_features(features)
     if not grouping.units:
         raise PlanError("Kohteista ei koottu yhtään kaavamääräysryhmää (otsikot puuttuvat).")
+    follow_letter_codes(grouping.units, all_decisions, versions or [])
     generals: list[tuple[SourceUnit, ThemeSource]] = []
     general_notes: list[str] = []
     for theme in theme_list:
@@ -4021,19 +4145,20 @@ def letter_code_view(
     same = f"Sama tunnus koskee kaikkia otsikon ryhmiä ({groups})." if groups > 1 else ""
     if suggestion is not None:
         basis = (
-            f"Ehdotus {suggestion.code}: {suggestion.basis}. Ehdotusta ei ole tallennettu: tarkista se ja "
-            "paina Tallenna."
+            f"Ehdotus {suggestion.code}: {suggestion.basis}. Ehdotusta ei ole tallennettu: paina Muokkaa →, "
+            "tarkista se ja tallenna."
         )
         if suggestion.source == "liite4":
             basis += " Liite 4 on vain ehdotusten lähde."
     elif code:
-        basis = "Muuta tunnusta ja paina Tallenna."
+        own = code == (unit.letter_code or "").strip()
+        basis = ("Tunnus on lähtöaineistosta. " if own else "") + "Voit muuttaa tunnusta: paina Muokkaa →."
         other = (imported if imported is not None else settings.imported_letter_codes).get(key)
         if other and other != code:
             where = f" ({settings.imported_from})" if settings.imported_from else ""
             basis += f" Tuoduissa asetuksissa{where} tunnus on {other}."
     else:
-        basis = "Ehdotusta ei löytynyt: kirjoita tunnus (esim. A/V) ja paina Tallenna."
+        basis = "Ehdotusta ei löytynyt: paina Muokkaa →, kirjoita tunnus (esim. A/V) ja tallenna."
     if not missing and not code:
         basis = (
             "Kirjaintunnus on tälle ryhmälle valinnainen (Ryhti vaatii sen vain pääkäyttötarkoituksen kanssa). "

@@ -228,6 +228,8 @@ def to_proposal(unit: SourceUnit, version: UserVersion, assistant: GroupProposal
     geometry = geometry_of(version)
     questions = []
     for q in copy.deepcopy(base.questions):
+        if q.is_open and decision_log.is_verbal_question(q.kind):
+            continue  # the types of a user's version are chosen on the Muokkaa tab (ADR-0035)
         # A version saved without a type does not tell it either: the question stays open (ADR-0034).
         if q.is_open and q.kind in STRUCTURE_QUESTIONS and (geometry or q.kind != "K8"):
             ids = [o.id for o in q.options]

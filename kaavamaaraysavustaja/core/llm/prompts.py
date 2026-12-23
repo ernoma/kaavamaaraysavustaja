@@ -20,6 +20,7 @@ from typing import Any
 
 import yaml
 
+from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import match
 from kaavamaaraysavustaja.core.llm.schema import code_enums
 from kaavamaaraysavustaja.core.model import GroupProposal, InterpretationQuestion, PolicyChoice, SourceUnit
@@ -291,7 +292,11 @@ class PromptSet:
                 if user_version is not None
                 else {}
             ),
-            "avoimet_kysymykset": [question_dict(q) for q in proposal.questions if q.is_open],
+            "avoimet_kysymykset": [
+                question_dict(q)
+                for q in proposal.questions
+                if q.is_open and not decision_log.is_verbal_question(q.kind)  # the card's own (ADR-0035)
+            ],
             "ratkaistut": resolved,
             "esimerkit": [
                 {

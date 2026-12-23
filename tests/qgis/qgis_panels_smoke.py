@@ -55,6 +55,59 @@ TAKE = {"tasot", "kaava", "ratkaisut", "kirjaintunnukset"}
 NOTE = "Viherverkon aluevaraustaso on mukana kansallisten teemojen vuoksi."
 
 
+def verbal_question_checks(panel, out) -> None:
+    """ADR-0035 part B: a verbal regulation without a type is asked on the tab Ehdotus, the error's
+    link opens the question, and the answer removes the error."""
+    from qgis.PyQt.QtCore import QUrl
+
+    from kaavamaaraysavustaja.core import verbal_question
+    from kaavamaaraysavustaja.core.rules import RuleEngine
+
+    review, tabs = panel.review, panel.review.detail_tabs
+    kb, project = panel.session.kb, panel.project
+    unit = next(
+        u
+        for u in project.units
+        if u.proposal.kind == "kaavakohde" and [q for q in u.proposal.questions if q.is_open] == []
+    )
+    for regulation in unit.proposal.regulations:
+        regulation.verbal_types = []
+    verbal_question.settle(kb, unit)
+    RuleEngine(kb).apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
+    qgis_smoke.show_offscreen(panel)
+    try:
+        review.filter.setCurrentIndex(review.filter.findData("kysymys"))
+        review.refresh_units()
+        review.select_unit(unit.id)
+        check(review.selected_unit() is unit, "suodatin Avoimet kysymykset näyttää myös virheellisen ryhmän")
+        check("Korjaa →" in review.detail.toPlainText(), "virheessä linkki Korjaa →")
+        review._fix_link(QUrl("kma:korjaa/kysymys/K18"))
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        picker = review.verbal_picker
+        check(picker.isVisible() and tabs.currentIndex() == 0, "linkki avaa lajin kysymyksen Ehdotuksessa")
+        check(picker.items.count() == 38 and picker.values() == [], "koodiston lajit, mitään ei valittu")
+        check(not picker.field.visibleRegion().isEmpty(), "lajin hakukenttä näkyy matalassa paneelissa")
+        picker.field.setText("liiken")
+        shown = [i for i in picker._all() if not i.isHidden()]
+        check(0 < len(shown) < 8, f"haku rajaa lajeja ({len(shown)})")
+        panel.grab().save(str(out / "laji_kysymys.png"))
+        for item in shown[:2]:
+            item.setCheckState(Qt.CheckState.Checked)
+        picker.field.clear()
+        check(len(picker.values()) == 2, "useita lajeja voi valita")
+        review._fix_link(QUrl("kma:korjaa/maarays/0"))
+        check(tabs.currentIndex() == review.edit_tab, "linkki määräykseen avaa Muokkaa-välilehden")
+        review._fix_link(QUrl("https://example.invalid/"))
+        room = review.questions_area.viewport().width()
+        check(review.questions_area.widget().width() <= room, "lajin kortti ei leikkaudu")
+    finally:
+        qgis_smoke.hide_offscreen(panel)
+    review.filter.setCurrentIndex(0)
+    tabs.setCurrentIndex(0)
+    panel.session.rerun()  # the types back from the vocabulary
+
+
 def selection_checks(panel, out) -> None:
     """ADR-0035 part A: the user's choice of a group opens the tab Ehdotus from the top, the tool's
     own choice does not; the heading of the questions stays; an unsaved type marks Muokkaa."""
@@ -500,6 +553,7 @@ def run(out: Path) -> None:
         )
     panel.review.filter.setCurrentIndex(0)
     selection_checks(panel, out)
+    verbal_question_checks(panel, out)
 
     # 4 Tarkistus: the plan information of the checks (K-8), Tarkista, the theme extract
     hidden = [

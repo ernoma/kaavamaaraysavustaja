@@ -296,6 +296,68 @@ class _CodeSearch(QWidget):
         self.select(None)
 
 
+class _VerbalPicker(QWidget):
+    """The verbal regulation types to tick on the question card (ADR-0035): a filter field, the
+    list and the description of the current type."""
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.field = QLineEdit()
+        self.field.setPlaceholderText("hae lajia, esim. liikenne")
+        self.field.setClearButtonEnabled(True)
+        self.field.textChanged.connect(self._filter)
+        layout.addWidget(self.field)
+        self.items = QListWidget()
+        self.items.setMinimumHeight(150)
+        self.items.setMaximumHeight(220)
+        self.items.itemChanged.connect(lambda _item: self._show_chosen())
+        self.items.currentItemChanged.connect(self._describe)
+        layout.addWidget(self.items)
+        self.chosen = _wrapped()
+        layout.addWidget(self.chosen)
+        self.description = _wrapped()
+        layout.addWidget(self.description)
+
+    def set_choices(self, choices, chosen) -> None:
+        """The types of the code list, the chosen ones ticked and first."""
+        self.items.blockSignals(True)
+        self.items.clear()
+        for choice in sorted(choices, key=lambda c: c.value not in chosen):
+            item = QListWidgetItem(choice.name)
+            item.setData(Qt.ItemDataRole.UserRole, choice.value)
+            item.setToolTip(choice.description)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            ticked = choice.value in chosen
+            item.setCheckState(Qt.CheckState.Checked if ticked else Qt.CheckState.Unchecked)
+            self.items.addItem(item)
+        self.items.blockSignals(False)
+        self.field.clear()
+        self.description.setText("")
+        self._show_chosen()
+
+    def _all(self) -> list[QListWidgetItem]:
+        return [self.items.item(n) for n in range(self.items.count())]
+
+    def _ticked(self) -> list[QListWidgetItem]:
+        return [i for i in self._all() if i.checkState() == Qt.CheckState.Checked]
+
+    def values(self) -> list[str]:
+        return [i.data(Qt.ItemDataRole.UserRole) for i in self._ticked()]
+
+    def _show_chosen(self) -> None:
+        names = ", ".join(i.text() for i in self._ticked())
+        self.chosen.setText(f"Valittu: <b>{_e(names)}</b>" if names else "<dim>Ei valittuja lajeja.</dim>")
+
+    def _describe(self, item, _previous=None) -> None:
+        self.description.setText(f"<dim>{_e(_short(item.toolTip()))}</dim>" if item is not None else "")
+
+    def _filter(self, text: str) -> None:
+        for item in self._all():
+            item.setHidden(text.strip().casefold() not in item.text().casefold())
+
+
 def _short(text: str, limit: int = 300) -> str:
     """A long code description shortened at a word; the whole text goes to the tooltip."""
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
@@ -572,7 +634,8 @@ class ReviewPanel(QWidget):
         self.detail_tabs = QTabWidget()
         proposal_page = QSplitter(Qt.Orientation.Vertical)  # the group above, its questions below
         self.detail = DimBrowser()
-        self.detail.setOpenExternalLinks(False)
+        self.detail.setOpenLinks(False)  # only the errors' links Korjaa → (ADR-0035)
+        self.detail.anchorClicked.connect(self._fix_link)
         above = QWidget()
         above_layout = QVBoxLayout(above)
         above_layout.setContentsMargins(0, 4, 0, 0)
@@ -746,6 +809,9 @@ class ReviewPanel(QWidget):
         self._code_choices: dict = {}
         self.code_row.setVisible(False)
         qlayout.addWidget(self.code_row)
+        self.verbal_picker = _VerbalPicker()  # K18: the types of a verbal regulation
+        self.verbal_picker.setVisible(False)
+        qlayout.addWidget(self.verbal_picker)
         form = QFormLayout()
         self.scope = _narrow(QComboBox())
         for value, text in SCOPES:
@@ -805,7 +871,7 @@ class ReviewPanel(QWidget):
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # texts wrap
         page = QWidget()
-        self.edit_page = page
+        self.edit_page, self.edit_area = page, scroll
         layout = QVBoxLayout(page)
         self.edit_message = _wrapped()
         layout.addWidget(self.edit_message)
@@ -1485,7 +1551,8 @@ class ReviewPanel(QWidget):
         for unit in self.session.project.units:
             severity = self._severities.get(unit.id, "")
             status = workflow.unit_status(unit, severity)
-            if wanted == "kysymys" and status != "kysymys":
+            asks = unit.proposal is not None and bool(unit.proposal.open_questions())
+            if wanted == "kysymys" and not asks:  # also a group with an error
                 continue
             if wanted == "ongelma" and status not in ("virhe", "varoitus"):
                 continue
@@ -1529,6 +1596,51 @@ class ReviewPanel(QWidget):
         self._show_questions(unit)
         self._show_edits(unit)
         self.shown.emit()
+
+    def _fix_link(self, url) -> None:
+        """*Korjaa →* of an error: the question, or the place on the tab Muokkaa (ADR-0035)."""
+        target = workflow.FixTarget.parse(url.toString())
+        unit = self.selected_unit()
+        if target is None or unit is None:
+            return
+        if target.kind == "kysymys":
+            index = next(
+                (n for n in range(self.question.count()) if self._kind_of(unit, n) == target.question), -1
+            )
+            if index >= 0:
+                self.question.setCurrentIndex(index)
+                self._question_selected()  # from the top also when it was selected
+                box = self.verbal_picker if self.view.verbal_choice else self.code_search
+                box.field.setFocus()
+                QTimer.singleShot(0, lambda: self._show_field(box))
+            return
+        if target.kind == "tunnus":
+            self.edit_selected_letter_code()
+            return
+        self.detail_tabs.setCurrentIndex(self.edit_tab)
+        if target.kind == "tyyppi":
+            self.edit_area.ensureWidgetVisible(self.group_type)
+            self.group_type.setFocus()
+        elif target.kind == "maarays" and target.index < len(self.card_widgets):
+            card = self.card_widgets[target.index]
+            field = card.value_boxes[0] if card.value_boxes else card.verbal_search
+            # The new page is laid out first; the cards may be made again before that.
+            QTimer.singleShot(0, lambda: self._show_card(target.index))
+            if field is not None:
+                field.setFocus()
+
+    def _show_field(self, box) -> None:
+        """The search box, and on a low panel at least its field, is in view on the card."""
+        self.questions_area.ensureWidgetVisible(box, 0, 8)
+        self.questions_area.ensureWidgetVisible(box.field, 0, 8)
+
+    def _show_card(self, index: int) -> None:
+        if index < len(self.card_widgets):
+            self.edit_area.ensureWidgetVisible(self.card_widgets[index], 0, 20)
+
+    def _kind_of(self, unit, row: int) -> str:
+        qid = self.question.itemData(row)
+        return next((q.kind for q in unit.proposal.questions if q.id == qid), "")
 
     def _question_view(self, unit, q) -> workflow.QuestionView:
         return workflow.question_view(
@@ -1659,9 +1771,16 @@ class ReviewPanel(QWidget):
         for widget in (self.save_answer, self.scope, self.basis):
             widget.setEnabled(enabled)
         self.code_row.setVisible(False)
+        self.verbal_picker.setVisible(False)
         self._select_scope(unit, q)
         if q is None or self.view is None:
             return
+        if self.view.verbal_choice:
+            self.verbal_picker.set_choices(
+                editor.verbal_class_choices(self.session.kb), self.view.chosen_verbal
+            )
+            self.verbal_picker.setEnabled(editable)
+            self.verbal_picker.setVisible(True)
         for choice in workflow.card_choices(unit, q, self.view, self.session.decisions):
             row = _OptionRow(choice.label)
             row.button.setProperty("option_id", choice.id)
@@ -1712,6 +1831,7 @@ class ReviewPanel(QWidget):
                 q,
                 self.chosen_option(),
                 code=self.chosen_code(),
+                verbal_types=self.verbal_picker.values(),
                 scope=self.scope.currentData(),
                 basis=self.basis.text().strip(),
             )

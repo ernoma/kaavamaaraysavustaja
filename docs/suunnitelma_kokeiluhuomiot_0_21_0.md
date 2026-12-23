@@ -1,6 +1,7 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.21.0 (Teemaprojekti)
 
-- Tila: suositukset K-1–K-5 hyväksytty 23.12.2026 (T-71), K-1 tarkennettuna (osa D). Osa A toteutettu 0.21.1.
+- Tila: suositukset K-1–K-5 hyväksytty 23.12.2026 (T-71), K-1 tarkennettuna (osa D). Toteutettu: osa A
+  0.21.1, osat B–D 0.22.0. Toteutuksen tarkennukset: ADR-0035.
 - Lähde: käyttäjän huomiot kokeilusta 23.12.2026.
 - Liittyy: ADR-0024 (Ryhti ratkaisee), ADR-0030 ja ADR-0032 (kirjaintunnukset, pääkäyttötarkoitus), ADR-0034
   (kysymykset Ehdotus-välilehdellä). Päätökset: ADR-0035.

@@ -1,6 +1,6 @@
 {
  "format_version": 1,
- "tietopohja": "TP-2026.12-26",
+ "tietopohja": "TP-2026.12-27",
  "codelists": {
   "RY_Kaavalaji": {
    "uri": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji",

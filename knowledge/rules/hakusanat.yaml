@@ -3,7 +3,7 @@
 # hakusanat) ja käyttäjän tarkistamat kytkennät sanastoihin (lahtoaineistot/sanastot/,
 # lahtoaineistot/yso/). Liitteen 4 otsikot ja kirjaintunnukset haku lukee liitteestä.
 # koodit: kaavamääräyslaji → [{sana, lahde, kasite}]; lahde = lahteet-avain.
-tietopohja: TP-2026.12-26
+tietopohja: TP-2026.12-27
 lahteet:
   oma:
     nimi: hakusanasto

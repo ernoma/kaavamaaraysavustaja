@@ -139,6 +139,9 @@ kaava:
   kenttien_nimet:
     kohteen_nimi: [paikan_nimi_julkinen]
     taustakuvaus: [kuvaus_teksti]
+    # Tekstikenttä, jossa on kirjaintunnuksia muiden tekstien joukossa (ADR-0035, osa D): vain
+    # tunnuksen muotoinen arvo on kirjaintunnus, eikä kenttä ole koskaan määräyksen teksti.
+    kirjaintunnus: [karttamerkinta_teksti, lahtoaineisto_teksti]
   # Kansallinen kaavoitusteema päätellään aineiston teeman nimestä, kun niissä on sama sana.
   # Nämä sidesanat ja yleiset sanat ohitetaan.
   teeman_ohitettavat_sanat: [ja, muu, muut, käyttö, ohjaus, alue, alueet, toiminnot, teema, kaavoitusteema]

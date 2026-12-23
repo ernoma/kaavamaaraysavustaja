@@ -30,7 +30,7 @@ from typing import Any
 from kaavamaaraysavustaja import __version__ as ASSISTANT_VERSION
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import main_use, match
+from kaavamaaraysavustaja.core import main_use, match, verbal_question
 from kaavamaaraysavustaja.core import suggestions as suggestion_log
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import (
@@ -228,7 +228,7 @@ class RequestBuilder:
             [
                 decision_log.resolved_for_model(q)
                 for q in proposal.questions
-                if not q.is_open and q.kind not in told
+                if not q.is_open and q.kind not in told and not decision_log.is_verbal_question(q.kind)
             ]
             if proposal
             else []
@@ -845,10 +845,12 @@ def run_hybrid(
     )
     if decisions:
         decision_log.apply_answers(kb, project, decisions)
+        verbal_answers = verbal_question.answers_of(kb, decisions, project.units)
         for unit in project.units:
             if unit.proposal:
                 if not is_edited(unit):  # the user's version keeps its own recommendations
                     apply_recommendations(ctx, unit)
+                verbal_question.settle(kb, unit, verbal_answers)
                 engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
                 _confidence(unit)
     return report
@@ -868,6 +870,7 @@ def _apply(ctx: Context, engine, unit: SourceUnit, outcome: UnitOutcome, prompts
     }
     unit.proposal = proposal
     apply_recommendations(ctx, unit)
+    verbal_question.settle(ctx.kb, unit)  # the model may have given the type, or left it out
     engine.apply(unit, plan_level=project.meta.plan_level, mode=project.meta.mode)
     _confidence(unit)
     proposal.status = "ehdotus"

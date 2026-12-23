@@ -116,7 +116,7 @@ asetukset, näkyvyys `nakyvyys`, ADR-0031, ADR-0034) ja voi vaihtaa vaihtoehdon 
 _Vältä_: sääntö (sääntö on sääntömoottorin tarkistus)
 
 **Tulkintakysymys (interpretation question)**:
-Monitulkintainen kohta vaihtoehtoineen (tyypit K1–K15), jonka käyttäjä ratkaisee.
+Monitulkintainen kohta vaihtoehtoineen (tyypit K1–K18), jonka käyttäjä ratkaisee.
 
 **Tietopaketti, tietopohja (knowledge package, knowledge base)**:
 Versioitu muuttuva tieto `knowledge/`-kansiossa: koodistot, Katja-liite 4, korjaukset, säännöt,

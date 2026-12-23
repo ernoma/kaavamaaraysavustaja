@@ -45,7 +45,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-KNOWLEDGE_VERSION = "TP-2026.12-26"  # -12-26: 42 hakusanaa lisää (ADR-0033, K-4, T-67)
+KNOWLEDGE_VERSION = "TP-2026.12-27"  # -12-27: kirjaintunnuksen kentat (ADR-0035, osa D)
 VALID_FROM = "2026-11-22"
 RYHTI_RELEASE = "2026-release-11"
 ANNEX4_FILE = "katja/annex4_katja-ii_393-2025.yaml"

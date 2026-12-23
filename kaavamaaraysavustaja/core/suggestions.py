@@ -17,6 +17,7 @@ import copy
 import hashlib
 from typing import Any
 
+from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
 from kaavamaaraysavustaja.core.model import (
     AdditionalInfo,
@@ -196,7 +197,7 @@ def derive(
             )
     kinds = {q.kind for q in user.questions}
     for q in proposed.questions:
-        if q.kind in kinds or not q.is_open:
+        if q.kind in kinds or not q.is_open or decision_log.is_verbal_question(q.kind):
             continue
         add(
             ModelSuggestion(

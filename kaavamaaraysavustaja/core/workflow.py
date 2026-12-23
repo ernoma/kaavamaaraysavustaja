@@ -35,7 +35,7 @@ from typing import Any
 
 from kaavamaaraysavustaja.core import decisions as decision_log
 from kaavamaaraysavustaja.core import edits as edit_log
-from kaavamaaraysavustaja.core import html_text, main_use
+from kaavamaaraysavustaja.core import html_text, main_use, verbal_question
 from kaavamaaraysavustaja.core import versions as versions_log
 from kaavamaaraysavustaja.core.convert import convert_units
 from kaavamaaraysavustaja.core.editor import (  # noqa: F401 – also the K5 card of the dock
@@ -53,6 +53,7 @@ from kaavamaaraysavustaja.core.model import (
     Decision,
     GroupProposal,
     InterpretationQuestion,
+    RuleResult,
     SourceDocument,
     SourceUnit,
     StructureEdit,
@@ -455,6 +456,13 @@ class Glossary:
     rules: dict[str, str] = field(default_factory=dict)  # R-15 -> what the rule checks
 
 
+# Questions only the user's card has: the language model's question types do not name them.
+CARD_QUESTIONS = {
+    main_use.QUESTION: "Valitse pääkäyttötarkoitus",
+    decision_log.VERBAL_QUESTION: verbal_question.TITLE,
+}
+
+
 def glossary(kb: KnowledgeBase) -> Glossary:
     from kaavamaaraysavustaja.core.llm.prompts import PromptSet
 
@@ -466,7 +474,7 @@ def glossary(kb: KnowledgeBase) -> Glossary:
     return Glossary(
         policies={p.id: p.title for p in library.policies.values()},
         option_labels={p.id: dict(p.labels) for p in library.policies.values()},
-        questions={str(q["tyyppi"]): str(q.get("nimi", "")) for q in types},
+        questions={**{str(q["tyyppi"]): str(q.get("nimi", "")) for q in types}, **CARD_QUESTIONS},
         question_help={str(q["tyyppi"]): " ".join(str(q.get("kuvaus", "")).split()) for q in types},
         rules={str(r["tunnus"]): str(r.get("otsikko", "")) for r in (kb.rules or {}).get("saannot", [])},
     )
@@ -505,7 +513,9 @@ _QUESTION = re.compile(
 _EXPLAINED_QUESTION = re.compile(r"\s*\((?:tulkintakysymys )?K\d{1,2}\)")
 _RULE_PAREN = re.compile(r"\s*\((?:[Tt]arkistussääntö |[Ss]ääntö )?R-\d{2}\)")
 _RULE = re.compile(r"(?P<word>\b(?:[Tt]arkistus)?[Ss]ääntö\s+)?\b(?P<id>R-\d{2})\b")
-_QUESTION_LIST = re.compile(r"\b(?P<word>[Aa]voin tulkintakysymys): (?P<ids>K\d{1,2}(?:, K\d{1,2})*)\b")
+_QUESTION_LIST = re.compile(
+    r"\b(?P<word>[Aa]voin tulkintakysymys): (?P<ids>K\d{1,2}(?:\.\d+)?(?:, K\d{1,2}(?:\.\d+)?)*)\b"
+)
 
 
 def _sentence_start(text: str, index: int) -> bool:
@@ -565,7 +575,7 @@ def plain_text(text: str | None, g: Glossary) -> str:
 
     def question_list(m: re.Match) -> str:  # "avoin tulkintakysymys: K1, K14" (confidence basis)
         ids = m["ids"].split(", ")
-        names = ", ".join(g.questions.get(i) or i for i in ids)
+        names = ", ".join(dict.fromkeys(g.questions.get(i.split(".")[0]) or i for i in ids))
         word = m["word"] if len(ids) == 1 else f"{m['word'][0]}voimia tulkintakysymyksiä"
         return f"{word}: {names}"
 
@@ -1138,21 +1148,85 @@ def background_html(backgrounds: list) -> str:
 SEVERITIES = ("virhe", "varoitus", "huomio")  # the order of the rule results
 
 
-def checks_html(proposal: GroupProposal, g: Glossary) -> list[str]:
+FIX_LINK = "kma:korjaa/"
+VERBAL_TYPE_RULE, AREA_RULE, LETTER_CODE_RULE = "R-03", "R-08", "R-11"
+
+
+@dataclass(frozen=True)
+class FixTarget:
+    """Where *Korjaa →* of an error leads (ADR-0035): ``kysymys`` a question of the tab Ehdotus;
+    on the tab Muokkaa ``tyyppi`` the type of the group, ``tunnus`` its letter code, ``maarays``
+    the card of a regulation and ``ryhma`` the tab itself."""
+
+    kind: str
+    question: str = ""  # the question type, e.g. K18
+    index: int = 0  # the regulation
+
+    def link(self) -> str:
+        detail = self.question or (str(self.index) if self.kind == "maarays" else "")
+        return f"{FIX_LINK}{self.kind}" + (f"/{detail}" if detail else "")
+
+    @classmethod
+    def parse(cls, link: str) -> FixTarget | None:
+        if not link.startswith(FIX_LINK):
+            return None
+        kind, _, detail = link[len(FIX_LINK) :].partition("/")
+        if kind == "kysymys":
+            return cls(kind, question=detail)
+        return cls(kind, index=int(detail) if detail.isdigit() else 0)
+
+
+def _regulation_index(proposal: GroupProposal, target: str) -> int | None:
+    """``määräys 2, lisätieto 1`` → 1; ``sanallinen määräys 1`` → the first one with a text."""
+    m = re.match(r"(sanallinen )?määräys (\d+)", target)
+    if m is None:
+        return None
+    number = int(m[2]) - 1
+    texts = [n for n, r in enumerate(proposal.regulations) if r.text_span is not None]
+    if m[1]:
+        return texts[number] if number < len(texts) else None
+    return number if number < len(proposal.regulations) else None
+
+
+def fix_target(kb: KnowledgeBase, unit: SourceUnit, result: RuleResult) -> FixTarget | None:
+    """The place where an error can be corrected; None when the plugin has none."""
+    p = unit.proposal
+    index = _regulation_index(p, result.target)
+    open_kinds = {q.kind: q for q in p.questions if q.is_open}
+    if result.rule_id == VERBAL_TYPE_RULE and index is not None:
+        kind = next((k for k, n, _r in verbal_question.numbered(kb, p) if n == index), "")
+        if kind in open_kinds:
+            return FixTarget("kysymys", question=kind)
+    if result.rule_id == AREA_RULE:
+        kind = next((k for k, q in open_kinds.items() if main_use.takes_only_reservations(q)), "")
+        if kind:
+            return FixTarget("kysymys", question=kind)
+    if p.kind != "kaavakohde":
+        return None  # the Muokkaa tab does not edit general groups
+    if result.rule_id == AREA_RULE:
+        return FixTarget("tyyppi")
+    if result.rule_id == LETTER_CODE_RULE:
+        return FixTarget("tunnus")
+    return FixTarget("ryhma") if index is None else FixTarget("maarays", index=index)
+
+
+def checks_html(kb: KnowledgeBase, unit: SourceUnit, g: Glossary) -> list[str]:
     """The rule results of a group, the errors first (ADR-0035)."""
     out = [
         "<h4>Sääntötarkistus</h4><p><small>Virhe estää Ryhdin hyväksynnän, varoitus kannattaa "
         "tarkistaa, huomio on tiedoksi.</small></p><ul>"
     ]
     checks = sorted(
-        proposal.checks(),
+        unit.proposal.checks(),
         key=lambda r: SEVERITIES.index(r.severity) if r.severity in SEVERITIES else len(SEVERITIES),
     )
     for r in checks:
         title = g.rules.get(r.rule_id, "") or "tarkistussääntö"
+        target = fix_target(kb, unit, r) if r.severity == "virhe" else None
+        link = f' <a href="{target.link()}">Korjaa →</a>' if target else ""
         out.append(  # the rule's id in the tooltip only (ADR-0030 K-1)
             f'<li title="tarkistussääntö {_e(r.rule_id)}"><b>{_e(r.severity)}</b> – {_e(title)}: '
-            f"{_e(plain_text(r.message, g))}</li>"
+            f"{_e(plain_text(r.message, g))}{link}</li>"
         )
     out.append("</ul>" if checks else "<li>ei havaintoja</li></ul>")
     return out
@@ -1248,7 +1322,7 @@ def detail_html(
         out.append(
             "<p><small>Ryhmää voit muokata välilehdellä Muokkaa kuten Arhon kaavamääräysryhmälomakkeella.</small></p>"
         )
-    out += checks_html(p, g)
+    out += checks_html(kb, unit, g)
     out += conflicts_html(kb, p, g)
     rationale = [*p.rationale, *(r for reg in p.regulations for r in reg.rationale)]
     rationale += [r for rec in p.recommendations for r in rec.rationale]
@@ -1323,6 +1397,8 @@ class QuestionView:
     code_choice: bool = False  # the answer can be a regulation type from the code list (K5)
     chosen_code: str | None = None  # the code chosen by the user, if any
     main_use_only: bool = False  # the code search shows only the codes that can be a main use
+    verbal_choice: bool = False  # the answer is one or more verbal regulation types (K18)
+    chosen_verbal: tuple[str, ...] = ()
 
 
 # -- regulation type from the code list (K5, feedback P3-01) ------------------------------
@@ -1336,6 +1412,10 @@ def code_option(value: str) -> str:
 def _option_text(kb: KnowledgeBase, described: dict[str, str], option: str | None) -> str:
     if not option:
         return ""
+    verbal = decision_log.chosen_verbal_types(option)
+    if verbal:
+        codes = [(c, kb.index.get(verbal_question.CODELIST, c)) for c in verbal]
+        return ", ".join(code.name.get("fi", value) if code else value for value, code in codes)
     value = decision_log.chosen_code(option)
     target = decision_log.zone_target(option)
     if target and option not in described:
@@ -1366,10 +1446,63 @@ def question_view(
         current = decision_log.chosen_code(option) or decision_log.zone_target(option) or None
         only = main_use.takes_only_reservations(q)
         view = replace(view, code_choice=True, chosen_code=current, main_use_only=only)
+        if only and q.is_open:
+            view = replace(view, basis=f"{view.basis} {main_use_reason(unit)}")
+    if decision_log.is_verbal_question(q.kind):
+        own = find_decision(decisions, unit, q.kind)
+        chosen = decision_log.chosen_verbal_types(own.option if own else q.answer)
+        view = replace(
+            view,
+            verbal_choice=True,
+            chosen_verbal=tuple(chosen),
+            basis=f"{_regulation_text(kb, unit, q.kind)} {q.basis}".strip(),
+        )
     if q.kind == decision_log.TYPE_QUESTION:
         title = html_text.one_line(unit.heading_raw) or _one_line(unit.heading)
         view = replace(view, title=f"{TYPE_TITLE} – {title}", basis=TYPE_BASIS)
     return view
+
+
+def _regulation_text(kb: KnowledgeBase, unit: SourceUnit, kind: str) -> str:
+    """The regulation the question of the verbal type is about: its text, or its name."""
+    regulation = verbal_question.regulation_of(kb, unit.proposal, kind)
+    if regulation is None:
+        return ""
+    text = regulation.value.text.get("fin", "") if regulation.value and regulation.value.text else ""
+    if not text:
+        return f"Määräys: {edit_log.code_name(kb, regulation.type)}."
+    text = html_text.one_line(text)
+    return f"Määräys: ”{text if len(text) <= 120 else text[:117] + '…'}”"
+
+
+def main_use_reason(unit: SourceUnit) -> str:
+    """Why an area reservation has no choice *Vain sanallinen määräys* (Ryhti, tested 23.12.2026)."""
+    text = (
+        "Ryhti vaatii alueelta pääkäyttötarkoituksen tai osa-alueen, eikä sanallinen määräys voi olla "
+        "pääkäyttötarkoitus."
+    )
+    if unit.proposal is not None and main_use.has(unit.proposal.regulations, main_use.SUB_AREA):
+        text += " Jos et valitse lajia, kohde viedään osa-alueena."
+    return text
+
+
+ONLY_VERBAL = "Vain sanallinen määräys"  # the option text of K5 (convert.k5_question)
+ONLY_VERBAL_HELP = "Valitse tämä, jos koodiston haku ei löydä sopivaa kaavamääräyslajia."
+
+
+def only_verbal_text(unit: SourceUnit) -> str:
+    """Does Ryhti accept a group with only a verbal regulation: by the type of the object
+    (ADR-0035 part C, tested in Syke's test environment 23.12.2026)."""
+    proposal = unit.proposal
+    if proposal is not None and proposal.geometry_types and "alue" not in proposal.geometry_types:
+        return "Ryhti hyväksyy: viivalla ja pisteellä ei tarvita pääkäyttötarkoitusta."
+    if proposal is not None and main_use.has(proposal.regulations, main_use.SUB_AREA):
+        return "Ryhti hyväksyy: määräyksellä on lisätieto osa-alue."
+    text = "Viivalle ja pisteelle riittää. Alueelle tarvitaan pääkäyttötarkoitus tai osa-alue"
+    asks_type = proposal is not None and any(
+        q.kind == decision_log.TYPE_QUESTION and q.is_open for q in proposal.questions
+    )
+    return text + (": vastaa ensin kysymykseen kohteen tyypistä." if asks_type else ".")
 
 
 TYPE_TITLE = "Millaisella kohteella merkintä esitetään?"
@@ -1431,7 +1564,9 @@ def card_choices(
         if decision_log.zone_target(option.id) or (view.code_choice and decision_log.chosen_code(option.id)):
             continue  # the user's answer: shown by the choice it was made with
         label = option.description + (" (suositus)" if option.id == q.recommendation else "")
-        if option.consequence:
+        if option.description == ONLY_VERBAL:
+            label += f" – {only_verbal_text(unit)} {ONLY_VERBAL_HELP}"
+        elif option.consequence:
             label += f" – {option.consequence}"
         choices.append(CardChoice(option.id, label, option.id == chosen))
     if view.code_choice:
@@ -1445,11 +1580,18 @@ def choice_decision(
     choice: str | None,
     *,
     code: str | None = None,
+    verbal_types: Iterable[str] = (),
     scope: str = "merkinta",
     basis: str = "",
 ) -> Decision:
     """The decision of *Tallenna ratkaisu*: the chosen option, or with OWN_CODE the code chosen
-    from the list (``koodi:…``, the same decision log form as before)."""
+    from the list (``koodi:…``, the same decision log form as before), or the verbal regulation
+    types (``lajit:…``)."""
+    if q is not None and decision_log.is_verbal_question(q.kind):
+        codes = list(verbal_types)
+        if not codes:
+            raise InputError("Valitse vähintään yksi sanallisen määräyksen laji.")
+        return decision_for(unit, q, decision_log.verbal_option(codes), scope=scope, basis=basis)
     if q is None or not choice:
         raise InputError("Valitse vaihtoehto.")
     if choice == OWN_CODE:
@@ -1503,6 +1645,8 @@ def decision_text(kb: KnowledgeBase, unit: SourceUnit, q: InterpretationQuestion
     if value:
         code = kb.index.get("RY_Kaavamaarayslaji", value)
         answer = code.name.get("fi", value) if code else value
+    elif decision_log.chosen_verbal_types(decision.option):
+        answer = _option_text(kb, {}, decision.option)
     else:
         answer = next(
             (o.description for o in decision_log.options_of(q) if o.id == decision.option), decision.option
@@ -1550,10 +1694,15 @@ def next_open_question(
         if unit.proposal is None:
             continue
         for q in ordered_questions(unit.proposal.questions):
-            answerable = q.options or q.kind in main_use.CODE_QUESTIONS
+            answerable = q.options or _own_choice(q.kind)
             if q.is_open and answerable and find_decision(decisions, unit, q.kind) is None:
                 return unit.id, q.id
     return None
+
+
+def _own_choice(kind: str) -> bool:
+    """A question answered from a code list: it has no ready options."""
+    return kind in main_use.CODE_QUESTIONS or decision_log.is_verbal_question(kind)
 
 
 def _question_view(
@@ -1587,14 +1736,15 @@ def _question_view(
         pending=pending,
     )
     resolved_by = q.resolved_by or ""
-    has_options = bool(q.options) or q.kind in main_use.CODE_QUESTIONS
+    has_options = bool(q.options) or _own_choice(q.kind)
     rerun = (
         "Tallenna ratkaisu ajaa muunnoksen heti uudelleen (maksullisen kielimallin kanssa vasta, kun "
         "painat Aja uudelleen ratkaisuin)."
     )
     if q.is_open:
         how = (
-            f"Valitse vaihtoehto ja laajuus ja paina Tallenna ratkaisu. {rerun}"
+            f"Valitse {'laji' if decision_log.is_verbal_question(q.kind) else 'vaihtoehto'} ja laajuus ja paina "
+            f"Tallenna ratkaisu. {rerun}"
             if has_options
             else "Tähän kysymykseen ei ole valmiita vaihtoehtoja: tarkista syöte ja aja muunnos uudelleen."
         )
@@ -1607,6 +1757,8 @@ def _question_view(
             + (
                 "Sen suositus on valmiiksi valittuna."
                 if q.recommendation
+                else "Valitse laji listasta."
+                if decision_log.is_verbal_question(q.kind)
                 else "Valitse kaavamääräyslaji listasta."
                 if has_options and not q.options
                 else "Valitse sopiva vaihtoehto."

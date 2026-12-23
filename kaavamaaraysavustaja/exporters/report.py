@@ -93,7 +93,8 @@ def plain_structure(kb: KnowledgeBase | None, proposal: GroupProposal) -> list[s
             text = reg.value.text.get("fin", "")
             short = text if len(text) <= 120 else text[:117] + "…"
             kinds = ", ".join(name(v.uri, v.value) for v in reg.verbal_types) or "–"
-            lines.append(f'{title}: "{short}" (lajit: {kinds})')
+            shown = f" ({'; '.join(infos)})" if infos else ""
+            lines.append(f'{title}{shown}: "{short}" (lajit: {kinds})')
         elif reg.value and reg.value.number is not None:
             number = f"{reg.value.number:g}".replace(".", ",")
             lines.append(f"{title}: {number}{' ' + reg.value.unit if reg.value.unit else ''}")
