@@ -1,4 +1,4 @@
-# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.21.0)
+# Kaavamääräysavustaja – käyttöohje (kokeiluversio 0.5.0, vaihe 3a; päivitetty 0.21.1)
 
 Ohje on kaavasuunnittelijalle, joka on avustajan ensisijainen käyttäjä
 ([ADR-0027](adr/0027-ensisijainen-loppukayttaja-kaavasuunnittelija.md)). Asennuksessa ja
@@ -230,8 +230,10 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
 
 *2 Ehdotus*:
 
-- **Lista**: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
+- **Kaavamääräysryhmät**-lista: yksiköt tilakuvakkeineen: ✔ valmis, ? avoin tulkintakysymys, ⚠ sääntövaroitus,
   ✖ sääntövirhe, – ei kaavamääräys. *Suodata* rajaa listan.
+  Kun valitset ryhmän, *Ehdotus*-välilehti avautuu (versiosta 0.21.1). Tallentamattomat muutokset säilyvät
+  ryhmittäin, ja välilehden otsikossa on silloin tähti: *Muokkaa \**.
 - **Ehdotus**-välilehti valitusta yksiköstä. **Tulkintakysymykset** (luku 7) ovat vain tällä välilehdellä, ryhmän
   tietojen alla (versiosta 0.21.0, kaikissa paneeleissa). Osien korkeutta voi säätää vetämällä niiden välistä.
   Välilehden otsikko kertoo avoimien kysymysten määrän, esim. *Ehdotus (2 avointa)*, myös kun muokkaat ryhmää.
@@ -241,12 +243,12 @@ Muokkaa-välilehden painikkeella *Käytä silti*.
   - otsikko, kirjaintunnus, geometria, **varmuus** ja sen peruste
   - **Rakenne** kaavoittajan kielellä (esim. "Asuinpientaloalue (Pääkäyttötarkoitus)",
     "Sallittu kerrosala: 6000 k-m²", sanallinen määräys lajeineen, kaavasuositukset)
-  - **Tekninen näkymä**: koodit ja URIt
+  - **Sääntötarkistus**, virheet ensin: tarkistussäännön nimi ja viesti (tunnus, esim. R-08, on vihjeessä)
+  - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
   - **Perustelut**: menetelmä (esim. vakiomääräysluettelo (liite 4, ehdotusten lähde),
     sanasto, linjaus), varmuus, lähde ja lainaus lähdetekstistä
-  - **⇄ Ryhdin ja koodiston ristiriidat**, jos niitä on (alla)
-  - **Sääntötarkistus**: tarkistussäännön nimi ja tunnus (esim. R-08) sekä viesti
   - lähdeteksti
+  - **Tekninen näkymä**: koodit ja URIt
 - **Muokkaa**-välilehdellä muokkaat valitun yksikön kaavamääräysryhmää Arhon lomakkeen tapaan:
   ryhmän tiedot, kaavamääräykset, lisätiedot arvoineen ja sanallisen määräyksen lajit (luku 7,
   *Kaavamääräysryhmän muokkaus*). Tallennettu muutos näkyy heti.
@@ -900,7 +902,8 @@ muutokset**. Uudelleenajoa ei tarvita.
    anna arvo käsin lisätylle suureelle ja paina **Aseta**.
 5. **Sanallinen määräys**: teksti näkyy lähteen mukaisena eikä ole muokattavissa, eikä
    sanallista määräystä voi poistaa. **Laji** (sanallisen määräyksen lajit, esim.
-   *Kehittämisperiaate*): lisää hakemalla ja painamalla **+ Laji**, ja poista ✕:llä. Puuttuva
+   *Kehittämisperiaate*): hae ja valitse listasta, jolloin laji lisätään heti (versiosta 0.21.1), ja poista
+   ✕:llä. Puuttuva
    laji on sääntövirhe, ja sen voi korjata tässä. **Kaavamääräyslaji** (esim. *Sanallinen
    määräys* tai *Suunnittelumääräys*) valitaan sanallisten lajien joukosta.
 6. **Suositukset** näkyvät lähteen mukaisina ja lukittuina. Määräys/suositus-jako ratkaistaan

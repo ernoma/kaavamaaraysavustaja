@@ -55,6 +55,74 @@ TAKE = {"tasot", "kaava", "ratkaisut", "kirjaintunnukset"}
 NOTE = "Viherverkon aluevaraustaso on mukana kansallisten teemojen vuoksi."
 
 
+def selection_checks(panel, out) -> None:
+    """ADR-0035 part A: the user's choice of a group opens the tab Ehdotus from the top, the tool's
+    own choice does not; the heading of the questions stays; an unsaved type marks Muokkaa."""
+    from qgis.PyQt.QtCore import QCoreApplication, Qt
+    from qgis.PyQt.QtTest import QTest
+
+    review, tabs = panel.review, panel.review.detail_tabs
+    qgis_smoke.show_offscreen(panel)
+    try:
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        bar = review.questions_area.verticalScrollBar()
+        review.units.setCurrentRow(0)
+        tabs.setCurrentIndex(review.edit_tab)
+        review.units.setCurrentRow(1)
+        check(tabs.currentIndex() == review.edit_tab, "työkalun valinta ei vaihda välilehteä")
+        place = review.units.visualItemRect(review.units.item(0)).center()
+        QTest.mouseClick(
+            review.units.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, place
+        )
+        check(tabs.currentIndex() == 0, "ryhmän valinta hiirellä avaa Ehdotus-välilehden")
+        QCoreApplication.processEvents()
+        bar.setValue(bar.maximum())
+        scrolled = bar.value()
+        tabs.setCurrentIndex(review.edit_tab)
+        QTest.keyClick(review.units, Qt.Key.Key_Down)
+        check(tabs.currentIndex() == 0 and review.units.currentRow() == 1, "nuolinäppäin avaa Ehdotuksen")
+        check(scrolled > 0 and bar.value() == 0, f"kysymysten näkymä palaa yläreunaan ({scrolled} -> 0)")
+        check(
+            not review.questions_area.isAncestorOf(review.question),
+            "otsikko ja kysymysten lista pysyvät paikallaan",
+        )
+        row = next(
+            n
+            for n, u in enumerate(panel.project.units)
+            if u.proposal.kind == "kaavakohde" and any(r.verbal_types for r in u.proposal.regulations)
+        )
+        review.filter.setCurrentIndex(0)
+        review.units.setCurrentRow(row)
+        unit = review.selected_unit()
+        tabs.setCurrentIndex(review.edit_tab)
+        card = next(c for c in review.card_widgets if c.card.verbal)
+        have = {code for code, _name in card.card.verbal_classes}
+        combo = card.verbal_search
+        code = next(combo.itemData(i) for i in range(combo.count()) if combo.itemData(i) not in have)
+        qgis_smoke.pick_verbal(card, code)
+        check(
+            review.save_edit_button.isEnabled() and tabs.tabText(review.edit_tab) == "Muokkaa *",
+            "valittu laji lisätään heti: Tallenna muutokset käytössä ja välilehdessä tähti",
+        )
+        draft = panel.session.drafts[unit.id]
+        kinds = [v.value for r in draft.proposal.regulations for v in r.verbal_types]
+        check(kinds.count(code) == 1, "laji lisätään yhden kerran")
+        panel.grab().save(str(out / "muokkaa_laji_heti.png"))
+        room = review.edit_page.parentWidget().width()
+        check(
+            review.edit_page.width() <= room, f"Muokkaa ei leikkaudu ({review.edit_page.width()} / {room} px)"
+        )
+        review.cancel_edits()
+        check(tabs.tabText(review.edit_tab) == "Muokkaa", "peruttu: ei tähteä")
+        tabs.setCurrentIndex(0)
+        QCoreApplication.processEvents()
+        panel.grab().save(str(out / "ehdotus_otsikot.png"))
+        check(panel.width() <= 370, f"kapea paneeli ei levene ({panel.width()} px)")
+    finally:
+        qgis_smoke.hide_offscreen(panel)
+
+
 def canonical(data) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False)
 
@@ -421,7 +489,7 @@ def run(out: Path) -> None:
     for name, go in (
         ("valmiusrivin kysymykset", lambda: page._readiness_link("kma:kysymykset")),
         ("Näytä kysymykset", page.show_open_questions),
-        ("Ratkaise kysymykset ja muokkaa ryhmiä", page.review_button.click),
+        ("Siirry ratkaisemaan kysymyksiä", page.review_button.click),
     ):
         tabs.setCurrentIndex(panel.review.edit_tab)
         page.conversion_tabs.setCurrentIndex(0)
@@ -431,6 +499,7 @@ def run(out: Path) -> None:
             f"{name} avaa Ehdotus-välilehden kysymykset",
         )
     panel.review.filter.setCurrentIndex(0)
+    selection_checks(panel, out)
 
     # 4 Tarkistus: the plan information of the checks (K-8), Tarkista, the theme extract
     hidden = [

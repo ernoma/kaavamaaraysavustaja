@@ -1,9 +1,9 @@
 # Suunnitelma: kokeiluhuomiot versiosta 0.21.0 (Teemaprojekti)
 
-- Tila: **odottaa päätöksiä K-1–K-5** (luku 5, tehtävä T-71). Mitään ei ole vielä toteutettu.
+- Tila: suositukset K-1–K-5 hyväksytty 23.12.2026 (T-71), K-1 tarkennettuna (osa D). Osa A toteutettu 0.21.1.
 - Lähde: käyttäjän huomiot kokeilusta 23.12.2026.
 - Liittyy: ADR-0024 (Ryhti ratkaisee), ADR-0030 ja ADR-0032 (kirjaintunnukset, pääkäyttötarkoitus), ADR-0034
-  (kysymykset Ehdotus-välilehdellä). Päätöksistä tulee ADR-0035.
+  (kysymykset Ehdotus-välilehdellä). Päätökset: ADR-0035.
 - Rajaus: kielimallin kehotteisiin, tallenteisiin ja kielimallille lähtevään pyyntöön ei kosketa.
   Kaavamääräysryhmän näkymän laajempi suunnittelu on yhä oma tehtävänsä (T-63).
 
@@ -129,6 +129,13 @@ että pyyntö kielimallille pysyy samana.
 **Toteutus:** `core/workflow.py` (vain kortin tekstit), `exporters/report.py` (`plain_structure`).
 
 ### D Kirjaintunnukset lähtöaineistosta (0.22.0)
+
+**Käyttäjän tarkennus 23.12.2026:** kentän nimi on `karttamerkinta_teksti` (tai esim. `lahtoaineisto_teksti`), eikä
+kenttää välttämättä ole. Arvo on useimmiten null tai tyhjä. Muita arvoja kuin tunnuksia ovat esim. *VOIMALINJAN
+YHTEYSTARVE*, *110-400 KV SÄHKÖLINJA, 2021-2025* ja *Pyhäjärven lähivaluma-alue - Länsi*. Samassa kentässä voi siis olla
+sekä tunnuksia että muuta tekstiä, joten **kohta 2 muuttuu: jokainen arvo arvioidaan erikseen**. Tunnuksen muotoinen
+arvo on kohteen kirjaintunnus, muut arvot ohitetaan ja paneeli kertoo niiden määrän. Kenttä valitaan oletukseksi, jos
+siinä on vähintään yksi tunnus.
 
 1. **Oletus:** kun tasolla on kenttä `lahtoaineisto_teksti` eikä kenttää, jonka nimessä on *kirjaintunnus*,
    *Kentät…*-ikkunan Kirjaintunnus-kentäksi tulee `lahtoaineisto_teksti`. Kentän nimi on tietopohjassa

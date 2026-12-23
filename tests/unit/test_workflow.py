@@ -7,7 +7,7 @@ import pytest
 
 from kaavamaaraysavustaja.core import workflow
 from kaavamaaraysavustaja.core.llm.fake import FakeProvider
-from kaavamaaraysavustaja.core.model import ConversionProject
+from kaavamaaraysavustaja.core.model import ConversionProject, RuleResult
 
 LEGEND = """\
 @kartta Kartta 1 - Yhdyskuntarakenne
@@ -187,6 +187,30 @@ def test_detail_html_shows_structure_rationale_and_technical(kb):
     assert "Pääkäyttötarkoitus" in html or "Asuinpientaloalue" in html
     assert "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuinpientaloalue" in html
     assert "Perustelut" in html and "Sääntötarkistus" in html and "Varmuus" in html
+
+
+def test_adr0035_order_of_the_group_view(kb):
+    """The errors are found right after the structure; the codes are last."""
+    unit = workflow.rule_based(kb, single(text="Zzz qqq.")).units[0]
+    unit.proposal.rule_results = [
+        RuleResult("R-90", "huomio", "Huomio."),
+        RuleResult("R-91", "virhe", "Virhe."),
+        RuleResult("R-92", "varoitus", "Varoitus."),
+    ]
+    html = workflow.detail_html(kb, unit)
+    order = ["Rakenne", "Sääntötarkistus", "Perustelut", "Lähdeteksti", "Tekninen näkymä"]
+    places = [html.index(f"<h4>{title}</h4>") for title in order]
+    assert places == sorted(places)
+    assert html.index("R-91") < html.index("R-92") < html.index("R-90")
+
+
+def test_adr0035_headings(kb):
+    unit = workflow.rule_based(kb, single()).units[0]
+    assert workflow.selected_heading(None) == "Valittu kaavamääräysryhmä"
+    assert workflow.selected_heading(unit) == "Valittu kaavamääräysryhmä"
+    unit.proposal.kind = "yleismaarays"
+    assert workflow.selected_heading(unit) == "Valittu yleismääräysryhmä"
+    assert workflow.edit_tab_text(True) == "Muokkaa *" and workflow.edit_tab_text(False) == "Muokkaa"
 
 
 def test_adr0031_text_split_per_group(kb):

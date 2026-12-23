@@ -105,8 +105,9 @@ def test_dock_detail_shows_conflicts_apart_from_the_rule_results(kb, engine):
     html = workflow.detail_html(kb, unit)
     head = html.index("Ryhdin ja koodiston ristiriidat (1)")
     rules = html.index("<h4>Sääntötarkistus</h4>")
-    assert head < rules and "RK-01" in html[head:rules] and "estä vientiä" in html[head:rules]
-    assert "RK-01" not in html[rules:]  # not listed as a rule result
+    after = html.index("<h4>Perustelut</h4>")
+    assert rules < head < after and "RK-01" in html[head:after] and "estä vientiä" in html[head:after]
+    assert "RK-01" not in html[rules:head]  # not listed as a rule result
     assert workflow.unit_status(unit) == "valmis"
 
 

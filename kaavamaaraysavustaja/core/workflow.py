@@ -1094,7 +1094,7 @@ CONFLICT_ICON = "⇄"
 
 
 def conflicts_html(kb: KnowledgeBase, proposal: GroupProposal, g: Glossary | None = None) -> list[str]:
-    """The Ryhti–code list conflicts of a group as their own section (ADR-0024), before the rule
+    """The Ryhti–code list conflicts of a group as their own section (ADR-0024), after the rule
     results: what Ryhti accepts, what the code list says and what the assistant did."""
     from kaavamaaraysavustaja.core import conflicts
 
@@ -1135,6 +1135,75 @@ def background_html(backgrounds: list) -> str:
     return "".join(out)
 
 
+SEVERITIES = ("virhe", "varoitus", "huomio")  # the order of the rule results
+
+
+def checks_html(proposal: GroupProposal, g: Glossary) -> list[str]:
+    """The rule results of a group, the errors first (ADR-0035)."""
+    out = [
+        "<h4>Sääntötarkistus</h4><p><small>Virhe estää Ryhdin hyväksynnän, varoitus kannattaa "
+        "tarkistaa, huomio on tiedoksi.</small></p><ul>"
+    ]
+    checks = sorted(
+        proposal.checks(),
+        key=lambda r: SEVERITIES.index(r.severity) if r.severity in SEVERITIES else len(SEVERITIES),
+    )
+    for r in checks:
+        title = g.rules.get(r.rule_id, "") or "tarkistussääntö"
+        out.append(  # the rule's id in the tooltip only (ADR-0030 K-1)
+            f'<li title="tarkistussääntö {_e(r.rule_id)}"><b>{_e(r.severity)}</b> – {_e(title)}: '
+            f"{_e(plain_text(r.message, g))}</li>"
+        )
+    out.append("</ul>" if checks else "<li>ei havaintoja</li></ul>")
+    return out
+
+
+def technical_html(p: GroupProposal) -> list[str]:
+    """The codes and their URIs, last in the group's view (ADR-0035)."""
+    out: list[str] = []
+    out.append(
+        "<h4>Tekninen näkymä</h4><p><small>Koodit ja niiden URIt Ryhdin koodistoissa, samat kuin "
+        "Ryhti-JSONissa.</small></p><ul>"
+    )
+    for reg in p.regulations:
+        value = ""
+        if reg.value and reg.value.number is not None:
+            value = f" = {reg.value.number}{' ' + reg.value.unit if reg.value.unit else ''} ({reg.value.data_type})"
+        elif reg.value and reg.value.data_type:
+            value = f" ({reg.value.data_type})"
+        out.append(f"<li><code>{_e(reg.type.value)}</code>{_e(value)}<br><small>{_e(reg.type.uri)}</small>")
+        items = [
+            f"lisätieto <code>{_e(i.type.value)}</code>"
+            + (f" = <code>{_e(i.value.code.value)}</code>" if i.value and i.value.code else "")
+            + (
+                f" = {_e(edit_log.amount_text(i.value))} ({_e(i.value.data_type)})"
+                if i.value and not i.value.code
+                else ""
+            )
+            + f" <small>{_e(i.type.uri)}</small>"
+            for i in reg.additional_infos
+        ] + [f"laji <code>{_e(v.value)}</code> <small>{_e(v.uri)}</small>" for v in reg.verbal_types]
+        if items:
+            out.append("<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>")
+        out.append("</li>")
+    out.append("</ul>")
+    return out
+
+
+def selected_heading(unit: SourceUnit | None) -> str:
+    """The heading above the group's view on the tab Ehdotus (ADR-0035 K-5)."""
+    kind = unit.proposal.kind if unit is not None and unit.proposal is not None else ""
+    return {
+        "yleismaarays": "Valittu yleismääräysryhmä",
+        "ei_maarays": "Valittu kohta (ei kaavamääräys)",
+    }.get(kind, "Valittu kaavamääräysryhmä")
+
+
+def edit_tab_text(dirty: bool) -> str:
+    """The title of the tab Muokkaa: a star while the group has unsaved changes."""
+    return "Muokkaa *" if dirty else "Muokkaa"
+
+
 def detail_html(
     kb: KnowledgeBase,
     unit: SourceUnit,
@@ -1142,7 +1211,8 @@ def detail_html(
     plan_severity: str = "",
     backgrounds: list | None = None,
 ) -> str:
-    """Proposal in the planner's language, technical view, rationale and rule results (plan 7.1).
+    """The group in the planner's language: structure, rule results, conflicts, rationale, source
+    text and last the technical view (plan 7.1, order ADR-0035).
 
     Texts written by the core are shown with :func:`plain_text`; the source text as it is, or
     formatted when it has HTML markup.
@@ -1178,32 +1248,8 @@ def detail_html(
         out.append(
             "<p><small>Ryhmää voit muokata välilehdellä Muokkaa kuten Arhon kaavamääräysryhmälomakkeella.</small></p>"
         )
-    out.append(
-        "<h4>Tekninen näkymä</h4><p><small>Koodit ja niiden URIt Ryhdin koodistoissa, samat kuin "
-        "Ryhti-JSONissa.</small></p><ul>"
-    )
-    for reg in p.regulations:
-        value = ""
-        if reg.value and reg.value.number is not None:
-            value = f" = {reg.value.number}{' ' + reg.value.unit if reg.value.unit else ''} ({reg.value.data_type})"
-        elif reg.value and reg.value.data_type:
-            value = f" ({reg.value.data_type})"
-        out.append(f"<li><code>{_e(reg.type.value)}</code>{_e(value)}<br><small>{_e(reg.type.uri)}</small>")
-        items = [
-            f"lisätieto <code>{_e(i.type.value)}</code>"
-            + (f" = <code>{_e(i.value.code.value)}</code>" if i.value and i.value.code else "")
-            + (
-                f" = {_e(edit_log.amount_text(i.value))} ({_e(i.value.data_type)})"
-                if i.value and not i.value.code
-                else ""
-            )
-            + f" <small>{_e(i.type.uri)}</small>"
-            for i in reg.additional_infos
-        ] + [f"laji <code>{_e(v.value)}</code> <small>{_e(v.uri)}</small>" for v in reg.verbal_types]
-        if items:
-            out.append("<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>")
-        out.append("</li>")
-    out.append("</ul>")
+    out += checks_html(p, g)
+    out += conflicts_html(kb, p, g)
     rationale = [*p.rationale, *(r for reg in p.regulations for r in reg.rationale)]
     rationale += [r for rec in p.recommendations for r in rec.rationale]
     out.append("<h4>Perustelut</h4><ul>")
@@ -1215,19 +1261,6 @@ def detail_html(
         )
         out.append(f"<li>{_e(plain_text(r.claim, g))} <small>({_e(source)})</small>{quote}</li>")
     out.append("</ul>" if rationale else "<li>–</li></ul>")
-    out += conflicts_html(kb, p, g)
-    out.append(
-        "<h4>Sääntötarkistus</h4><p><small>Virhe estää Ryhdin hyväksynnän, varoitus kannattaa "
-        "tarkistaa, huomio on tiedoksi.</small></p><ul>"
-    )
-    checks = p.checks()
-    for r in checks:
-        title = g.rules.get(r.rule_id, "") or "tarkistussääntö"
-        out.append(  # the rule's id in the tooltip only (ADR-0030 K-1)
-            f'<li title="tarkistussääntö {_e(r.rule_id)}"><b>{_e(r.severity)}</b> – {_e(title)}: '
-            f"{_e(plain_text(r.message, g))}</li>"
-        )
-    out.append("</ul>" if checks else "<li>ei havaintoja</li></ul>")
     if p.model_check:
         c = p.model_check
         out.append(
@@ -1248,6 +1281,7 @@ def detail_html(
             + "; ".join(f"{_e(c.raw)} → {_e(c.normalized)}" for c in pending)
             + "</small></p>"
         )
+    out += technical_html(p)
     return "".join(out)
 
 

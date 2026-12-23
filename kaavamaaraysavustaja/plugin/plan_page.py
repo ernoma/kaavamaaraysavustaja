@@ -1397,7 +1397,7 @@ class PlanPage(QWidget):
         self.missing_codes.setVisible(False)
         layout.addWidget(self.missing_codes)
         self.review_button = self._button(
-            "Ratkaise kysymykset ja muokkaa ryhmiä →",
+            "Siirry ratkaisemaan kysymyksiä ja muokkaamaan ryhmiä →",
             lambda: self.session.show_questions(),
             "Avaa kysymykset ja muokkauksen: tulkintakysymykset (esim. kaavamääräyslaji, lähes samat) ja "
             "Muokkaa-välilehti. Tallenna ratkaisu muuntaa kaavan heti uudelleen.",

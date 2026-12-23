@@ -172,6 +172,18 @@ def select_question(dock, kind: str) -> None:
     dock.review.question.setCurrentIndex(index)
 
 
+def pick_verbal(card, code: str) -> None:
+    """The type chosen from the list of a verbal regulation: added at once (ADR-0035)."""
+    from qgis.PyQt.QtCore import QCoreApplication
+
+    index = card.verbal_search.findData(code)
+    card.verbal_search.setCurrentIndex(index)
+    card.verbal_search.activated.emit(index)
+    card.verbal_search.activated.emit(index)  # Enter in the search tells twice
+    for _ in range(3):
+        QCoreApplication.processEvents()
+
+
 def save_buttons(dock) -> list[str]:
     """The saving buttons of the question card (H2: only Tallenna ratkaisu)."""
     from qgis.PyQt.QtWidgets import QPushButton
@@ -894,8 +906,7 @@ def run() -> None:
         len(verbal.verbal_remove_buttons) == len(verbal.card.verbal_classes),
         "sanallisen lajit poistettavissa",
     )
-    verbal.verbal_search.setCurrentIndex(verbal.verbal_search.findData("kehittamisperiaate"))
-    verbal.verbal_add.click()
+    pick_verbal(verbal, "kehittamisperiaate")
     check("ei virheitä" in dock.review.check_label.text(), "elävä tarkistus: ei virheitä")
     check("+ kaavamääräys ”Asumisen alue”" in dock.review.diff_label.text(), "ero ehdotukseen")
     screenshot(dock, out, "muokkaa_2_ennen_tallennusta")
@@ -1003,8 +1014,7 @@ def run() -> None:
     dock.review.period_end.setDate(QDate(2028, 12, 31))
     dock.review.add_info()
     (restriction,) = dock.review.card_widgets
-    restriction.verbal_search.setCurrentIndex(restriction.verbal_search.findData("rakentamismaarays"))
-    restriction.verbal_add.click()
+    pick_verbal(restriction, "rakentamismaarays")
     check(
         "ei virheitä" in dock.review.check_label.text()
         and "ristiriito" not in dock.review.check_label.text(),
@@ -1095,8 +1105,7 @@ def run() -> None:
         for button in list(verbal.verbal_remove_buttons)[:1]:
             button.click()
         verbal = next(c for c in dock.review.card_widgets if c.card.verbal and c.card.text)
-        verbal.verbal_search.setCurrentIndex(verbal.verbal_search.findData("rakentamistapa"))
-        verbal.verbal_add.click()
+        pick_verbal(verbal, "rakentamistapa")
         dock.review.save_edits()
         calls = len(fake.requests)
         dock.review.ask_model()

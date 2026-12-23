@@ -79,15 +79,44 @@ def _narrow(combo: QComboBox) -> QComboBox:
     return combo
 
 
-def _search_combo(placeholder: str) -> QComboBox:
+def _search_combo(placeholder: str, combo: QComboBox | None = None) -> QComboBox:
     """A code list to search by typing a part of the name (K5 codes, additional information)."""
-    combo = _narrow(QComboBox())
+    combo = _narrow(combo or QComboBox())
     combo.setEditable(True)
     combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
     combo.completer().setFilterMode(Qt.MatchFlag.MatchContains)
     combo.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
     combo.lineEdit().setPlaceholderText(placeholder)
     return combo
+
+
+class _PickCombo(QComboBox):
+    """A list whose choice takes effect at once: the wheel and the arrow keys do not choose."""
+
+    def wheelEvent(self, event):  # noqa: N802 (Qt API name)
+        event.ignore()  # the page scrolls
+
+    def keyPressEvent(self, event):  # noqa: N802 (Qt API name)
+        if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown):
+            self.showPopup()
+            return
+        super().keyPressEvent(event)
+
+
+class _UnitList(QListWidget):
+    """The list of the groups. ``picked``: the user chose a row (mouse or keys), not the tool."""
+
+    picked = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.itemClicked.connect(lambda _item: self.picked.emit())
+
+    def keyPressEvent(self, event):  # noqa: N802 (Qt API name)
+        before = self.currentRow()
+        super().keyPressEvent(event)
+        if self.currentRow() != before:
+            self.picked.emit()
 
 
 class _CodeSearch(QWidget):
@@ -400,7 +429,8 @@ class _RegulationCard(QFrame):
             self.info_remove_buttons.append(button)
             layout.addLayout(row)
         self.verbal_remove_buttons: list[QToolButton] = []
-        self.verbal_search = self.verbal_add = None
+        self.verbal_search = None
+        self._picking = False
         if card.verbal:
             for n, (code, name) in enumerate(card.verbal_classes):
                 row = QHBoxLayout()
@@ -412,27 +442,18 @@ class _RegulationCard(QFrame):
                 row.addWidget(button)
                 self.verbal_remove_buttons.append(button)
                 layout.addLayout(row)
-            row = QHBoxLayout()
-            self.verbal_search = _search_combo("sanallisen määräyksen laji")
+            # The choice is added at once (ADR-0035): no pending choice that saving would lose.
+            self.verbal_search = _search_combo("+ sanallisen määräyksen laji", _PickCombo())
+            self.verbal_search.setToolTip(
+                "Hae ja valitse sanallisen määräyksen laji (RY_Sanallisen_Kaavamaarayksen_Laji). Valittu laji "
+                "lisätään määräykselle heti; Tallenna muutokset tallentaa sen."
+            )
             for choice in verbal_classes:
                 self.verbal_search.addItem(choice.name, choice.value)
             self.verbal_search.setCurrentIndex(-1)
             self.verbal_search.setEditText("")
-            row.addWidget(self.verbal_search, 1)
-            self.verbal_add = QPushButton("+ Laji")
-            self.verbal_add.setToolTip(
-                "Lisää sanallisen määräyksen laji (RY_Sanallisen_Kaavamaarayksen_Laji)."
-            )
-            self.verbal_add.clicked.connect(
-                lambda: panel.add_verbal_class(
-                    card.index,
-                    self.verbal_search.itemData(_typed_index(self.verbal_search))
-                    if _typed_index(self.verbal_search) >= 0
-                    else None,
-                )
-            )
-            row.addWidget(self.verbal_add)
-            layout.addLayout(row)
+            self.verbal_search.activated.connect(lambda *_: self._pick_verbal(panel))
+            layout.addWidget(self.verbal_search)
         self.info_button = None
         if card.can_add_info:
             self.info_button = QPushButton("+ Lisätieto")
@@ -442,6 +463,20 @@ class _RegulationCard(QFrame):
         self.messages = _wrapped("<br>".join(f"<dim>{_e(m)}</dim>" for m in card.messages))
         self.messages.setVisible(bool(card.messages))
         layout.addWidget(self.messages)
+
+    def _pick_verbal(self, panel) -> None:
+        """The chosen type to the regulation. After the list's own events: the cards are made
+        again, and Enter in the search tells of the choice twice."""
+        index = _typed_index(self.verbal_search)
+        if index < 0 or self._picking:
+            return
+        self._picking = True
+        number, code = self.card.index, self.verbal_search.itemData(index)
+
+        def add() -> None:
+            self._picking = panel.add_verbal_class(number, code)
+
+        QTimer.singleShot(0, add)
 
 
 class ReviewPanel(QWidget):
@@ -520,6 +555,7 @@ class ReviewPanel(QWidget):
 
     def _review_tab(self) -> None:
         layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("<b>Kaavamääräysryhmät</b>"))
         top = QHBoxLayout()
         top.addWidget(QLabel("Suodata:"))
         self.filter = QComboBox()
@@ -529,14 +565,21 @@ class ReviewPanel(QWidget):
         top.addWidget(self.filter, 1)
         layout.addLayout(top)
         splitter = QSplitter(Qt.Orientation.Vertical)
-        self.units = QListWidget()
+        self.units = _UnitList()
         self.units.currentItemChanged.connect(self._unit_selected)
+        self.units.picked.connect(self.show_questions)  # the user's choice only (ADR-0035)
         splitter.addWidget(self.units)
         self.detail_tabs = QTabWidget()
         proposal_page = QSplitter(Qt.Orientation.Vertical)  # the group above, its questions below
         self.detail = DimBrowser()
         self.detail.setOpenExternalLinks(False)
-        proposal_page.addWidget(self.detail)
+        above = QWidget()
+        above_layout = QVBoxLayout(above)
+        above_layout.setContentsMargins(0, 4, 0, 0)
+        self.detail_heading = QLabel()
+        above_layout.addWidget(self.detail_heading)
+        above_layout.addWidget(self.detail, 1)
+        proposal_page.addWidget(above)
         self.detail_tabs.addTab(proposal_page, "Ehdotus")
         self.edit_tab = self.detail_tabs.addTab(self._edits_page(), "Muokkaa")
         self.detail_tabs.setTabToolTip(
@@ -544,17 +587,7 @@ class ReviewPanel(QWidget):
             "Muokkaa valitun yksikön kaavamääräysryhmää kuten Arhon kaavamääräysryhmälomakkeella.",
         )
         splitter.addWidget(self.detail_tabs)
-        questions = QScrollArea()
-        questions.setWidgetResizable(True)
-        questions.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # texts wrap
-        below = QWidget()
-        below_layout = QVBoxLayout(below)
-        below_layout.setContentsMargins(0, 0, 0, 0)
-        below_layout.addWidget(self._questions_box())
-        below_layout.addWidget(self._letter_code_row())  # below the questions (ADR-0032 part D)
-        below_layout.addStretch(1)
-        questions.setWidget(below)
-        proposal_page.addWidget(questions)
+        proposal_page.addWidget(self._questions_box())
         proposal_page.setSizes([320, 320])
         splitter.setSizes([140, 640])
         layout.addWidget(splitter, 1)
@@ -673,6 +706,14 @@ class ReviewPanel(QWidget):
         self.question = _narrow(QComboBox())
         self.question.currentIndexChanged.connect(self._question_selected)
         qlayout.addWidget(self.question)
+        # The heading and the list of the questions stay; the card scrolls under them (ADR-0035).
+        self.questions_area = QScrollArea()
+        self.questions_area.setWidgetResizable(True)
+        self.questions_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.questions_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # texts wrap
+        outer, card = qlayout, QWidget()
+        qlayout = QVBoxLayout(card)
+        qlayout.setContentsMargins(0, 0, 0, 0)
         self.question_text = _wrapped()
         qlayout.addWidget(self.question_text)
         self.resolution = _wrapped()
@@ -740,6 +781,10 @@ class ReviewPanel(QWidget):
         qlayout.addLayout(buttons)
         self.decision_count = _wrapped()
         qlayout.addWidget(self.decision_count)
+        qlayout.addWidget(self._letter_code_row())  # below the questions (ADR-0032 part D)
+        qlayout.addStretch(1)
+        self.questions_area.setWidget(card)
+        outer.addWidget(self.questions_area, 1)
         return questions
 
     def _update_counts(self, note: str = "") -> None:
@@ -777,13 +822,15 @@ class ReviewPanel(QWidget):
         # Ryhmän tiedot
         self.group_box = QGroupBox("Ryhmän tiedot")
         form = QFormLayout(self.group_box)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)  # a narrow panel
         self.group_title = QLineEdit()
         self.group_title.editingFinished.connect(self._title_edited)
         form.addRow("Otsikko", self.group_title)
         self.group_code = QLineEdit()
         self.group_code.setMaximumWidth(90)
         self.group_code.editingFinished.connect(self._code_edited)
-        self.group_type = QComboBox()
+        self.group_type = _narrow(QComboBox())
+        self.group_type.setMinimumContentsLength(8)
         for value, label in editor.TYPE_LABELS.items():
             self.group_type.addItem(label, value)
         self.group_type.setPlaceholderText("ei valittu")
@@ -797,7 +844,7 @@ class ReviewPanel(QWidget):
         row.addWidget(QLabel("Tyyppi"))
         row.addWidget(self.group_type, 1)
         form.addRow("Kirjaintunnus", row)
-        self.group_code_scope = QComboBox()  # a plan only (ADR-0030 K-6 a)
+        self.group_code_scope = _narrow(QComboBox())  # a plan only (ADR-0030 K-6 a)
         self.group_code_scope.addItem("kaikille ryhmille, joilla on sama otsikko", ALL_GROUPS)
         self.group_code_scope.addItem("vain tälle ryhmälle", THIS_GROUP)
         self.group_code_scope.setToolTip(
@@ -1020,6 +1067,7 @@ class ReviewPanel(QWidget):
             widget.setVisible(view.available)
         if not view.available:
             self._clear_cards()
+            self._mark_edit_tab(False)
             return
         for box, text in ((self.group_title, view.title), (self.group_code, view.letter_code)):
             box.blockSignals(True)
@@ -1061,6 +1109,10 @@ class ReviewPanel(QWidget):
         self.cancel_edit_button.setEnabled(view.dirty)
         self.restore_button.setEnabled(view.has_version)
         self.save_edit_button.setText("Tallenna muutokset" + (" *" if view.dirty else ""))
+        self._mark_edit_tab(view.dirty)
+
+    def _mark_edit_tab(self, dirty: bool) -> None:
+        self.detail_tabs.setTabText(self.edit_tab, workflow.edit_tab_text(dirty))
 
     def _clear_cards(self) -> None:
         self.info_panel.hide()
@@ -1158,11 +1210,8 @@ class ReviewPanel(QWidget):
     def set_card_value(self, index: int, number, number_max=None) -> None:
         self._edit(lambda d: editor.set_value(self.session.kb, d, index, number, number_max))
 
-    def add_verbal_class(self, index: int, code) -> None:
-        if not code:
-            self.session.notify("Valitse laji listasta.", warning=True)
-            return
-        self._edit(lambda d: editor.add_verbal_class(self.session.kb, d, index, code))
+    def add_verbal_class(self, index: int, code) -> bool:
+        return self._edit(lambda d: editor.add_verbal_class(self.session.kb, d, index, code))
 
     def remove_verbal_class(self, index: int, number: int) -> None:
         self._edit(lambda d: editor.remove_verbal_class(d, index, number))
@@ -1497,6 +1546,7 @@ class ReviewPanel(QWidget):
         self.question.clear()
         questions = [] if unit is None or unit.proposal is None else unit.proposal.questions
         ordered = workflow.ordered_questions(questions)
+        self.detail_heading.setText(f"<b>{_e(workflow.selected_heading(unit))}</b>")
         self.detail_tabs.setTabText(PROPOSAL_TAB, workflow.proposal_tab_text(questions))
         for q in ordered:
             view = self._question_view(unit, q)
@@ -1510,6 +1560,7 @@ class ReviewPanel(QWidget):
             self.policy_switch_row.setVisible(False)
             self.remove_answer.setEnabled(False)
             self._set_options(None, None)
+            self.questions_area.verticalScrollBar().setValue(0)
             return
         self.question.setCurrentIndex(0)
         self._question_selected()
@@ -1523,6 +1574,7 @@ class ReviewPanel(QWidget):
 
     def _question_selected(self, *_args) -> None:
         """The card: the question, who resolved it and how the answer can be changed (P1-06)."""
+        self.questions_area.verticalScrollBar().setValue(0)
         unit, q = self.current_question()
         if q is None:
             self.view = None

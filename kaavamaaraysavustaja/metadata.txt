@@ -2,12 +2,13 @@
 name=Kaavamääräysavustaja
 description=Sanallisten kaava- ja yleismääräysten muuntaminen Ryhdin ja kansallisten koodistojen mukaiseen rakenteiseen muotoon
 about=Muuntaa sanalliset kaava- ja yleismääräykset kaavamääräysryhmiksi, jotka Ryhti hyväksyy ja jotka noudattavat kansallisia koodistoja ja kaavatietomallia: Ryhti-JSONiksi ja valinnaisesti Arhon kaavamääräysryhmäkirjastoksi. Katja-asetuksen liite 4 on ehdotusten lähde. Telakassa voi muuntaa uuden tai voimassa olevan määräyksen (kielimalli on valinnainen, ja kustannusarvio näytetään ennen lähetystä), ratkaista tulkintakysymykset ja muokata kaavamääräysryhmää, koota koko kaavan QGISin tasoista yleismääräyksineen ja geometriatarkistuksineen Ryhti-JSONiksi sekä tehdä kaavakohdepohjia Arhon muodossa. Tehty ennen kaikkea yleiskaavoille; toimii ilman Arhoa. Kokeiluversio, ei vielä tuotantokäyttöön.
-version=0.21.0
+version=0.21.1
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Erno Mäkinen
 email=noreply@example.invalid
-changelog=0.21.0 Tulkintakysymykset ovat vain Ehdotus-välilehdellä, jonka otsikko kertoo avoimien määrän. Ikkuna Linjaukset… on nyt Asetukset…, ja siinä on myös Tekstimuunnoksen kielimalli. Tekstimuunnoksen välilehdet ovat 1 Syöte, 2 Ehdotus, 3 Vienti, Arhon kaavakohdepohjat ja Tekniset tiedot (Ryhti-JSON). Teemaprojektin vain asetukset on nyt vain kaavan asetukset (ADR-0034, osat B–D)
+changelog=0.21.1 Ryhmän valinta luettelosta avaa Ehdotus-välilehden, jossa sääntötarkistus on heti rakenteen jälkeen. Tulkintakysymysten otsikko pysyy näkyvissä, ja listasta valittu sanallisen määräyksen laji lisätään heti, joten Tallenna muutokset on saman tien käytössä (ADR-0035, osa A)
+ 0.21.0 Tulkintakysymykset ovat vain Ehdotus-välilehdellä, jonka otsikko kertoo avoimien määrän. Ikkuna Linjaukset… on nyt Asetukset…, ja siinä on myös Tekstimuunnoksen kielimalli. Tekstimuunnoksen välilehdet ovat 1 Syöte, 2 Ehdotus, 3 Vienti, Arhon kaavakohdepohjat ja Tekniset tiedot (Ryhti-JSON). Teemaprojektin vain asetukset on nyt vain kaavan asetukset (ADR-0034, osat B–D)
  0.20.3 Itse valittu kaavamääräyslaji (esim. Liikennealue) ei enää tee ryhmästä aluevarausta: avustaja kysyy, esitetäänkö merkintä aluevarauksena, osa-alueena, viivana vai pisteenä, ja vastauksen voi vaihtaa kortista (ADR-0034, osa A)
  0.20.2 Tiedostonimien ehdotuksissa on aina tämän päivän päivämäärä, myös aiemmin tallennetun projektin Tallenna nimellä… -ikkunassa ja teeman Ryhti-JSONin viennissä. Kaavan kokoaminen neuvoo lisäämään teemaprojektin painikkeella Lisää teemaprojekteja…, kun se yritetään avata painikkeella Avaa… (ADR-0032)
  0.20.1 Kaavamääräyslajin haku löytää 42 uutta sanaa, esim. vaihtoterminaali, aluekeskus ja lentoasema (ADR-0033, K-4)
